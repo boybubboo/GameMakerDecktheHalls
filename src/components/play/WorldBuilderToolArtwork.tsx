@@ -65,6 +65,10 @@ const TOOL_RICH_COPY: Record<string, ToolRichCopy> = {
   },
 
   // Terrain Surface & Roads
+  paintGrass: {
+    description: 'Erase painted roads, dirt, cobble, sand, snow, or rock straight back to natural meadow grass.',
+    tip: 'Hold Left-Click & sweep over painted paths or stone to cleanly restore the green hillside.',
+  },
   paintRoad: {
     description: 'Lay down a smooth, graded adventure trail that winds naturally across meadows and hills.',
     tip: 'Connect cottages, bridges, and mountain passes into an explorable road network.',
@@ -173,6 +177,10 @@ const TOOL_RICH_COPY: Record<string, ToolRichCopy> = {
     description: 'Place a luminous glowing crystal cluster that shimmers like hidden treasure.',
     tip: 'Hide glowing crystals in caves, mountain peaks, or secret forest shrines!',
   },
+  geo_erase: {
+    description: 'Remove placed boulders, field stones, pebbles, and rock outcrops with a brush sweep or single click.',
+    tip: 'Switch between Erase Brush (area sweep) and Erase Stamp (single rock) on the right.',
+  },
 
   // Water Archetypes
   alpineCrystal: {
@@ -225,9 +233,29 @@ const TOOL_RICH_COPY: Record<string, ToolRichCopy> = {
     description: 'Gently brush moss cushions off tree trunks and roots to reveal clean woodland bark underneath.',
     tip: 'Sweep across mossy trees anytime to tidy up their bark.',
   },
+  tree_erase: {
+    description: 'Remove placed trees across an area with Erase Brush or pick off individual trunks with Erase Stamp.',
+    tip: 'Use Erase Scope on the right to erase only this tab or clear All Flora at once.',
+  },
+  bush_oak: {
+    description: 'Plant an Oak-style multi-leaf ground shrub built from layered leafy clusters.',
+    tip: 'Use Brush Paint to line meadows or switch to Single Stamp for cozy cottage borders!',
+  },
+  bush_berry_oak: {
+    description: 'Place a multi-clump leafy woodland thicket dotted with glossy wild berries.',
+    tip: 'Try dragging straight onto trails, hilltops, or forest edges.',
+  },
+  bush_blossom: {
+    description: 'Plant a lush flowering hedgerow bush speckled with tiny sunlit blossoms.',
+    tip: 'Combine with custom bushes from Plant Maker right below!',
+  },
   plant_fern: {
     description: 'Tuck soft emerald woodland ferns beneath trees, boulders, and mossy cliff edges.',
     tip: 'Brush gently under forests to make the woodland floor feel lush and alive.',
+  },
+  plant_stemmed_fern: {
+    description: 'Plant upright arched fern stems lined with neat opposite pairs of little green leaves.',
+    tip: 'Great along sunny clearings, stone steps, and shady cottage walls with tiny GPU cost.',
   },
   plant_bush: {
     description: 'Place rounded leafy hedgerow shrubs to frame trails, cottages, and secret paths.',
@@ -257,6 +285,10 @@ const TOOL_RICH_COPY: Record<string, ToolRichCopy> = {
     description: 'Splash vibrant scarlet poppies across rolling green pastures and roadsides.',
     tip: 'Combine with Meadow Blossoms for colorful storybook fields!',
   },
+  plant_erase: {
+    description: 'Erase bushes, ferns, custom plants, mushrooms, and wildflowers with Brush or single-click Stamp.',
+    tip: 'Toggle Erase Scope on the right between This Tab and All Flora.',
+  },
   water_reed: {
     description: 'Grow swaying lakeside reed clusters that snap right onto shallow water banks.',
     tip: 'Drag or brush along pond edges—they automatically root at water level!',
@@ -268,6 +300,10 @@ const TOOL_RICH_COPY: Record<string, ToolRichCopy> = {
   water_lilypad: {
     description: 'Float glossy green lilypads and delicate lotus blossoms right on the water surface.',
     tip: 'Drop straight onto any pond, lagoon, or quiet river cove!',
+  },
+  water_erase: {
+    description: 'Erase shoreline reeds, marsh cattails, and floating lilypads with Brush or Stamp.',
+    tip: 'Switch to Erase Stamp on the right to pluck out one lilypad or reed clump cleanly.',
   },
   grass_paint: {
     description: 'Brush lush, wind-swaying emerald meadow grass back onto bare hills and valleys.',
@@ -290,6 +326,14 @@ const TOOL_RICH_COPY: Record<string, ToolRichCopy> = {
   mode_stamp: {
     description: 'Single Stamp mode: preview a live 3D ghost on the ground and click once to place with precision.',
     tip: 'Press Q / E to spin your piece and adjust Scale on the right before clicking.',
+  },
+  mode_eraseBrush: {
+    description: 'Erase Brush mode: hold Left-Click and sweep across the world to clear painted flora, rocks, FX, water, or surface paint inside the crimson ring.',
+    tip: 'Adjust Brush Radius on the right to widen or narrow your eraser sweep!',
+  },
+  mode_eraseStamp: {
+    description: 'Erase Stamp mode: aim the crimson target reticle at any single placed tree, bush, rock, FX emitter, or water body and click once to remove it.',
+    tip: 'Great for surgical cleanup without disturbing nearby scenery!',
   },
   falloff_smooth: {
     description: 'Soft bell-curve brush that blends hills and dips naturally with zero harsh seams.',
@@ -605,6 +649,24 @@ function renderToolSvgContent(id: string, swatch: string, secondarySwatch: strin
     // =========================================================================
     // TERRAIN SURFACE & ROADS
     // =========================================================================
+    case 'paintGrass':
+      return (
+        <>
+          <rect width="112" height="58" fill="#6b4b2f" />
+          <ellipse cx="56" cy="34" rx="38" ry="20" fill="#528b34" stroke="#86efac" strokeWidth="1.8" strokeDasharray="4 3" />
+          {[32, 42, 52, 62, 72, 80].map((x, idx) => (
+            <path
+              key={idx}
+              d={`M${x} 42 Q${x - 3} 28 ${x + (idx % 2 ? 4 : -4)} ${20 + (idx % 2) * 4}`}
+              stroke="#a3e635"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              fill="none"
+            />
+          ))}
+        </>
+      );
+
     case 'paintRoad':
       return (
         <>
@@ -938,6 +1000,17 @@ function renderToolSvgContent(id: string, swatch: string, secondarySwatch: strin
         </>
       );
 
+    case 'geo_erase':
+      return (
+        <>
+          <rect width="112" height="58" fill="#2a1516" />
+          <path d="M0 46 L112 46 L112 58 L0 58 Z" fill="#47332b" />
+          <polygon points="28,48 38,24 62,20 82,32 84,48" fill="#64748b" opacity="0.45" />
+          <ellipse cx="56" cy="34" rx="22" ry="18" fill="none" stroke="#f43f5e" strokeWidth="2.4" strokeDasharray="4 3" />
+          <path d="M44 22 L68 46 M68 22 L44 46" stroke="#fda4af" strokeWidth="3.2" strokeLinecap="round" />
+        </>
+      );
+
     // =========================================================================
     // WATER ARCHETYPES
     // =========================================================================
@@ -1076,6 +1149,111 @@ function renderToolSvgContent(id: string, swatch: string, secondarySwatch: strin
           <path d="M56 48 Q44 20 38 14 Q52 26 56 48 Z" fill="#48bb78" />
           <path d="M56 48 Q68 20 74 14 Q62 28 58 48 Z" fill="#38a169" />
           <path d="M56 48 Q74 30 90 30 Q74 40 60 48 Z" fill="#2f855a" />
+        </>
+      );
+
+    case 'plant_stemmed_fern':
+      return (
+        <>
+          <rect width="112" height="58" fill="#172419" />
+          <path d="M0 49 L112 49 L112 58 L0 58 Z" fill="#315229" />
+          {/* Left outer light-green frond */}
+          <path d="M44 49 Q34 32 25 21" stroke="#76c443" strokeWidth="1.4" fill="none" />
+          <ellipse cx="32" cy="40" rx="4" ry="1.6" transform="rotate(-28 32 40)" fill="#76c443" />
+          <ellipse cx="40" cy="39" rx="3.8" ry="1.5" transform="rotate(24 40 39)" fill="#76c443" />
+          <ellipse cx="28" cy="33" rx="3.6" ry="1.4" transform="rotate(-26 28 33)" fill="#76c443" />
+          <ellipse cx="35" cy="32" rx="3.5" ry="1.4" transform="rotate(24 35 32)" fill="#76c443" />
+          <ellipse cx="24" cy="26" rx="2.8" ry="1.2" transform="rotate(-22 24 26)" fill="#88d354" />
+          <ellipse cx="30" cy="25" rx="2.7" ry="1.2" transform="rotate(22 30 25)" fill="#88d354" />
+          {/* Right outer bright frond */}
+          <path d="M68 49 Q78 32 87 22" stroke="#68b73e" strokeWidth="1.4" fill="none" />
+          <ellipse cx="72" cy="39" rx="3.8" ry="1.5" transform="rotate(-24 72 39)" fill="#68b73e" />
+          <ellipse cx="80" cy="40" rx="4" ry="1.6" transform="rotate(28 80 40)" fill="#68b73e" />
+          <ellipse cx="76" cy="32" rx="3.5" ry="1.4" transform="rotate(-24 76 32)" fill="#68b73e" />
+          <ellipse cx="84" cy="33" rx="3.6" ry="1.4" transform="rotate(26 84 33)" fill="#68b73e" />
+          <ellipse cx="81" cy="26" rx="2.7" ry="1.2" transform="rotate(-22 81 26)" fill="#7ed04b" />
+          <ellipse cx="87" cy="27" rx="2.8" ry="1.2" transform="rotate(22 87 27)" fill="#7ed04b" />
+          {/* Tall center-left dark emerald frond */}
+          <path d="M51 49 Q49 28 47 10" stroke="#1f7537" strokeWidth="1.6" fill="none" />
+          <ellipse cx="44" cy="41" rx="4.4" ry="1.7" transform="rotate(-28 44 41)" fill="#1f7537" />
+          <ellipse cx="55" cy="41" rx="4.4" ry="1.7" transform="rotate(28 55 41)" fill="#1f7537" />
+          <ellipse cx="43" cy="33" rx="4.2" ry="1.6" transform="rotate(-28 43 33)" fill="#25843d" />
+          <ellipse cx="54" cy="33" rx="4.2" ry="1.6" transform="rotate(28 54 33)" fill="#25843d" />
+          <ellipse cx="43" cy="25" rx="3.7" ry="1.4" transform="rotate(-28 43 25)" fill="#2e9344" />
+          <ellipse cx="53" cy="25" rx="3.7" ry="1.4" transform="rotate(28 53 25)" fill="#2e9344" />
+          <ellipse cx="44" cy="18" rx="3.0" ry="1.2" transform="rotate(-28 44 18)" fill="#43a949" />
+          <ellipse cx="51" cy="18" rx="3.0" ry="1.2" transform="rotate(28 51 18)" fill="#43a949" />
+          <ellipse cx="47" cy="11" rx="1.6" ry="3.0" fill="#56b84c" />
+          {/* Tall center-right deep emerald frond */}
+          <path d="M61 49 Q63 29 65 13" stroke="#186530" strokeWidth="1.5" fill="none" />
+          <ellipse cx="57" cy="41" rx="4.1" ry="1.6" transform="rotate(-28 57 41)" fill="#186530" />
+          <ellipse cx="68" cy="41" rx="4.1" ry="1.6" transform="rotate(28 68 41)" fill="#186530" />
+          <ellipse cx="58" cy="34" rx="3.9" ry="1.5" transform="rotate(-28 58 34)" fill="#1e7436" />
+          <ellipse cx="68" cy="34" rx="3.9" ry="1.5" transform="rotate(28 68 34)" fill="#1e7436" />
+          <ellipse cx="59" cy="27" rx="3.4" ry="1.3" transform="rotate(-28 59 27)" fill="#27873e" />
+          <ellipse cx="68" cy="27" rx="3.4" ry="1.3" transform="rotate(28 68 27)" fill="#27873e" />
+          <ellipse cx="61" cy="20" rx="2.7" ry="1.1" transform="rotate(-28 61 20)" fill="#3ea146" />
+          <ellipse cx="67" cy="20" rx="2.7" ry="1.1" transform="rotate(28 67 20)" fill="#3ea146" />
+          <ellipse cx="65" cy="14" rx="1.5" ry="2.7" fill="#52b34a" />
+        </>
+      );
+
+    case 'bush_oak':
+      return (
+        <>
+          <rect width="112" height="58" fill="#1b2817" />
+          <path d="M0 48 L112 48 L112 58 L0 58 Z" fill="#3a5e27" />
+          <ellipse cx="36" cy="40" rx="15" ry="12" fill="#2d6b38" />
+          <ellipse cx="75" cy="41" rx="14" ry="11" fill="#286032" />
+          <ellipse cx="56" cy="34" rx="19" ry="15" fill="#3e8f48" />
+          <circle cx="46" cy="27" r="6" fill="#63b55a" opacity="0.72" />
+          <circle cx="62" cy="28" r="5" fill="#77c967" opacity="0.6" />
+          <circle cx="38" cy="35" r="4" fill="#5aa852" opacity="0.7" />
+        </>
+      );
+
+    case 'bush_berry_oak':
+      return (
+        <>
+          <rect width="112" height="58" fill="#182419" />
+          <path d="M0 48 L112 48 L112 58 L0 58 Z" fill="#325029" />
+          <ellipse cx="36" cy="40" rx="15" ry="12" fill="#245334" />
+          <ellipse cx="75" cy="40" rx="15" ry="12" fill="#1f492d" />
+          <ellipse cx="56" cy="33" rx="18" ry="15" fill="#2e6d42" />
+          <circle cx="48" cy="26" r="5" fill="#49935a" opacity="0.55" />
+          {[
+            [40, 35],
+            [52, 26],
+            [64, 34],
+            [56, 40],
+            [72, 39],
+            [33, 41],
+          ].map(([cx, cy], idx) => (
+            <circle key={idx} cx={cx} cy={cy} r="2.6" fill="#dc2626" stroke="#fecaca" strokeWidth="0.6" />
+          ))}
+        </>
+      );
+
+    case 'bush_blossom':
+      return (
+        <>
+          <rect width="112" height="58" fill="#1c2918" />
+          <path d="M0 48 L112 48 L112 58 L0 58 Z" fill="#3d612a" />
+          <ellipse cx="36" cy="41" rx="15" ry="11" fill="#36753f" />
+          <ellipse cx="76" cy="41" rx="14" ry="11" fill="#2f6938" />
+          <ellipse cx="56" cy="34" rx="19" ry="15" fill="#4f9a58" />
+          {[
+            [42, 32],
+            [56, 25],
+            [68, 34],
+            [49, 40],
+            [64, 41],
+          ].map(([fx, fy], idx) => (
+            <g key={idx}>
+              <circle cx={fx} cy={fy} r="3.4" fill="#fbcfe8" />
+              <circle cx={fx} cy={fy} r="1.3" fill="#facc15" />
+            </g>
+          ))}
         </>
       );
 
@@ -1255,11 +1433,56 @@ function renderToolSvgContent(id: string, swatch: string, secondarySwatch: strin
         </>
       );
 
+    case 'tree_erase':
+      return (
+        <>
+          <rect width="112" height="58" fill="#291416" />
+          <path d="M0 48 L112 48 L112 58 L0 58 Z" fill="#3f4b2b" />
+          <g opacity="0.42">
+            <rect x="52" y="30" width="8" height="20" rx="2" fill="#7c4f2b" />
+            <circle cx="44" cy="26" r="12" fill="#3f7d3a" />
+            <circle cx="67" cy="26" r="12" fill="#3b7536" />
+            <circle cx="56" cy="18" r="14" fill="#5ca849" />
+          </g>
+          <circle cx="56" cy="30" r="18" fill="none" stroke="#f43f5e" strokeWidth="2.4" strokeDasharray="4 3" />
+          <path d="M45 19 L67 41 M67 19 L45 41" stroke="#fda4af" strokeWidth="3.2" strokeLinecap="round" />
+        </>
+      );
+
+    case 'plant_erase':
+      return (
+        <>
+          <rect width="112" height="58" fill="#291416" />
+          <path d="M0 48 L112 48 L112 58 L0 58 Z" fill="#3b5629" />
+          <g opacity="0.45">
+            <ellipse cx="42" cy="39" rx="13" ry="10" fill="#3e8f48" />
+            <ellipse cx="70" cy="40" rx="13" ry="10" fill="#2d6b38" />
+            <ellipse cx="56" cy="34" rx="16" ry="12" fill="#4f9a58" />
+          </g>
+          <circle cx="56" cy="31" r="18" fill="none" stroke="#f43f5e" strokeWidth="2.4" strokeDasharray="4 3" />
+          <path d="M45 20 L67 42 M67 20 L45 42" stroke="#fda4af" strokeWidth="3.2" strokeLinecap="round" />
+        </>
+      );
+
+    case 'water_erase':
+      return (
+        <>
+          <rect width="112" height="58" fill="#24151c" />
+          <rect x="0" y="38" width="112" height="20" fill="#185167" />
+          <g opacity="0.45">
+            <path d="M40 38 m-14 0 a14 7 0 1 0 28 0 a14 7 0 1 0 -28 0" fill="#34a853" />
+            <line x1="74" y1="46" x2="78" y2="16" stroke="#74a85a" strokeWidth="2.6" />
+          </g>
+          <circle cx="56" cy="30" r="18" fill="none" stroke="#f43f5e" strokeWidth="2.4" strokeDasharray="4 3" />
+          <path d="M45 19 L67 41 M67 19 L45 41" stroke="#fda4af" strokeWidth="3.2" strokeLinecap="round" />
+        </>
+      );
+
     case 'grass_erase':
       return (
         <>
           <rect width="112" height="58" fill="#4c7331" />
-          <ellipse cx="56" cy="34" rx="34" ry="17" fill="#8d5b34" stroke="#ff9f38" strokeWidth="2" strokeDasharray="4 3" />
+          <ellipse cx="56" cy="34" rx="34" ry="17" fill="#8d5b34" stroke="#f43f5e" strokeWidth="2" strokeDasharray="4 3" />
           <circle cx="48" cy="34" r="2.5" fill="#6d4323" />
           <circle cx="66" cy="31" r="2" fill="#a67044" />
         </>

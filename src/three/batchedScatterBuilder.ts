@@ -18,6 +18,7 @@ import {
   sin,
   vec3,
   vec4,
+  vertexColor,
 } from 'three/tsl';
 import {
   applyWeatheringUserData,
@@ -36,6 +37,8 @@ export interface ScatterBatchMaterialOptions {
   isMatte?: boolean;
   isEvergreen?: boolean;
   hasMap?: boolean;
+  alphaTest?: number;
+  vertexColors?: boolean;
   toonGradient?: THREE.Texture;
 }
 
@@ -53,11 +56,14 @@ export function getSharedScatterBatchBaseMaterial(
   opts: ScatterBatchMaterialOptions
 ): NodeMaterial {
   const isToon = opts.style === 'celToon';
+  const alphaTestVal = typeof opts.alphaTest === 'number' && opts.alphaTest > 0 ? opts.alphaTest : 0;
   const key = [
     opts.isMatte ? 'matte' : 'foliage',
     opts.isEvergreen ? 'eg' : 'dec',
     opts.doubleSide ? 'ds' : 'fs',
     opts.hasMap ? 'map' : 'nomap',
+    opts.vertexColors ? 'vc' : 'nvc',
+    alphaTestVal > 0 ? `at${Math.round(alphaTestVal * 100)}` : 'opaq',
   ].join('|');
 
   const existing = scatterBaseCache.get(key);
@@ -98,12 +104,24 @@ export function getSharedScatterBatchBaseMaterial(
     metalness: 0.02,
     diffuseRoughness: opts.isMatte ? 0.9 : 0.72,
     side: opts.doubleSide ? THREE.DoubleSide : THREE.FrontSide,
+    transparent: false,
+    alphaTest: alphaTestVal,
   });
+  phys.vertexColors = false;
   phys.positionNode = buildPositionNode();
-  phys.colorNode = applyWorldSnowRgbTsl(buildWeatheringColorTsl(vec3(materialColor)), {
+  const baseRgb = opts.vertexColors ? materialColor.rgb.mul(vertexColor().rgb) : vec3(materialColor);
+  const snowedRgb = applyWorldSnowRgbTsl(buildWeatheringColorTsl(baseRgb), {
     isFoliage: !opts.isMatte,
     isEvergreen: opts.isEvergreen,
   });
+  if (alphaTestVal > 0 && opts.hasMap) {
+    const mapAlpha = (materialColor as unknown as ReturnType<typeof vec4>).a;
+    phys.colorNode = vec4(snowedRgb, mapAlpha);
+    phys.opacityNode = mapAlpha;
+    phys.alphaTestNode = float(alphaTestVal);
+  } else {
+    phys.colorNode = snowedRgb;
+  }
   phys.roughnessNode = buildWeatheringRoughnessTsl();
   phys.diffuseRoughnessNode = materialDiffuseRoughness;
   attachBotwPainterlyShader(phys, {
@@ -138,6 +156,8 @@ export interface ScatterMaterialVariantConfig {
   normalScale?: number;
   bumpMap?: THREE.Texture | null;
   bumpScale?: number;
+  alphaTest?: number;
+  vertexColors?: boolean;
   weathering?: WeatheringPreset;
   weatheringIntensity?: number;
 }
@@ -152,9 +172,11 @@ export function createScatterBatchMaterialInstance(
     isMatte: (cfg.diffuseRoughness ?? 0.5) > 0.6,
     isEvergreen: cfg.isEvergreen,
     hasMap: Boolean(cfg.map),
+    alphaTest: cfg.alphaTest,
+    vertexColors: cfg.vertexColors,
   });
 
-  return createMaterialVariantInstance(base, {
+  const inst = createMaterialVariantInstance(base, {
     colorHex: cfg.color ?? '#ffffff',
     roughness: cfg.roughness ?? 0.84,
     metalness: 0.02,
@@ -167,6 +189,10 @@ export function createScatterBatchMaterialInstance(
     weathering: cfg.weathering ?? 'none',
     weatheringIntensity: cfg.weatheringIntensity ?? 0.65,
   });
+  if (typeof cfg.alphaTest === 'number' && cfg.alphaTest > 0) {
+    (inst as unknown as THREE.Material).alphaTest = cfg.alphaTest;
+  }
+  return inst;
 }
 
 /**
@@ -176,7 +202,8 @@ export function createScatterBatchMaterialInstance(
 export function normalizeGeometryForBatch(
   geo: THREE.BufferGeometry,
   swayAmp: number,
-  swayBaseY = 0
+  swayBaseY = 0,
+  preserveVertexColors = false
 ): THREE.BufferGeometry {
   if (!geo.attributes.normal) {
     geo.computeVertexNormals();
@@ -195,7 +222,12 @@ export function normalizeGeometryForBatch(
   }
 
   for (const attrName of Object.keys(geo.attributes)) {
-    if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+    if (
+      attrName !== 'position' &&
+      attrName !== 'normal' &&
+      attrName !== 'uv' &&
+      !(preserveVertexColors && attrName === 'color')
+    ) {
       geo.deleteAttribute(attrName);
     }
   }

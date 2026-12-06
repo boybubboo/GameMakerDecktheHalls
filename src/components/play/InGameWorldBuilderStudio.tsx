@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Compass,
   Droplets,
+  Eraser,
   Eye,
   Footprints,
   GripVertical,
@@ -30,6 +31,7 @@ import {
 import type {
   CaveGrotto,
   CaveSurfacePresetId,
+  CustomAssetMeta,
   FxEmitterConfig,
   GrassFieldConfig,
   LevelEntity,
@@ -60,6 +62,7 @@ import {
   WATER_ARCHETYPE_PRESETS,
   WORLD_BUILDER_CATEGORIES,
   WORLD_BUILDER_DRAG_MIME,
+  type FloraEraseScope,
   type FloraSubTab,
   type TerrainSubTab,
   type WorldBuilderCameraMode,
@@ -76,6 +79,7 @@ import {
 
 interface InGameWorldBuilderStudioProps {
   state: InGameWorldBuilderHudState;
+  customAssets?: CustomAssetMeta[];
   onOpenLauncher: () => void;
   onClose: () => void;
   onSaveToLevel: () => void;
@@ -85,6 +89,7 @@ interface InGameWorldBuilderStudioProps {
   onToggleWalkMode: () => void;
   onSetTerrainSubTab: (tab: TerrainSubTab) => void;
   onSetFloraSubTab: (tab: FloraSubTab) => void;
+  onSetFloraEraseScope: (scope: FloraEraseScope) => void;
   onSetInteractionMode: (mode: WorldInteractionMode) => void;
   onSetTerrainBrush: (brush: TerrainBrush) => void;
   onSetWaterBrush: (brush: 'paintWaterLake' | 'carveRiver') => void;
@@ -141,6 +146,7 @@ const HEADER_STYLE: React.CSSProperties = {
 
 export const InGameWorldBuilderStudio: React.FC<InGameWorldBuilderStudioProps> = ({
   state,
+  customAssets = [],
   onOpenLauncher,
   onClose,
   onSaveToLevel,
@@ -150,6 +156,7 @@ export const InGameWorldBuilderStudio: React.FC<InGameWorldBuilderStudioProps> =
   onToggleWalkMode,
   onSetTerrainSubTab,
   onSetFloraSubTab,
+  onSetFloraEraseScope,
   onSetInteractionMode,
   onSetTerrainBrush,
   onSetWaterBrush,
@@ -238,6 +245,11 @@ export const InGameWorldBuilderStudio: React.FC<InGameWorldBuilderStudioProps> =
       );
     });
   }, [fxCategory, fxQuery]);
+
+  const customFloraAssets = useMemo(
+    () => customAssets.filter((a) => a.category === 'plant'),
+    [customAssets]
+  );
 
   if (!cat) return null;
 
@@ -573,24 +585,27 @@ export const InGameWorldBuilderStudio: React.FC<InGameWorldBuilderStudioProps> =
                   <div className="grid grid-cols-2 gap-2.5">
                     {IN_GAME_GEO_ELEMENTS.map((el) => {
                       const active = state.activeGeoElementId === el.id;
+                      const canDrag = !el.isEraseTool;
                       const copy = getWorldBuilderTooltipCopy(el.id, el.label, el.blurb);
-                      const payload: WorldBuilderDragPayload = {
-                        category: 'terrain',
-                        kind: el.elementSpecial ? 'element' : 'scatter',
-                        label: el.label,
-                        scatterKind: el.rockClass ? 'rock' : undefined,
-                        rockClass: el.rockClass,
-                        elementSpecial: el.elementSpecial,
-                        scale: el.defaultScale,
-                      };
+                      const payload: WorldBuilderDragPayload | null = canDrag
+                        ? {
+                            category: 'terrain',
+                            kind: el.elementSpecial ? 'element' : 'scatter',
+                            label: el.label,
+                            scatterKind: el.rockClass ? 'rock' : undefined,
+                            rockClass: el.rockClass,
+                            elementSpecial: el.elementSpecial,
+                            scale: el.defaultScale,
+                          }
+                        : null;
                       return (
                         <button
                           key={el.id}
                           type="button"
-                          draggable
+                          draggable={canDrag}
                           onDragStart={(e) => {
                             clearTooltip();
-                            beginDrag(e, payload);
+                            if (payload) beginDrag(e, payload);
                           }}
                           onDragEnd={onEndDragPayload}
                           onClick={() => onSetGeoElement(el.id)}
@@ -616,9 +631,15 @@ export const InGameWorldBuilderStudio: React.FC<InGameWorldBuilderStudioProps> =
                           }
                           onMouseLeave={clearTooltip}
                           onBlur={clearTooltip}
-                          className={`group rounded-2xl border-2 overflow-hidden text-left transition-all duration-150 hover:-translate-y-0.5 cursor-grab active:cursor-grabbing flex flex-col ${
+                          className={`group rounded-2xl border-2 overflow-hidden text-left transition-all duration-150 hover:-translate-y-0.5 flex flex-col ${
+                            canDrag ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                          } ${
                             active
-                              ? 'border-[#ff9f38] bg-[#4c2b14] text-[#fff6e0] shadow-[0_0_20px_rgba(255,159,56,0.28)]'
+                              ? el.isEraseTool
+                                ? 'border-[#f43f5e] bg-[#45151a] text-[#ffe4e6] shadow-[0_0_20px_rgba(244,63,94,0.28)]'
+                                : 'border-[#ff9f38] bg-[#4c2b14] text-[#fff6e0] shadow-[0_0_20px_rgba(255,159,56,0.28)]'
+                              : el.isEraseTool
+                              ? 'border-[#7f2933]/80 bg-[#271113] text-[#f3d1d5] hover:border-[#f43f5e]/80 hover:bg-[#381418]'
                               : 'border-[#6b3d1e]/80 bg-[#251309] text-[#e6d2b5] hover:border-[#f6c166]/80 hover:bg-[#311b0d]'
                           }`}
                         >
@@ -628,9 +649,11 @@ export const InGameWorldBuilderStudio: React.FC<InGameWorldBuilderStudioProps> =
                               swatch={el.swatch}
                               className="w-full h-full transition-transform duration-200 group-hover:scale-105"
                             />
-                            <span className="absolute top-1.5 right-1.5 p-0.5 rounded bg-[#140a04]/75 text-[#f6c166]">
-                              <GripVertical className="w-3 h-3" />
-                            </span>
+                            {canDrag && (
+                              <span className="absolute top-1.5 right-1.5 p-0.5 rounded bg-[#140a04]/75 text-[#f6c166]">
+                                <GripVertical className="w-3 h-3" />
+                              </span>
+                            )}
                           </div>
                           <div className="px-2.5 py-2 flex-1 flex flex-col justify-center">
                             <div className="text-[12px] font-extrabold leading-tight truncate">
@@ -916,7 +939,11 @@ export const InGameWorldBuilderStudio: React.FC<InGameWorldBuilderStudioProps> =
                         canDrag ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
                       } ${
                         active
-                          ? 'border-[#4ade80] bg-[#19381d] text-[#f0fdf4] shadow-[0_0_20px_rgba(74,222,128,0.26)]'
+                          ? item.isEraseTool
+                            ? 'border-[#f43f5e] bg-[#45151a] text-[#ffe4e6] shadow-[0_0_20px_rgba(244,63,94,0.28)]'
+                            : 'border-[#4ade80] bg-[#19381d] text-[#f0fdf4] shadow-[0_0_20px_rgba(74,222,128,0.26)]'
+                          : item.isEraseTool
+                          ? 'border-[#7f2933]/80 bg-[#271113] text-[#f3d1d5] hover:border-[#f43f5e]/80 hover:bg-[#381418]'
                           : 'border-[#5d341b]/80 bg-[#251309] text-[#e6d2b5] hover:border-[#4ade80]/80 hover:bg-[#222f18]'
                       }`}
                     >
@@ -944,6 +971,116 @@ export const InGameWorldBuilderStudio: React.FC<InGameWorldBuilderStudioProps> =
                   );
                 })}
               </div>
+
+              {state.floraSubTab === 'groundPlants' && (
+                <div className="pt-2.5 border-t border-[#683f1d]/60 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-[#faedd4]">
+                      Your Custom Plants &amp; Bushes
+                    </span>
+                    <span className="text-[10px] font-mono tabular-nums text-[#4ade80]">
+                      {customFloraAssets.length}
+                    </span>
+                  </div>
+
+                  {customFloraAssets.length === 0 ? (
+                    <div className="p-2.5 rounded-xl bg-[#1a0e06] border border-[#5d341b]/60 text-[10.5px] text-[#cfb692] leading-snug">
+                      Custom bushes, flowers, and plants created in Plant Maker appear here for painting, stamping, and dropping.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {customFloraAssets.map((asset) => {
+                        const itemId = `custom:${asset.id}`;
+                        const active = state.activeFloraItemId === itemId;
+                        const kindLabel =
+                          asset.plantSubKind === 'bush' || asset.bushRecipe
+                            ? 'Bush'
+                            : asset.plantSubKind === 'flower'
+                            ? 'Flower'
+                            : 'Plant';
+                        const scatterKind: WorldBuilderDragPayload['scatterKind'] =
+                          asset.plantSubKind === 'flower'
+                            ? 'flower'
+                            : asset.plantSubKind === 'bush' || asset.bushRecipe
+                            ? 'bush'
+                            : 'plant';
+                        const payload: WorldBuilderDragPayload = {
+                          category: 'flora',
+                          kind: 'scatter',
+                          label: asset.name,
+                          scatterKind,
+                          customAssetId: asset.id,
+                          scale: 1.0,
+                        };
+                        return (
+                          <button
+                            key={asset.id}
+                            type="button"
+                            draggable
+                            onDragStart={(e) => {
+                              clearTooltip();
+                              beginDrag(e, payload);
+                            }}
+                            onDragEnd={onEndDragPayload}
+                            onClick={() => onSetFloraItem(itemId)}
+                            onMouseEnter={(e) =>
+                              showTooltip(e.currentTarget, {
+                                title: asset.name,
+                                description: `Custom ${kindLabel.toLowerCase()} from Plant Maker. Paint wide swaths with Brush Paint, place individually with Single Stamp, or drag directly onto terrain.`,
+                                tip: 'Switch between Brush Paint and Single Stamp on the right panel.',
+                                accentHex: '#4ade80',
+                                placement: 'right',
+                              })
+                            }
+                            onFocus={(e) =>
+                              showTooltip(e.currentTarget, {
+                                title: asset.name,
+                                description: `Custom ${kindLabel.toLowerCase()} from Plant Maker.`,
+                                tip: 'Brush Paint, Single Stamp, or drag onto terrain.',
+                                accentHex: '#4ade80',
+                                placement: 'right',
+                              })
+                            }
+                            onMouseLeave={clearTooltip}
+                            onBlur={clearTooltip}
+                            className={`group rounded-2xl border-2 overflow-hidden text-left transition-all duration-150 hover:-translate-y-0.5 cursor-grab active:cursor-grabbing flex flex-col ${
+                              active
+                                ? 'border-[#4ade80] bg-[#19381d] text-[#f0fdf4] shadow-[0_0_20px_rgba(74,222,128,0.26)]'
+                                : 'border-[#5d341b]/80 bg-[#251309] text-[#e6d2b5] hover:border-[#4ade80]/80 hover:bg-[#222f18]'
+                            }`}
+                          >
+                            <div className="relative w-full h-[74px] overflow-hidden border-b border-[#3a5a2c]/60 shrink-0 bg-[#142213] flex items-center justify-center">
+                              {asset.thumbnailDataUrl ? (
+                                <img
+                                  src={asset.thumbnailDataUrl}
+                                  alt={asset.name}
+                                  className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105 pointer-events-none"
+                                />
+                              ) : (
+                                <Trees className="w-6 h-6 text-[#4ade80]/70" />
+                              )}
+                              <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#0c1d10]/85 text-[9px] font-bold text-[#86efac]">
+                                {kindLabel}
+                              </span>
+                              <span className="absolute top-1.5 right-1.5 p-0.5 rounded bg-[#0c1d10]/75 text-[#86efac]">
+                                <GripVertical className="w-3 h-3" />
+                              </span>
+                            </div>
+                            <div className="px-2.5 py-2 flex-1 flex flex-col justify-center">
+                              <div className="text-[12px] font-extrabold leading-tight truncate">
+                                {asset.name}
+                              </div>
+                              <div className="text-[10px] text-[#cbb08c] leading-snug mt-0.5 truncate">
+                                Custom {kindLabel} · Paint or Stamp
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           )}
 
@@ -1083,7 +1220,11 @@ export const InGameWorldBuilderStudio: React.FC<InGameWorldBuilderStudioProps> =
           <div className="min-w-0">
             <div className="text-xs font-bold tracking-wide text-[#faedd4] truncate">{rightTitle}</div>
             <div className="text-[10px] text-[#cfb692] truncate">
-              {cat === 'fx'
+              {state.interactionMode === 'eraseBrush'
+                ? 'Erase Brush · Sweep over painted objects to remove'
+                : state.interactionMode === 'eraseStamp'
+                ? 'Erase Stamp · Click an object to delete it'
+                : cat === 'fx'
                 ? 'Click world to stamp or drag from left'
                 : state.interactionMode === 'stamp'
                 ? 'Stamp mode · Click world to place · Q/E rotate'
@@ -1104,8 +1245,8 @@ export const InGameWorldBuilderStudio: React.FC<InGameWorldBuilderStudioProps> =
         </div>
 
         <div className="flex-1 overflow-y-auto px-3 py-2.5 space-y-3" onScroll={clearTooltip}>
-          {/* Shared Paint / Stamp Switcher (Terrain, Water, Flora) */}
-          {cat !== 'fx' && (
+          {/* Shared Paint / Stamp / Erase Brush / Erase Stamp Switcher */}
+          {cat !== 'fx' ? (
             <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#1a0e06] border border-[#5d341b]">
               <button
                 type="button"
@@ -1153,6 +1294,134 @@ export const InGameWorldBuilderStudio: React.FC<InGameWorldBuilderStudioProps> =
                 <Stamp className="w-3.5 h-3.5" />
                 <span>Single Stamp</span>
               </button>
+              <button
+                type="button"
+                onClick={() => onSetInteractionMode('eraseBrush')}
+                onMouseEnter={(e) => {
+                  const copy = getWorldBuilderTooltipCopy('mode_eraseBrush', 'Erase Brush');
+                  showTooltip(e.currentTarget, {
+                    title: 'Erase Brush Mode',
+                    description: copy.description,
+                    tip: copy.tip,
+                    accentHex: '#F43F5E',
+                    placement: 'left',
+                  });
+                }}
+                onMouseLeave={clearTooltip}
+                className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-[11.5px] font-bold transition-colors cursor-pointer ${
+                  state.interactionMode === 'eraseBrush'
+                    ? 'bg-[#f43f5e] text-white shadow-[0_0_14px_rgba(244,63,94,0.35)]'
+                    : 'text-[#e5b8be] hover:text-white hover:bg-[#3a161b]/70'
+                }`}
+              >
+                <Eraser className="w-3.5 h-3.5" />
+                <span>Erase Brush</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onSetInteractionMode('eraseStamp')}
+                onMouseEnter={(e) => {
+                  const copy = getWorldBuilderTooltipCopy('mode_eraseStamp', 'Erase Stamp');
+                  showTooltip(e.currentTarget, {
+                    title: 'Erase Stamp Mode',
+                    description: copy.description,
+                    tip: copy.tip,
+                    accentHex: '#F43F5E',
+                    placement: 'left',
+                  });
+                }}
+                onMouseLeave={clearTooltip}
+                className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-[11.5px] font-bold transition-colors cursor-pointer ${
+                  state.interactionMode === 'eraseStamp'
+                    ? 'bg-[#f43f5e] text-white shadow-[0_0_14px_rgba(244,63,94,0.35)]'
+                    : 'text-[#e5b8be] hover:text-white hover:bg-[#3a161b]/70'
+                }`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Erase Stamp</span>
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#1a0e06] border border-[#5d341b]">
+                <button
+                  type="button"
+                  onClick={() => onSetInteractionMode('stamp')}
+                  className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-[10.5px] font-bold transition-colors cursor-pointer ${
+                    state.interactionMode === 'stamp' || state.interactionMode === 'paint'
+                      ? 'bg-[#F59E0B] text-[#1a0f07]'
+                      : 'text-[#cfb692] hover:text-[#faedd4]'
+                  }`}
+                >
+                  <Stamp className="w-3 h-3" />
+                  <span>Stamp FX</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSetInteractionMode('eraseBrush')}
+                  onMouseEnter={(e) => {
+                    const copy = getWorldBuilderTooltipCopy('mode_eraseBrush', 'Erase Brush');
+                    showTooltip(e.currentTarget, {
+                      title: 'FX Erase Brush',
+                      description: 'Sweep across the world to delete all FX emitters inside the crimson brush circle.',
+                      tip: copy.tip,
+                      accentHex: '#F43F5E',
+                      placement: 'left',
+                    });
+                  }}
+                  onMouseLeave={clearTooltip}
+                  className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-[10.5px] font-bold transition-colors cursor-pointer ${
+                    state.interactionMode === 'eraseBrush'
+                      ? 'bg-[#f43f5e] text-white'
+                      : 'text-[#e5b8be] hover:text-white hover:bg-[#3a161b]/70'
+                  }`}
+                >
+                  <Eraser className="w-3 h-3" />
+                  <span>Erase Brush</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSetInteractionMode('eraseStamp')}
+                  onMouseEnter={(e) => {
+                    const copy = getWorldBuilderTooltipCopy('mode_eraseStamp', 'Erase Stamp');
+                    showTooltip(e.currentTarget, {
+                      title: 'FX Erase Stamp',
+                      description: 'Click near any single FX emitter in the 3D scene to remove just that emitter.',
+                      tip: copy.tip,
+                      accentHex: '#F43F5E',
+                      placement: 'left',
+                    });
+                  }}
+                  onMouseLeave={clearTooltip}
+                  className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-[10.5px] font-bold transition-colors cursor-pointer ${
+                    state.interactionMode === 'eraseStamp'
+                      ? 'bg-[#f43f5e] text-white'
+                      : 'text-[#e5b8be] hover:text-white hover:bg-[#3a161b]/70'
+                  }`}
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>Erase Stamp</span>
+                </button>
+              </div>
+              {state.interactionMode === 'eraseBrush' && (
+                <label className="block space-y-1 p-2.5 rounded-xl bg-[#271113] border border-[#f43f5e]/45">
+                  <div className="flex justify-between text-[11px] text-[#fecdd3]">
+                    <span>FX Erase Radius</span>
+                    <span className="font-mono tabular-nums text-[#fda4af]">
+                      {state.brushRadius.toFixed(1)}m
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={2.0}
+                    max={26}
+                    step={0.5}
+                    value={state.brushRadius}
+                    onChange={(e) => onSetBrushSettings({ radius: Number(e.target.value) })}
+                    className="w-full accent-[#f43f5e] h-1.5 cursor-pointer"
+                  />
+                </label>
+              )}
             </div>
           )}
 
@@ -1626,11 +1895,75 @@ export const InGameWorldBuilderStudio: React.FC<InGameWorldBuilderStudioProps> =
           {/* ---------------- FLORA RIGHT CONTROLS ---------------- */}
           {cat === 'flora' && (
             <>
+              {(state.interactionMode === 'eraseBrush' || state.interactionMode === 'eraseStamp') && (
+                <div className="p-2.5 rounded-xl bg-[#291215] border border-[#f43f5e]/55 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-[#ffe4e6]">
+                      Flora Erase Scope
+                    </span>
+                    <span className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded bg-[#f43f5e]/20 text-[#fda4af]">
+                      {state.interactionMode === 'eraseBrush' ? 'Area Sweep' : 'Single Pick'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onSetFloraEraseScope('tab')}
+                      className={`py-1.5 px-2 rounded-lg text-[10.5px] font-bold border transition-colors cursor-pointer ${
+                        state.floraEraseScope === 'tab'
+                          ? 'bg-[#f43f5e] text-white border-[#fda4af]'
+                          : 'bg-[#1a0c0e] text-[#fecdd3] border-[#7f2933] hover:border-[#f43f5e]'
+                      }`}
+                    >
+                      This Tab Only
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSetFloraEraseScope('all')}
+                      className={`py-1.5 px-2 rounded-lg text-[10.5px] font-bold border transition-colors cursor-pointer ${
+                        state.floraEraseScope === 'all'
+                          ? 'bg-[#f43f5e] text-white border-[#fda4af]'
+                          : 'bg-[#1a0c0e] text-[#fecdd3] border-[#7f2933] hover:border-[#f43f5e]'
+                      }`}
+                    >
+                      All Flora
+                    </button>
+                  </div>
+                  <div className="text-[9.5px] text-[#f3c6cc] leading-tight">
+                    {state.floraEraseScope === 'tab'
+                      ? `Erases only items matching the active ${
+                          state.floraSubTab === 'trees'
+                            ? 'Trees'
+                            : state.floraSubTab === 'waterPlants'
+                            ? 'Water Plants'
+                            : state.floraSubTab === 'grass'
+                            ? 'Grass'
+                            : 'Ground Plants & Bushes'
+                        } tab.`
+                      : 'Erases trees, bushes, flowers, ferns, and water plants together.'}
+                  </div>
+                </div>
+              )}
+
               <div className="space-y-2.5 p-2.5 rounded-xl bg-[#1e1007] border border-[#5d341b]/70">
                 <label className="block space-y-1">
                   <div className="flex justify-between text-[11px] text-[#e8cfa0]">
-                    <span>{state.interactionMode === 'stamp' ? 'Specimen Scale' : 'Brush Radius'}</span>
-                    <span className="font-mono tabular-nums text-[#4ade80]">
+                    <span>
+                      {state.interactionMode === 'stamp'
+                        ? 'Specimen Scale'
+                        : state.interactionMode === 'eraseStamp'
+                        ? 'Pick Precision'
+                        : state.interactionMode === 'eraseBrush'
+                        ? 'Erase Brush Radius'
+                        : 'Brush Radius'}
+                    </span>
+                    <span
+                      className={`font-mono tabular-nums ${
+                        state.interactionMode === 'eraseBrush' || state.interactionMode === 'eraseStamp'
+                          ? 'text-[#fda4af]'
+                          : 'text-[#4ade80]'
+                      }`}
+                    >
                       {state.interactionMode === 'stamp'
                         ? `${state.stampScale.toFixed(2)}×`
                         : `${state.brushRadius.toFixed(1)}m`}
@@ -1654,7 +1987,11 @@ export const InGameWorldBuilderStudio: React.FC<InGameWorldBuilderStudioProps> =
                       step={0.5}
                       value={state.brushRadius}
                       onChange={(e) => onSetBrushSettings({ radius: Number(e.target.value) })}
-                      className="w-full accent-[#22C55E] h-1.5 cursor-pointer"
+                      className={`w-full h-1.5 cursor-pointer ${
+                        state.interactionMode === 'eraseBrush' || state.interactionMode === 'eraseStamp'
+                          ? 'accent-[#f43f5e]'
+                          : 'accent-[#22C55E]'
+                      }`}
                     />
                   )}
                 </label>
@@ -2184,7 +2521,15 @@ export const InGameWorldBuilderStudio: React.FC<InGameWorldBuilderStudioProps> =
           className="px-3.5 py-1.5 rounded-full border border-[#82542a]/80 text-[11px] text-[#e8cfa0] whitespace-nowrap"
           style={{ backgroundColor: 'rgba(26, 14, 7, 0.92)' }}
         >
-          Left-Drag / Click to {state.interactionMode === 'stamp' ? 'stamp' : 'paint'} · Right-Drag to orbit · B switch category · Esc exit
+          Left-Drag / Click to{' '}
+          {state.interactionMode === 'eraseBrush'
+            ? 'erase area'
+            : state.interactionMode === 'eraseStamp'
+            ? 'erase single item'
+            : state.interactionMode === 'stamp'
+            ? 'stamp'
+            : 'paint'}{' '}
+          · Right-Drag to orbit · B switch category · Esc exit
         </div>
       </div>
 

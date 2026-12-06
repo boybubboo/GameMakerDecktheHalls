@@ -24126,6 +24126,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
         !paused && (
           <InGameWorldBuilderStudio
             state={worldBuilderHud}
+            customAssets={store.customAssets}
             onOpenLauncher={openWorldBuilderLauncher}
             onClose={closeAllWorldBuilders}
             onSaveToLevel={saveWorldBuilderToLevel}
@@ -24141,6 +24142,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             }}
             onSetTerrainSubTab={(tab) => worldBuilderRef.current?.setTerrainSubTab(tab)}
             onSetFloraSubTab={(tab) => worldBuilderRef.current?.setFloraSubTab(tab)}
+            onSetFloraEraseScope={(scope) => worldBuilderRef.current?.setFloraEraseScope(scope)}
             onSetInteractionMode={(mode) => worldBuilderRef.current?.setInteractionMode(mode)}
             onSetTerrainBrush={(b) => worldBuilderRef.current?.setActiveTerrainBrush(b)}
             onSetWaterBrush={(b) => worldBuilderRef.current?.setActiveWaterBrush(b)}

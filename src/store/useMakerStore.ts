@@ -50,6 +50,7 @@ import type {
   BuildingMaterialId,
   BuildingShapeId,
   BuiltinMechanismTemplate,
+  BushMakerRecipe,
   CaveGrotto,
   CharacterMakerDoc,
   CraftingRecipe,
@@ -356,7 +357,7 @@ export function useMakerStore() {
   const [plantMakerOpen, setPlantMakerOpen] = useState(false);
   const [plantMakerTargetAssetId, setPlantMakerTargetAssetId] = useState<string | null>(null);
   const [plantMakerInitialSection, setPlantMakerInitialSection] = useState<
-    'plant' | 'flower' | 'grass'
+    'plant' | 'flower' | 'bush' | 'grass'
   >('plant');
   const [characterMakerOpen, setCharacterMakerOpen] = useState(false);
   const [characterMakerTargetAssetId, setCharacterMakerTargetAssetId] = useState<string | null>(null);
@@ -843,8 +844,9 @@ export function useMakerStore() {
       keepMetricScale?: boolean;
       attachBodyPart?: ObjectAttachBodyPart | null;
       linkedInventoryItemId?: string | null;
-      plantSubKind?: 'plant' | 'flower';
+      plantSubKind?: 'plant' | 'flower' | 'bush';
       flowerRecipe?: FlowerMakerRecipe;
+      bushRecipe?: BushMakerRecipe;
       rigSettings?: CustomRigSettings;
     }): Promise<CustomAssetMeta> => {
       const existingMeta = opts.existingAssetId
@@ -869,6 +871,7 @@ export function useMakerStore() {
         linkedInventoryItemId: opts.linkedInventoryItemId,
         plantSubKind: opts.plantSubKind,
         flowerRecipe: opts.flowerRecipe,
+        bushRecipe: opts.bushRecipe,
         rigSettings: opts.rigSettings,
       });
       await saveAssetRecord(meta, buffer);
@@ -4708,7 +4711,7 @@ export function useMakerStore() {
     setPlantMakerInitialSection,
     openPlantMaker: (
       assetId?: string,
-      initialSection?: 'plant' | 'flower' | 'grass'
+      initialSection?: 'plant' | 'flower' | 'bush' | 'grass'
     ) => {
       setPlantMakerTargetAssetId(assetId ?? null);
       setPlantMakerInitialSection(initialSection ?? 'plant');

@@ -561,6 +561,290 @@ export function createFernRosetteGeometry(): THREE.BufferGeometry {
   return merged;
 }
 
+export interface PinnateFernTextureOptions {
+  leafColor?: string;
+  stemColor?: string;
+  tipColor?: string;
+}
+
+/**
+ * Draws an upright pinnate fern frond (bold central rachis stem with 12 opposite pairs
+ * of thick, outward-tapering lanceolate leaflets + apical leaflet) onto a transparent canvas.
+ * Shared by world-scatter cutout fronds and Plant Maker `leafPinnateFern` textures.
+ */
+export function drawPinnateFernFrondCanvas(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  opts: PinnateFernTextureOptions = {}
+): void {
+  const leafHex = opts.leafColor ?? '#F3FAEC';
+  const tipHex = opts.tipColor ?? '#FAFFF5';
+  const stemHex = opts.stemColor ?? '#CFE6C0';
+
+  ctx.clearRect(0, 0, width, height);
+
+  const cx = width * 0.5;
+  const stemBottomY = height * 0.995;
+  const stemTopY = height * 0.05;
+
+  const baseCol = new THREE.Color(leafHex);
+  const tipCol = new THREE.Color(tipHex);
+  const stemCol = new THREE.Color(stemHex);
+  const darkEdgeCol = baseCol.clone().multiplyScalar(0.82);
+  const leafletCol = new THREE.Color();
+
+  // Draw 12 opposite pairs with thick, crisp leaves and clean spacing between rows
+  const pairs = 12;
+  for (let i = 0; i < pairs; i++) {
+    const frac = i / (pairs - 1); // 0 = bottom pair, 1 = top pair
+    // Frond stem Y (bottom-to-top: 88% down to 10.5%)
+    const yAttach = height * (0.88 - frac * 0.775);
+
+    // Broad near the lower third and tapering smoothly outward toward the apex
+    const env =
+      frac < 0.14
+        ? 0.86 + 0.14 * Math.sin((frac / 0.14) * (Math.PI * 0.5))
+        : Math.max(0.22, Math.pow(1 - (frac - 0.14) / 0.88, 0.76));
+    const leafletLen = width * 0.45 * env;
+    const halfW = Math.max(height * 0.011, width * 0.052 * (0.42 + 0.58 * env));
+
+    // Gentle upward-outward sweep (~20..28 deg)
+    const riseY = leafletLen * (0.36 + frac * 0.14);
+    const reachX = leafletLen * 0.93;
+
+    const axisLen = Math.max(1, Math.hypot(reachX, riseY));
+    const tx = reachX / axisLen;
+    const ty = -riseY / axisLen;
+    // Outward normal pointing strictly UP-left relative to right-pointing leaflet: (ty, -tx)
+    const nx = ty;
+    const ny = -tx;
+
+    const midX = reachX * 0.42;
+    const midY = -riseY * 0.42;
+    const baseAttachX = width * 0.008;
+
+    leafletCol.copy(baseCol).lerp(tipCol, Math.pow(frac, 1.1) * 0.7);
+    const fillStyle = `#${leafletCol.getHexString()}`;
+    const shadeCol = leafletCol.clone().lerp(darkEdgeCol, 0.26);
+    const shadeStyle = `#${shadeCol.getHexString()}`;
+
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(cx, yAttach);
+      ctx.scale(side, 1);
+
+      // Full thick lanceolate leaflet body
+      ctx.beginPath();
+      ctx.moveTo(baseAttachX, -halfW * 0.28);
+      ctx.quadraticCurveTo(
+        midX + nx * halfW * 1.48,
+        midY + ny * halfW * 1.48,
+        reachX,
+        -riseY
+      );
+      ctx.quadraticCurveTo(
+        midX - nx * halfW * 1.38,
+        midY - ny * halfW * 1.38,
+        baseAttachX,
+        halfW * 0.36
+      );
+      ctx.closePath();
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+
+      // Subtle lower-half tonal edge for crisp leaflet definition
+      ctx.beginPath();
+      ctx.moveTo(baseAttachX, halfW * 0.04);
+      ctx.lineTo(reachX, -riseY);
+      ctx.quadraticCurveTo(
+        midX - nx * halfW * 1.38,
+        midY - ny * halfW * 1.38,
+        baseAttachX,
+        halfW * 0.36
+      );
+      ctx.closePath();
+      ctx.fillStyle = shadeStyle;
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  // Plump upright apical/terminal leaflet at the very top of the stem
+  {
+    const apexBaseY = height * 0.095;
+    const apexTipY = height * 0.014;
+    const apexHalfW = width * 0.052;
+    ctx.beginPath();
+    ctx.moveTo(cx, apexBaseY);
+    ctx.quadraticCurveTo(cx - apexHalfW, (apexBaseY + apexTipY) * 0.56, cx, apexTipY);
+    ctx.quadraticCurveTo(cx + apexHalfW, (apexBaseY + apexTipY) * 0.56, cx, apexBaseY);
+    ctx.closePath();
+    ctx.fillStyle = `#${tipCol.getHexString()}`;
+    ctx.fill();
+  }
+
+  // Bold tapered central rachis & petiole stem (thick enough to read clearly at all distances)
+  ctx.beginPath();
+  const baseHalfW = Math.max(4.5, width * 0.022);
+  const tipHalfW = Math.max(1.8, width * 0.008);
+  ctx.moveTo(cx - baseHalfW, stemBottomY);
+  ctx.lineTo(cx - tipHalfW, stemTopY);
+  ctx.lineTo(cx + tipHalfW, stemTopY);
+  ctx.lineTo(cx + baseHalfW, stemBottomY);
+  ctx.closePath();
+  ctx.fillStyle = `#${stemCol.getHexString()}`;
+  ctx.fill();
+}
+
+let cachedPinnateFernTexture: THREE.CanvasTexture | null = null;
+
+/**
+ * Returns a single shared 256x512 alpha-cutout pinnate fern frond texture tinted in bright
+ * neutral-sage white so per-frond vertex colors and instance tints render crisp multi-tone fronds.
+ */
+export function getPinnateFernFrondTexture(): THREE.CanvasTexture {
+  if (cachedPinnateFernTexture) return cachedPinnateFernTexture;
+
+  if (typeof document === 'undefined') {
+    const tex = new THREE.CanvasTexture(new ImageData(2, 2) as unknown as HTMLCanvasElement);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    cachedPinnateFernTexture = tex;
+    return tex;
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  drawPinnateFernFrondCanvas(ctx, canvas.width, canvas.height, {
+    leafColor: '#EEF8E6',
+    tipColor: '#FAFFF5',
+    stemColor: '#D6ECC9',
+  });
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  cachedPinnateFernTexture = tex;
+  return tex;
+}
+
+/**
+ * Ultra-low-GPU upright stemmed pinnate fern cluster (9 gracefully curved V-creased frond cards,
+ * 16 tris/frond = 144 tris total) flaring outward with per-frond multi-green vertex colors
+ * matching the layered botanical contrast of bright spring-green and deep emerald fronds.
+ */
+export function createStemmedPinnateFernGeometry(): THREE.BufferGeometry {
+  const frondSpecs: {
+    yawDeg: number;
+    leanDeg: number;
+    rollDeg: number;
+    height: number;
+    width: number;
+    arch: number;
+    offsetX: number;
+    offsetZ: number;
+    hex: string;
+  }[] = [
+    // 2 tall central hero fronds (rich emerald green, upright with gentle outward taper)
+    { yawDeg: -18, leanDeg: 14, rollDeg: -14, height: 1.26, width: 0.68, arch: 0.24, offsetX: -0.025, offsetZ: 0.01, hex: '#237A37' },
+    { yawDeg: 156, leanDeg: 16, rollDeg: 16, height: 1.20, width: 0.66, arch: 0.26, offsetX: 0.028, offsetZ: -0.01, hex: '#2A893D' },
+    // 3 mid-ring outward-arching fronds (mixed bright spring-green & emerald)
+    { yawDeg: 48, leanDeg: 28, rollDeg: -18, height: 1.06, width: 0.64, arch: 0.30, offsetX: 0.035, offsetZ: 0.03, hex: '#6EC042' },
+    { yawDeg: -110, leanDeg: 32, rollDeg: 15, height: 1.02, width: 0.62, arch: 0.32, offsetX: -0.04, offsetZ: -0.02, hex: '#7CCF48' },
+    { yawDeg: -50, leanDeg: 26, rollDeg: 12, height: 1.10, width: 0.64, arch: 0.28, offsetX: -0.02, offsetZ: 0.04, hex: '#439F40' },
+    // 4 outer spreading fronds (wide radial fan so the cluster reads full from every angle)
+    { yawDeg: 106, leanDeg: 42, rollDeg: -12, height: 0.90, width: 0.56, arch: 0.34, offsetX: 0.045, offsetZ: -0.03, hex: '#62B63F' },
+    { yawDeg: -165, leanDeg: 46, rollDeg: 14, height: 0.86, width: 0.55, arch: 0.36, offsetX: -0.03, offsetZ: -0.045, hex: '#257E38' },
+    { yawDeg: 16, leanDeg: 48, rollDeg: 18, height: 0.82, width: 0.52, arch: 0.36, offsetX: 0.025, offsetZ: 0.045, hex: '#4DA641' },
+    { yawDeg: -82, leanDeg: 45, rollDeg: -16, height: 0.84, width: 0.54, arch: 0.35, offsetX: -0.05, offsetZ: 0.015, hex: '#77C746' },
+  ];
+
+  const parts: THREE.BufferGeometry[] = [];
+  const uSegs = 2;
+  const vSegs = 4;
+  const cols = uSegs + 1;
+  const rows = vSegs + 1;
+
+  for (const spec of frondSpecs) {
+    const positions = new Float32Array(cols * rows * 3);
+    const uvs = new Float32Array(cols * rows * 2);
+    const colors = new Float32Array(cols * rows * 3);
+    const indices: number[] = [];
+
+    const frondCol = new THREE.Color(spec.hex);
+    const yaw = THREE.MathUtils.degToRad(spec.yawDeg);
+    const lean = THREE.MathUtils.degToRad(spec.leanDeg);
+    const roll = THREE.MathUtils.degToRad(spec.rollDeg);
+
+    const rotMat = new THREE.Matrix4().makeRotationFromEuler(
+      new THREE.Euler(lean, yaw, roll, 'YXZ')
+    );
+    const vTmp = new THREE.Vector3();
+
+    for (let iy = 0; iy < rows; iy++) {
+      const t = iy / vSegs; // 0 = ground stem base, 1 = frond tip
+      const zArch = Math.pow(t, 1.65) * spec.arch;
+      const yPos = t * spec.height;
+      // Gentle tonal gradient: slightly deeper at base, slightly brighter toward upper tip
+      const shade = 0.90 + 0.16 * t;
+
+      for (let ix = 0; ix < cols; ix++) {
+        const u = ix / uSegs; // 0..1
+        const uCentered = u * 2 - 1; // -1..+1
+        const px = uCentered * spec.width * 0.5;
+        // Subtle midrib V-crease so left/right halves catch directional sunlight cleanly
+        const zCrease = Math.abs(uCentered) * 0.032 * (1 - 0.35 * t);
+
+        vTmp.set(px, yPos, zArch + zCrease).applyMatrix4(rotMat);
+        vTmp.x += spec.offsetX;
+        vTmp.z += spec.offsetZ;
+
+        const idx = iy * cols + ix;
+        positions[idx * 3] = vTmp.x;
+        positions[idx * 3 + 1] = Math.max(0, vTmp.y);
+        positions[idx * 3 + 2] = vTmp.z;
+
+        uvs[idx * 2] = u;
+        uvs[idx * 2 + 1] = t;
+
+        colors[idx * 3] = Math.min(1, frondCol.r * shade);
+        colors[idx * 3 + 1] = Math.min(1, frondCol.g * shade);
+        colors[idx * 3 + 2] = Math.min(1, frondCol.b * shade);
+      }
+    }
+
+    for (let iy = 0; iy < vSegs; iy++) {
+      for (let ix = 0; ix < uSegs; ix++) {
+        const a = iy * cols + ix;
+        const b = a + 1;
+        const c = a + cols;
+        const d = c + 1;
+        indices.push(a, b, c);
+        indices.push(b, d, c);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    parts.push(geo);
+  }
+
+  return mergeAndOptimizeGeometries(parts, {
+    computeNormals: false,
+    computeBounds: true,
+  })!;
+}
+
 /**
  * Builds a ground-hugging broadleaf woodland hosta / forest plant rosette (6 cupped wide leaves).
  */

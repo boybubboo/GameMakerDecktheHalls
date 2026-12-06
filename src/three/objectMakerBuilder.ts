@@ -1206,7 +1206,7 @@ export function buildObjectMakerSceneGroup(
     const geo = buildPartGeometry(part);
     const mat =
       !part.isCutter && (isPlantShape(part.shape) || part.plantParams)
-        ? createPlantPartMaterial(part.material, part.plantParams)
+        ? createPlantPartMaterial(part.material, part.plantParams, part.shape)
         : createPartMaterial(part.material, Boolean(part.isCutter));
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = sanitizeObjectNodeName(part.name, `Part_${part.id.slice(0, 4)}`);

@@ -535,7 +535,7 @@ CONSTRUCTION RULES & CAPABILITIES (READ CAREFULLY):
   "summary": string,
   "cluster": {
     "target": "leaf" | "petal" | "fantasy",
-    "shape": "leafBanana" | "leafElephantEar" | "leafTeardrop" | "leafBlade" | "leafMonstera" | "leafFern" | "leafLotus" | "leafHeartVine" | "petalRound" | "petalPointed" | "petalRuffled" | "petalOrchid" | "fantasyBell" | "fantasyMushroom" | "fantasySpiralRibbon" | "fantasyTrumpet",
+    "shape": "leafBanana" | "leafElephantEar" | "leafTeardrop" | "leafBlade" | "leafMonstera" | "leafFern" | "leafPinnateFern" | "leafLotus" | "leafHeartVine" | "petalRound" | "petalPointed" | "petalRuffled" | "petalOrchid" | "fantasyBell" | "fantasyMushroom" | "fantasySpiralRibbon" | "fantasyTrumpet",
     "count": number (3..20),
     "layout": "fan" | "randomCenter" | "spiral",
     "symmetrical": boolean,

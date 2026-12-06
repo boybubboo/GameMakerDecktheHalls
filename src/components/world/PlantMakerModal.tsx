@@ -28,6 +28,7 @@ import {
   Spline,
   Sprout,
   Trash2,
+  Trees,
   Undo2,
   Ungroup,
   Wand2,
@@ -57,6 +58,7 @@ import {
   buildPartGeometry,
   centerAndGroundObjectDoc,
   computePartWorldMatrix,
+  exportObjectGroupToGlbBuffer,
   sanitizeObjectNodeName,
 } from '../../three/objectMakerBuilder';
 import {
@@ -75,6 +77,14 @@ import {
   isPlantShape,
   type PlantShapeCategory,
 } from '../../three/plantMakerBuilder';
+import {
+  BUSH_LEAF_SHAPE_OPTIONS,
+  BUSH_STARTER_RECIPES,
+  DEFAULT_BUSH_SPHERES,
+  buildBushGroupFromRecipe,
+  cloneBushSpheres,
+  createDefaultBushRecipe,
+} from '../../three/bushMakerBuilder';
 import {
   createMakerRenderer,
   detectSoftwareGl,
@@ -106,6 +116,8 @@ import {
 import { VertexPaintInspector } from './VertexPaintInspector';
 import type {
   AssetCategory,
+  BotwLeafSpecies,
+  BushMakerRecipe,
   CurveGuideConfig,
   CurveGuidePresetId,
   CustomAssetMeta,
@@ -129,11 +141,11 @@ import { AssetThumbnail } from '../shared/AssetThumbnail';
 export interface PlantMakerModalProps {
   store: MakerStore;
   initialAssetId?: string | null;
-  initialSection?: 'plant' | 'flower' | 'grass';
+  initialSection?: 'plant' | 'flower' | 'bush' | 'grass';
   onClose: () => void;
 }
 
-type StudioSection = 'plant' | 'flower' | 'grass';
+type StudioSection = 'plant' | 'flower' | 'bush' | 'grass';
 type StudioToolMode = 'select' | 'translate' | 'rotate' | 'scale';
 type InspectorTab = 'cluster' | 'shape' | 'pattern' | 'paint';
 type CameraPreset = 'threeQuarter' | 'front' | 'top' | 'close';
@@ -154,6 +166,7 @@ const CLUSTER_SHAPE_IDS: PlantShapeId[] = [
   'leafBlade',
   'leafMonstera',
   'leafFern',
+  'leafPinnateFern',
   'leafLotus',
   'leafHeartVine',
   'petalRound',
@@ -242,9 +255,14 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
   const [flowerRecipe, setFlowerRecipe] = useState<FlowerMakerRecipe>(() =>
     createDefaultFlowerRecipe()
   );
+  const [bushRecipe, setBushRecipe] = useState<BushMakerRecipe>(() =>
+    createDefaultBushRecipe()
+  );
   const [plantName, setPlantName] = useState<string>(() =>
     !initialAssetId && initialSection === 'flower'
       ? FLOWER_STARTER_RECIPES[0].name
+      : !initialAssetId && initialSection === 'bush'
+      ? BUSH_STARTER_RECIPES[0].name
       : 'Tropical Banana Clump'
   );
   const [assetCategory, setAssetCategory] = useState<AssetCategory>('plant');
@@ -460,6 +478,19 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
       setPlaceOnSave(false);
       setShowLoadMenu(false);
 
+      if (asset.plantSubKind === 'bush' && asset.bushRecipe) {
+        const clonedBush = JSON.parse(JSON.stringify(asset.bushRecipe)) as BushMakerRecipe;
+        clonedBush.spheres = cloneBushSpheres(clonedBush.spheres);
+        setBushRecipe(clonedBush);
+        setStudioSection('bush');
+        setPaintStrokes([]);
+        setPaintRedoStack([]);
+        setSelectedGroupId(null);
+        setSelectedPartIds([]);
+        flashToast(`Loaded "${asset.name}" for editing`);
+        return;
+      }
+
       if (asset.plantSubKind === 'flower' && asset.flowerRecipe) {
         setFlowerRecipe(JSON.parse(JSON.stringify(asset.flowerRecipe)) as FlowerMakerRecipe);
         setStudioSection('flower');
@@ -515,6 +546,25 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
       setPaintStrokes([]);
       setPaintRedoStack([]);
       setSelectedGroupId(built.groups[0]?.id ?? null);
+      setSelectedPartIds([]);
+      flashToast(`Loaded "${cloned.name}"`);
+    },
+    [flashToast]
+  );
+
+  const loadStarterBush = useCallback(
+    (preset: BushMakerRecipe) => {
+      const cloned: BushMakerRecipe = {
+        ...preset,
+        spheres: cloneBushSpheres(preset.spheres),
+      };
+      setEditingAssetId(null);
+      setBushRecipe(cloned);
+      setPlantName(cloned.name);
+      setAssetCategory('plant');
+      setPaintStrokes([]);
+      setPaintRedoStack([]);
+      setSelectedGroupId(null);
       setSelectedPartIds([]);
       flashToast(`Loaded "${cloned.name}"`);
     },
@@ -1017,13 +1067,51 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
   // Save built GLB + recipe + vertex paint to Asset Vault (`category: 'plant'`)
   const handleSaveAsset = async (opts?: { asCopy?: boolean; placeNow?: boolean }) => {
-    if (doc.parts.length === 0) {
+    const isBushMode = studioSection === 'bush';
+    if (!isBushMode && doc.parts.length === 0) {
       flashToast('Add at least one leaf, petal, stem, or cluster before saving');
       return;
     }
-    const cleanName = plantName.trim() || 'Custom Plant';
+    const cleanName = plantName.trim() || (isBushMode ? 'Custom Bush' : 'Custom Plant');
     setSaving(true);
     try {
+      const targetId = opts?.asCopy ? undefined : editingAssetId ?? undefined;
+      if (isBushMode) {
+        const finalRecipe: BushMakerRecipe = {
+          ...bushRecipe,
+          name: cleanName,
+          spheres: cloneBushSpheres(bushRecipe.spheres),
+        };
+        const bushRoot = buildBushGroupFromRecipe(finalRecipe, { detail: 'studio' });
+        let buffer: ArrayBuffer;
+        try {
+          buffer = await exportObjectGroupToGlbBuffer(bushRoot);
+        } finally {
+          disposeObject3D(bushRoot);
+        }
+        const meta = await store.saveGeneratedAsset({
+          existingAssetId: targetId,
+          name: cleanName,
+          category: 'plant',
+          buffer,
+          keepMetricScale: true,
+          plantSubKind: 'bush',
+          bushRecipe: finalRecipe,
+        });
+        setBushRecipe(finalRecipe);
+        setEditingAssetId(meta.id);
+        flashToast(targetId ? `Saved "${meta.name}"` : `Saved "${meta.name}" to Bushes`);
+
+        if (opts?.placeNow) {
+          const hero = store.currentLevel?.entities.find((e) => e.kind === 'hero');
+          const bx = hero ? Math.min(0.86, hero.position.x + 0.08) : 0.5;
+          const by = hero ? Math.min(0.86, hero.position.y + 0.06) : 0.5;
+          store.addEntity('scenery', meta.name, { x: bx, y: by }, meta.id);
+          flashToast(`Saved & placed "${meta.name}" in level`);
+        }
+        return;
+      }
+
       const uniqueDoc = ensureUniquePlantNodeNames(doc);
       const { doc: groundedDoc, shift } = centerAndGroundObjectDoc(uniqueDoc);
       const shiftedStrokes =
@@ -1033,7 +1121,6 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
         vertexPaintStrokes: shiftedStrokes.length > 0 ? shiftedStrokes : undefined,
       };
       const { buffer } = await buildAndExportObjectDocToGlb(docWithPaint);
-      const targetId = opts?.asCopy ? undefined : editingAssetId ?? undefined;
       const isFlowerMode = studioSection === 'flower';
       const meta = await store.saveGeneratedAsset({
         existingAssetId: targetId,
@@ -1624,7 +1711,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0 || studioState.isDraggingGizmo) return;
       const cur = latestRef.current;
-      if (cur.studioSection === 'grass') return;
+      if (cur.studioSection === 'grass' || cur.studioSection === 'bush') return;
       const isPaintingNow =
         cur.inspectorTab === 'paint' && cur.paintTool === 'paint' && !cur.spaceOrbiting;
       if (isPaintingNow) {
@@ -1653,6 +1740,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
     const onPointerMove = (e: PointerEvent) => {
       const cur = latestRef.current;
+      if (cur.studioSection === 'grass' || cur.studioSection === 'bush') return;
       const isPaintingNow =
         cur.inspectorTab === 'paint' && cur.paintTool === 'paint' && !cur.spaceOrbiting;
       if (isPaintingNow) {
@@ -1684,7 +1772,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
     };
 
     const onPointerUp = (e: PointerEvent) => {
-      if (latestRef.current.studioSection === 'grass') {
+      if (latestRef.current.studioSection === 'grass' || latestRef.current.studioSection === 'bush') {
         marqueeStart = null;
         pointerDownClient = null;
         setMarqueeRect(null);
@@ -2016,7 +2104,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
     };
   }, [pushHistory]);
 
-  // Rebuild botanical 3D scene whenever doc changes
+  // Rebuild botanical or bush 3D scene whenever doc, bushRecipe, or studioSection changes
   useEffect(() => {
     const s = studioRef.current;
     if (!s || s.isDraggingGizmo) return;
@@ -2028,23 +2116,38 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
     s.groupNodes.clear();
     s.paintableMeshes = [];
 
+    if (studioSection === 'bush') {
+      const bushGroup = buildBushGroupFromRecipe(bushRecipe, { detail: 'studio' });
+      s.objectRootHolder.add(bushGroup);
+      return;
+    }
+
     const built = buildObjectMakerSceneGroup(doc, true);
     s.objectRootHolder.add(built.root);
     s.partMeshes = built.partMeshes;
     s.groupNodes = built.groupNodes;
     s.paintableMeshes = prepareObjectForVertexPainting(built.root);
-  }, [doc]);
+  }, [doc, bushRecipe, studioSection]);
 
   // Replay non-destructive vertex paint strokes whenever doc rebuilds or paintStrokes change
   useEffect(() => {
     const s = studioRef.current;
     const root = s?.objectRootHolder.children[0];
-    if (!s || !root || s.isDraggingGizmo || s.paintSession.brushing) return;
+    if (
+      !s ||
+      !root ||
+      studioSection === 'bush' ||
+      studioSection === 'grass' ||
+      s.isDraggingGizmo ||
+      s.paintSession.brushing
+    ) {
+      return;
+    }
     resetObjectVertexPaint(root);
     if (paintStrokes.length > 0) {
       applyVertexPaintStrokesToObject(root, paintStrokes);
     }
-  }, [paintStrokes, doc]);
+  }, [paintStrokes, doc, studioSection]);
 
   // Rebuild Curve Guide spline & draggable control points
   useEffect(() => {
@@ -2053,7 +2156,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
     disposeObject3D(s.curveGroup);
     s.curveGroup.clear();
     s.curveHandleMeshes = [];
-    if (!curveEnabled) return;
+    if (!curveEnabled || studioSection === 'bush' || studioSection === 'grass') return;
 
     const curve = buildCurveInstance(curveCfg);
     const pts = curve.getPoints(48);
@@ -2073,20 +2176,21 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
       s.curveGroup.add(handle);
       s.curveHandleMeshes.push(handle);
     });
-  }, [curveEnabled, curveCfg, activeCurvePtIdx]);
+  }, [curveEnabled, curveCfg, activeCurvePtIdx, studioSection]);
 
   // Sync Grass Sample Patch visibility & live uniforms when Grass Maker section is active
   useEffect(() => {
     const s = studioRef.current;
     if (!s) return;
     const isGrass = studioSection === 'grass';
+    const isBush = studioSection === 'bush';
 
     s.objectRootHolder.visible = !isGrass;
-    s.curveGroup.visible = !isGrass;
-    s.selectionBoxGroup.visible = !isGrass;
+    s.curveGroup.visible = !isGrass && !isBush;
+    s.selectionBoxGroup.visible = !isGrass && !isBush;
     s.soilRing.visible = !isGrass;
     s.grid.visible = !isGrass;
-    s.transformControls.getHelper().visible = !isGrass;
+    s.transformControls.getHelper().visible = !isGrass && !isBush;
     s.grassPreview.group.visible = isGrass;
 
     if (isGrass) {
@@ -2110,7 +2214,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
     store.currentLevel?.biome,
   ]);
 
-  // Frame camera smoothly when switching into Grass Maker
+  // Frame camera smoothly when switching sections
   useEffect(() => {
     const s = studioRef.current;
     if (!s) return;
@@ -2118,6 +2222,10 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
       const dist = grassPatchSize >= 6 ? 4.8 : grassPatchSize <= 2.5 ? 2.45 : 3.45;
       s.camera.position.set(dist, dist * 0.62, dist * 1.12);
       s.controls.target.set(0, 0.28, 0);
+      s.controls.update();
+    } else if (studioSection === 'bush') {
+      s.camera.position.set(2.3, 1.45, 2.7);
+      s.controls.target.set(0, 0.45, 0);
       s.controls.update();
     } else {
       s.camera.position.set(2.85, 2.05, 3.25);
@@ -2131,7 +2239,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
     const s = studioRef.current;
     if (!s || s.isDraggingGizmo) return;
 
-    if (studioSection === 'grass') {
+    if (studioSection === 'grass' || studioSection === 'bush') {
       s.controls.enabled = true;
       s.controls.mouseButtons = {
         LEFT: THREE.MOUSE.ROTATE,
@@ -2323,6 +2431,24 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
       return;
     }
 
+    if (studioSection === 'bush') {
+      if (preset === 'front') {
+        s.camera.position.set(0, 0.72, 2.85);
+        s.controls.target.set(0, 0.42, 0);
+      } else if (preset === 'top') {
+        s.camera.position.set(0, 3.6, 0.01);
+        s.controls.target.set(0, 0, 0);
+      } else if (preset === 'close') {
+        s.camera.position.set(1.25, 0.85, 1.45);
+        s.controls.target.set(0, 0.42, 0);
+      } else {
+        s.camera.position.set(2.3, 1.45, 2.7);
+        s.controls.target.set(0, 0.45, 0);
+      }
+      s.controls.update();
+      return;
+    }
+
     if (preset === 'front') {
       s.camera.position.set(0, 1.15, 3.8);
       s.controls.target.set(0, 0.55, 0);
@@ -2393,11 +2519,20 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               Plant Maker
             </span>
 
-            {/* Section Switcher: Botanical Plants vs Flower Maker vs Grass & Meadow */}
+            {/* Section Switcher: Botanical Plants vs Flower Maker vs Bush Maker vs Grass & Meadow */}
             <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
               <button
                 type="button"
-                onClick={() => setStudioSection('plant')}
+                onClick={() => {
+                  setStudioSection('plant');
+                  setEditingAssetId((prev) => {
+                    if (!prev) return null;
+                    const found = store.customAssets.find((a) => a.id === prev);
+                    return found && found.plantSubKind !== 'bush' && found.plantSubKind !== 'flower'
+                      ? prev
+                      : null;
+                  });
+                }}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors whitespace-nowrap ${
                   studioSection === 'plant'
                     ? 'bg-[#20B46A] text-white shadow-sm'
@@ -2417,6 +2552,11 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                     setPlantName(flowerRecipe.name);
                     setSelectedGroupId(built.groups[0]?.id ?? null);
                     setSelectedPartIds([]);
+                    setEditingAssetId((prev) => {
+                      if (!prev) return null;
+                      const found = store.customAssets.find((a) => a.id === prev);
+                      return found?.plantSubKind === 'flower' ? prev : null;
+                    });
                   }
                 }}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors whitespace-nowrap ${
@@ -2427,6 +2567,28 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               >
                 <Flower2 size={12} />
                 <span>Flower Maker</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (studioSection !== 'bush') {
+                    setStudioSection('bush');
+                    setPlantName(bushRecipe.name || BUSH_STARTER_RECIPES[0].name);
+                    setEditingAssetId((prev) => {
+                      if (!prev) return null;
+                      const found = store.customAssets.find((a) => a.id === prev);
+                      return found?.plantSubKind === 'bush' ? prev : null;
+                    });
+                  }
+                }}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                  studioSection === 'bush'
+                    ? 'bg-[#16A34A] text-white shadow-sm'
+                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Trees size={12} />
+                <span>Bush Maker</span>
               </button>
               <button
                 type="button"
@@ -2451,10 +2613,18 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                     setPlantName(e.target.value);
                     if (studioSection === 'flower') {
                       setFlowerRecipe((prev) => ({ ...prev, name: e.target.value }));
+                    } else if (studioSection === 'bush') {
+                      setBushRecipe((prev) => ({ ...prev, name: e.target.value }));
                     }
                   }}
                   maxLength={40}
-                  placeholder={studioSection === 'flower' ? 'Flower name…' : 'Plant name…'}
+                  placeholder={
+                    studioSection === 'flower'
+                      ? 'Flower name…'
+                      : studioSection === 'bush'
+                      ? 'Bush name…'
+                      : 'Plant name…'
+                  }
                   className="w-40 sm:w-48 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-extrabold focus:outline-none focus:border-[#20B46A]"
                 />
                 {studioSection === 'plant' && (
@@ -2534,7 +2704,11 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                                 <div className="min-w-0 flex-1">
                                   <div className="text-xs font-bold truncate">{asset.name}</div>
                                   <div className="text-[10px] text-slate-500 dark:text-[#949BB0]">
-                                    {asset.objectRecipe
+                                    {asset.plantSubKind === 'bush' || asset.bushRecipe
+                                      ? 'Custom Bush'
+                                      : asset.plantSubKind === 'flower'
+                                      ? 'Custom Flower'
+                                      : asset.objectRecipe
                                       ? `${asset.objectRecipe.parts.length} parts`
                                       : 'External GLB'}
                                   </div>
@@ -2657,7 +2831,11 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   disabled={saving}
                   onClick={() => void handleSaveAsset({ placeNow: placeOnSave })}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl hover:opacity-95 text-white text-xs font-extrabold shadow-sm disabled:opacity-50 whitespace-nowrap ${
-                    studioSection === 'flower' ? 'bg-[#EC4899]' : 'bg-[#20B46A]'
+                    studioSection === 'flower'
+                      ? 'bg-[#EC4899]'
+                      : studioSection === 'bush'
+                      ? 'bg-[#16A34A]'
+                      : 'bg-[#20B46A]'
                   }`}
                 >
                   <Save size={13} />
@@ -2668,6 +2846,8 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       ? 'Save Changes'
                       : studioSection === 'flower'
                       ? 'Save Flower'
+                      : studioSection === 'bush'
+                      ? 'Save Bush'
                       : 'Save to Plants'}
                   </span>
                 </button>
@@ -3239,6 +3419,106 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
             </aside>
           )}
 
+          {/* LEFT DOCK: BUSH MAKER PREMADE BUSHES & SAVED BUSHES */}
+          {showLeftDock && studioSection === 'bush' && (
+            <aside className="w-[262px] shrink-0 border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex flex-col min-h-0">
+              <div className="p-3 border-b border-slate-200/80 dark:border-white/[0.08] space-y-2 shrink-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#16A34A]">
+                    Premade Bushes
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBushRecipe((prev) => ({
+                        ...prev,
+                        seed: Math.floor(Math.random() * 90000 + 100),
+                      }))
+                    }
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#16A34A] hover:underline"
+                  >
+                    <Dices size={12} />
+                    <span>Reseed</span>
+                  </button>
+                </div>
+                <div className="space-y-1.5 max-h-[290px] overflow-y-auto pr-1 maker-scroll">
+                  {BUSH_STARTER_RECIPES.map((preset) => (
+                    <button
+                      key={preset.id ?? preset.name}
+                      type="button"
+                      onClick={() => loadStarterBush(preset)}
+                      className="w-full p-2 rounded-xl bg-white dark:bg-[#1B202C] hover:border-[#16A34A] border border-slate-200/80 dark:border-white/[0.06] text-left transition-colors space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
+                          {preset.name}
+                        </span>
+                        <div className="flex items-center -space-x-1 shrink-0">
+                          <span
+                            className="w-3 h-3 rounded-full border border-black/25"
+                            style={{ backgroundColor: preset.leafColor }}
+                          />
+                          {preset.fruitEnabled && (
+                            <span
+                              className="w-3 h-3 rounded-full border border-black/25"
+                              style={{ backgroundColor: preset.fruitColor }}
+                            />
+                          )}
+                          {preset.flowersEnabled && (
+                            <span
+                              className="w-3 h-3 rounded-full border border-black/25"
+                              style={{ backgroundColor: preset.flowerColor }}
+                            />
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-[#8E96AB]">
+                        {preset.sphereCount} {preset.sphereCount === 1 ? 'sphere' : 'spheres'} · {preset.leafShape} · {preset.leafCount} leaves
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex-1 min-h-0 flex flex-col p-3 space-y-2">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB] shrink-0">
+                  Saved Bushes ({savedPlantAssets.filter((a) => a.plantSubKind === 'bush').length})
+                </div>
+                <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1 maker-scroll">
+                  {savedPlantAssets
+                    .filter((a) => a.plantSubKind === 'bush')
+                    .map((asset) => (
+                      <button
+                        key={asset.id}
+                        type="button"
+                        onClick={() => loadExistingAsset(asset)}
+                        className={`w-full flex items-center gap-2 p-2 rounded-xl border text-left transition-colors ${
+                          editingAssetId === asset.id
+                            ? 'bg-[#16A34A]/15 border-[#16A34A]/50'
+                            : 'bg-white dark:bg-[#1B202C] border-slate-200/80 dark:border-white/[0.06] hover:border-[#16A34A]/50'
+                        }`}
+                      >
+                        <AssetThumbnail customAsset={asset} size={34} rounded="rounded-lg" />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold truncate">{asset.name}</div>
+                          <div className="text-[10px] text-slate-500 dark:text-[#8E96AB]">
+                            {asset.bushRecipe
+                              ? `${asset.bushRecipe.sphereCount} puffs · ${asset.bushRecipe.leafShape}`
+                              : 'Custom bush'}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  {savedPlantAssets.filter((a) => a.plantSubKind === 'bush').length === 0 && (
+                    <div className="text-[11px] text-slate-500 dark:text-[#8E96AB] leading-snug">
+                      Shape your bush on the right and click Save Bush so it appears in Plants and in-game Flora.
+                    </div>
+                  )}
+                </div>
+              </div>
+            </aside>
+          )}
+
           {/* CENTER 3D VIEWPORT */}
           <div className="flex-1 min-w-0 relative bg-[#101915] select-none touch-none">
             <div ref={viewportMountRef} className="w-full h-full touch-none" />
@@ -3356,6 +3636,42 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   ))}
                 </div>
               </div>
+            ) : studioSection === 'bush' ? (
+              <div className="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                <div className="flex items-center gap-1.5 bg-[#0F1814]/90 border border-white/[0.1] rounded-xl p-1 pointer-events-auto">
+                  <button
+                    type="button"
+                    onClick={() => setShowLeftDock((v) => !v)}
+                    className="px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-white/10 whitespace-nowrap"
+                  >
+                    {showLeftDock ? '« Presets' : 'Presets »'}
+                  </button>
+                  <div className="w-px h-4 bg-white/10" />
+                  <span className="px-2 py-1 text-[11px] font-bold text-[#4ADE80] tabular-nums whitespace-nowrap">
+                    {bushRecipe.sphereCount} {bushRecipe.sphereCount === 1 ? 'Sphere Group' : 'Sphere Groups'} · {bushRecipe.leafCount} Leaf Clusters
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1 bg-[#0F1814]/90 border border-white/[0.1] rounded-xl p-1 pointer-events-auto">
+                  {(
+                    [
+                      ['threeQuarter', '3/4'],
+                      ['front', 'Front'],
+                      ['top', 'Top'],
+                      ['close', 'Close'],
+                    ] as const
+                  ).map(([preset, lbl]) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setCameraPreset(preset)}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-white/10 whitespace-nowrap"
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
             ) : (
               <div className="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
                 <div className="flex items-center gap-1.5 bg-[#0F1814]/90 border border-white/[0.1] rounded-xl p-1 pointer-events-auto">
@@ -3399,6 +3715,10 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               {studioSection === 'grass' ? (
                 <div className="px-3 py-1 rounded-xl bg-[#0F1814]/85 border border-white/[0.1] text-[11px] font-semibold text-slate-300">
                   Drag to orbit · Scroll to zoom · Amber rings mark clump centers on a 1m square grid
+                </div>
+              ) : studioSection === 'bush' ? (
+                <div className="px-3 py-1 rounded-xl bg-[#0F1814]/85 border border-white/[0.1] text-[11px] font-semibold text-slate-300">
+                  Drag to orbit · Scroll to zoom · Oak-style multi-leaf cluster bush seated on ground
                 </div>
               ) : activeClusterGroup?.plantCluster ? (
                 <div className="flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#0F1814]/95 border border-[#20B46A]/45 text-white pointer-events-auto shadow-xl">
@@ -3969,6 +4289,708 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       className="w-full accent-[#20B46A]"
                     />
                   </label>
+                </div>
+              </div>
+            </aside>
+          ) : studioSection === 'bush' ? (
+            <aside className="w-[342px] xl:w-[372px] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#171A23] flex flex-col min-h-0">
+              <div className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Trees size={14} className="text-[#16A34A]" />
+                  <span className="text-xs font-extrabold tracking-tight">Bush Parameters</span>
+                </div>
+                <span className="text-[11px] font-mono font-bold tabular-nums text-[#16A34A]">
+                  {bushRecipe.sphereCount} {bushRecipe.sphereCount === 1 ? 'group' : 'groups'} · {bushRecipe.leafShape}
+                </span>
+              </div>
+
+              <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-4 maker-scroll">
+                {/* OVERALL BUSH SHAPE */}
+                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                    Overall Bush Size &amp; Proportions
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <label className="block space-y-0.5">
+                      <div className="flex justify-between text-[10.5px] font-semibold">
+                        <span>Overall Width</span>
+                        <span className="font-mono tabular-nums text-[#16A34A]">
+                          {bushRecipe.overallWidth.toFixed(2)}×
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.4}
+                        max={2.6}
+                        step={0.05}
+                        value={bushRecipe.overallWidth}
+                        onChange={(e) =>
+                          setBushRecipe((prev) => ({
+                            ...prev,
+                            overallWidth: Number(e.target.value),
+                          }))
+                        }
+                        className="w-full accent-[#16A34A]"
+                      />
+                    </label>
+                    <label className="block space-y-0.5">
+                      <div className="flex justify-between text-[10.5px] font-semibold">
+                        <span>Overall Height</span>
+                        <span className="font-mono tabular-nums text-[#16A34A]">
+                          {bushRecipe.overallHeight.toFixed(2)}×
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.35}
+                        max={2.4}
+                        step={0.05}
+                        value={bushRecipe.overallHeight}
+                        onChange={(e) =>
+                          setBushRecipe((prev) => ({
+                            ...prev,
+                            overallHeight: Number(e.target.value),
+                          }))
+                        }
+                        className="w-full accent-[#16A34A]"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {/* LEAF SHAPE, SIZE, CLUSTER & DENSITY */}
+                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                    Leaf Shape, Size &amp; Cluster Density
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {BUSH_LEAF_SHAPE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        title={opt.blurb}
+                        onClick={() =>
+                          setBushRecipe((prev) => ({
+                            ...prev,
+                            leafShape: opt.id as BotwLeafSpecies,
+                          }))
+                        }
+                        className={`py-1.5 px-1.5 rounded-xl text-[10.5px] font-bold border transition-colors truncate ${
+                          bushRecipe.leafShape === opt.id
+                            ? 'bg-[#16A34A] border-[#16A34A] text-white'
+                            : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <label className="block space-y-0.5">
+                      <div className="flex justify-between text-[10.5px] font-semibold">
+                        <span>Cluster Density</span>
+                        <span className="font-mono tabular-nums">{bushRecipe.leafCount}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={40}
+                        max={480}
+                        step={5}
+                        value={bushRecipe.leafCount}
+                        onChange={(e) =>
+                          setBushRecipe((prev) => ({
+                            ...prev,
+                            leafCount: Number(e.target.value),
+                          }))
+                        }
+                        className="w-full accent-[#16A34A]"
+                      />
+                    </label>
+                    <label className="block space-y-0.5">
+                      <div className="flex justify-between text-[10.5px] font-semibold">
+                        <span>Cluster Size</span>
+                        <span className="font-mono tabular-nums">{bushRecipe.leafSize.toFixed(2)}m</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.18}
+                        max={1.1}
+                        step={0.02}
+                        value={bushRecipe.leafSize}
+                        onChange={(e) =>
+                          setBushRecipe((prev) => ({
+                            ...prev,
+                            leafSize: Number(e.target.value),
+                          }))
+                        }
+                        className="w-full accent-[#16A34A]"
+                      />
+                    </label>
+                    <label className="block space-y-0.5">
+                      <div className="flex justify-between text-[10.5px] font-semibold">
+                        <span>Leaf Scale</span>
+                        <span className="font-mono tabular-nums">
+                          {bushRecipe.individualLeafSize.toFixed(2)}×
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.35}
+                        max={1.5}
+                        step={0.05}
+                        value={bushRecipe.individualLeafSize}
+                        onChange={(e) =>
+                          setBushRecipe((prev) => ({
+                            ...prev,
+                            individualLeafSize: Number(e.target.value),
+                          }))
+                        }
+                        className="w-full accent-[#16A34A]"
+                      />
+                    </label>
+                    <label className="block space-y-0.5">
+                      <div className="flex justify-between text-[10.5px] font-semibold">
+                        <span>Cluster Bristle</span>
+                        <span className="font-mono tabular-nums">
+                          {Math.round(bushRecipe.perpendicular * 100)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.02}
+                        value={bushRecipe.perpendicular}
+                        onChange={(e) =>
+                          setBushRecipe((prev) => ({
+                            ...prev,
+                            perpendicular: Number(e.target.value),
+                          }))
+                        }
+                        className="w-full accent-[#16A34A]"
+                      />
+                    </label>
+                    <label className="block space-y-0.5">
+                      <div className="flex justify-between text-[10.5px] font-semibold">
+                        <span>Cluster Chaos</span>
+                        <span className="font-mono tabular-nums">
+                          {Math.round(bushRecipe.randomness * 100)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.02}
+                        value={bushRecipe.randomness}
+                        onChange={(e) =>
+                          setBushRecipe((prev) => ({
+                            ...prev,
+                            randomness: Number(e.target.value),
+                          }))
+                        }
+                        className="w-full accent-[#16A34A]"
+                      />
+                    </label>
+                    <label className="block space-y-0.5">
+                      <div className="flex justify-between text-[10.5px] font-semibold">
+                        <span>Size Variety</span>
+                        <span className="font-mono tabular-nums">
+                          {Math.round(bushRecipe.sizeRandomness * 100)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.02}
+                        value={bushRecipe.sizeRandomness}
+                        onChange={(e) =>
+                          setBushRecipe((prev) => ({
+                            ...prev,
+                            sizeRandomness: Number(e.target.value),
+                          }))
+                        }
+                        className="w-full accent-[#16A34A]"
+                      />
+                    </label>
+                  </div>
+
+                  <label className="inline-flex items-center gap-2 text-[11px] font-bold pt-0.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={bushRecipe.innerCoreEnabled}
+                      onChange={(e) =>
+                        setBushRecipe((prev) => ({
+                          ...prev,
+                          innerCoreEnabled: e.target.checked,
+                        }))
+                      }
+                      className="accent-[#16A34A]"
+                    />
+                    <span>Shaded Inner Foliage Core</span>
+                  </label>
+                </div>
+
+                {/* COLOR & HUE */}
+                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                    Color &amp; Hue
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <label className="flex-1 flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer">
+                      <span>Leaf Color</span>
+                      <input
+                        type="color"
+                        value={bushRecipe.leafColor}
+                        onChange={(e) =>
+                          setBushRecipe((prev) => ({ ...prev, leafColor: e.target.value }))
+                        }
+                        className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0"
+                      />
+                    </label>
+                    <div className="flex items-center gap-1">
+                      {['#4FA444', '#3B8C47', '#71BC42', '#D6692C', '#F6A6C1', '#2E6E49'].map(
+                        (hex) => (
+                          <button
+                            key={hex}
+                            type="button"
+                            onClick={() => setBushRecipe((prev) => ({ ...prev, leafColor: hex }))}
+                            aria-label={`Set bush leaf color ${hex}`}
+                            className={`w-5 h-5 rounded-full border-2 ${
+                              bushRecipe.leafColor.toLowerCase() === hex.toLowerCase()
+                                ? 'border-slate-900 dark:border-white scale-110'
+                                : 'border-black/25'
+                            }`}
+                            style={{ backgroundColor: hex }}
+                          />
+                        )
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <label className="block space-y-0.5">
+                      <div className="flex justify-between text-[10.5px] font-semibold">
+                        <span>Hue Shift</span>
+                        <span className="font-mono tabular-nums">{Math.round(bushRecipe.hueShift)}°</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={-180}
+                        max={180}
+                        step={2}
+                        value={bushRecipe.hueShift}
+                        onChange={(e) =>
+                          setBushRecipe((prev) => ({
+                            ...prev,
+                            hueShift: Number(e.target.value),
+                          }))
+                        }
+                        className="w-full accent-[#16A34A]"
+                      />
+                    </label>
+                    <label className="block space-y-0.5">
+                      <div className="flex justify-between text-[10.5px] font-semibold">
+                        <span>Hue Spread</span>
+                        <span className="font-mono tabular-nums">{Math.round(bushRecipe.hueSpread)}°</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={90}
+                        step={1}
+                        value={bushRecipe.hueSpread}
+                        onChange={(e) =>
+                          setBushRecipe((prev) => ({
+                            ...prev,
+                            hueSpread: Number(e.target.value),
+                          }))
+                        }
+                        className="w-full accent-[#16A34A]"
+                      />
+                    </label>
+                    <label className="block space-y-0.5">
+                      <div className="flex justify-between text-[10.5px] font-semibold">
+                        <span>Saturation</span>
+                        <span className="font-mono tabular-nums">
+                          {bushRecipe.saturationShift >= 0 ? '+' : ''}
+                          {Math.round(bushRecipe.saturationShift * 100)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={-0.65}
+                        max={0.65}
+                        step={0.02}
+                        value={bushRecipe.saturationShift}
+                        onChange={(e) =>
+                          setBushRecipe((prev) => ({
+                            ...prev,
+                            saturationShift: Number(e.target.value),
+                          }))
+                        }
+                        className="w-full accent-[#16A34A]"
+                      />
+                    </label>
+                    <label className="block space-y-0.5">
+                      <div className="flex justify-between text-[10.5px] font-semibold">
+                        <span>Brightness</span>
+                        <span className="font-mono tabular-nums">
+                          {bushRecipe.valueShift >= 0 ? '+' : ''}
+                          {Math.round(bushRecipe.valueShift * 100)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={-0.45}
+                        max={0.45}
+                        step={0.02}
+                        value={bushRecipe.valueShift}
+                        onChange={(e) =>
+                          setBushRecipe((prev) => ({
+                            ...prev,
+                            valueShift: Number(e.target.value),
+                          }))
+                        }
+                        className="w-full accent-[#16A34A]"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {/* 1 TO 3 LEAF SPHERE GROUPS */}
+                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                      Leaf Sphere Groups
+                    </span>
+                    <div className="inline-flex rounded-lg bg-white dark:bg-[#171A23] p-0.5 border border-slate-200/80 dark:border-white/[0.08]">
+                      {([1, 2, 3] as const).map((cnt) => (
+                        <button
+                          key={cnt}
+                          type="button"
+                          onClick={() =>
+                            setBushRecipe((prev) => ({
+                              ...prev,
+                              sphereCount: cnt,
+                              spheres: cloneBushSpheres(prev.spheres),
+                            }))
+                          }
+                          className={`px-2.5 py-0.5 rounded-md text-[10.5px] font-extrabold transition-colors ${
+                            bushRecipe.sphereCount === cnt
+                              ? 'bg-[#16A34A] text-white'
+                              : 'text-slate-600 dark:text-[#9FA8BE]'
+                          }`}
+                        >
+                          {cnt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    {bushRecipe.spheres.slice(0, bushRecipe.sphereCount).map((sph, sIdx) => (
+                      <div
+                        key={sph.id || sIdx}
+                        className="p-2.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] space-y-2"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-extrabold text-[#16A34A]">
+                            Sphere Group #{sIdx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setBushRecipe((prev) => {
+                                const nextSpheres = cloneBushSpheres(prev.spheres);
+                                nextSpheres[sIdx] = {
+                                  ...DEFAULT_BUSH_SPHERES[sIdx],
+                                  shapeScale: [...DEFAULT_BUSH_SPHERES[sIdx].shapeScale] as [
+                                    number,
+                                    number,
+                                    number,
+                                  ],
+                                  position: [...DEFAULT_BUSH_SPHERES[sIdx].position] as [
+                                    number,
+                                    number,
+                                    number,
+                                  ],
+                                };
+                                return { ...prev, spheres: nextSpheres };
+                              })
+                            }
+                            className="text-[10px] font-bold text-slate-500 hover:text-[#16A34A]"
+                          >
+                            Reset
+                          </button>
+                        </div>
+
+                        <label className="block space-y-0.5">
+                          <div className="flex justify-between text-[10px] font-semibold">
+                            <span>Group Size</span>
+                            <span className="font-mono tabular-nums">{sph.size.toFixed(2)}×</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0.3}
+                            max={1.9}
+                            step={0.04}
+                            value={sph.size}
+                            onChange={(e) => {
+                              const val = Number(e.target.value);
+                              setBushRecipe((prev) => {
+                                const next = cloneBushSpheres(prev.spheres);
+                                next[sIdx] = { ...next[sIdx], size: val };
+                                return { ...prev, spheres: next };
+                              });
+                            }}
+                            className="w-full accent-[#16A34A]"
+                          />
+                        </label>
+
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {(['Width X', 'Height Y', 'Depth Z'] as const).map((lbl, axisIdx) => (
+                            <label key={lbl} className="block space-y-0.5">
+                              <div className="flex justify-between text-[9.5px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                                <span>{lbl}</span>
+                                <span className="font-mono tabular-nums">
+                                  {sph.shapeScale[axisIdx].toFixed(2)}
+                                </span>
+                              </div>
+                              <input
+                                type="range"
+                                min={0.4}
+                                max={2.0}
+                                step={0.04}
+                                value={sph.shapeScale[axisIdx]}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value);
+                                  setBushRecipe((prev) => {
+                                    const next = cloneBushSpheres(prev.spheres);
+                                    const sc = [...next[sIdx].shapeScale] as [number, number, number];
+                                    sc[axisIdx] = val;
+                                    next[sIdx] = { ...next[sIdx], shapeScale: sc };
+                                    return { ...prev, spheres: next };
+                                  });
+                                }}
+                                className="w-full accent-[#16A34A]"
+                              />
+                            </label>
+                          ))}
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {([
+                            ['Pos X', -1.25, 1.25],
+                            ['Pos Y', 0.12, 1.5],
+                            ['Pos Z', -1.25, 1.25],
+                          ] as const).map(([lbl, minV, maxV], axisIdx) => (
+                            <label key={lbl} className="block space-y-0.5">
+                              <div className="flex justify-between text-[9.5px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                                <span>{lbl}</span>
+                                <span className="font-mono tabular-nums">
+                                  {sph.position[axisIdx].toFixed(2)}
+                                </span>
+                              </div>
+                              <input
+                                type="range"
+                                min={minV}
+                                max={maxV}
+                                step={0.02}
+                                value={sph.position[axisIdx]}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value);
+                                  setBushRecipe((prev) => {
+                                    const next = cloneBushSpheres(prev.spheres);
+                                    const pos = [...next[sIdx].position] as [number, number, number];
+                                    pos[axisIdx] = val;
+                                    next[sIdx] = { ...next[sIdx], position: pos };
+                                    return { ...prev, spheres: next };
+                                  });
+                                }}
+                                className="w-full accent-[#16A34A]"
+                              />
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* TINY FRUIT SPHERES & TINY FLOWERS */}
+                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                    Tiny Fruit &amp; Tiny Flowers
+                  </div>
+
+                  {/* Fruit Spheres */}
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="inline-flex items-center gap-2 text-[11px] font-extrabold cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={bushRecipe.fruitEnabled}
+                          onChange={(e) =>
+                            setBushRecipe((prev) => ({ ...prev, fruitEnabled: e.target.checked }))
+                          }
+                          className="accent-[#EF4444]"
+                        />
+                        <span>Tiny Fruit Spheres</span>
+                      </label>
+                      {bushRecipe.fruitEnabled && (
+                        <input
+                          type="color"
+                          value={bushRecipe.fruitColor}
+                          onChange={(e) =>
+                            setBushRecipe((prev) => ({ ...prev, fruitColor: e.target.value }))
+                          }
+                          className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0"
+                        />
+                      )}
+                    </div>
+                    {bushRecipe.fruitEnabled && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="block space-y-0.5">
+                          <div className="flex justify-between text-[10px] font-semibold">
+                            <span>Count</span>
+                            <span className="font-mono tabular-nums">{bushRecipe.fruitCount}</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={1}
+                            max={48}
+                            step={1}
+                            value={bushRecipe.fruitCount}
+                            onChange={(e) =>
+                              setBushRecipe((prev) => ({
+                                ...prev,
+                                fruitCount: Number(e.target.value),
+                              }))
+                            }
+                            className="w-full accent-[#EF4444]"
+                          />
+                        </label>
+                        <label className="block space-y-0.5">
+                          <div className="flex justify-between text-[10px] font-semibold">
+                            <span>Fruit Size</span>
+                            <span className="font-mono tabular-nums">
+                              {bushRecipe.fruitSize.toFixed(3)}m
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0.025}
+                            max={0.14}
+                            step={0.005}
+                            value={bushRecipe.fruitSize}
+                            onChange={(e) =>
+                              setBushRecipe((prev) => ({
+                                ...prev,
+                                fruitSize: Number(e.target.value),
+                              }))
+                            }
+                            className="w-full accent-[#EF4444]"
+                          />
+                        </label>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Tiny Flowers */}
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="inline-flex items-center gap-2 text-[11px] font-extrabold cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={bushRecipe.flowersEnabled}
+                          onChange={(e) =>
+                            setBushRecipe((prev) => ({
+                              ...prev,
+                              flowersEnabled: e.target.checked,
+                            }))
+                          }
+                          className="accent-[#EC4899]"
+                        />
+                        <span>Tiny Flowers</span>
+                      </label>
+                      {bushRecipe.flowersEnabled && (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="color"
+                            title="Petal color"
+                            value={bushRecipe.flowerColor}
+                            onChange={(e) =>
+                              setBushRecipe((prev) => ({ ...prev, flowerColor: e.target.value }))
+                            }
+                            className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0"
+                          />
+                          <input
+                            type="color"
+                            title="Center color"
+                            value={bushRecipe.flowerCenterColor}
+                            onChange={(e) =>
+                              setBushRecipe((prev) => ({
+                                ...prev,
+                                flowerCenterColor: e.target.value,
+                              }))
+                            }
+                            className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0"
+                          />
+                        </div>
+                      )}
+                    </div>
+                    {bushRecipe.flowersEnabled && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="block space-y-0.5">
+                          <div className="flex justify-between text-[10px] font-semibold">
+                            <span>Count</span>
+                            <span className="font-mono tabular-nums">{bushRecipe.flowerCount}</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={1}
+                            max={48}
+                            step={1}
+                            value={bushRecipe.flowerCount}
+                            onChange={(e) =>
+                              setBushRecipe((prev) => ({
+                                ...prev,
+                                flowerCount: Number(e.target.value),
+                              }))
+                            }
+                            className="w-full accent-[#EC4899]"
+                          />
+                        </label>
+                        <label className="block space-y-0.5">
+                          <div className="flex justify-between text-[10px] font-semibold">
+                            <span>Flower Size</span>
+                            <span className="font-mono tabular-nums">
+                              {bushRecipe.flowerSize.toFixed(3)}m
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0.04}
+                            max={0.22}
+                            step={0.005}
+                            value={bushRecipe.flowerSize}
+                            onChange={(e) =>
+                              setBushRecipe((prev) => ({
+                                ...prev,
+                                flowerSize: Number(e.target.value),
+                              }))
+                            }
+                            className="w-full accent-[#EC4899]"
+                          />
+                        </label>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </aside>

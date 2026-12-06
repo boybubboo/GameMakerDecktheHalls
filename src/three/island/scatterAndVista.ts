@@ -39,6 +39,10 @@ import {
   type BatchInstanceSpec,
 } from '../batchedScatterBuilder';
 import {
+  buildBushByPresetKey,
+  buildBushGroupFromRecipe,
+} from '../bushMakerBuilder';
+import {
   getBiome,
 } from '../../data/registries';
 import type {
@@ -78,6 +82,8 @@ import {
   createCurvedGrassTuftGeometries,
   createDetailedPineTierGeometry,
   createFernRosetteGeometry,
+  createStemmedPinnateFernGeometry,
+  getPinnateFernFrondTexture,
   createMushroomClusterGeometries,
   createOrganicTrunkGeometry,
   createSculptedCanopyLobeGeometry,
@@ -672,6 +678,7 @@ export function createScatterBuildPlan(
   const bushes: ScatterItem[] = [];
   const berryBushes: ScatterItem[] = [];
   const ferns: ScatterItem[] = [];
+  const stemmedFerns: ScatterItem[] = [];
   const broadleafs: ScatterItem[] = [];
   const mushrooms: ScatterItem[] = [];
   const reeds: ScatterItem[] = [];
@@ -817,9 +824,21 @@ export function createScatterBuildPlan(
     } else if (item.kind === 'plant') {
       botanicalItems.push(item);
     }
-    else if (item.kind === 'bush') bushes.push(item);
+    else if (item.kind === 'bush') {
+      if (item.botanicalPresetId || item.customAssetId) {
+        botanicalItems.push(item);
+      } else {
+        bushes.push(item);
+      }
+    }
     else if (item.kind === 'berryBush') berryBushes.push(item);
-    else if (item.kind === 'fern') ferns.push(item);
+    else if (item.kind === 'fern') {
+      if (item.botanicalPresetId === 'fern:stemmed') {
+        stemmedFerns.push(item);
+      } else {
+        ferns.push(item);
+      }
+    }
     else if (item.kind === 'broadleaf') broadleafs.push(item);
     else if (item.kind === 'mushroom') mushrooms.push(item);
     else if (item.kind === 'reed') reeds.push(item);
@@ -1168,6 +1187,8 @@ export function createScatterBuildPlan(
     map?: THREE.Texture | null;
     bumpMap?: THREE.Texture | null;
     bumpScale?: number;
+    alphaTest?: number;
+    vertexColors?: boolean;
     slot?: SceneryTextureSlot;
     baseTintHex?: string;
     preserveFlatShading?: boolean;
@@ -1184,6 +1205,8 @@ export function createScatterBuildPlan(
       map: opts.map ?? null,
       bumpMap: opts.bumpMap ?? null,
       bumpScale: opts.bumpScale ?? 0.1,
+      alphaTest: opts.alphaTest,
+      vertexColors: opts.vertexColors,
       weathering: wCfg.weathering,
       weatheringIntensity: wCfg.weatheringIntensity,
     });
@@ -2185,6 +2208,61 @@ export function createScatterBuildPlan(
     });
   }
 
+  // 8c-ii. STEMMED PINNATE FERNS (Single InstancedMesh draw call, alpha-cutout opposite-leaflet cards)
+  if (stemmedFerns.length > 0) {
+    batchSteps.push({
+      label: 'stemmedFerns',
+      run: () => {
+    const stemmedGeo = createStemmedPinnateFernGeometry();
+    const stemmedMat = makeBatchMat({
+      color: '#FFFFFF',
+      roughness: 0.68,
+      diffuseRoughness: 0.48,
+      doubleSide: true,
+      map: getPinnateFernFrondTexture(),
+      alphaTest: 0.34,
+      vertexColors: true,
+      slot: 'bushes',
+    });
+    const stemmedTintW = slotTintWeight('bushes', 0.16);
+    const stemmedHeights: number[] = [];
+    const entries: BatchInstanceSpec[] = stemmedFerns.map((item, i) => {
+      const { y } = groundAt(item.x, item.z, 0.22 * item.size);
+      stemmedHeights.push(y);
+      dummy.position.set(item.x, y, item.z);
+      dummy.rotation.set(0, item.rotation, 0);
+      dummy.scale.set(item.size, item.size * (0.9 + (i % 4) * 0.06), item.size);
+      dummy.updateMatrix();
+      col.setRGB(
+        0.95 + ((i % 3) - 1) * 0.04,
+        0.98 + ((i % 4) - 1.5) * 0.03,
+        0.92 + ((i % 3) - 1) * 0.04
+      );
+      return { geoIndex: 0, matrix: dummy.matrix.clone(), color: blendInstColor(col, stemmedTintW) };
+    });
+    const stemmedBatch = buildBatchedGeometryInstances({
+      geometries: [normalizeGeometryForBatch(stemmedGeo, 0.12, 0, true)],
+      material: stemmedMat,
+      entries,
+      receiveShadow: true,
+    });
+    addBatchMeshes(stemmedBatch.batchedMesh);
+    stemmedFerns.forEach((item, i) => {
+      harvestableScatter.push({
+        id: item.id,
+        scatterKind: 'fern',
+        x: item.x,
+        y: stemmedHeights[i] ?? 0,
+        z: item.z,
+        size: item.size,
+        collected: false,
+        batchedEntries: [stemmedBatch.entryRefs[i]],
+      });
+    });
+      },
+    });
+  }
+
   // 8d. BROADLEAF FOREST PLANTS / HOSTAS (BatchedMesh cupped ovate leaves)
   if (broadleafs.length > 0) {
     batchSteps.push({
@@ -2430,7 +2508,14 @@ export function createScatterBuildPlan(
           if (!proto) {
             if (item.customAssetId) {
               const meta = customAssets.find((a) => a.id === item.customAssetId);
-              if (meta?.objectRecipe && meta.objectRecipe.parts.length > 0) {
+              if (meta?.bushRecipe) {
+                proto = buildBushGroupFromRecipe(meta.bushRecipe, { detail: 'world' });
+                applyBotwStyleToObject(proto, style, {
+                  rimStrengthScale: 0.78,
+                  shadowLiftScale: 0.85,
+                });
+                protoCache.set(cacheKey, proto);
+              } else if (meta?.objectRecipe && meta.objectRecipe.parts.length > 0) {
                 const built = buildObjectMakerSceneGroup(meta.objectRecipe);
                 proto = built.root;
                 applyBotwStyleToObject(proto, style, {
@@ -2443,15 +2528,26 @@ export function createScatterBuildPlan(
                 continue;
               }
             } else if (item.botanicalPresetId) {
-              const doc = buildBotanicalPresetDocByKey(item.botanicalPresetId);
-              if (!doc) continue;
-              const built = buildObjectMakerSceneGroup(doc);
-              proto = built.root;
-              applyBotwStyleToObject(proto, style, {
-                rimStrengthScale: 0.78,
-                shadowLiftScale: 0.85,
-              });
-              protoCache.set(cacheKey, proto);
+              if (item.botanicalPresetId.startsWith('bush:')) {
+                const builtBush = buildBushByPresetKey(item.botanicalPresetId);
+                if (!builtBush) continue;
+                proto = builtBush;
+                applyBotwStyleToObject(proto, style, {
+                  rimStrengthScale: 0.78,
+                  shadowLiftScale: 0.85,
+                });
+                protoCache.set(cacheKey, proto);
+              } else {
+                const doc = buildBotanicalPresetDocByKey(item.botanicalPresetId);
+                if (!doc) continue;
+                const built = buildObjectMakerSceneGroup(doc);
+                proto = built.root;
+                applyBotwStyleToObject(proto, style, {
+                  rimStrengthScale: 0.78,
+                  shadowLiftScale: 0.85,
+                });
+                protoCache.set(cacheKey, proto);
+              }
             }
           }
 
@@ -2469,14 +2565,19 @@ export function createScatterBuildPlan(
 
           harvestableScatter.push({
             id: item.id,
-            scatterKind: item.kind === 'plant' ? 'broadleaf' : 'flower',
+            scatterKind:
+              item.kind === 'plant'
+                ? 'broadleaf'
+                : item.kind === 'bush'
+                ? 'bush'
+                : 'flower',
             x: item.x,
             y,
             z: item.z,
             size: item.size,
             collected: false,
-            hp: item.kind === 'plant' ? 2 : 1,
-            maxHp: item.kind === 'plant' ? 2 : 1,
+            hp: item.kind === 'plant' || item.kind === 'bush' ? 2 : 1,
+            maxHp: item.kind === 'plant' || item.kind === 'bush' ? 2 : 1,
             batchedEntries: [],
             group: clone,
           });

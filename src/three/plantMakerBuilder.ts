@@ -13,6 +13,7 @@ import type {
   WeatheringPreset,
 } from '../types/maker';
 import { uid } from '../utils/terrain';
+import { drawPinnateFernFrondCanvas } from './treeGeometry';
 
 export type PlantShapeCategory = 'leaf' | 'petal' | 'stem' | 'fantasy';
 
@@ -125,6 +126,21 @@ export const PLANT_SHAPE_CATALOG: PlantShapeMeta[] = [
     defaultCup: 0.18,
     defaultRuffle: 0.08,
     hint: 'Feathered arching frond with alternating leaflet pinnae',
+  },
+  {
+    id: 'leafPinnateFern',
+    label: 'Stemmed Pinnate Fern',
+    defaultName: 'StemmedFern',
+    category: 'leaf',
+    defaultSize: [0.66, 0.16, 1.18],
+    defaultColor: '#2B8A3E',
+    defaultPattern: 'ribs',
+    defaultAccentColor: '#206E33',
+    defaultTipColor: '#76C444',
+    defaultDroop: 0.24,
+    defaultCup: 0.22,
+    defaultRuffle: 0.02,
+    hint: 'Low-GPU cutout stem lined with neat opposite pairs of small leaflets',
   },
   {
     id: 'leafLotus',
@@ -764,6 +780,12 @@ function leafHalfWidthAt(
       break;
     }
 
+    case 'leafPinnateFern': {
+      // Full card quad width; silhouette & leaflets are carved cleanly by alpha-cutout map
+      w = 1;
+      break;
+    }
+
     case 'leafLotus': {
       // Circular lily pad anchored near center-notch extending forward
       const circ = Math.sin(Math.pow(s, 0.75) * Math.PI);
@@ -841,8 +863,13 @@ function buildOrganicSheetGeometry(
   const h = Math.max(0.04, dims[1]);
   const d = Math.max(0.1, dims[2]);
 
-  const uSegs = 14;
-  const vSegs = shape === 'leafFern' || shape === 'leafMonstera' || shape === 'fantasySpiralRibbon' ? 28 : 20;
+  const isPinnateCard = shape === 'leafPinnateFern';
+  const uSegs = isPinnateCard ? 2 : 14;
+  const vSegs = isPinnateCard
+    ? 5
+    : shape === 'leafFern' || shape === 'leafMonstera' || shape === 'fantasySpiralRibbon'
+    ? 28
+    : 20;
 
   const droop = plant.droop ?? 0.3;
   const cup = plant.cup ?? 0.3;
@@ -1526,14 +1553,77 @@ const WEATHERING_TINT: Record<WeatheringPreset, { hex: string; roughnessDelta: n
   rusted: { hex: '#8C4D30', roughnessDelta: 0.12 },
 };
 
+const pinnateCutoutCache = new Map<string, THREE.CanvasTexture>();
+
+function getOrCreatePinnateFernCardMap(
+  baseHex: string,
+  accentHex: string,
+  tipHex: string
+): THREE.CanvasTexture {
+  const key = `${baseHex}|${accentHex}|${tipHex}`;
+  const existing = pinnateCutoutCache.get(key);
+  if (existing) return existing;
+
+  if (typeof document === 'undefined') {
+    const tex = new THREE.CanvasTexture(new ImageData(2, 2) as unknown as HTMLCanvasElement);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  drawPinnateFernFrondCanvas(ctx, canvas.width, canvas.height, {
+    leafColor: baseHex,
+    stemColor: accentHex,
+    tipColor: tipHex,
+  });
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  if (pinnateCutoutCache.size > 64) {
+    pinnateCutoutCache.clear();
+  }
+  pinnateCutoutCache.set(key, tex);
+  return tex;
+}
+
 export function createPlantPartMaterial(
   finish: ObjectSurfaceFinish,
-  plantParams?: PlantPartConfig
+  plantParams?: PlantPartConfig,
+  shape?: string
 ): THREE.MeshStandardMaterial {
-  const pattern: PlantLeafPatternId = plantParams?.pattern ?? 'veins';
   const baseHex = finish.color || '#3B9452';
-  const accentHex = plantParams?.accentColor || '#A2E382';
+  const accentHex = plantParams?.accentColor || '#206E33';
   const tipHex = plantParams?.tipColor || '#69C463';
+
+  if (shape === 'leafPinnateFern') {
+    const cutoutMap = getOrCreatePinnateFernCardMap(baseHex, accentHex, tipHex);
+    const mat = new THREE.MeshStandardMaterial({
+      color: '#FFFFFF',
+      map: cutoutMap,
+      alphaTest: 0.34,
+      transparent: false,
+      roughness: finish.roughness ?? 0.56,
+      metalness: finish.metalness ?? 0.02,
+      side: THREE.DoubleSide,
+    });
+    const wPreset = finish.weathering ?? 'none';
+    const wAmt = THREE.MathUtils.clamp(finish.weatheringIntensity ?? 0.35, 0, 1);
+    if (wPreset !== 'none' && wAmt > 0.01) {
+      const wt = WEATHERING_TINT[wPreset];
+      mat.color.lerp(new THREE.Color(wt.hex), wAmt * 0.5);
+      mat.roughness = THREE.MathUtils.clamp(mat.roughness + wt.roughnessDelta * wAmt, 0.08, 0.99);
+    }
+    return mat;
+  }
+
+  const pattern: PlantLeafPatternId = plantParams?.pattern ?? 'veins';
   const emissiveIntensity = plantParams?.emissiveIntensity ?? 0;
   const emissiveHex =
     emissiveIntensity > 0.01
@@ -1545,7 +1635,7 @@ export function createPlantPartMaterial(
   const maps = getOrCreatePlantPatternMaps(
     pattern,
     baseHex,
-    accentHex,
+    plantParams?.accentColor || '#A2E382',
     tipHex,
     emissiveHex,
     plantParams?.textureNoise ?? 0.2,
@@ -1999,6 +2089,66 @@ export const PLANT_STARTER_PRESETS: PlantStarterPreset[] = [
         version: 1,
         groups: [ferns.group],
         parts: [...shroomStems, ...ferns.parts],
+      };
+    },
+  },
+  {
+    id: 'stemmedFern',
+    name: 'Stemmed Pinnate Fern',
+    summary: '9 low-GPU upright arched stems with neat opposite pairs of little leaves',
+    build: () => {
+      const grpId = uid();
+      const group: ObjectGroupSpec = {
+        id: grpId,
+        name: 'Stemmed_Fern_Cluster',
+        parentGroupId: null,
+        position: [0, 0, 0],
+        rotation: [0, 0, 0],
+        scale: [1, 1, 1],
+      };
+      const specs: {
+        pos: [number, number, number];
+        rot: [number, number, number];
+        dims: [number, number, number];
+        color: string;
+        tip: string;
+        stem: string;
+        twist: number;
+      }[] = [
+        { pos: [-0.03, 0, 0.01], rot: [-76, -18, 0], dims: [0.68, 0.22, 1.26], color: '#237A37', tip: '#52B448', stem: '#1A622D', twist: -0.18 },
+        { pos: [0.03, 0, -0.01], rot: [-74, 156, 0], dims: [0.66, 0.22, 1.2], color: '#2A893D', tip: '#5BBE4E', stem: '#1E6C32', twist: 0.2 },
+        { pos: [0.04, 0, 0.03], rot: [-62, 48, 0], dims: [0.64, 0.24, 1.06], color: '#6EC042', tip: '#94E45D', stem: '#4D9835', twist: -0.22 },
+        { pos: [-0.04, 0, -0.02], rot: [-58, -110, 0], dims: [0.62, 0.24, 1.02], color: '#7CCF48', tip: '#A2EE6A', stem: '#56A238', twist: 0.2 },
+        { pos: [-0.02, 0, 0.04], rot: [-64, -50, 0], dims: [0.64, 0.22, 1.1], color: '#439F40', tip: '#6CC44A', stem: '#317D34', twist: 0.14 },
+        { pos: [0.05, 0, -0.03], rot: [-48, 106, 0], dims: [0.56, 0.24, 0.9], color: '#62B63F', tip: '#88DA56', stem: '#468E33', twist: -0.15 },
+        { pos: [-0.03, 0, -0.05], rot: [-44, -165, 0], dims: [0.55, 0.25, 0.86], color: '#257E38', tip: '#52AE46', stem: '#1A632D', twist: 0.18 },
+        { pos: [0.03, 0, 0.05], rot: [-42, 16, 0], dims: [0.52, 0.24, 0.82], color: '#4DA641', tip: '#77CA4E', stem: '#398235', twist: 0.22 },
+        { pos: [-0.05, 0, 0.02], rot: [-45, -82, 0], dims: [0.54, 0.24, 0.84], color: '#77C746', tip: '#9BE863', stem: '#539C36', twist: -0.2 },
+      ];
+      const parts = specs.map((s, idx) =>
+        createDefaultPlantPartSpec('leafPinnateFern', {
+          parentGroupId: grpId,
+          name: `Stemmed_Fern_Frond_${idx + 1}`,
+          position: s.pos,
+          rotation: s.rot,
+          dimensions: s.dims,
+          plantParams: {
+            pattern: 'ribs',
+            accentColor: s.stem,
+            tipColor: s.tip,
+            droop: 0.24,
+            cup: 0.22,
+            ruffle: 0.02,
+            twist: s.twist,
+            doubleSided: true,
+          },
+          material: { color: s.color, roughness: 0.56, metalness: 0.02 },
+        })
+      );
+      return {
+        version: 1,
+        groups: [group],
+        parts,
       };
     },
   },

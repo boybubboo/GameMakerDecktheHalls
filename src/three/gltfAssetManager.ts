@@ -9,6 +9,7 @@ import { buildObjectBVH } from './bvhAcceleration';
 import type {
   AssetCategory,
   BuildingBlockConfig,
+  BushMakerRecipe,
   CharacterMakerDoc,
   CustomAssetMeta,
   CustomClipSlot,
@@ -647,8 +648,9 @@ export async function registerGeneratedGlbAsset(opts: {
   keepMetricScale?: boolean;
   attachBodyPart?: ObjectAttachBodyPart | null;
   linkedInventoryItemId?: string | null;
-  plantSubKind?: 'plant' | 'flower';
+  plantSubKind?: 'plant' | 'flower' | 'bush';
   flowerRecipe?: FlowerMakerRecipe;
+  bushRecipe?: BushMakerRecipe;
   rigSettings?: CustomRigSettings;
 }): Promise<{ meta: CustomAssetMeta; buffer: ArrayBuffer }> {
   const gltf = await loader.parseAsync(opts.buffer, '');
@@ -740,6 +742,7 @@ export async function registerGeneratedGlbAsset(opts: {
     thumbnailDataUrl: thumbnailDataUrl ?? opts.existingMeta?.thumbnailDataUrl,
     plantSubKind: opts.plantSubKind ?? opts.existingMeta?.plantSubKind,
     flowerRecipe: opts.flowerRecipe ?? opts.existingMeta?.flowerRecipe,
+    bushRecipe: opts.bushRecipe ?? opts.existingMeta?.bushRecipe,
     createdAt: opts.existingMeta?.createdAt ?? new Date().toISOString(),
   };
 

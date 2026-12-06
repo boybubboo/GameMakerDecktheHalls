@@ -9,6 +9,7 @@ import type {
   LevelEntity,
   RockScatterStyleConfig,
   RockSizeClass,
+  ScatterItem,
   StylizedCanopyConfig,
   TerrainBrush,
   TerrainBrushFalloff,
@@ -36,7 +37,9 @@ import { BUILTIN_FX_EFFECT_LIBRARY, type FxLibraryTemplate } from '../data/fxEff
 import { createDefaultFxEmitterConfig } from '../data/fxEmitterPresets';
 import { createEntity } from '../data/registries/catalogs';
 import {
+  IN_GAME_FLORA_CATALOG,
   WATER_ARCHETYPE_PRESETS,
+  type FloraEraseScope,
   type FloraSubTab,
   type TerrainSubTab,
   type WorldBuilderCameraMode,
@@ -57,6 +60,10 @@ import {
   createBuilderHistory,
   createDefaultInGameRockStyle,
   createDefaultInGameTreeMossConfig,
+  eraseCaveDetailsInRadius,
+  eraseClosestScatterAt,
+  eraseScatterInRadius,
+  matchesFloraEraseScope,
   paintTreeMossInRadius,
   patchGrassFieldConfig,
   popBuilderRedo,
@@ -70,6 +77,7 @@ export interface InGameWorldBuilderHudState {
   activeCategory: Exclude<WorldBuilderCategory, 'buildings'> | null;
   terrainSubTab: TerrainSubTab;
   floraSubTab: FloraSubTab;
+  floraEraseScope: FloraEraseScope;
   interactionMode: WorldInteractionMode;
   cameraMode: WorldBuilderCameraMode;
   walkMode: boolean;
@@ -351,6 +359,35 @@ function buildCompositeStampGhost(): THREE.Group {
   fxGhost.add(orb, halo);
   root.add(fxGhost);
 
+  // Erase stamp crosshair target silhouette
+  const eraseGhost = new THREE.Group();
+  eraseGhost.name = 'ghostErase';
+  const eraseMat = new THREE.MeshBasicMaterial({
+    color: 0xf43f5e,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+  });
+  const barA = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.08, 0.14), eraseMat);
+  barA.rotation.y = Math.PI / 4;
+  barA.position.y = 0.22;
+  const barB = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.08, 0.14), eraseMat);
+  barB.rotation.y = -Math.PI / 4;
+  barB.position.y = 0.22;
+  const eraseRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.75, 0.045, 8, 28),
+    new THREE.MeshBasicMaterial({
+      color: 0xfda4af,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+    })
+  );
+  eraseRing.rotation.x = Math.PI / 2;
+  eraseRing.position.y = 0.22;
+  eraseGhost.add(barA, barB, eraseRing);
+  root.add(eraseGhost);
+
   root.visible = false;
   return root;
 }
@@ -382,6 +419,7 @@ export class InGameWorldBuilderRuntime {
   private activeCategory: Exclude<WorldBuilderCategory, 'buildings'> | null = null;
   private terrainSubTab: TerrainSubTab = 'sculpt';
   private floraSubTab: FloraSubTab = 'trees';
+  private floraEraseScope: FloraEraseScope = 'tab';
   private interactionMode: WorldInteractionMode = 'paint';
   private cameraMode: WorldBuilderCameraMode = 'hero';
   private walkMode = false;
@@ -443,6 +481,7 @@ export class InGameWorldBuilderRuntime {
   // Subtle procedural brush feedback audio
   private audioCtx: AudioContext | null = null;
   private lastSoundMs = 0;
+  private lastEraseReseatMs = 0;
 
   constructor(opts: InGameWorldBuilderRuntimeOptions) {
     this.scene = opts.scene;
@@ -629,8 +668,14 @@ export class InGameWorldBuilderRuntime {
       this.interactionMode = this.terrainSubTab === 'elements' ? 'stamp' : 'paint';
     } else if (category === 'flora') {
       this.interactionMode =
-        this.floraSubTab === 'grass' || this.activeFloraItemId.startsWith('tree_moss_')
-          ? 'paint'
+        this.floraSubTab === 'grass' ||
+        this.activeFloraItemId.startsWith('tree_moss_') ||
+        this.activeFloraItemId.endsWith('_erase')
+          ? this.interactionMode === 'eraseStamp'
+            ? 'eraseStamp'
+            : this.activeFloraItemId.endsWith('_erase')
+            ? 'eraseBrush'
+            : 'paint'
           : 'stamp';
     }
 
@@ -726,17 +771,23 @@ export class InGameWorldBuilderRuntime {
   // --- UI Setters ---
   public setTerrainSubTab(tab: TerrainSubTab): void {
     this.terrainSubTab = tab;
+    const isErasing = this.interactionMode === 'eraseBrush' || this.interactionMode === 'eraseStamp';
     if (tab === 'sculpt') {
       this.activeTerrainBrush = 'raiseGround';
       this.interactionMode = 'paint';
     } else if (tab === 'surface') {
-      this.activeTerrainBrush = 'paintRoad';
-      this.interactionMode = 'paint';
+      this.activeTerrainBrush = isErasing ? 'paintGrass' : 'paintRoad';
+      if (!isErasing) this.interactionMode = 'paint';
     } else if (tab === 'caves') {
       this.activeTerrainBrush = 'carveCave';
-      this.interactionMode = 'paint';
+      if (!isErasing) this.interactionMode = 'paint';
     } else if (tab === 'elements') {
-      this.interactionMode = 'stamp';
+      if (isErasing) {
+        this.activeGeoElementId = 'geo_erase';
+      } else {
+        if (this.activeGeoElementId === 'geo_erase') this.activeGeoElementId = 'boulder';
+        this.interactionMode = 'stamp';
+      }
     }
     this.updateOverlayColors();
     this.emitState();
@@ -744,27 +795,75 @@ export class InGameWorldBuilderRuntime {
 
   public setFloraSubTab(tab: FloraSubTab): void {
     this.floraSubTab = tab;
+    const isErasing = this.interactionMode === 'eraseBrush' || this.interactionMode === 'eraseStamp';
     if (tab === 'grass') {
-      this.interactionMode = 'paint';
-      this.activeFloraItemId = 'grass_paint';
+      if (isErasing) {
+        this.activeFloraItemId = 'grass_erase';
+      } else {
+        this.interactionMode = 'paint';
+        this.activeFloraItemId = 'grass_paint';
+      }
     } else if (tab === 'trees') {
-      this.activeFloraItemId = 'tree_oak';
+      this.activeFloraItemId = isErasing ? 'tree_erase' : 'tree_oak';
     } else if (tab === 'groundPlants') {
-      this.activeFloraItemId = 'plant_fern';
+      this.activeFloraItemId = isErasing ? 'plant_erase' : 'bush_oak';
     } else if (tab === 'waterPlants') {
-      this.activeFloraItemId = 'water_lilypad';
+      this.activeFloraItemId = isErasing ? 'water_erase' : 'water_lilypad';
     }
     this.updateOverlayColors();
     this.emitState();
   }
 
+  public setFloraEraseScope(scope: FloraEraseScope): void {
+    this.floraEraseScope = scope;
+    this.emitState();
+  }
+
   public setInteractionMode(mode: WorldInteractionMode): void {
     this.interactionMode = mode;
+    if (mode === 'eraseBrush' || mode === 'eraseStamp') {
+      if (this.activeCategory === 'terrain' && this.terrainSubTab === 'elements') {
+        this.activeGeoElementId = 'geo_erase';
+      } else if (this.activeCategory === 'terrain' && this.terrainSubTab === 'surface') {
+        this.activeTerrainBrush = 'paintGrass';
+      } else if (this.activeCategory === 'flora') {
+        if (this.floraSubTab === 'trees' && this.activeFloraItemId !== 'tree_moss_clear') {
+          this.activeFloraItemId = 'tree_erase';
+        } else if (this.floraSubTab === 'groundPlants') {
+          this.activeFloraItemId = 'plant_erase';
+        } else if (this.floraSubTab === 'waterPlants') {
+          this.activeFloraItemId = 'water_erase';
+        } else if (this.floraSubTab === 'grass') {
+          this.activeFloraItemId = 'grass_erase';
+        }
+      }
+    } else {
+      if (this.activeCategory === 'terrain' && this.terrainSubTab === 'elements' && this.activeGeoElementId === 'geo_erase') {
+        this.activeGeoElementId = 'boulder';
+      } else if (this.activeCategory === 'flora') {
+        if (this.activeFloraItemId === 'tree_erase' || this.activeFloraItemId === 'tree_moss_clear') {
+          this.activeFloraItemId = 'tree_oak';
+        } else if (this.activeFloraItemId === 'plant_erase') {
+          this.activeFloraItemId = 'bush_oak';
+        } else if (this.activeFloraItemId === 'water_erase') {
+          this.activeFloraItemId = 'water_lilypad';
+        } else if (this.activeFloraItemId === 'grass_erase') {
+          this.activeFloraItemId = 'grass_paint';
+        }
+      }
+    }
+    this.updateOverlayColors();
+    if (this.hoverWorldPos) {
+      this.update3DCursor(this.hoverWorldPos[0], this.hoverWorldPos[1], this.hoverWorldPos[2]);
+    }
     this.emitState();
   }
 
   public setActiveTerrainBrush(brush: TerrainBrush): void {
     this.activeTerrainBrush = brush;
+    if (brush !== 'paintGrass' && (this.interactionMode === 'eraseBrush' || this.interactionMode === 'eraseStamp')) {
+      this.interactionMode = 'paint';
+    }
     this.updateOverlayColors();
     this.emitState();
   }
@@ -778,14 +877,36 @@ export class InGameWorldBuilderRuntime {
 
   public setActiveGeoElement(elementId: string): void {
     this.activeGeoElementId = elementId;
+    if (elementId === 'geo_erase') {
+      if (this.interactionMode !== 'eraseStamp') {
+        this.interactionMode = 'eraseBrush';
+      }
+    } else if (this.interactionMode === 'eraseBrush') {
+      this.interactionMode = 'paint';
+    } else if (this.interactionMode === 'eraseStamp') {
+      this.interactionMode = 'stamp';
+    }
     this.updateOverlayColors();
     this.emitState();
   }
 
   public setActiveFloraItem(itemId: string): void {
     this.activeFloraItemId = itemId;
-    if (itemId.startsWith('grass_') || itemId.startsWith('tree_moss_')) {
+    if (
+      itemId === 'tree_erase' ||
+      itemId === 'plant_erase' ||
+      itemId === 'water_erase' ||
+      itemId === 'grass_erase'
+    ) {
+      if (this.interactionMode !== 'eraseStamp') {
+        this.interactionMode = 'eraseBrush';
+      }
+    } else if (itemId.startsWith('grass_') || itemId.startsWith('tree_moss_')) {
       this.interactionMode = 'paint';
+    } else if (this.interactionMode === 'eraseBrush') {
+      this.interactionMode = 'paint';
+    } else if (this.interactionMode === 'eraseStamp') {
+      this.interactionMode = 'stamp';
     }
     this.updateOverlayColors();
     this.emitState();
@@ -864,6 +985,7 @@ export class InGameWorldBuilderRuntime {
   public setActiveFxTemplate(templateId: string): void {
     this.activeFxTemplateId = templateId;
     this.interactionMode = 'stamp';
+    this.updateOverlayColors();
     this.emitState();
   }
 
@@ -1272,8 +1394,26 @@ export class InGameWorldBuilderRuntime {
 
     this.hoverWorldPos = [hit.x, hit.y, hit.z];
 
-    // FX category -> stamp active template at hit
+    // FX category -> stamp active template or erase FX
     if (this.activeCategory === 'fx') {
+      if (this.interactionMode === 'eraseStamp') {
+        this.eraseFxAt(hit.x, hit.z, Math.max(4.5, this.brushRadius * 0.75), true, false);
+        return true;
+      }
+      if (this.interactionMode === 'eraseBrush') {
+        this.pushUndoSnapshot();
+        this.isPainting = true;
+        this.holdPaintTimer = 0;
+        this.strokeChangedTerrain = false;
+        this.strokeChangedScatter = false;
+        this.strokeChangedCaves = false;
+        this.strokeChangedWater = false;
+        this.lastStrokeX = Number.NaN;
+        this.lastStrokeZ = Number.NaN;
+        this.applyEraseBrushStep(hit.x, hit.z);
+        this.update3DCursor(hit.x, sampleTerrainHeight(this.workingTerrain, hit.x, hit.z), hit.z);
+        return true;
+      }
       const tpl =
         BUILTIN_FX_EFFECT_LIBRARY.find((t) => t.id === this.activeFxTemplateId) ??
         BUILTIN_FX_EFFECT_LIBRARY[0];
@@ -1283,9 +1423,32 @@ export class InGameWorldBuilderRuntime {
       return true;
     }
 
+    // Single-click Erase Stamp mode
+    if (this.interactionMode === 'eraseStamp') {
+      this.eraseStampAt(hit.x, hit.z);
+      return true;
+    }
+
     // Stamp mode for Terrain Elements, Water Archetypes, or Flora
     if (this.interactionMode === 'stamp') {
       this.stampActiveAssetAt(hit.x, hit.z);
+      return true;
+    }
+
+    // Continuous Erase Brush mode
+    if (this.interactionMode === 'eraseBrush') {
+      this.pushUndoSnapshot();
+      this.isPainting = true;
+      this.holdPaintTimer = 0;
+      this.strokeChangedTerrain = false;
+      this.strokeChangedScatter = false;
+      this.strokeChangedCaves = false;
+      this.strokeChangedWater = false;
+      this.lastStrokeX = Number.NaN;
+      this.lastStrokeZ = Number.NaN;
+      this.flattenRefHeight = sampleTerrainHeight(this.workingTerrain, hit.x, hit.z);
+      this.applyEraseBrushStep(hit.x, hit.z);
+      this.update3DCursor(hit.x, sampleTerrainHeight(this.workingTerrain, hit.x, hit.z), hit.z);
       return true;
     }
 
@@ -1320,7 +1483,7 @@ export class InGameWorldBuilderRuntime {
   public tickContinuousPaint(dt: number, camera: THREE.Camera): void {
     if (!this.activeCategory) return;
 
-    // Gentle living warm-orange breathing glow on the 3D brush radius outline
+    // Gentle living breathing glow on the 3D brush radius outline
     if (this.outerGlowRibbon.visible) {
       this.glowPulseTime += dt;
       const pulse = 0.5 + 0.5 * Math.sin(this.glowPulseTime * 3.2);
@@ -1337,6 +1500,25 @@ export class InGameWorldBuilderRuntime {
 
     if (!this.isPainting || this.walkMode) return;
     if (this.caveDragPoints.length > 0) return;
+
+    if (this.interactionMode === 'eraseBrush') {
+      const canHoldErase =
+        (this.activeCategory === 'terrain' && (this.terrainSubTab === 'surface' || this.terrainSubTab === 'sculpt')) ||
+        (this.activeCategory === 'flora' && this.floraSubTab === 'grass');
+      if (!canHoldErase) return;
+
+      this.holdPaintTimer += dt;
+      if (this.holdPaintTimer < 0.065) return;
+      this.holdPaintTimer = 0;
+
+      const hit = this.raycastWorld(camera, this.isWaterSurfaceTarget());
+      if (!hit) return;
+      this.hoverWorldPos = [hit.x, hit.y, hit.z];
+      this.applyEraseBrushStep(hit.x, hit.z);
+      this.update3DCursor(hit.x, sampleTerrainHeight(this.workingTerrain, hit.x, hit.z), hit.z);
+      return;
+    }
+
     const brush = this.resolveCurrentPaintBrush();
     if (!brush) return;
     const isContinuousSculpt =
@@ -1574,8 +1756,9 @@ export class InGameWorldBuilderRuntime {
   private update3DCursor(wx: number, wy: number, wz: number): void {
     const showStampGhost =
       this.activeDragPayload !== null ||
-      this.activeCategory === 'fx' ||
-      this.interactionMode === 'stamp';
+      (this.activeCategory === 'fx' && this.interactionMode !== 'eraseBrush') ||
+      this.interactionMode === 'stamp' ||
+      this.interactionMode === 'eraseStamp';
 
     if (showStampGhost) {
       this.outerHaloRibbon.visible = false;
@@ -1591,9 +1774,12 @@ export class InGameWorldBuilderRuntime {
       const placeY = computePlacementElevation(this.workingTerrain, wx, wz, { isWaterPlant });
       this.stampGhost.position.set(wx, placeY, wz);
       this.stampGhost.rotation.y = (this.stampRotationDeg * Math.PI) / 180;
-      const sc = this.activeDragPayload?.scale ?? this.stampScale;
+      const isEraseStamp = !this.activeDragPayload && this.interactionMode === 'eraseStamp';
+      const sc = isEraseStamp
+        ? Math.max(0.95, Math.min(2.2, this.stampScale * 0.95))
+        : (this.activeDragPayload?.scale ?? this.stampScale);
       this.stampGhost.scale.setScalar(
-        this.activeDragPayload?.kind === 'waterArchetype' || this.activeCategory === 'water'
+        !isEraseStamp && (this.activeDragPayload?.kind === 'waterArchetype' || this.activeCategory === 'water')
           ? Math.max(4, this.brushRadius)
           : sc
       );
@@ -1657,6 +1843,8 @@ export class InGameWorldBuilderRuntime {
       } else {
         activeName = 'ghostPlant';
       }
+    } else if (this.interactionMode === 'eraseStamp') {
+      activeName = 'ghostErase';
     } else if (this.activeCategory === 'fx') {
       activeName = 'ghostFx';
     } else if (this.activeCategory === 'water') {
@@ -1675,6 +1863,10 @@ export class InGameWorldBuilderRuntime {
     for (const ch of this.stampGhost.children) {
       if (ch.name === 'ghostBaseRing') {
         ch.visible = activeName !== 'ghostWaterBasin';
+        const mat = (ch as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
+        if (mat) {
+          mat.color.setHex(activeName === 'ghostErase' ? 0xf43f5e : 0xf6c166);
+        }
       } else {
         ch.visible = ch.name === activeName;
       }
@@ -1749,11 +1941,15 @@ export class InGameWorldBuilderRuntime {
   }
 
   private updateOverlayColors(): void {
-    // Signature soft warm orange glow across world-building tools, with gentle warmth nuances
+    // Crimson/rose glow while erasing; signature soft warm orange glow while painting/sculpting
     let haloHex = 0xff7b1c;
     let coreHex = 0xffa63b;
     let lineHex = 0xffd08a;
-    if (this.activeCategory === 'terrain' && this.terrainSubTab === 'caves') {
+    if (this.interactionMode === 'eraseBrush' || this.interactionMode === 'eraseStamp') {
+      haloHex = 0xe11d48;
+      coreHex = 0xf43f5e;
+      lineHex = 0xfda4af;
+    } else if (this.activeCategory === 'terrain' && this.terrainSubTab === 'caves') {
       haloHex = 0xff8c2b;
       coreHex = 0xffb85c;
       lineHex = 0xffe0a8;
@@ -1775,7 +1971,8 @@ export class InGameWorldBuilderRuntime {
     if (
       this.activeCategory === 'terrain' &&
       this.terrainSubTab === 'caves' &&
-      this.activeTerrainBrush === 'carveCave'
+      this.activeTerrainBrush === 'carveCave' &&
+      this.interactionMode !== 'eraseBrush'
     ) {
       const last = this.caveDragPoints[this.caveDragPoints.length - 1];
       if (!last || Math.hypot(x - last.x, z - last.z) >= 2.5) {
@@ -1789,7 +1986,11 @@ export class InGameWorldBuilderRuntime {
       return;
     }
     this.holdPaintTimer = 0;
-    this.applyLiveBrushStep(x, z);
+    if (this.interactionMode === 'eraseBrush') {
+      this.applyEraseBrushStep(x, z);
+    } else {
+      this.applyLiveBrushStep(x, z);
+    }
     this.update3DCursor(x, sampleTerrainHeight(this.workingTerrain, x, z), z);
   }
 
@@ -1866,12 +2067,27 @@ export class InGameWorldBuilderRuntime {
       const floraMeta = this.getSelectedFloraMeta();
       if (floraMeta && floraMeta.scatterKind) {
         const count = Math.max(1, Math.min(4, Math.round(this.brushStrength * 2.5)));
+        const minSpacing =
+          floraMeta.tab === 'trees'
+            ? 1.4
+            : floraMeta.scatterKind === 'bush' || floraMeta.scatterKind === 'berryBush'
+            ? 0.72
+            : floraMeta.scatterKind === 'flower'
+            ? 0.45
+            : 0.6;
         const added: ReturnType<typeof buildStampScatterItems> = [];
         for (let i = 0; i < count; i++) {
           const ang = Math.random() * Math.PI * 2;
           const dist = Math.sqrt(Math.random()) * this.brushRadius * 0.85;
           const sx = x + Math.cos(ang) * dist;
           const sz = z + Math.sin(ang) * dist;
+          const tooCloseExisting = this.workingTerrain.scatter.some(
+            (item) => Math.hypot(item.x - sx, item.z - sz) < minSpacing
+          );
+          const tooCloseAdded = added.some(
+            (item) => Math.hypot(item.x - sx, item.z - sz) < minSpacing
+          );
+          if (tooCloseExisting || tooCloseAdded) continue;
           const jitterScale = this.stampScale * (0.82 + Math.random() * 0.36);
           added.push(
             ...buildStampScatterItems({
@@ -1881,19 +2097,22 @@ export class InGameWorldBuilderRuntime {
               scale: jitterScale,
               rotationRad: Math.random() * Math.PI * 2,
               botanicalPresetId: floraMeta.botanicalPresetId,
+              customAssetId: floraMeta.customAssetId,
               naturalBaseDressing: this.naturalBaseDressing && i === 0,
             })
           );
         }
-        this.workingTerrain = {
-          ...this.workingTerrain,
-          scatter: [...this.workingTerrain.scatter, ...added],
-          revision: this.workingTerrain.revision + 1,
-        };
-        this.strokeChangedScatter = true;
-        this.dirtyEditCount++;
-        this.syncTerrainToActiveLevel();
-        this.playSubtleCue('flora');
+        if (added.length > 0) {
+          this.workingTerrain = {
+            ...this.workingTerrain,
+            scatter: [...this.workingTerrain.scatter, ...added],
+            revision: this.workingTerrain.revision + 1,
+          };
+          this.strokeChangedScatter = true;
+          this.dirtyEditCount++;
+          this.syncTerrainToActiveLevel();
+          this.playSubtleCue('flora');
+        }
         return;
       }
     }
@@ -2108,6 +2327,7 @@ export class InGameWorldBuilderRuntime {
         scale: this.stampScale,
         rotationRad: (this.stampRotationDeg * Math.PI) / 180,
         botanicalPresetId: meta.botanicalPresetId,
+        customAssetId: meta.customAssetId,
         naturalBaseDressing: this.naturalBaseDressing,
       });
       this.workingTerrain = {
@@ -2175,6 +2395,447 @@ export class InGameWorldBuilderRuntime {
     this.emitState();
   }
 
+  private throttledLiveScatterReseat(): void {
+    const now = performance.now();
+    if (now - this.lastEraseReseatMs >= 240) {
+      this.lastEraseReseatMs = now;
+      this.triggerScatterReseat();
+    }
+  }
+
+  private applyEraseBrushStep(x: number, z: number): void {
+    this.lastStrokeX = x;
+    this.lastStrokeZ = z;
+
+    if (this.activeCategory === 'fx') {
+      this.eraseFxAt(x, z, this.brushRadius, false, true);
+      return;
+    }
+
+    if (this.activeCategory === 'water') {
+      this.deleteWaterBodiesAt(x, z, this.brushRadius, false, true);
+      return;
+    }
+
+    if (this.activeCategory === 'flora') {
+      if (this.floraSubTab === 'grass' || this.activeFloraItemId === 'grass_erase') {
+        const nextTerrain = applyTerrainBrush(
+          this.workingTerrain,
+          'paintGrassErase',
+          x,
+          z,
+          this.brushRadius,
+          undefined,
+          { strength: this.brushStrength, falloff: this.brushFalloff }
+        );
+        const tallRes = eraseScatterInRadius(
+          nextTerrain.scatter,
+          x,
+          z,
+          this.brushRadius,
+          (item) => item.kind === 'tallGrass'
+        );
+        if (nextTerrain !== this.workingTerrain || tallRes.removedCount > 0) {
+          this.workingTerrain = {
+            ...nextTerrain,
+            scatter: tallRes.scatter,
+            revision: nextTerrain.revision + (tallRes.removedCount > 0 ? 1 : 0),
+          };
+          this.strokeChangedTerrain = true;
+          if (tallRes.removedCount > 0) {
+            this.strokeChangedScatter = true;
+            this.throttledLiveScatterReseat();
+          }
+          this.dirtyEditCount++;
+          this.syncTerrainToActiveLevel();
+          this.islandHandles.chunkedTerrain?.updateFromTerrain(this.workingTerrain, {
+            x,
+            z,
+            radius: this.brushRadius,
+          });
+          this.refreshGrassSystemInPlace({ x, z, radius: this.brushRadius + 2.5 });
+          this.playSubtleCue('flora');
+        }
+        return;
+      }
+
+      if (this.activeFloraItemId === 'tree_moss_clear') {
+        const res = clearTreeMossInRadius(this.workingTerrain.scatter, x, z, this.brushRadius);
+        if (res.modifiedCount > 0) {
+          this.workingTerrain = {
+            ...this.workingTerrain,
+            scatter: res.scatter,
+            revision: this.workingTerrain.revision + 1,
+          };
+          this.strokeChangedScatter = true;
+          this.dirtyEditCount++;
+          this.syncTerrainToActiveLevel();
+          this.throttledLiveScatterReseat();
+          this.playSubtleCue('flora');
+        }
+        return;
+      }
+
+      const res = eraseScatterInRadius(
+        this.workingTerrain.scatter,
+        x,
+        z,
+        this.brushRadius,
+        (item) => matchesFloraEraseScope(item, this.floraSubTab, this.floraEraseScope)
+      );
+      if (res.removedCount > 0) {
+        this.workingTerrain = {
+          ...this.workingTerrain,
+          scatter: res.scatter,
+          revision: this.workingTerrain.revision + 1,
+        };
+        this.strokeChangedScatter = true;
+        this.dirtyEditCount++;
+        this.syncTerrainToActiveLevel();
+        this.throttledLiveScatterReseat();
+        this.playSubtleCue('flora');
+      }
+      return;
+    }
+
+    if (this.activeCategory === 'terrain') {
+      if (this.terrainSubTab === 'elements') {
+        const res = eraseScatterInRadius(
+          this.workingTerrain.scatter,
+          x,
+          z,
+          this.brushRadius,
+          (item) => item.kind === 'rock'
+        );
+        if (res.removedCount > 0) {
+          this.workingTerrain = {
+            ...this.workingTerrain,
+            scatter: res.scatter,
+            revision: this.workingTerrain.revision + 1,
+          };
+          this.strokeChangedScatter = true;
+          this.dirtyEditCount++;
+          this.syncTerrainToActiveLevel();
+          this.throttledLiveScatterReseat();
+          this.playSubtleCue('earth');
+        }
+        return;
+      }
+
+      if (this.terrainSubTab === 'caves') {
+        const caveRes = eraseCaveDetailsInRadius(this.workingTerrain, x, z, this.brushRadius);
+        if (caveRes.modifiedCount > 0) {
+          this.workingTerrain = caveRes.terrain;
+          this.strokeChangedCaves = true;
+          this.dirtyEditCount++;
+          this.syncTerrainToActiveLevel();
+          this.islandHandles.updateCavesInPlace?.(this.activeLevel);
+          this.playSubtleCue('earth');
+        }
+        return;
+      }
+
+      // Surface (or Sculpt): restore meadow turf on surface or soften terrain on sculpt
+      const restoreBrush: TerrainBrush =
+        this.terrainSubTab === 'surface' ? 'paintGrass' : 'smoothGround';
+      const nextTerrain = applyTerrainBrush(
+        this.workingTerrain,
+        restoreBrush,
+        x,
+        z,
+        this.brushRadius,
+        undefined,
+        { strength: this.brushStrength, falloff: this.brushFalloff }
+      );
+      if (nextTerrain !== this.workingTerrain) {
+        this.workingTerrain = nextTerrain;
+        this.strokeChangedTerrain = true;
+        this.dirtyEditCount++;
+        this.syncTerrainToActiveLevel();
+        this.islandHandles.chunkedTerrain?.updateFromTerrain(this.workingTerrain, {
+          x,
+          z,
+          radius: this.brushRadius,
+        });
+        this.refreshGrassSystemInPlace({ x, z, radius: this.brushRadius + 2.5 });
+        this.onHeroLift();
+        this.playSubtleCue('earth');
+      }
+    }
+  }
+
+  private eraseStampAt(x: number, z: number): void {
+    const stampPickRadius = Math.max(2.6, Math.min(8, this.brushRadius * 0.45));
+
+    if (this.activeCategory === 'water') {
+      this.deleteWaterBodiesAt(x, z, Math.max(4.5, this.brushRadius * 0.8), true, false);
+      return;
+    }
+
+    if (this.activeCategory === 'flora') {
+      if (this.floraSubTab === 'grass' || this.activeFloraItemId === 'grass_erase') {
+        this.pushUndoSnapshot();
+        const nextTerrain = applyTerrainBrush(
+          this.workingTerrain,
+          'paintGrassErase',
+          x,
+          z,
+          Math.max(2.5, this.brushRadius * 0.55),
+          undefined,
+          { strength: Math.max(0.85, this.brushStrength), falloff: this.brushFalloff }
+        );
+        const tallRes = eraseScatterInRadius(
+          nextTerrain.scatter,
+          x,
+          z,
+          Math.max(2.5, this.brushRadius * 0.55),
+          (item) => item.kind === 'tallGrass'
+        );
+        this.workingTerrain = {
+          ...nextTerrain,
+          scatter: tallRes.scatter,
+          revision: nextTerrain.revision + 1,
+        };
+        this.dirtyEditCount++;
+        this.commitFullTerrainAndWaterRefresh({ x, z, radius: Math.max(3, this.brushRadius * 0.65) });
+        if (tallRes.removedCount > 0) this.triggerScatterReseat();
+        this.playSubtleCue('flora');
+        this.onToast('Cleared grass patch');
+        this.emitState();
+        return;
+      }
+
+      if (this.activeFloraItemId === 'tree_moss_clear') {
+        this.pushUndoSnapshot();
+        const res = clearTreeMossInRadius(this.workingTerrain.scatter, x, z, stampPickRadius);
+        if (res.modifiedCount > 0) {
+          this.workingTerrain = {
+            ...this.workingTerrain,
+            scatter: res.scatter,
+            revision: this.workingTerrain.revision + 1,
+          };
+          this.dirtyEditCount++;
+          this.syncTerrainToActiveLevel();
+          this.triggerScatterReseat();
+          this.playSubtleCue('flora');
+          this.onToast(`Cleared moss from ${res.modifiedCount} tree${res.modifiedCount === 1 ? '' : 's'}`);
+          this.emitState();
+        }
+        return;
+      }
+
+      const res = eraseClosestScatterAt(
+        this.workingTerrain.scatter,
+        x,
+        z,
+        stampPickRadius,
+        (item) => matchesFloraEraseScope(item, this.floraSubTab, this.floraEraseScope)
+      );
+      if (!res.removedItem) {
+        this.onToast('No matching flora under stamp cursor');
+        return;
+      }
+      this.pushUndoSnapshot();
+      this.workingTerrain = {
+        ...this.workingTerrain,
+        scatter: res.scatter,
+        revision: this.workingTerrain.revision + 1,
+      };
+      this.dirtyEditCount++;
+      this.syncTerrainToActiveLevel();
+      this.triggerScatterReseat();
+      this.playSubtleCue('flora');
+      this.onToast(`Erased ${res.removedItem.kind}`);
+      this.emitState();
+      return;
+    }
+
+    if (this.activeCategory === 'terrain') {
+      if (this.terrainSubTab === 'elements') {
+        const res = eraseClosestScatterAt(
+          this.workingTerrain.scatter,
+          x,
+          z,
+          stampPickRadius,
+          (item) => item.kind === 'rock'
+        );
+        if (!res.removedItem) {
+          this.onToast('No rock or boulder under stamp cursor');
+          return;
+        }
+        this.pushUndoSnapshot();
+        this.workingTerrain = {
+          ...this.workingTerrain,
+          scatter: res.scatter,
+          revision: this.workingTerrain.revision + 1,
+        };
+        this.dirtyEditCount++;
+        this.syncTerrainToActiveLevel();
+        this.triggerScatterReseat();
+        this.playSubtleCue('earth');
+        this.onToast('Erased rock element');
+        this.emitState();
+        return;
+      }
+
+      if (this.terrainSubTab === 'caves') {
+        const caveRes = eraseCaveDetailsInRadius(
+          this.workingTerrain,
+          x,
+          z,
+          Math.max(3.5, this.brushRadius * 0.6)
+        );
+        if (caveRes.modifiedCount === 0) {
+          this.onToast('No cave details under cursor');
+          return;
+        }
+        this.pushUndoSnapshot();
+        this.workingTerrain = caveRes.terrain;
+        this.dirtyEditCount++;
+        this.syncTerrainToActiveLevel();
+        this.islandHandles.updateCavesInPlace?.(this.activeLevel);
+        this.playSubtleCue('earth');
+        this.onToast('Erased painted cave details');
+        this.emitState();
+        return;
+      }
+
+      this.pushUndoSnapshot();
+      const restoreBrush: TerrainBrush =
+        this.terrainSubTab === 'surface' ? 'paintGrass' : 'smoothGround';
+      const stampR = Math.max(2.6, this.brushRadius * 0.6);
+      this.workingTerrain = applyTerrainBrush(
+        this.workingTerrain,
+        restoreBrush,
+        x,
+        z,
+        stampR,
+        undefined,
+        { strength: Math.max(0.85, this.brushStrength), falloff: this.brushFalloff }
+      );
+      this.dirtyEditCount++;
+      this.commitFullTerrainAndWaterRefresh({ x, z, radius: stampR + 2 });
+      this.playSubtleCue('earth');
+      this.onToast(this.terrainSubTab === 'surface' ? 'Restored meadow surface' : 'Smoothed terrain spot');
+      this.emitState();
+    }
+  }
+
+  private eraseFxAt(
+    x: number,
+    z: number,
+    radius: number,
+    singleClosestOnly: boolean,
+    skipUndoSnapshot = false
+  ): void {
+    if (this.workingFxEntities.length === 0) {
+      if (singleClosestOnly) this.onToast('No FX emitters placed');
+      return;
+    }
+
+    const r = Math.max(2.5, radius);
+    const matches: { id: string; name: string; dist: number }[] = [];
+    for (const ent of this.workingFxEntities) {
+      const [ex, ez] = IslandTerrain.boardToWorld(ent.position);
+      const hitDist = singleClosestOnly ? Math.max(r, ent.scale * 2.2) : r;
+      const d = Math.hypot(ex - x, ez - z);
+      if (d <= hitDist) {
+        matches.push({ id: ent.id, name: ent.name, dist: d });
+      }
+    }
+
+    if (matches.length === 0) {
+      if (singleClosestOnly) this.onToast('No FX emitter under cursor');
+      return;
+    }
+
+    if (!skipUndoSnapshot) {
+      this.pushUndoSnapshot();
+    }
+
+    const toRemoveIds = new Set<string>(
+      singleClosestOnly
+        ? [matches.sort((a, b) => a.dist - b.dist)[0].id]
+        : matches.map((m) => m.id)
+    );
+
+    for (const id of toRemoveIds) {
+      this.unmountFxRuntime(id);
+    }
+    this.workingFxEntities = this.workingFxEntities.filter((e) => !toRemoveIds.has(e.id));
+    if (this.selectedFxEntityId && toRemoveIds.has(this.selectedFxEntityId)) {
+      this.selectedFxEntityId = this.workingFxEntities[0]?.id ?? null;
+    }
+    this.dirtyEditCount++;
+    this.syncTerrainToActiveLevel();
+    this.playSubtleCue('crystal');
+    if (singleClosestOnly) {
+      this.onToast(`Erased ${matches[0].name} FX`);
+    }
+    this.emitState();
+  }
+
+  private deleteWaterBodiesAt(
+    x: number,
+    z: number,
+    radius: number,
+    singleClosestOnly: boolean,
+    skipUndoSnapshot = false
+  ): void {
+    const bodies = this.workingTerrain.waterBodies ?? [];
+    if (bodies.length === 0) {
+      if (singleClosestOnly) this.onToast('No water bodies to erase');
+      return;
+    }
+
+    const matches: { id: string; name: string; dist: number }[] = [];
+    for (const wb of bodies) {
+      const distCenter = Math.hypot(wb.center[0] - x, wb.center[1] - z);
+      let minDist = distCenter;
+      if (wb.points && wb.points.length > 0) {
+        for (const [px, pz] of wb.points) {
+          minDist = Math.min(minDist, Math.hypot(px - x, pz - z));
+        }
+      }
+      const hitReach = Math.max(wb.radiusX, wb.radiusZ, wb.width ?? 6) * 0.9 + radius;
+      if (minDist <= hitReach) {
+        matches.push({ id: wb.id, name: wb.name, dist: minDist });
+      }
+    }
+
+    if (matches.length === 0) {
+      if (singleClosestOnly) this.onToast('No water body under cursor');
+      return;
+    }
+
+    if (!skipUndoSnapshot) {
+      this.pushUndoSnapshot();
+    }
+
+    const removeIds = new Set<string>(
+      singleClosestOnly
+        ? [matches.sort((a, b) => a.dist - b.dist)[0].id]
+        : matches.map((m) => m.id)
+    );
+    const nextBodies = bodies.filter((b) => !removeIds.has(b.id));
+    this.workingTerrain = {
+      ...this.workingTerrain,
+      waterBodies: nextBodies,
+      revision: this.workingTerrain.revision + 1,
+    };
+    if (this.selectedWaterBodyId && removeIds.has(this.selectedWaterBodyId)) {
+      this.selectedWaterBodyId = nextBodies[0]?.id ?? null;
+    }
+    this.dirtyEditCount++;
+    this.syncTerrainToActiveLevel();
+    this.islandHandles.rebuildWaterBodiesInPlace?.(nextBodies, this.selectedWaterBodyId);
+    this.playSubtleCue('water');
+    if (singleClosestOnly) {
+      this.onToast(`Removed ${matches[0].name}`);
+    }
+    this.emitState();
+  }
+
   private resolveCurrentPaintBrush(): TerrainBrush | null {
     if (this.activeCategory === 'terrain') {
       if (this.terrainSubTab === 'elements') {
@@ -2198,26 +2859,43 @@ export class InGameWorldBuilderRuntime {
     return null;
   }
 
-  private getSelectedFloraMeta() {
+  private getSelectedFloraMeta(): {
+    label: string;
+    tab: FloraSubTab;
+    scatterKind?: ScatterItem['kind'];
+    botanicalPresetId?: string;
+    customAssetId?: string;
+    isWaterPlant?: boolean;
+  } | null {
     const id = this.activeFloraItemId;
-    const map: Record<string, { label: string; tab: FloraSubTab; scatterKind?: any; botanicalPresetId?: string; isWaterPlant?: boolean }> = {
-      tree_oak: { label: 'Meadow Oak', tab: 'trees', scatterKind: 'oak' },
-      tree_pine: { label: 'Alpine Conifer', tab: 'trees', scatterKind: 'pine' },
-      tree_birch: { label: 'Silver Birch', tab: 'trees', scatterKind: 'birch' },
-      tree_dead: { label: 'Weathered Snag', tab: 'trees', scatterKind: 'deadTree' },
-      plant_fern: { label: 'Woodland Fern', tab: 'groundPlants', scatterKind: 'fern' },
-      plant_bush: { label: 'Meadow Shrub', tab: 'groundPlants', scatterKind: 'bush' },
-      plant_berry: { label: 'Berry Bush', tab: 'groundPlants', scatterKind: 'berryBush' },
-      plant_broadleaf: { label: 'Broadleaf Clump', tab: 'groundPlants', scatterKind: 'broadleaf' },
-      plant_mushroom: { label: 'Forest Mushrooms', tab: 'groundPlants', scatterKind: 'mushroom' },
-      flower_meadow: { label: 'Meadow Blossoms', tab: 'groundPlants', scatterKind: 'flower', botanicalPresetId: 'flower:meadowBlossom' },
-      flower_lavender: { label: 'Lavender Spires', tab: 'groundPlants', scatterKind: 'flower', botanicalPresetId: 'flower:lavenderSpire' },
-      flower_poppy: { label: 'Scarlet Poppies', tab: 'groundPlants', scatterKind: 'flower', botanicalPresetId: 'flower:crimsonPoppy' },
-      water_reed: { label: 'Shoreline Reeds', tab: 'waterPlants', scatterKind: 'reed', isWaterPlant: true },
-      water_cattail: { label: 'Marsh Cattails', tab: 'waterPlants', scatterKind: 'cattail', isWaterPlant: true },
-      water_lilypad: { label: 'Floating Lilypads', tab: 'waterPlants', scatterKind: 'lilypad', isWaterPlant: true },
+    if (id.startsWith('custom:')) {
+      const assetId = id.slice('custom:'.length);
+      const asset = this.customAssets.find((a) => a.id === assetId);
+      if (!asset) return null;
+      const scatterKind: ScatterItem['kind'] =
+        asset.plantSubKind === 'flower'
+          ? 'flower'
+          : asset.plantSubKind === 'bush' || asset.bushRecipe
+          ? 'bush'
+          : 'plant';
+      return {
+        label: asset.name,
+        tab: 'groundPlants',
+        scatterKind,
+        customAssetId: asset.id,
+        isWaterPlant: false,
+      };
+    }
+
+    const catalogMatch = IN_GAME_FLORA_CATALOG.find((item) => item.id === id);
+    if (!catalogMatch || !catalogMatch.scatterKind) return null;
+    return {
+      label: catalogMatch.label,
+      tab: catalogMatch.tab,
+      scatterKind: catalogMatch.scatterKind,
+      botanicalPresetId: catalogMatch.botanicalPresetId,
+      isWaterPlant: catalogMatch.isWaterPlant,
     };
-    return map[id] ?? null;
   }
 
   private pushUndoSnapshot(): void {
@@ -2411,6 +3089,7 @@ export class InGameWorldBuilderRuntime {
       activeCategory: this.activeCategory,
       terrainSubTab: this.terrainSubTab,
       floraSubTab: this.floraSubTab,
+      floraEraseScope: this.floraEraseScope,
       interactionMode: this.interactionMode,
       cameraMode: this.cameraMode,
       walkMode: this.walkMode,

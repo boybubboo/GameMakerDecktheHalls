@@ -29,10 +29,11 @@ import {
 
 export type WorldBuilderCategory = 'buildings' | 'terrain' | 'water' | 'flora' | 'fx';
 export type WorldBuilderPhase = 'closed' | 'launcher' | 'active';
-export type WorldInteractionMode = 'paint' | 'stamp';
+export type WorldInteractionMode = 'paint' | 'stamp' | 'eraseBrush' | 'eraseStamp';
 export type WorldBuilderCameraMode = 'hero' | 'birdEye' | 'freeCam';
 export type TerrainSubTab = 'sculpt' | 'surface' | 'caves' | 'elements';
 export type FloraSubTab = 'trees' | 'groundPlants' | 'waterPlants' | 'grass';
+export type FloraEraseScope = 'tab' | 'all';
 
 export const WORLD_BUILDER_DRAG_MIME = 'application/x-maker-ingame-world-item';
 
@@ -245,6 +246,7 @@ export const IN_GAME_TERRAIN_BRUSHES: TerrainBrushCardMeta[] = [
   { id: 'proceduralCrag', label: 'Crag Outcrop', blurb: 'Stamp rugged cliff spur', group: 'sculpt', swatch: '#57534E' },
   { id: 'hydraulicErosion', label: 'Erode Gullies', blurb: 'Carve realistic rain channels', group: 'sculpt', swatch: '#0284C7' },
   // Surface & Roads
+  { id: 'paintGrass', label: 'Restore Meadow', blurb: 'Erase painted dirt/stone back to grass', group: 'surface', swatch: '#5B9A3A' },
   { id: 'paintRoad', label: 'Winding Road', blurb: 'Graded trail & dirt path', group: 'surface', swatch: '#B08968' },
   { id: 'paintDirt', label: 'Forest Dirt', blurb: 'Warm packed earth soil', group: 'surface', swatch: '#8D5B34' },
   { id: 'paintClumpyDirt', label: 'Rich Loam', blurb: 'Dark clumpy forest soil', group: 'surface', swatch: '#5C3A21' },
@@ -275,6 +277,7 @@ export interface GeoElementItemMeta {
   swatch: string;
   rockClass?: RockSizeClass;
   elementSpecial?: 'stalagmite' | 'crystal';
+  isEraseTool?: boolean;
   defaultScale: number;
   paintBrush: TerrainBrush;
 }
@@ -334,6 +337,15 @@ export const IN_GAME_GEO_ELEMENTS: GeoElementItemMeta[] = [
     defaultScale: 1.2,
     paintBrush: 'cavePaintCrystals',
   },
+  {
+    id: 'geo_erase',
+    label: 'Erase Rocks & Stones',
+    blurb: 'Remove scattered boulders, stones & pebbles',
+    swatch: '#EF4444',
+    isEraseTool: true,
+    defaultScale: 1.4,
+    paintBrush: 'scatterRock',
+  },
 ];
 
 export interface FloraAssetItemMeta {
@@ -346,6 +358,7 @@ export interface FloraAssetItemMeta {
   botanicalPresetId?: string;
   defaultScale: number;
   isWaterPlant?: boolean;
+  isEraseTool?: boolean;
   grassBrush?: TerrainBrush;
 }
 
@@ -356,9 +369,14 @@ export const IN_GAME_FLORA_CATALOG: FloraAssetItemMeta[] = [
   { id: 'tree_birch', tab: 'trees', label: 'Silver Birch', blurb: 'Airy white-barked woodland birch', swatch: '#7CB342', scatterKind: 'birch', defaultScale: 1.15 },
   { id: 'tree_dead', tab: 'trees', label: 'Weathered Snag', blurb: 'Gnarled swamp & crag deadwood', swatch: '#7C624C', scatterKind: 'deadTree', defaultScale: 1.1 },
   { id: 'tree_moss_paint', tab: 'trees', label: 'Paint Tree Moss', blurb: 'Brush 3D velvety moss onto trees', swatch: '#5D8E34', defaultScale: 1.0 },
-  { id: 'tree_moss_clear', tab: 'trees', label: 'Clear Tree Moss', blurb: 'Brush moss away from tree trunks', swatch: '#8D5B34', defaultScale: 1.0 },
-  // Ground Plants & Flowers
+  { id: 'tree_moss_clear', tab: 'trees', label: 'Clear Tree Moss', blurb: 'Brush moss away from tree trunks', swatch: '#8D5B34', defaultScale: 1.0, isEraseTool: true },
+  { id: 'tree_erase', tab: 'trees', label: 'Erase Trees', blurb: 'Brush or stamp to remove placed trees', swatch: '#EF4444', defaultScale: 1.2, isEraseTool: true },
+  // Ground Plants, Bushes & Flowers
+  { id: 'bush_oak', tab: 'groundPlants', label: 'Oak Leaf Bush', blurb: 'Oak-canopy style ground shrub with lush leaves', swatch: '#3B8E4A', scatterKind: 'bush', botanicalPresetId: 'bush:oakWoodland', defaultScale: 1.05 },
+  { id: 'bush_berry_oak', tab: 'groundPlants', label: 'Wild Berry Thicket', blurb: 'Multi-clump leafy bush dotted with berries', swatch: '#2D6B41', scatterKind: 'bush', botanicalPresetId: 'bush:wildBerry', defaultScale: 1.05 },
+  { id: 'bush_blossom', tab: 'groundPlants', label: 'Blossom Hedgerow', blurb: 'Flowering leafy shrub with tiny meadow blooms', swatch: '#4F9A58', scatterKind: 'bush', botanicalPresetId: 'bush:blossomHedge', defaultScale: 1.0 },
   { id: 'plant_fern', tab: 'groundPlants', label: 'Woodland Fern', blurb: 'Soft forest floor frond clump', swatch: '#3B7A3B', scatterKind: 'fern', defaultScale: 1.0 },
+  { id: 'plant_stemmed_fern', tab: 'groundPlants', label: 'Stemmed Fern', blurb: 'Upright arched stems with crisp opposite leaflets', swatch: '#2E8B42', scatterKind: 'fern', botanicalPresetId: 'fern:stemmed', defaultScale: 1.08 },
   { id: 'plant_bush', tab: 'groundPlants', label: 'Meadow Shrub', blurb: 'Rounded leafy hedgerow bush', swatch: '#4B8B3B', scatterKind: 'bush', defaultScale: 1.05 },
   { id: 'plant_berry', tab: 'groundPlants', label: 'Berry Bush', blurb: 'Harvestable wild berry thicket', swatch: '#B91C1C', scatterKind: 'berryBush', defaultScale: 1.0 },
   { id: 'plant_broadleaf', tab: 'groundPlants', label: 'Broadleaf Clump', blurb: 'Lush wide-leaf understory', swatch: '#2F855A', scatterKind: 'broadleaf', defaultScale: 1.05 },
@@ -366,14 +384,16 @@ export const IN_GAME_FLORA_CATALOG: FloraAssetItemMeta[] = [
   { id: 'flower_meadow', tab: 'groundPlants', label: 'Meadow Blossoms', blurb: 'Sunlit wildflower cluster', swatch: '#F59E0B', scatterKind: 'flower', botanicalPresetId: 'flower:meadowBlossom', defaultScale: 1.0 },
   { id: 'flower_lavender', tab: 'groundPlants', label: 'Lavender Spires', blurb: 'Fragrant violet highland blooms', swatch: '#8B5CF6', scatterKind: 'flower', botanicalPresetId: 'flower:lavenderSpire', defaultScale: 1.0 },
   { id: 'flower_poppy', tab: 'groundPlants', label: 'Scarlet Poppies', blurb: 'Vibrant sunlit field poppies', swatch: '#EF4444', scatterKind: 'flower', botanicalPresetId: 'flower:crimsonPoppy', defaultScale: 1.0 },
+  { id: 'plant_erase', tab: 'groundPlants', label: 'Erase Plants & Bushes', blurb: 'Brush or stamp to remove bushes & flowers', swatch: '#EF4444', defaultScale: 1.0, isEraseTool: true },
   // Water Plants (snap to water surface / shoreline banks)
   { id: 'water_reed', tab: 'waterPlants', label: 'Shoreline Reeds', blurb: 'Swaying lakeside reed clusters', swatch: '#5F8D4E', scatterKind: 'reed', defaultScale: 1.1, isWaterPlant: true },
   { id: 'water_cattail', tab: 'waterPlants', label: 'Marsh Cattails', blurb: 'Bog & riverbank cattail stalks', swatch: '#7C5A3A', scatterKind: 'cattail', defaultScale: 1.15, isWaterPlant: true },
   { id: 'water_lilypad', tab: 'waterPlants', label: 'Floating Lilypads', blurb: 'Water-surface pads & lotus blooms', swatch: '#34A853', scatterKind: 'lilypad', defaultScale: 1.05, isWaterPlant: true },
+  { id: 'water_erase', tab: 'waterPlants', label: 'Erase Water Plants', blurb: 'Brush or stamp to remove reeds & lilypads', swatch: '#EF4444', defaultScale: 1.1, isWaterPlant: true, isEraseTool: true },
   // Grass Brushes
   { id: 'grass_paint', tab: 'grass', label: 'Paint Meadow Grass', blurb: 'Lush green turf & swaying blades', swatch: '#4CAF50', grassBrush: 'paintGrass', defaultScale: 1.0 },
   { id: 'grass_tall', tab: 'grass', label: 'Tall Wild Grass', blurb: 'Deep wind-swept prairie plumes', swatch: '#65A30D', grassBrush: 'paintTallGrass', defaultScale: 1.0 },
-  { id: 'grass_erase', tab: 'grass', label: 'Clear Grass', blurb: 'Reveal bare earth beneath grass', swatch: '#8D5B34', grassBrush: 'paintGrassErase', defaultScale: 1.0 },
+  { id: 'grass_erase', tab: 'grass', label: 'Clear Grass', blurb: 'Reveal bare earth beneath grass', swatch: '#8D5B34', grassBrush: 'paintGrassErase', defaultScale: 1.0, isEraseTool: true },
 ];
 
 export const CAVE_SURFACE_PRESET_CARDS: { id: CaveSurfacePresetId; label: string; swatch: string }[] = [
@@ -1102,4 +1122,163 @@ export function applyTreeMossToForestScatter(
 
   return { scatter: next, mossyTreeCount, totalTrees };
 }
+
+export function isGroundFloraScatterKind(kind: ScatterItem['kind']): boolean {
+  return (
+    kind === 'bush' ||
+    kind === 'berryBush' ||
+    kind === 'fern' ||
+    kind === 'broadleaf' ||
+    kind === 'mushroom' ||
+    kind === 'flower' ||
+    kind === 'plant' ||
+    kind === 'tallGrass' ||
+    kind === 'custom'
+  );
+}
+
+export function isWaterFloraScatterKind(kind: ScatterItem['kind']): boolean {
+  return kind === 'reed' || kind === 'cattail' || kind === 'lilypad';
+}
+
+export function matchesFloraEraseScope(
+  item: ScatterItem,
+  tab: FloraSubTab,
+  scope: FloraEraseScope
+): boolean {
+  if (item.kind === 'rock') return false;
+  if (scope === 'all') {
+    return (
+      isTreeScatterKind(item.kind) ||
+      isGroundFloraScatterKind(item.kind) ||
+      isWaterFloraScatterKind(item.kind)
+    );
+  }
+  if (tab === 'trees') return isTreeScatterKind(item.kind);
+  if (tab === 'waterPlants') return isWaterFloraScatterKind(item.kind);
+  if (tab === 'grass') return item.kind === 'tallGrass';
+  return isGroundFloraScatterKind(item.kind);
+}
+
+export function eraseScatterInRadius(
+  scatter: ScatterItem[],
+  x: number,
+  z: number,
+  radius: number,
+  predicate: (item: ScatterItem) => boolean
+): { scatter: ScatterItem[]; removedCount: number } {
+  const r = Math.max(0.25, radius);
+  let removedCount = 0;
+  const next = scatter.filter((item) => {
+    if (!predicate(item)) return true;
+    const d = Math.hypot(item.x - x, item.z - z);
+    if (d <= r) {
+      removedCount++;
+      return false;
+    }
+    return true;
+  });
+  return {
+    scatter: removedCount > 0 ? next : scatter,
+    removedCount,
+  };
+}
+
+export function eraseClosestScatterAt(
+  scatter: ScatterItem[],
+  x: number,
+  z: number,
+  maxRadius: number,
+  predicate: (item: ScatterItem) => boolean
+): { scatter: ScatterItem[]; removedItem: ScatterItem | null } {
+  const maxR = Math.max(0.5, maxRadius);
+  let bestIdx = -1;
+  let bestDist = Infinity;
+  for (let i = 0; i < scatter.length; i++) {
+    const item = scatter[i];
+    if (!predicate(item)) continue;
+    const hitGrace = Math.max(maxR, (item.size ?? 1) * (isTreeScatterKind(item.kind) ? 1.55 : 0.95));
+    const d = Math.hypot(item.x - x, item.z - z);
+    if (d <= hitGrace && d < bestDist) {
+      bestDist = d;
+      bestIdx = i;
+    }
+  }
+  if (bestIdx < 0) {
+    return { scatter, removedItem: null };
+  }
+  const removedItem = scatter[bestIdx];
+  const next = [...scatter.slice(0, bestIdx), ...scatter.slice(bestIdx + 1)];
+  return { scatter: next, removedItem };
+}
+
+export function eraseCaveDetailsInRadius(
+  rawTerrain: TerrainData,
+  x: number,
+  z: number,
+  radius: number
+): { terrain: TerrainData; modifiedCount: number } {
+  const caves = [...(rawTerrain.caves ?? [])];
+  if (caves.length === 0) return { terrain: rawTerrain, modifiedCount: 0 };
+  const r = Math.max(1.5, radius);
+  let modifiedCount = 0;
+
+  for (let ci = 0; ci < caves.length; ci++) {
+    const cave = caves[ci];
+    const nodes = cave.tunnelNodes ? cave.tunnelNodes.map((n) => ({ ...n })) : [];
+    let caveTouched = false;
+    for (let ni = 0; ni < nodes.length; ni++) {
+      const nd = nodes[ni];
+      const d = Math.hypot(nd.x - x, nd.z - z);
+      if (d <= Math.max(r * 1.25, nd.radius * 1.1)) {
+        const hadDetail =
+          (nd.moss ?? 0) > 0.01 ||
+          (nd.puddle ?? 0) > 0.01 ||
+          (nd.grass ?? 0) > 0.01 ||
+          (nd.stalactites ?? 0) > 0.01 ||
+          (nd.stalagmites ?? 0) > 0.01 ||
+          (nd.crystals ?? 0) > 0.01 ||
+          Boolean(nd.hasDrips) ||
+          Boolean(nd.hasBats) ||
+          Boolean(nd.hasTorch);
+        if (hadDetail) {
+          nd.moss = 0;
+          nd.puddle = 0;
+          nd.grass = 0;
+          nd.stalactites = 0;
+          nd.stalagmites = 0;
+          nd.crystals = 0;
+          nd.hasDrips = false;
+          nd.hasBats = false;
+          nd.hasTorch = false;
+          caveTouched = true;
+          modifiedCount++;
+        }
+      }
+    }
+    if (caveTouched) {
+      caves[ci] = {
+        ...cave,
+        surfacePreset: 'custom',
+        tunnelNodes: nodes,
+        hasCeilingDrips: nodes.some((n) => Boolean(n.hasDrips)),
+        hasHangingBats: nodes.some((n) => Boolean(n.hasBats)),
+        hasSpring: nodes.some((n) => (n.puddle ?? 0) > 0.05),
+      };
+    }
+  }
+
+  if (modifiedCount === 0) {
+    return { terrain: rawTerrain, modifiedCount: 0 };
+  }
+  return {
+    terrain: {
+      ...rawTerrain,
+      caves,
+      revision: rawTerrain.revision + 1,
+    },
+    modifiedCount,
+  };
+}
+
 

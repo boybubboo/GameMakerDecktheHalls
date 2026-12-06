@@ -199,11 +199,78 @@ export interface CustomAssetMeta {
   defaultScale: number;
   animSpeed: number;
   thumbnailDataUrl?: string;
-  /** Distinguishes Flower Maker assets from foliage plants within category: 'plant' */
-  plantSubKind?: 'plant' | 'flower';
+  /** Distinguishes Flower Maker and Bush Maker assets from foliage plants within category: 'plant' */
+  plantSubKind?: 'plant' | 'flower' | 'bush';
   /** Parametric flower recipe when authored via Flower Maker */
   flowerRecipe?: FlowerMakerRecipe;
+  /** Parametric bush recipe when authored via Bush Maker */
+  bushRecipe?: BushMakerRecipe;
   createdAt: string;
+}
+
+export interface BushSphereGroupSpec {
+  id: string;
+  /** Radius/size scale for this leaf sphere group (0.25..2.0) */
+  size: number;
+  /** Non-uniform [widthX, heightY, depthZ] proportion multiplier (0.4..2.0) */
+  shapeScale: [number, number, number];
+  /** Local [x, y, z] position offset for this sphere group */
+  position: [number, number, number];
+}
+
+export interface BushMakerRecipe {
+  id?: string;
+  name: string;
+  /** Overall horizontal width multiplier (0.4..3.0) */
+  overallWidth: number;
+  /** Overall vertical height multiplier (0.35..2.6) */
+  overallHeight: number;
+  /** Oak-canopy-style leaf cluster species */
+  leafShape: BotwLeafSpecies;
+  /** World diameter of each multi-leaf cluster card (0.18..1.2) */
+  leafSize: number;
+  /** Individual leaf size inside each cluster card (0.35..1.5) */
+  individualLeafSize: number;
+  /** Total multi-leaf cluster cards across the bush (40..600) */
+  leafCount: number;
+  /** 0 = lies tangent along sphere shell, 1 = bristles outward perpendicularly */
+  perpendicular: number;
+  /** Angular tilt & radial jitter across clusters (0..1) */
+  randomness: number;
+  /** Per-cluster size randomness (0..1) */
+  sizeRandomness: number;
+  /** Smooth shell normal transfer blend (0..1) */
+  normalBlend: number;
+  /** Optional recessed inner shade core to seal deep interior gaps */
+  innerCoreEnabled: boolean;
+  /** Base leaf hex tint */
+  leafColor: string;
+  /** Perceptual hue shift (-180..180 deg) */
+  hueShift: number;
+  /** Per-cluster organic hue variation spread (0..90 deg) */
+  hueSpread: number;
+  /** Saturation shift (-0.8..0.8) */
+  saturationShift: number;
+  /** Brightness / value shift (-0.5..0.5) */
+  valueShift: number;
+  /** Sunlit crown top lift (0..0.6) */
+  sunCrownGradient: number;
+  /** Number of grouped leaf spheres forming the bush (1..3) */
+  sphereCount: 1 | 2 | 3;
+  /** Transform & shape specs for each of the 1..3 leaf sphere groups */
+  spheres: BushSphereGroupSpec[];
+  /** Toggle tiny fruit spheres scattered across the outer bush */
+  fruitEnabled: boolean;
+  fruitCount: number;
+  fruitSize: number;
+  fruitColor: string;
+  /** Toggle tiny 5-petal flowers scattered across the outer bush */
+  flowersEnabled: boolean;
+  flowerCount: number;
+  flowerSize: number;
+  flowerColor: string;
+  flowerCenterColor: string;
+  seed: number;
 }
 
 export interface FlowerMakerRecipe {
@@ -250,6 +317,7 @@ export type PlantShapeId =
   | 'leafBlade'
   | 'leafMonstera'
   | 'leafFern'
+  | 'leafPinnateFern'
   | 'leafLotus'
   | 'leafHeartVine'
   | 'petalRound'

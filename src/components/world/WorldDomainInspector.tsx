@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { EntityKindMeta, ruleSentence } from '../../data/registries';
 import type { MakerStore } from '../../store/useMakerStore';
+import { BUSH_STARTER_RECIPES } from '../../three/bushMakerBuilder';
 import { HERO_START_ENTITY_ID } from '../../types/maker';
 import {
   BuildingHouseIcon,
@@ -3415,8 +3416,15 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                             </option>
                           ))}
                         </optgroup>
+                        <optgroup label="Oak-Style Bushes">
+                          {BUSH_STARTER_RECIPES.map((b) => (
+                            <option key={`bush:${b.id}`} value={`bush:${b.id}`}>
+                              {b.name}
+                            </option>
+                          ))}
+                        </optgroup>
                         {savedPlants.length > 0 && (
-                          <optgroup label="Your Plant Maker Creations">
+                          <optgroup label="Your Plant &amp; Bush Creations">
                             {savedPlants.map((a) => (
                               <option key={`asset:${a.id}`} value={`asset:${a.id}`}>
                                 {a.name}
@@ -3430,14 +3438,24 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 })}
               </div>
 
-              <button
-                type="button"
-                onClick={() => store.openPlantMaker(undefined, 'plant')}
-                className="w-full py-2 px-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
-              >
-                <Sprout size={13} />
-                <span>Create Custom Plant</span>
-              </button>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => store.openPlantMaker(undefined, 'plant')}
+                  className="py-2 px-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-[11px] font-extrabold inline-flex items-center justify-center gap-1"
+                >
+                  <Sprout size={13} />
+                  <span>Create Plant</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => store.openPlantMaker(undefined, 'bush')}
+                  className="py-2 px-2 rounded-xl bg-[#20B46A] hover:bg-[#179456] text-white text-[11px] font-extrabold inline-flex items-center justify-center gap-1"
+                >
+                  <Trees size={13} />
+                  <span>Create Bush</span>
+                </button>
+              </div>
             </div>
           );
         })()}
