@@ -437,6 +437,8 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
     cameraFocusAnim: { targetPos: THREE.Vector3; targetLook: THREE.Vector3 } | null;
   } | null>(null);
 
+  const initialCamAppliedRef = useRef(false);
+
   const latestRef = useRef({
     action: previewAction,
     showSkeleton,
@@ -897,6 +899,25 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
         includeGuides: true,
       });
       st.holder.add(built);
+
+      if (!initialCamAppliedRef.current) {
+        initialCamAppliedRef.current = true;
+        st.holder.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(st.holder);
+        if (!box.isEmpty()) {
+          const center = new THREE.Vector3();
+          box.getCenter(center);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+          const maxDim = Math.max(size.x, size.y, size.z);
+          const fov = st.camera.fov * (Math.PI / 180);
+          let dist = (maxDim * 1.5) / Math.sin(fov / 2);
+          dist = Math.max(1.8, Math.min(6.5, dist));
+          st.controls.target.copy(center);
+          st.camera.position.set(center.x + dist * 0.52, center.y + size.y * 0.18, center.z + dist * 0.82);
+          st.controls.update();
+        }
+      }
 
       const rig = (built.userData.quadrupedRig as QuadrupedMonsterRig) ?? null;
       st.rig = rig;

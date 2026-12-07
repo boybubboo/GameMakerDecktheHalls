@@ -210,27 +210,48 @@ export function buildEntityMesh(entity: LevelEntity): THREE.Group {
       lidRim.castShadow = true;
 
       const lidDome = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.32, 0.32, 0.88, 14, 1, false, 0, Math.PI),
+        new THREE.CylinderGeometry(0.32, 0.32, 0.88, 18, 1, false, 0, Math.PI),
         woodMat
       );
+      lidDome.name = 'Lid_Dome';
       lidDome.rotation.z = Math.PI / 2;
-      lidDome.rotation.y = Math.PI / 2;
-      lidDome.position.set(0, 0.06, 0.32);
+      lidDome.position.set(0, 0.08, 0.32);
       lidDome.castShadow = true;
+
+      // Two dark end semi-circles placed on each end of the lid
+      const endCapMat = new THREE.MeshStandardMaterial({
+        color: '#26160C',
+        roughness: 0.88,
+        side: THREE.DoubleSide,
+      });
+      for (const sx of [-0.441, 0.441]) {
+        const endPlate = new THREE.Mesh(
+          new THREE.CircleGeometry(0.32, 18, 0, Math.PI),
+          endCapMat
+        );
+        endPlate.name = sx < 0 ? 'Left_Lid_End' : 'Right_Lid_End';
+        endPlate.rotation.y = sx < 0 ? -Math.PI / 2 : Math.PI / 2;
+        endPlate.position.set(sx, 0.08, 0.32);
+        endPlate.castShadow = true;
+        lidPivot.add(endPlate);
+      }
 
       for (const sx of [-0.29, 0.29]) {
         const lidStrap = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.335, 0.335, 0.082, 14, 1, false, 0, Math.PI),
+          new THREE.CylinderGeometry(0.335, 0.335, 0.082, 18, 1, false, 0, Math.PI),
           goldMat
         );
+        lidStrap.name = sx < 0 ? 'Left_Lid_Strap' : 'Right_Lid_Strap';
         lidStrap.rotation.z = Math.PI / 2;
-        lidStrap.rotation.y = Math.PI / 2;
-        lidStrap.position.set(sx, 0.06, 0.32);
+        lidStrap.position.set(sx, 0.08, 0.32);
+        lidStrap.castShadow = true;
         lidPivot.add(lidStrap);
       }
 
       const topClasp = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.07), goldMat);
+      topClasp.name = 'Top_Clasp';
       topClasp.position.set(0, 0.01, 0.65);
+      topClasp.castShadow = true;
 
       lidPivot.add(lidRim, lidDome, topClasp);
       group.add(base, cavity, lockPlate, lidPivot);

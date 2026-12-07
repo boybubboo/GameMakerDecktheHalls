@@ -1130,9 +1130,27 @@ export function createBuiltinMechanismModel(template: BuiltinMechanismTemplate):
     );
     lidDome.name = 'Lid_Dome';
     lidDome.rotation.z = Math.PI / 2;
-    lidDome.rotation.y = Math.PI / 2;
-    lidDome.position.set(0, 0.69, 0);
+    lidDome.position.set(0, 0.70, 0);
     lidGroup.add(lidDome);
+
+    // Two dark end semi-circles placed on each end of the lid
+    const endCapMat = new THREE.MeshStandardMaterial({
+      color: '#26160C',
+      roughness: 0.88,
+      side: THREE.DoubleSide,
+    });
+    for (const sx of [-0.581, 0.581]) {
+      const endPlate = setShadow(
+        new THREE.Mesh(
+          new THREE.CircleGeometry(0.38, 18, 0, Math.PI),
+          endCapMat
+        )
+      );
+      endPlate.name = sx < 0 ? 'Left_Lid_End' : 'Right_Lid_End';
+      endPlate.rotation.y = sx < 0 ? -Math.PI / 2 : Math.PI / 2;
+      endPlate.position.set(sx, 0.70, 0);
+      lidGroup.add(endPlate);
+    }
 
     for (const sx of [-0.46, 0.46]) {
       const lidStrap = setShadow(
@@ -1143,8 +1161,7 @@ export function createBuiltinMechanismModel(template: BuiltinMechanismTemplate):
       );
       lidStrap.name = sx < 0 ? 'Left_Lid_Strap' : 'Right_Lid_Strap';
       lidStrap.rotation.z = Math.PI / 2;
-      lidStrap.rotation.y = Math.PI / 2;
-      lidStrap.position.set(sx, 0.69, 0);
+      lidStrap.position.set(sx, 0.70, 0);
       lidGroup.add(lidStrap);
     }
 

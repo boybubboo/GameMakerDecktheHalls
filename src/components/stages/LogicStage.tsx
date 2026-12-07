@@ -4,6 +4,7 @@ import {
   Lightbulb,
   ListChecks,
   Plus,
+  Search,
   Sparkles,
   Trash2,
   Workflow,
@@ -75,6 +76,38 @@ class LogicPanelErrorBoundary extends React.Component<
   }
 }
 
+const isCharacterOrCreature = (e: LevelEntity): boolean => {
+  if (e.mechTemplate || e.buildingBlock || e.platformerAddon) return false;
+  if (e.kind === 'hero' || e.kind === 'npc' || e.kind === 'baddie') return true;
+  if (e.creatureType || e.monsterConfig || e.isBuddy) return true;
+  return false;
+};
+
+const getEntityBadgeInfo = (e: LevelEntity) => {
+  if (e.kind === 'hero') return { label: 'Hero', color: 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300' };
+  if (e.kind === 'baddie' || e.monsterConfig) {
+    return {
+      label: e.isBoss ? 'Boss' : 'Baddie',
+      color: 'bg-rose-500/20 text-rose-800 dark:text-rose-300',
+    };
+  }
+  if (e.creatureType || e.isBuddy) {
+    return {
+      label: e.isBuddy ? 'Buddy' : (e.creatureType || 'Critter'),
+      color: 'bg-amber-500/20 text-amber-800 dark:text-amber-300',
+    };
+  }
+  if (e.kind === 'npc') return { label: 'NPC', color: 'bg-sky-500/20 text-sky-800 dark:text-sky-300' };
+  if (e.kind === 'treasure') return { label: 'Chest', color: 'bg-amber-500/20 text-amber-800 dark:text-amber-300' };
+  if (e.kind === 'door') return { label: 'Door', color: 'bg-amber-700/20 text-amber-900 dark:text-amber-200' };
+  if (e.kind === 'trap') return { label: 'Trap', color: 'bg-rose-500/20 text-rose-800 dark:text-rose-300' };
+  if (e.kind === 'platform') return { label: 'Platform', color: 'bg-teal-500/20 text-teal-800 dark:text-teal-300' };
+  if (e.kind === 'key') return { label: 'Key', color: 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-300' };
+  if (e.kind === 'sign') return { label: 'Sign', color: 'bg-amber-600/20 text-amber-900 dark:text-amber-200' };
+  if (e.mechTemplate) return { label: 'Mechanism', color: 'bg-purple-500/20 text-purple-800 dark:text-purple-300' };
+  return { label: 'Prop', color: 'bg-emerald-600/20 text-emerald-800 dark:text-emerald-300' };
+};
+
 export const LogicStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const { currentLevel, currentEntity, currentProject } = store;
   const aiPanelState = useContextualAiPanelState();
@@ -84,6 +117,8 @@ export const LogicStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const [activeSlot, setActiveSlot] = useState<CustomClipSlot | undefined>(undefined);
   const [activePartnerSlot, setActivePartnerSlot] = useState<CustomClipSlot | undefined>(undefined);
   const [speechText, setSpeechText] = useState<string>('Hello neighbor! Welcome to our village.');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'characters' | 'objects'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const actionTimersRef = useRef<number[]>([]);
 
   const clearActionTimers = () => {
@@ -99,10 +134,36 @@ export const LogicStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     };
   }, []);
 
+  // Ensure an entity is selected so the 3D viewport is never blank on mount
+  useEffect(() => {
+    if (currentLevel && currentLevel.entities.length > 0) {
+      if (!store.selectedEntityID || !currentLevel.entities.some((e) => e.id === store.selectedEntityID)) {
+        store.setSelectedEntityID(currentLevel.entities[0].id);
+      }
+    }
+  }, [currentLevel, store.selectedEntityID, store]);
+
   if (!currentLevel || !currentProject) return null;
 
   const logicMode = store.logicMode;
-  const totalRules = currentLevel.entities.reduce(
+  const allEntities = currentLevel.entities;
+  const castEntities = allEntities.filter(isCharacterOrCreature);
+  const objectEntities = allEntities.filter((e) => !isCharacterOrCreature(e));
+
+  const filteredEntities = allEntities.filter((e) => {
+    if (categoryFilter === 'characters' && !isCharacterOrCreature(e)) return false;
+    if (categoryFilter === 'objects' && isCharacterOrCreature(e)) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const nameMatch = e.name.toLowerCase().includes(q);
+      const kindMatch = e.kind.toLowerCase().includes(q);
+      const metaTitle = (EntityKindMeta[e.kind]?.title ?? '').toLowerCase().includes(q);
+      return nameMatch || kindMatch || metaTitle;
+    }
+    return true;
+  });
+
+  const totalRules = allEntities.reduce(
     (sum, ent) => sum + (ent.cards?.length ?? 0),
     0
   );
@@ -267,6 +328,36 @@ export const LogicStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           nextAction = 'wave';
           nextSlot = 'wave';
           text = act.detail || `${actorName} waves!`;
+        } else if (
+          k.includes('open') ||
+          detail.includes('open') ||
+          k.includes('unlock')
+        ) {
+          nextAction = 'wave';
+          text = act.detail || `${actorName} opens!`;
+        } else if (
+          k.includes('damage') ||
+          k.includes('trap') ||
+          k.includes('hazard') ||
+          detail.includes('damage')
+        ) {
+          nextAction = 'attack';
+          text = act.detail || `${actorName} triggers hazard!`;
+        } else if (
+          k.includes('reward') ||
+          k.includes('give') ||
+          k.includes('grant') ||
+          detail.includes('item')
+        ) {
+          nextAction = 'wave';
+          text = act.detail || `${actorName} grants reward!`;
+        } else if (
+          k.includes('sound') ||
+          k.includes('chime') ||
+          k.includes('playmusic')
+        ) {
+          nextAction = 'sweep';
+          text = act.detail || `${actorName} plays chime!`;
         } else if (act.detail) {
           nextAction = 'sweep';
           nextSlot = resolveSlotForQuery(act.detail);
@@ -407,24 +498,93 @@ export const LogicStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden maker-scroll">
           {/* Left Sidebar: Rule Followers List */}
           <aside
-            className={`w-full lg:w-72 shrink-0 lg:my-3 lg:ml-3 lg:h-[calc(100%-1.5rem)] lg:min-h-0 rounded-2xl ${EMBOSSED_PANEL_CLASS} lg:overflow-y-auto maker-scroll p-4 space-y-3`}
+            className={`w-full lg:w-80 shrink-0 lg:my-3 lg:ml-3 lg:h-[calc(100%-1.5rem)] lg:min-h-0 rounded-2xl ${EMBOSSED_PANEL_CLASS} lg:overflow-y-auto maker-scroll p-3.5 space-y-3`}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-black tracking-tight">Rule Followers</h2>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-[#F3C454]/20 text-amber-800 dark:text-[#F3C454]">
-                {currentLevel.entities.length} characters
+              <div>
+                <h2 className="text-sm font-black tracking-tight">Rule Followers</h2>
+                <p className="text-[11px] text-slate-500 dark:text-[#AFC3B4]">
+                  Characters, creatures &amp; objects
+                </p>
+              </div>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-[#F3C454]/20 text-amber-800 dark:text-[#F3C454] shrink-0">
+                {allEntities.length} total
               </span>
             </div>
-            {currentLevel.entities.length === 0 ? (
-              <p className="text-xs text-slate-600 dark:text-[#AFC3B4]">
-                Add characters in the Cast tab and they will appear here.
+
+            {/* Quick Category Filter Tabs */}
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-[11px] font-bold">
+              <button
+                type="button"
+                onClick={() => setCategoryFilter('all')}
+                className={`py-1 rounded-lg text-center transition-all ${
+                  categoryFilter === 'all'
+                    ? 'bg-[#F3C454] text-[#171C18] font-black shadow-sm'
+                    : 'text-slate-600 dark:text-[#AFC3B4] hover:text-[#E5E0D3]'
+                }`}
+              >
+                All ({allEntities.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setCategoryFilter('characters')}
+                className={`py-1 rounded-lg text-center transition-all ${
+                  categoryFilter === 'characters'
+                    ? 'bg-[#F3C454] text-[#171C18] font-black shadow-sm'
+                    : 'text-slate-600 dark:text-[#AFC3B4] hover:text-[#E5E0D3]'
+                }`}
+              >
+                Cast ({castEntities.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setCategoryFilter('objects')}
+                className={`py-1 rounded-lg text-center transition-all ${
+                  categoryFilter === 'objects'
+                    ? 'bg-[#F3C454] text-[#171C18] font-black shadow-sm'
+                    : 'text-slate-600 dark:text-[#AFC3B4] hover:text-[#E5E0D3]'
+                }`}
+              >
+                Objects ({objectEntities.length})
+              </button>
+            </div>
+
+            {/* Search Input for fast finding */}
+            {allEntities.length > 4 && (
+              <div className="relative">
+                <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#AFC3B4]" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Find creature or object..."
+                  className="w-full pl-8 pr-7 py-1.5 rounded-xl text-xs bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-[#AFC3B4]/60 focus:outline-none focus:border-[#F3C454]"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  >
+                    <X size={12} />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {filteredEntities.length === 0 ? (
+              <p className="text-xs text-slate-600 dark:text-[#AFC3B4] py-3 text-center">
+                {allEntities.length === 0
+                  ? 'No entities on this level. Place characters, creatures, or objects in the World tab to give them logic!'
+                  : 'No matching creatures or objects found.'}
               </p>
             ) : (
               <div className="space-y-1.5">
-                {currentLevel.entities.map((ent) => {
+                {filteredEntities.map((ent) => {
                   const meta = EntityKindMeta[ent.kind] ?? EntityKindMeta.prop;
                   const cardCount = ent.cards?.length ?? 0;
                   const selected = ent.id === store.selectedEntityID;
+                  const badge = getEntityBadgeInfo(ent);
                   return (
                     <button
                       key={ent.id}
@@ -433,15 +593,20 @@ export const LogicStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         store.setSelectedEntityID(ent.id);
                         setActiveAction('idle');
                       }}
-                      className={`w-full flex items-center gap-2.5 p-2.5 rounded-xl border-2 text-left transition-all ${
+                      className={`w-full flex items-center gap-2.5 p-2 rounded-xl border-2 text-left transition-all ${
                         selected
                           ? 'bg-[#F3C454]/20 border-[#F3C454] shadow-[0_2px_0_rgba(240,196,84,0.4)]'
                           : 'bg-[#D1E2CE] dark:bg-[#0F1C14] border-[#365B43] hover:border-[#F3C454]/60'
                       }`}
                     >
-                      <IconBadge symbol={meta.symbol} tint={meta.tint} size={32} />
+                      <IconBadge symbol={meta.symbol} tint={meta.tint} size={30} />
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-bold truncate">{ent.name}</div>
+                        <div className="flex items-center justify-between gap-1">
+                          <div className="text-xs font-bold truncate">{ent.name}</div>
+                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${badge.color} shrink-0`}>
+                            {badge.label}
+                          </span>
+                        </div>
                         <div className="text-[11px] text-slate-600 dark:text-[#AFC3B4]">
                           {cardCount} rule row{cardCount === 1 ? '' : 's'}
                         </div>
@@ -455,30 +620,40 @@ export const LogicStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             <div className="pt-3 border-t-2 border-[#365B43] space-y-2">
               <div className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-[#AFC3B4]">
                 <Lightbulb size={14} className="text-[#F3C454] shrink-0" />
-                <span>Touch any rule row below to act out the logic flow in 3D.</span>
+                <span>Select any creature or object to inspect and test rules in 3D.</span>
               </div>
             </div>
           </aside>
 
-          {/* Main Content: Flat-Ground 3D Character Viewport + Compact Rule Flow Rows */}
+          {/* Main Content: Flat-Ground 3D Character/Creature/Object Viewport + Compact Rule Flow Rows */}
           <main className="shrink-0 lg:shrink lg:flex-1 lg:h-full lg:min-h-0 lg:min-w-0 lg:overflow-y-auto maker-scroll p-4 sm:p-6 space-y-5">
             {currentEntity ? (
               <>
-                {/* Clean Flat-Ground 3D Character Viewport (No conifer trees, no curves) */}
+                {/* 3D Viewport for Characters, Creatures, and Objects */}
                 <MakerCard className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-sm font-extrabold">
-                        3D Character Viewport — {currentEntity.name}
+                      <h2 className="text-sm font-extrabold flex items-center gap-2">
+                        <span>
+                          {isCharacterOrCreature(currentEntity)
+                            ? (currentEntity.kind === 'baddie' || currentEntity.monsterConfig || currentEntity.creatureType
+                              ? '3D Creature Viewport'
+                              : '3D Character Viewport')
+                            : '3D Object & Prop Viewport'
+                          } — {currentEntity.name}
+                        </span>
                       </h2>
                       <p className="text-[11px] text-slate-500 dark:text-[#AFC3B4]">
-                        Touch any rule row below to play its logic flow in 3D with the mannequin partner.
+                        {isCharacterOrCreature(currentEntity)
+                          ? 'Touch any rule row below to play its logic flow in 3D with the mannequin partner.'
+                          : 'Touch any rule row below to test this object’s reactions, triggers, and hero interactions in 3D.'
+                        }
                       </p>
                     </div>
                   </div>
 
                   <div className="rounded-2xl overflow-hidden border-[3px] border-[#E0A82C] dark:border-[#F3C454] shadow-[0_5px_0_rgba(10,20,14,0.45)] h-[280px]">
-                    <LogicPanelErrorBoundary fallbackTitle="3D Character Viewport failed to load">
+                    <LogicPanelErrorBoundary fallbackTitle="3D Viewport failed to load">
                       <LogicCharacterViewport3D
                         project={currentProject}
                         level={currentLevel}
@@ -540,7 +715,7 @@ export const LogicStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 <EmptyHint
                   symbol="arrow.triangle.branch"
                   title="Pick a rule follower"
-                  message="Choose anyone from the left sidebar to inspect and build their logic flows."
+                  message="Choose any character, creature, or object from the left sidebar to inspect and build their logic flows."
                 />
               </MakerCard>
             )}

@@ -1017,6 +1017,25 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
       st.charHolder.clear();
       st.charHolder.add(built.root);
 
+      if (!initialCamAppliedRef.current) {
+        initialCamAppliedRef.current = true;
+        st.charHolder.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(st.charHolder);
+        if (!box.isEmpty()) {
+          const center = new THREE.Vector3();
+          box.getCenter(center);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+          const maxDim = Math.max(size.x, size.y, size.z);
+          const fov = st.camera.fov * (Math.PI / 180);
+          let dist = (maxDim * 1.5) / Math.sin(fov / 2);
+          dist = Math.max(1.8, Math.min(6.5, dist));
+          st.controls.target.copy(center);
+          st.camera.position.set(center.x + dist * 0.52, center.y + size.y * 0.15, center.z + dist * 0.82);
+          st.controls.update();
+        }
+      }
+
       const helper = new THREE.SkeletonHelper(built.root);
       helper.visible = latestRef.current.showSkeleton;
       st.scene.add(helper);
