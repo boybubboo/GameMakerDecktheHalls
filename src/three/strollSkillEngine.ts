@@ -1130,6 +1130,8 @@ export function stepStrollSkill(params: {
   homeArchetype?: VillagerHomeArchetype;
   liveSeason?: 'spring' | 'summer' | 'fall' | 'winter';
   isFrozenWater?: boolean;
+  resolveBuildingCollision?: (x: number, z: number, y: number, radius: number) => [number, number];
+  sampleBuildingSurfaceY?: (x: number, z: number, y: number) => number | null;
 }): StrollStepResult {
   const { world, state, entityId, dt, actors, dynamicStumps, collisionCtx } = params;
   const safeDt = Math.min(0.08, Math.max(0.001, dt));
@@ -1138,6 +1140,11 @@ export function stepStrollSkill(params: {
   let curX = params.x;
   let curZ = params.z;
   let curYaw = params.yaw;
+  const sampleWalkableY = (wx: number, wz: number): number => {
+    const baseY = sampleLevelHeight(world.level, wx, wz);
+    const bldY = params.sampleBuildingSurfaceY?.(wx, wz, baseY + 0.85);
+    return bldY !== null && bldY !== undefined ? Math.max(baseY, bldY) : baseY;
+  };
   const activeSeason: VillageSeason =
     params.liveSeason === 'fall'
       ? 'autumn'
@@ -1216,7 +1223,7 @@ export function stepStrollSkill(params: {
       return { movedDist: 0, arrived: false, blocked: true };
     }
 
-    const [resX, resZ] = resolveHorizontalCollision(
+    const [hResX, hResZ] = resolveHorizontalCollision(
       world.level,
       propX,
       propZ,
@@ -1224,6 +1231,9 @@ export function stepStrollSkill(params: {
       false,
       collisionCtx
     );
+    const [resX, resZ] = params.resolveBuildingCollision
+      ? params.resolveBuildingCollision(hResX, hResZ, sampleWalkableY(curX, curZ), 0.48)
+      : [hResX, hResZ];
     if (!allowWaterOrIce && !isStrollPointSafe(world, resX, resZ, allowGrassBankBuffer - 0.2)) {
       return { movedDist: 0, arrived: false, blocked: true };
     }
@@ -1273,7 +1283,7 @@ export function stepStrollSkill(params: {
       state.lastProgressZ = curZ;
       return {
         x: curX,
-        y: sampleLevelHeight(world.level, curX, curZ) + params.elevationY,
+        y: sampleWalkableY(curX, curZ) + params.elevationY,
         z: curZ,
         yaw: curYaw,
         moving: false,
@@ -1362,7 +1372,7 @@ export function stepStrollSkill(params: {
 
     return {
       x: curX,
-      y: sampleLevelHeight(world.level, curX, curZ) + params.elevationY,
+      y: sampleWalkableY(curX, curZ) + params.elevationY,
       z: curZ,
       yaw: curYaw,
       moving: mv.movedDist > 0.001,
@@ -1396,8 +1406,8 @@ export function stepStrollSkill(params: {
     const surfY =
       onIceNow
         ? (sampleFrozenWaterIceSurfaceY(world.level, curX, curZ, 1, isFrozenNow) ??
-            sampleLevelHeight(world.level, curX, curZ))
-        : sampleLevelHeight(world.level, curX, curZ);
+            sampleWalkableY(curX, curZ))
+        : sampleWalkableY(curX, curZ);
     return {
       x: curX,
       y: surfY + params.elevationY,
@@ -1443,7 +1453,7 @@ export function stepStrollSkill(params: {
     }
     return {
       x: curX,
-      y: sampleLevelHeight(world.level, curX, curZ) + params.elevationY,
+      y: sampleWalkableY(curX, curZ) + params.elevationY,
       z: curZ,
       yaw: curYaw,
       moving: false,
@@ -1502,7 +1512,7 @@ export function stepStrollSkill(params: {
 
     return {
       x: curX,
-      y: sampleLevelHeight(world.level, curX, curZ) + params.elevationY,
+      y: sampleWalkableY(curX, curZ) + params.elevationY,
       z: curZ,
       yaw: curYaw,
       moving: false,
@@ -1538,7 +1548,7 @@ export function stepStrollSkill(params: {
     }
     const iceY =
       sampleFrozenWaterIceSurfaceY(world.level, curX, curZ, 1, isFrozenNow) ??
-      sampleLevelHeight(world.level, curX, curZ);
+      sampleWalkableY(curX, curZ);
     return {
       x: curX,
       y: iceY + params.elevationY,
@@ -1574,7 +1584,7 @@ export function stepStrollSkill(params: {
         }
       }
     }
-    const groundY = sampleLevelHeight(world.level, curX, curZ);
+    const groundY = sampleWalkableY(curX, curZ);
     const swimSurfaceY = Math.max(groundY, world.waterY - 0.32);
     return {
       x: curX,
@@ -1622,7 +1632,7 @@ export function stepStrollSkill(params: {
     const keepActionSlot = isHoldingOrChore || state.waveTimer <= 0;
     return {
       x: curX,
-      y: sampleLevelHeight(world.level, curX, curZ) + params.elevationY,
+      y: sampleWalkableY(curX, curZ) + params.elevationY,
       z: curZ,
       yaw: curYaw,
       moving: false,
@@ -1652,7 +1662,7 @@ export function stepStrollSkill(params: {
         curYaw = Math.atan2(neighbor.x - curX, neighbor.z - curZ);
         return {
           x: curX,
-          y: sampleLevelHeight(world.level, curX, curZ) + params.elevationY,
+          y: sampleWalkableY(curX, curZ) + params.elevationY,
           z: curZ,
           yaw: curYaw,
           moving: false,
@@ -1726,7 +1736,7 @@ export function stepStrollSkill(params: {
       state.gazeTimer = randRange(2.0, 3.6);
       return {
         x: curX,
-        y: sampleLevelHeight(world.level, curX, curZ) + params.elevationY,
+        y: sampleWalkableY(curX, curZ) + params.elevationY,
         z: curZ,
         yaw: curYaw,
         moving: false,
@@ -1758,7 +1768,7 @@ export function stepStrollSkill(params: {
           state.stuckTimer = 0;
           return {
             x: curX,
-            y: sampleLevelHeight(world.level, curX, curZ) + params.elevationY,
+            y: sampleWalkableY(curX, curZ) + params.elevationY,
             z: curZ,
             yaw: curYaw,
             moving: true,
@@ -1777,7 +1787,7 @@ export function stepStrollSkill(params: {
   if (state.route.length < 2) {
     return {
       x: curX,
-      y: sampleLevelHeight(world.level, curX, curZ) + params.elevationY,
+      y: sampleWalkableY(curX, curZ) + params.elevationY,
       z: curZ,
       yaw: curYaw,
       moving: false,
@@ -1852,7 +1862,7 @@ export function stepStrollSkill(params: {
 
   return {
     x: curX,
-    y: sampleLevelHeight(world.level, curX, curZ) + params.elevationY,
+    y: sampleWalkableY(curX, curZ) + params.elevationY,
     z: curZ,
     yaw: curYaw,
     moving: mv.movedDist > 0.001,

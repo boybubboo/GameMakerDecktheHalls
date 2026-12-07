@@ -456,28 +456,91 @@ export function applyRiverhavenVillageToTerrain(base: TerrainData): TerrainData 
     }
   };
 
-  // 1. Gently grade all Hanklin Village shop pads, Market Plaza & Road Corridor (~1.38m elevation)
-  // Central Market Plaza cobblestone pocket (-16.8, 69.8) & Boulevard center
-  levelDryPad(-16.8, 69.8, 6.2, 10.2, 1.38, 6);
-  levelDryPad(-16.8, 69.8, 4.6, 7.2, 1.38, 5);
+  // 1. Gently grade wide flat dry pads for all 2× Hanklin Village buildings, Market Plaza & Boulevard (~1.38m elevation)
+  // Central Market Plaza cobblestone pocket (-7.5, 74.0)
+  levelDryPad(-7.5, 74.0, 7.8, 12.6, 1.38, 6);
+  levelDryPad(-7.5, 74.0, 5.4, 8.2, 1.38, 5);
 
-  // North Row (Riverside) shop & workshop pads neatly lining the swinging boulevard
-  levelDryPad(-38.7, 50.8, 5.4, 9.6, 1.40, 6); // Lumber Mill & Chopping Yard
-  levelDryPad(-29.0, 50.8, 5.0, 9.0, 1.38, 0); // Meadowsweet Greengrocer
-  levelDryPad(-17.4, 49.4, 5.2, 9.2, 1.38, 6); // Ironhearth Blacksmith
-  levelDryPad(-9.2, 46.8, 4.8, 8.8, 1.38, 0);  // Elderberry Apothecary & Herbalist
-  levelDryPad(-1.3, 42.5, 4.8, 8.4, 1.38, 6, 5.8); // Riverside Watermill
-  levelDryPad(-5.4, 39.2, 3.4, 6.4, 1.38, 0, 6.2); // Grain Silo courtyard mound
+  // North Row (Riverside) 2× shop & workshop pads neatly lining the swinging boulevard
+  levelDryPad(-44.0, 46.5, 7.4, 12.2, 1.40, 6); // Lumber Mill & Chopping Yard
+  levelDryPad(-28.0, 46.5, 7.8, 12.6, 1.38, 0); // Meadowsweet Greengrocer (12m × 8m)
+  levelDryPad(-12.5, 44.0, 7.2, 11.8, 1.38, 6); // Ironhearth Blacksmith Forge
+  levelDryPad(2.5, 40.5, 6.6, 10.8, 1.38, 0, 6.2); // Elderberry Apothecary & Herbalist (8m × 8m)
+  levelDryPad(-14.2, 24.5, 4.2, 7.4, 0.95, 0, 6.2); // Grain Silo courtyard mound
 
-  // South Row (Meadow) shop pads neatly lining the opposite side of the swinging boulevard
-  levelDryPad(-37.9, 70.8, 6.2, 10.8, 1.42, 0); // Golden Tankard Tavern & Hitching Yard
-  levelDryPad(-27.5, 70.8, 5.0, 9.0, 1.40, 0);  // Honeycrust Bakery
-  levelDryPad(-6.2, 67.0, 5.0, 9.0, 1.40, 0);   // Crossroads Mercantile Store
-  levelDryPad(3.9, 62.7, 5.2, 9.4, 1.42, 5);    // Hanklin Town Bank
-  levelDryPad(12.0, 57.5, 4.8, 8.6, 1.38, 0);   // Cleaver & Hearth Butcher
+  // South Row (Meadow) 2× shop pads — Tavern set far back from Entrance Arch (-58, 61) & Boulevard!
+  levelDryPad(-43.5, 78.0, 8.6, 14.2, 1.42, 0); // Golden Tankard Tavern (12m × 8m, 2-story)
+  levelDryPad(-52.5, 73.5, 4.4, 8.0, 1.42, 6);  // Tavern Hitching Yard
+  levelDryPad(-23.5, 77.5, 8.0, 13.2, 1.40, 0); // Honeycrust Bakery (12m × 8m)
+  levelDryPad(6.5, 70.5, 8.0, 13.2, 1.40, 0);   // Crossroads Mercantile Store (12m × 8m)
+  levelDryPad(24.5, 66.0, 8.0, 13.2, 1.42, 5);  // Hanklin Town Bank (12m × 8m)
+  levelDryPad(40.5, 70.5, 6.8, 11.2, 1.38, 0);  // Cleaver & Hearth Butcher (8m × 8m)
 
-  // Riverside Boathouse & Dock on IslandRiver
-  levelDryPad(-18.0, 14.5, 4.8, 8.2, 1.24, 6, 5.4);
+  // Riverside Boathouse (8m × 8m) on IslandRiver
+  levelDryPad(-20.5, 16.5, 6.4, 10.6, 1.12, 6, 5.6);
+
+  // Sculpted Riverside Watermill Embankment & Millrace Channel at (-7.5, 28.5, rot -49°):
+  // Mill house (lx ∈ [-4, +4], lz ∈ [-4, +4]) sits 100% high & dry on solid bank (+0.15m = +1.80m above water),
+  // while immediately behind the river-facing back wall (lz < -4.2) the bank drops cleanly into deep flowing river
+  // water (-3.50m bed, -1.65m water surface) so ONLY the spinning waterwheel dips cleanly into the river!
+  {
+    const wmCx = -7.5;
+    const wmCz = 28.5;
+    const wmRad = (-49 * Math.PI) / 180;
+    const wmCos = Math.cos(wmRad);
+    const wmSin = Math.sin(wmRad);
+    const wmBankY = 0.55;
+    const wmBedY = IslandTerrain.waterLevel - 1.95;
+    const size = terrainSize;
+    const width = size + 1;
+    const worldRadius = terrainRadius;
+    const stepM = (2 * worldRadius) / size;
+    for (let row = 0; row < width; row++) {
+      for (let col = 0; col < width; col++) {
+        const vx = -worldRadius + col * stepM;
+        const vz = -worldRadius + row * stepM;
+        const dx = vx - wmCx;
+        const dz = vz - wmCz;
+        if (dx * dx + dz * dz > 19.5 * 19.5) continue;
+        // Transform into Watermill local space (local +Z faces village SW, local -Z faces IslandRiver NE)
+        const lx = dx * wmCos - dz * wmSin;
+        const lz = dx * wmSin + dz * wmCos;
+        if (Math.abs(lx) > 10.5 || lz < -10.5 || lz > 11.5) continue;
+        const idx = row * width + col;
+        const xFlat = 5.6;
+        const xBlend = 10.2;
+        const wxFactor =
+          Math.abs(lx) <= xFlat
+            ? 1.0
+            : 1.0 - quinticSmooth((Math.abs(lx) - xFlat) / (xBlend - xFlat));
+        if (lz >= -4.85) {
+          // Dry solid mill embankment under the 8m×8m Watermill footprint (with 2.5m grid-interpolation buffer)
+          const zFactor =
+            lz <= 5.8
+              ? 1.0
+              : 1.0 - quinticSmooth((lz - 5.8) / (11.5 - 5.8));
+          const w = wxFactor * zFactor;
+          if (w > 0.001) {
+            heights[idx] = wmBankY * w + heights[idx] * (1 - w);
+            if (w > 0.55) layers[idx] = 6;
+          }
+        } else {
+          // Steep riverward stone/earth drop-off directly under the waterwheel (lz = -5.85) into flowing river!
+          const dropT = quinticSmooth(Math.min(1, (-4.85 - lz) / 1.15));
+          const zBackFade = lz >= -8.2 ? 1.0 : 1.0 - quinticSmooth((-8.2 - lz) / 2.2);
+          const w = wxFactor * zBackFade;
+          if (w > 0.001) {
+            const targetChannelH = wmBankY * (1 - dropT) + wmBedY * dropT;
+            heights[idx] =
+              dropT > 0.5
+                ? Math.min(heights[idx], targetChannelH * w + heights[idx] * (1 - w))
+                : targetChannelH * w + heights[idx] * (1 - w);
+            if (dropT > 0.45 && w > 0.4) layers[idx] = 1;
+          }
+        }
+      }
+    }
+  }
 
   // Covered Wooden Bridge abutments (South Bank -> North Bank across IslandRiver at (16, 39))
   levelDryPad(10.5, 44.8, 3.4, 6.6, 1.32, 6, 5.3);
@@ -487,38 +550,36 @@ export function applyRiverhavenVillageToTerrain(base: TerrainData): TerrainData 
   levelDryPad(30, 22, 9.5, 15.5, 1.38, 0, 6.6);
   levelDryPad(34, -2, 10.5, 16.5, 1.42, 0, 7.0);
 
-  // 2. Carve smooth swinging Hanklin Village Boulevard from Entrance Arch (-46, 60) to Covered Bridge (10.8, 44.7)
+  // 2. Carve smooth swinging Hanklin Village Boulevard from Entrance Arch (-58, 61) to Covered Bridge (10.8, 44.7)
   const mainApproachRoad = samplePolylineSpline(
     [
       [-106, 84],
       [-92, 78],
-      [-80, 72],
-      [-64, 64],
-      [-52, 60.2],
-      [-46.0, 60.0],
-      [-38.4, 60.6],
-      [-30.7, 60.7],
-      [-23.1, 60.2],
-      [-15.6, 59.0],
-      [-8.2, 57.0],
-      [-1.3, 54.0],
-      [5.2, 49.9],
+      [-78, 70],
+      [-66, 63],
+      [-58.0, 61.0],
+      [-46.0, 60.8],
+      [-34.0, 60.8],
+      [-22.0, 60.0],
+      [-11.0, 57.6],
+      [-1.0, 53.6],
+      [5.8, 49.4],
       [10.8, 44.7],
     ],
-    220
+    240
   );
   const marketPlazaSpur = samplePolylineSpline(
     [
-      [-18.6, 59.6],
-      [-17.6, 64.5],
-      [-16.8, 69.5],
+      [-9.5, 57.2],
+      [-8.5, 65.5],
+      [-7.5, 73.5],
     ],
-    40
+    45
   );
   const eastBridgeVillageRoad = samplePolylineSpline(
     [
       [7.5, 47.8],
-      [19.0, 50.8],
+      [19.0, 51.8],
       [33.5, 56.2],
       [48.3, 57.5],
     ],
@@ -544,44 +605,54 @@ export function applyRiverhavenVillageToTerrain(base: TerrainData): TerrainData 
   );
   const boathouseRiverLane = samplePolylineSpline(
     [
-      [-20.9, 59.9],
-      [-23.2, 50.1],
-      [-21.8, 36.0],
-      [-19.2, 22.5],
-      [-17.2, 15.0],
+      [-20.0, 59.8],
+      [-20.0, 48.0],
+      [-19.5, 34.5],
+      [-19.5, 23.0],
+      [-18.8, 17.5],
     ],
     95
   );
+  const watermillSpur = samplePolylineSpline(
+    [
+      [-19.5, 34.5],
+      [-14.5, 33.5],
+      [-11.0, 31.6],
+    ],
+    40
+  );
 
-  carveRoadCorridor(heights, layers, mainApproachRoad, 2.45, 4.5, 6, 0.14, IslandTerrain.waterLevel + 0.55, terrainSize, terrainRadius);
-  carveRoadCorridor(heights, layers, marketPlazaSpur, 2.2, 4.0, 5, 0.08, IslandTerrain.waterLevel + 0.55, terrainSize, terrainRadius);
-  carveRoadCorridor(heights, layers, eastBridgeVillageRoad, 2.3, 4.3, 6, 0.14, IslandTerrain.waterLevel + 0.55, terrainSize, terrainRadius);
+  carveRoadCorridor(heights, layers, mainApproachRoad, 2.55, 4.6, 6, 0.12, IslandTerrain.waterLevel + 0.55, terrainSize, terrainRadius);
+  carveRoadCorridor(heights, layers, marketPlazaSpur, 2.3, 4.2, 5, 0.08, IslandTerrain.waterLevel + 0.55, terrainSize, terrainRadius);
+  carveRoadCorridor(heights, layers, eastBridgeVillageRoad, 2.35, 4.3, 6, 0.12, IslandTerrain.waterLevel + 0.55, terrainSize, terrainRadius);
   carveRoadCorridor(heights, layers, northBankRoad, 2.15, 4.0, 6, 0.14, IslandTerrain.waterLevel + 0.55, terrainSize, terrainRadius);
   carveRoadCorridor(heights, layers, northBridgeLinkRoad, 2.1, 3.9, 6, 0.12, IslandTerrain.waterLevel + 0.55, terrainSize, terrainRadius);
-  carveRoadCorridor(heights, layers, boathouseRiverLane, 1.95, 3.6, 6, 0.14, IslandTerrain.waterLevel + 0.55, terrainSize, terrainRadius);
+  carveRoadCorridor(heights, layers, boathouseRiverLane, 1.95, 3.6, 6, 0.12, IslandTerrain.waterLevel + 0.55, terrainSize, terrainRadius);
+  carveRoadCorridor(heights, layers, watermillSpur, 1.85, 3.4, 6, 0.08, IslandTerrain.waterLevel + 0.45, terrainSize, terrainRadius);
 
   // Re-stamp cobblestone center over Market Plaza after road grading
-  levelDryPad(-16.8, 69.8, 4.8, 7.2, 1.38, 5);
+  levelDryPad(-7.5, 74.0, 5.4, 8.2, 1.38, 5);
 
-  // 3. Clear blocking wild scatter from town pads, streets, bridge, dock, orchard & pastures
+  // 3. Clear blocking wild scatter from all 2× town pads, streets, bridge, dock, orchard & pastures
   const clearCircles: [number, number, number, number][] = [
     // [cx, cz, treeClearR, floraClearR]
-    [-46.0, 60.0, 6.2, 4.2],  // Entrance Arch
-    [-41.8, 56.2, 4.4, 3.0],  // Notice Board
-    [-38.7, 50.8, 8.2, 6.4],  // Lumber Mill
-    [-29.0, 50.8, 7.6, 5.8],  // Greengrocer
-    [-17.4, 49.4, 7.8, 6.2],  // Blacksmith
-    [-9.2, 46.8, 7.6, 5.8],   // Apothecary
-    [-1.3, 42.5, 7.2, 5.4],   // Watermill
-    [-5.4, 39.2, 5.2, 3.8],   // Grain Silo
-    [-37.9, 70.8, 9.2, 7.4],  // Tavern & Hitching Yard
-    [-27.5, 70.8, 7.8, 6.0],  // Bakery
-    [-16.8, 69.8, 9.5, 7.6],  // Market Plaza (Fountain & Market Carts)
-    [-6.2, 67.0, 7.4, 5.6],   // Mercantile
-    [3.9, 62.7, 7.8, 6.0],    // Town Bank
-    [12.0, 57.5, 7.2, 5.4],   // Butcher
-    [-18.0, 14.5, 7.5, 5.8],  // Boathouse
-    [-14.0, 10.2, 5.8, 4.6],  // River Dock
+    [-58.0, 61.0, 7.0, 4.8],  // Entrance Arch
+    [-53.5, 56.8, 4.8, 3.4],  // Notice Board
+    [-44.0, 46.5, 11.0, 9.2], // Lumber Mill (2×)
+    [-28.0, 46.5, 11.2, 9.4], // Greengrocer (2×)
+    [-12.5, 44.0, 10.4, 8.6], // Blacksmith (1.75×)
+    [0.5, 39.5, 9.8, 8.0],    // Apothecary (2×)
+    [-7.5, 28.5, 10.2, 8.4],  // Riverside Watermill (2×)
+    [-14.2, 24.5, 5.8, 4.4],  // Grain Silo
+    [-42.0, 76.5, 12.2, 10.4], // Tavern (2×)
+    [-51.5, 72.5, 6.8, 5.4],  // Tavern Hitching Yard
+    [-24.5, 76.5, 11.4, 9.6], // Bakery (2×)
+    [-7.5, 74.0, 11.2, 9.0],  // Market Plaza (Fountain & Market Carts)
+    [7.5, 69.5, 11.2, 9.4],   // Mercantile (2×)
+    [22.5, 65.5, 11.2, 9.4],  // Town Bank (2×)
+    [36.5, 69.5, 9.8, 8.0],   // Butcher (2×)
+    [-20.5, 16.5, 9.8, 8.0],  // Boathouse (2×)
+    [-14.2, 10.4, 6.0, 4.6],  // River Dock
     [16.0, 39.0, 10.5, 8.8],  // Covered Bridge & approaches
     [46.0, 49.2, 11.2, 9.0],  // East Stone Arch Bridge & approaches
     [30.0, 22.0, 12.2, 10.2], // Orchard & Gardens
@@ -595,6 +666,7 @@ export function applyRiverhavenVillageToTerrain(base: TerrainData): TerrainData 
     northBankRoad,
     northBridgeLinkRoad,
     boathouseRiverLane,
+    watermillSpur,
   ];
   const clearedScatter = base.scatter.filter((item) => {
     const isTree =
@@ -606,14 +678,14 @@ export function applyRiverhavenVillageToTerrain(base: TerrainData): TerrainData 
     const isRoadDetail =
       (item.kind === 'rock' && item.rockClass === 'pebble') ||
       ((item.kind === 'tallGrass' || item.kind === 'flower' || item.kind === 'fern') &&
-        Math.hypot(item.x + 16.8, item.z - 69.8) > 12.0);
+        Math.hypot(item.x + 7.5, item.z - 74.0) > 13.0);
     for (const [cx, cz, tr, fr] of clearCircles) {
-      if (Math.hypot(item.x - cx, item.z - cz) < (isTree ? tr : isRoadDetail ? Math.min(4.2, fr) : fr)) {
+      if (Math.hypot(item.x - cx, item.z - cz) < (isTree ? tr : isRoadDetail ? Math.min(4.8, fr) : fr)) {
         return false;
       }
     }
     for (const road of allRoads) {
-      if (distToSpline(road, item.x, item.z) < (isTree ? 4.6 : isRoadDetail ? 0.0 : 2.3)) {
+      if (distToSpline(road, item.x, item.z) < (isTree ? 4.8 : isRoadDetail ? 0.0 : 2.4)) {
         return false;
       }
     }
@@ -642,18 +714,19 @@ export function applyRiverhavenVillageToTerrain(base: TerrainData): TerrainData 
     });
   }
 
-  // Framing storybook village perimeter trees, wildflowers & riverside reeds (kept well clear of shop rows)
+  // Framing storybook village perimeter trees, wildflowers & riverside reeds (kept far clear of all 2× shop rows)
   const scenicTrees: [number, number, 'oak' | 'birch', number][] = [
-    [-51, 52, 'oak', 1.12],
-    [-49, 69, 'birch', 1.04],
-    [-39, 81, 'oak', 1.12],
-    [-25, 81, 'birch', 1.06],
-    [-6, 78, 'oak', 1.14],
-    [9, 73, 'birch', 1.02],
-    [20, 65, 'oak', 1.08],
-    [-45, 39, 'oak', 1.18],
-    [-32, 37, 'birch', 0.98],
-    [-27, 19, 'birch', 0.96],
+    [-64, 52, 'oak', 1.14],
+    [-62, 72, 'birch', 1.06],
+    [-53, 88, 'oak', 1.16],
+    [-34, 90, 'birch', 1.08],
+    [-16, 89, 'oak', 1.14],
+    [4, 85, 'birch', 1.06],
+    [24, 80, 'oak', 1.10],
+    [46, 78, 'birch', 1.04],
+    [-55, 36, 'oak', 1.18],
+    [-37, 33, 'birch', 1.02],
+    [-31, 20, 'birch', 0.98],
     [45, 22, 'oak', 1.12],
     [46, -4, 'oak', 1.16],
     [22, -10, 'birch', 1.0],
@@ -671,23 +744,21 @@ export function applyRiverhavenVillageToTerrain(base: TerrainData): TerrainData 
   }
 
   const floralBorders: [number, number, ScatterItem['kind']][] = [
-    [-44.5, 56.2, 'flower'],
-    [-44.5, 64.2, 'flower'],
-    [-33.5, 55.6, 'flower'],
-    [-32.5, 65.4, 'flower'],
-    [-23.5, 65.2, 'flower'],
-    [-11.8, 63.4, 'flower'],
-    [-1.4, 59.8, 'flower'],
-    [7.2, 54.6, 'flower'],
-    [-21.2, 65.4, 'bush'],
-    [-12.2, 64.8, 'bush'],
+    [-55.5, 56.5, 'flower'],
+    [-55.5, 65.2, 'flower'],
+    [-36.0, 56.6, 'flower'],
+    [-35.0, 65.4, 'flower'],
+    [-25.5, 65.2, 'flower'],
+    [-14.0, 63.0, 'flower'],
+    [-2.0, 59.5, 'flower'],
+    [13.5, 57.5, 'flower'],
     [27, 22.5, 'berryBush'],
     [33.5, 21.8, 'berryBush'],
     [-11, 13.5, 'cattail'],
     [-12.2, 11.8, 'reed'],
     [-17, 9.2, 'cattail'],
-    [-4, 24.5, 'reed'],
-    [3.5, 28.2, 'cattail'],
+    [-0.5, 21.8, 'reed'],
+    [4.2, 28.0, 'cattail'],
     [13.5, 42.5, 'reed'],
   ];
   for (let i = 0; i < floralBorders.length; i++) {
@@ -805,20 +876,18 @@ export function createFloatingIslandTerrain(): TerrainData {
   const heroToTownRoadPts: [number, number][] = [
     [-106, 84], // Hero Start & Skipper's Glade
     [-92, 78],
-    [-80, 72],  // Past Shadowrock Cavern entrance trail
-    [-64, 64],  // Wildflower fork
-    [-52, 60.2],
-    [-46.0, 60.0], // Hanklin Village Entrance Arch
+    [-78, 70],  // Past Shadowrock Cavern entrance trail
+    [-66, 63],  // Wildflower fork
+    [-58.0, 61.0], // Hanklin Village Entrance Arch
   ];
   const villageBoulevardPts: [number, number][] = [
-    [-46.0, 60.0],
-    [-38.4, 60.6],
-    [-30.7, 60.7],
-    [-23.1, 60.2],
-    [-15.6, 59.0],
-    [-8.2, 57.0],
-    [-1.3, 54.0],
-    [5.2, 49.9],
+    [-58.0, 61.0],
+    [-46.0, 60.8],
+    [-34.0, 60.8],
+    [-22.0, 60.0],
+    [-11.0, 57.6],
+    [-1.0, 53.6],
+    [5.8, 49.4],
     [10.8, 44.7], // Covered Wooden Bridge South Abutment
   ];
   const heroToTownRoad = samplePolylineSpline(heroToTownRoadPts, 100);
@@ -1292,16 +1361,16 @@ export function createFloatingIslandTerrain(): TerrainData {
   levelBridgeAbutment(-144.1, 32.0, 1.38);
   levelBridgeAbutment(-135.9, 17.4, 1.38);
 
-  // Witch's Hollow mud-bank knoll perched in Mirehollow Swamp (-378, 232)
-  levelPlazaCircle(heights, layers, -378, 232, 6.6, 10.6, swampWaterY + 0.72, 8, size, worldRadius);
+  // Witch's Hollow mud-bank knoll perched in Mirehollow Swamp (-378, 232) — wide flat pad for 2× cottage
+  levelPlazaCircle(heights, layers, -378, 232, 8.6, 13.8, swampWaterY + 0.78, 8, size, worldRadius);
   // Wildflower Downs Cottage (-72, 265)
-  levelPlazaCircle(heights, layers, -72, 265, 6.8, 12.2, padHeightAt(-72, 265, 3.2), 0, size, worldRadius);
+  levelPlazaCircle(heights, layers, -72, 265, 8.6, 14.5, padHeightAt(-72, 265, 3.2), 0, size, worldRadius);
   // Southern Bluff Cottage (74, 345)
-  levelPlazaCircle(heights, layers, 74, 345, 6.8, 12.2, padHeightAt(74, 345, 3.5), 0, size, worldRadius);
+  levelPlazaCircle(heights, layers, 74, 345, 7.6, 13.5, padHeightAt(74, 345, 3.5), 0, size, worldRadius);
   // Lakeside Conifer Cottage (146, -152)
-  levelPlazaCircle(heights, layers, 146, -152, 6.8, 12.2, Math.max(1.8, padHeightAt(146, -152, 2.4)), 7, size, worldRadius);
+  levelPlazaCircle(heights, layers, 146, -152, 8.6, 14.5, Math.max(1.8, padHeightAt(146, -152, 2.4)), 7, size, worldRadius);
   // Pondside Glade Cottage (192, 198)
-  levelPlazaCircle(heights, layers, 192, 198, 6.4, 11.4, pondWaterY + 1.15, 0, size, worldRadius);
+  levelPlazaCircle(heights, layers, 192, 198, 7.6, 13.2, pondWaterY + 1.15, 0, size, worldRadius);
   // Central Island Treasure Shrine Nook (272, -195)
   levelPlazaCircle(heights, layers, lakeCx, lakeCz, 6.5, 11.5, 5.45, 5, size, worldRadius);
   // Mountain Overlook Sky Lift Landing Nooks
@@ -1343,11 +1412,11 @@ export function createFloatingIslandTerrain(): TerrainData {
     distToSpline(mountainSpiralRoad, wx, wz) < tol;
 
   const isClearingPad = (wx: number, wz: number): boolean =>
-    Math.hypot(wx + 378, wz - 232) < 10.5 || // Witch's Cottage
-    Math.hypot(wx + 72, wz - 265) < 9.5 || // Wildflower Cottage
-    Math.hypot(wx - 74, wz - 345) < 9.5 || // Bluff Cottage
-    Math.hypot(wx - 146, wz + 152) < 9.5 || // Lakeside Cottage
-    Math.hypot(wx - 192, wz - 198) < 9.0 || // Pondside Cottage
+    Math.hypot(wx + 378, wz - 232) < 13.5 || // Witch's Cottage (2×)
+    Math.hypot(wx + 72, wz - 265) < 13.0 || // Wildflower Cottage (2×)
+    Math.hypot(wx - 74, wz - 345) < 12.0 || // Bluff Cottage (2×)
+    Math.hypot(wx - 146, wz + 152) < 13.0 || // Lakeside Cottage (2×)
+    Math.hypot(wx - 192, wz - 198) < 12.0 || // Pondside Cottage (2×)
     Math.hypot(wx - 46, wz - 49.2) < 12.0 || // East Stone Arch Bridge
     Math.hypot(wx + 140, wz - 24.7) < 12.0 || // West Creek Stone Arch Bridge
     Math.hypot(wx + 106, wz - 84) < 8.5 || // Hero Start & Skipper clearing
@@ -1355,7 +1424,7 @@ export function createFloatingIslandTerrain(): TerrainData {
     Math.hypot(wx - 74, wz + 210) < 8.0 ||
     Math.hypot(wx - 86, wz + 242) < 8.0 ||
     Math.hypot(wx - spiralPeakX, wz - spiralPeakZ) < 12.5 || // Titanspine Summit overlook
-    (wx > -48 && wx < 52 && wz > -12 && wz < 84); // Riverhaven central town (handled by applyRiverhavenVillageToTerrain)
+    (wx > -66 && wx < 54 && wz > -12 && wz < 92); // Hanklin Village central town (handled by applyRiverhavenVillageToTerrain)
 
   // Deterministic pseudo-random scatter generator (Fibonacci / golden-angle organic spacing)
   const goldenAngle = 2.399963229728653;
@@ -2260,7 +2329,7 @@ export function createFloatingIslandTerrain(): TerrainData {
         floorElevation: MountainCave.floorY,
       },
     ],
-    revision: 5,
+    revision: 6,
   };
   return applyRiverhavenVillageToTerrain(shapedBase);
 }

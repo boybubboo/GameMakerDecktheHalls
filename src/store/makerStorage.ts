@@ -141,16 +141,19 @@ export function migrateProject(proj: GameProject): GameProject {
       (lvl.worldRadius ?? 0) >= 580 &&
       Boolean(lvl.terrain) &&
       Boolean(lvl.entities?.some((e) => e.name === 'Skipper the Islander'));
-    const hasOldHanklinArch = Boolean(
+    const hasOldHanklinLayout = Boolean(
       lvl.promotedVillagePieces?.some(
-        (p) => p.id.startsWith('rhv_') && p.pieceId === 'villageEntranceArch' && Math.abs(p.worldPos[0] - -40) < 1.0
+        (p) =>
+          p.id.startsWith('rhv_') &&
+          ((p.pieceId === 'villageEntranceArch' && p.worldPos[0] > -52) ||
+            (p.pieceId === 'cottageFoundation' && (p.scale ?? 1) < 1.5))
       )
     );
     const needsFloatingIslandTerrainRepair =
       isFloatingIslandLvl &&
       ((!lvl.terrain!.freeformWorld && lvl.terrain!.size <= IslandTerrain.gridSize) ||
-        (lvl.terrain!.revision ?? 0) < 6 ||
-        hasOldHanklinArch);
+        (lvl.terrain!.revision ?? 0) < 7 ||
+        hasOldHanklinLayout);
     const defaultCanopy =
       !lvl.canopyEngine && env === 'openWorld'
         ? buildCanopyConfigFromUserDefaults(undefined)
@@ -176,13 +179,14 @@ export function migrateProject(proj: GameProject): GameProject {
       o.text.includes('Riverhaven') ? { ...o, text: renameTownText(o.text) ?? o.text } : o
     );
     const movedVillageEntitySpots: Record<string, { wx: number; wz: number; rot?: number }> = {
-      'Village Gate Signpost': { wx: -48.8, wz: 63.8, rot: 20 },
-      'Tavern Hitching Horses': { wx: -42.6, wz: 67.2, rot: 178 },
-      'Garrick the Lumberjack': { wx: -36.0, wz: 53.8 },
-      'Sawmill Chopping Stump': { wx: -37.6, wz: 54.6 },
-      'Split-Oak Chopping Stump': { wx: -39.8, wz: 54.8 },
-      'Timber Yard Chopping Stump': { wx: -41.4, wz: 53.6 },
-      'Alder the Town Crier': { wx: -17.6, wz: 62.6 },
+      'Village Gate Signpost': { wx: -60.8, wz: 64.8, rot: 20 },
+      'Tavern Hitching Horses': { wx: -51.6, wz: 71.5, rot: 178 },
+      'Garrick the Lumberjack': { wx: -40.2, wz: 54.4 },
+      'Sawmill Chopping Stump': { wx: -42.6, wz: 55.0 },
+      'Split-Oak Chopping Stump': { wx: -45.2, wz: 55.2 },
+      'Timber Yard Chopping Stump': { wx: -47.4, wz: 53.8 },
+      'Alder the Town Crier': { wx: -18.0, wz: 60.4 },
+      'Maren the Ferrywoman': { wx: -16.5, wz: 22.2 },
     };
     const migratedEntities = (lvl.entities ?? []).map((e) => {
       const nextName = renameTownText(e.name) ?? e.name;

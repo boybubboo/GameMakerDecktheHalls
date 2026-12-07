@@ -2104,6 +2104,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
 
   const inputRef = useRef({
     keys: new Set<string>(),
+    lastForwardTapAt: 0,
+    doubleTapRunActive: false,
     joyX: 0,
     joyY: 0,
     jumpQueued: false,
@@ -2882,11 +2884,30 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           });
         }
       }
+      if (!e.repeat && (e.code === 'KeyW' || e.code === 'ArrowUp')) {
+        const nowTap = performance.now();
+        if (
+          envType !== 'sideScroller' &&
+          !playerBuilderRef.current?.isActive() &&
+          !worldBuilderRef.current?.isActive() &&
+          nowTap - inputRef.current.lastForwardTapAt <= 320
+        ) {
+          inputRef.current.doubleTapRunActive = true;
+        }
+        inputRef.current.lastForwardTapAt = nowTap;
+      }
       inputRef.current.keys.add(e.code);
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
       inputRef.current.keys.delete(e.code);
+      if (
+        (e.code === 'KeyW' || e.code === 'ArrowUp') &&
+        !inputRef.current.keys.has('KeyW') &&
+        !inputRef.current.keys.has('ArrowUp')
+      ) {
+        inputRef.current.doubleTapRunActive = false;
+      }
       if (
         e.code === 'KeyF' ||
         e.code === 'KeyJ' ||
@@ -2902,6 +2923,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
 
     const onWindowBlur = () => {
       inputRef.current.keys.clear();
+      inputRef.current.doubleTapRunActive = false;
       inputRef.current.attackHeld = false;
       inputRef.current.arrowHeld = false;
       inputRef.current.interactPointerDown = false;
@@ -8888,8 +8910,15 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             heroBlockStartedAt = -10;
           }
           const energySpeedMult = energy <= 0 ? 0.78 : 1;
+          const doubleTapForwardRunHeld =
+            inp.doubleTapRunActive &&
+            (inp.keys.has('KeyW') || inp.keys.has('ArrowUp')) &&
+            !isShieldBlockingNow &&
+            !isGliding &&
+            effectiveMoveMag > 0.08;
           const wantsRun =
             (joyMag > 0.85 ||
+              doubleTapForwardRunHeld ||
               (useHeld &&
                 !holdingGrappleEquipped &&
                 !grappleAimActive &&
@@ -15710,6 +15739,32 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 triggerHeroDeath();
               }
             } else if (rt.kind === 'npc' || rt.kind === 'sign') {
+              const sampleNpcGroundY = (nx: number, nz: number, refY?: number): number => {
+                const baseY = sampleLevelHeight(activeLevel, nx, nz, refY);
+                const pbSurf = playerBuilder?.sampleSurfaceY(
+                  nx,
+                  nz,
+                  Math.max(refY ?? baseY, baseY) + 0.85
+                );
+                return pbSurf !== null && pbSurf !== undefined ? Math.max(baseY, pbSurf) : baseY;
+              };
+              const resolveNpcCollision = (
+                nx: number,
+                nz: number,
+                curY: number,
+                radius: number,
+                allowWater: boolean
+              ): [number, number] => {
+                const [hx, hz] = resolveHorizontalCollision(
+                  activeLevel,
+                  nx,
+                  nz,
+                  radius,
+                  allowWater,
+                  collisionCtx
+                );
+                return playerBuilder ? playerBuilder.resolveCollision(hx, hz, curY, radius) : [hx, hz];
+              };
               const existingNpcSpeechEntry = activeSpeechesRef.current.find((s) => s.key === rt.id);
               const isNpcActivelySpeaking =
                 rt.kind === 'npc' &&
@@ -15827,13 +15882,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     const nxB = rt.x + (dxB / dB) * step;
                     const nzB = rt.z + (dzB / dB) * step;
                     collisionCtx.actorY = rt.mesh.position.y;
-                    const [resBX, resBZ] = resolveHorizontalCollision(
-                      activeLevel,
+                    const [resBX, resBZ] = resolveNpcCollision(
                       nxB,
                       nzB,
+                      rt.mesh.position.y,
                       0.48,
-                      true,
-                      collisionCtx
+                      true
                     );
                     collisionCtx.actorY = undefined;
                     rt.x = resBX;
@@ -15852,7 +15906,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     : 0;
                   rt.mesh.position.set(
                     rt.x,
-                    sampleLevelHeight(activeLevel, rt.x, rt.z, rt.mesh.position.y) + hopY,
+                    sampleNpcGroundY(rt.x, rt.z, rt.mesh.position.y) + hopY,
                     rt.z
                   );
 
@@ -16033,13 +16087,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     const dM = Math.hypot(dxM, dzM);
                     if (dM > 0.22) {
                       const stepM = Math.min(dM, 2.7 * dt);
-                      const [resMX, resMZ] = resolveHorizontalCollision(
-                        activeLevel,
+                      const [resMX, resMZ] = resolveNpcCollision(
                         rt.x + (dxM / dM) * stepM,
                         rt.z + (dzM / dM) * stepM,
+                        rt.mesh.position.y,
                         0.45,
-                        true,
-                        collisionCtx
+                        true
                       );
                       rt.x = resMX;
                       rt.z = resMZ;
@@ -16089,7 +16142,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   rt.mesh.rotation.z = THREE.MathUtils.damp(rt.mesh.rotation.z, emRoll, 14, dt);
                   rt.mesh.position.set(
                     rt.x,
-                    sampleLevelHeight(activeLevel, rt.x, rt.z) + emHopY,
+                    sampleNpcGroundY(rt.x, rt.z, rt.mesh.position.y) + emHopY,
                     rt.z
                   );
                 }
@@ -16115,20 +16168,23 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     12,
                     dt
                   );
-                  rt.mesh.position.set(rt.x, sampleLevelHeight(activeLevel, rt.x, rt.z) + cheerHop, rt.z);
+                  rt.mesh.position.set(
+                    rt.x,
+                    sampleNpcGroundY(rt.x, rt.z, rt.mesh.position.y) + cheerHop,
+                    rt.z
+                  );
                 } else if (rt.critterAttitude === 'nervous' && !isNpcActivelySpeaking) {
                   if (dist < 6.4 && dist > 0.25) {
                     const awayX = (rt.x - heroX) / dist;
                     const awayZ = (rt.z - heroZ) / dist;
                     const homeDist = Math.hypot(rt.x - rt.startX, rt.z - rt.startZ);
                     if (homeDist < 6.5) {
-                      const [resCX, resCZ] = resolveHorizontalCollision(
-                        activeLevel,
+                      const [resCX, resCZ] = resolveNpcCollision(
                         rt.x + awayX * 2.1 * dt,
                         rt.z + awayZ * 2.1 * dt,
+                        rt.mesh.position.y,
                         0.45,
-                        false,
-                        collisionCtx
+                        false
                       );
                       rt.x = resCX;
                       rt.z = resCZ;
@@ -16142,7 +16198,11 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     rt.mesh.rotation.y += yDiff * Math.min(1, dt * 6);
                     rt.mesh.rotation.z = Math.sin(gameElapsed * 14) * 0.08;
                     const shyHop = critterMoving ? Math.abs(Math.sin(gameElapsed * 11)) * 0.07 : 0;
-                    rt.mesh.position.set(rt.x, sampleLevelHeight(activeLevel, rt.x, rt.z) + shyHop, rt.z);
+                    rt.mesh.position.set(
+                      rt.x,
+                      sampleNpcGroundY(rt.x, rt.z, rt.mesh.position.y) + shyHop,
+                      rt.z
+                    );
                   } else {
                     rt.mesh.rotation.z = THREE.MathUtils.damp(rt.mesh.rotation.z, 0, 10, dt);
                   }
@@ -16186,6 +16246,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 if (!rt.strollState) {
                   rt.strollState = createStrollRuntimeState();
                 }
+                const pbRuntime = playerBuilder;
                 strollResult = stepStrollSkill({
                   world: strollWorldIndex,
                   state: rt.strollState,
@@ -16202,6 +16263,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   homeArchetype: rt.homeArchetype,
                   liveSeason,
                   isFrozenWater: activeWeatherKind === 'snow' || liveSeason === 'winter',
+                  resolveBuildingCollision: pbRuntime
+                    ? (bx, bz, by, br) => pbRuntime.resolveCollision(bx, bz, by, br)
+                    : undefined,
+                  sampleBuildingSurfaceY: pbRuntime
+                    ? (bx, bz, by) => pbRuntime.sampleSurfaceY(bx, bz, by)
+                    : undefined,
                 });
                 rt.x = strollResult.x;
                 rt.z = strollResult.z;
@@ -16266,13 +16333,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     const ang = rt.npcWanderAngle ?? 0;
                     const moveSpd = Math.max(1.05, Math.min(3.1, rt.speed * 0.48));
                     const stepN = moveSpd * dt;
-                    const [wxN, wzN] = resolveHorizontalCollision(
-                      activeLevel,
+                    const [wxN, wzN] = resolveNpcCollision(
                       rt.x + Math.sin(ang) * stepN,
                       rt.z + Math.cos(ang) * stepN,
+                      rt.mesh.position.y,
                       0.54,
-                      false,
-                      collisionCtx
+                      false
                     );
                     if (Math.hypot(wxN - rt.x, wzN - rt.z) > stepN * 0.35) {
                       rt.x = wxN;
@@ -16291,7 +16357,33 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     rt.mesh.rotation.y += yDiff * Math.min(1, dt * 4.5);
                   }
                 }
-                rt.mesh.position.set(rt.x, sampleLevelHeight(activeLevel, rt.x, rt.z) + (rt.elevationY ?? 0), rt.z);
+                rt.mesh.position.set(
+                  rt.x,
+                  sampleNpcGroundY(rt.x, rt.z, rt.mesh.position.y) + (rt.elevationY ?? 0),
+                  rt.z
+                );
+              } else if (
+                rt.kind === 'npc' &&
+                !skitAnimating &&
+                !rt.quadrupedRig?.canFly &&
+                !(rt.isBuddy && rt.recruited)
+              ) {
+                // Keep stationary NPCs firmly grounded on terrain or building floors and clear of solid walls
+                if (playerBuilder) {
+                  const [sxN, szN] = playerBuilder.resolveCollision(
+                    rt.x,
+                    rt.z,
+                    rt.mesh.position.y,
+                    0.46
+                  );
+                  rt.x = sxN;
+                  rt.z = szN;
+                }
+                rt.mesh.position.set(
+                  rt.x,
+                  sampleNpcGroundY(rt.x, rt.z, rt.mesh.position.y) + (rt.elevationY ?? 0),
+                  rt.z
+                );
               }
               if (rt.quadrupedRig) {
                 const emCelebratesQ =

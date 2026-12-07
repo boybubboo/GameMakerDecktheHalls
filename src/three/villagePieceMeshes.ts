@@ -1301,10 +1301,10 @@ export function buildVillagePieceMesh(
       const millTime = getSharedBotwUniforms().uTime;
       for (const sx of [-0.72, 0.72]) {
         const framePost = new THREE.Mesh(
-          sculptHandCraftedBox(0.19, 2.45, 0.19, 2, 6, 2, seed + sx * 13, 0.012),
+          sculptHandCraftedBox(0.19, 3.25, 0.19, 2, 6, 2, seed + sx * 13, 0.012),
           trimWoodMat
         );
-        framePost.position.set(sx, 1.2, 0);
+        framePost.position.set(sx, 0.85, 0);
         group.add(framePost);
       }
       const sluice = new THREE.Mesh(
@@ -1331,11 +1331,11 @@ export function buildVillagePieceMesh(
       overshotSpill.position.set(0, 1.62, 1.15);
       overshotSpill.rotation.x = -0.34;
       overshotSpill.userData.skipBotwStyle = true;
-      // Frothing tailrace plunge foam churning beneath the wheel paddles
+      // Frothing tailrace plunge foam churning on the river water surface beneath the wheel paddles
       const tailFoamMat = createWaterfallPlungeFoamMaterial(millTime, '#ECFAFF', 1.18);
-      const tailFoam = new THREE.Mesh(new THREE.CircleGeometry(1.55, 22), tailFoamMat);
+      const tailFoam = new THREE.Mesh(new THREE.CircleGeometry(1.65, 22), tailFoamMat);
       tailFoam.rotation.x = -Math.PI / 2;
-      tailFoam.position.set(0, 0.08, 0.72);
+      tailFoam.position.set(0, 0.36, 0.72);
       tailFoam.userData.skipBotwStyle = true;
       group.add(sluiceStream, overshotSpill, tailFoam);
 

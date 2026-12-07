@@ -167,29 +167,138 @@ export function getLevelGrassExclusionRects(level: GameLevel): GrassExclusionRec
       yaw: MountainCave.yaw,
     });
   }
-  if (!level.entities || level.entities.length === 0) return rects;
-  for (const ent of level.entities) {
-    if (ent.kind !== 'prop') continue;
-    const [wx, wz] = levelBoardToWorld(level, ent.position);
-    const s = Math.max(0.5, ent.scale ?? 1);
-    const yaw = ((ent.rotation ?? 0) * Math.PI) / 180;
-    const walkInSpec = getWalkInBuildingSpec(ent);
-    if (walkInSpec) {
-      rects.push({
-        x: wx,
-        z: wz,
-        hw: walkInSpec.halfW + 0.4,
-        hd: walkInSpec.halfD + 0.4,
-        yaw,
-      });
-      continue;
+  if (level.entities && level.entities.length > 0) {
+    for (const ent of level.entities) {
+      if (ent.kind !== 'prop') continue;
+      const [wx, wz] = levelBoardToWorld(level, ent.position);
+      const s = Math.max(0.5, ent.scale ?? 1);
+      const yaw = ((ent.rotation ?? 0) * Math.PI) / 180;
+      const walkInSpec = getWalkInBuildingSpec(ent);
+      if (walkInSpec) {
+        rects.push({
+          x: wx,
+          z: wz,
+          hw: walkInSpec.halfW + 0.55,
+          hd: walkInSpec.halfD + 0.55,
+          yaw,
+        });
+        continue;
+      }
+      if (isRopeBridgeEntity(ent)) {
+        rects.push({ x: wx, z: wz, hw: 2.1 * s, hd: 7.0 * s, yaw });
+        continue;
+      }
+      if (isStoneArchBridgeEntity(ent)) {
+        rects.push({ x: wx, z: wz, hw: 2.4 * s, hd: 7.8 * s, yaw });
+      }
     }
-    if (isRopeBridgeEntity(ent)) {
-      rects.push({ x: wx, z: wz, hw: 2.1 * s, hd: 7.0 * s, yaw });
-      continue;
-    }
-    if (isStoneArchBridgeEntity(ent)) {
-      rects.push({ x: wx, z: wz, hw: 2.4 * s, hd: 7.8 * s, yaw });
+  }
+
+  // Exclude 3D grass across all modular village building foundations, porches, decks, sawmills, bridges & cobbles
+  // so grass blades never tear through interior floors or stone flagstones!
+  if (level.promotedVillagePieces && level.promotedVillagePieces.length > 0) {
+    for (const p of level.promotedVillagePieces) {
+      const s = Math.max(0.4, p.scale || 1);
+      const [wx, , wz] = p.worldPos;
+      const yaw = ((p.rotationDeg ?? 0) * Math.PI) / 180;
+      const cw = p.customDimensions?.width;
+      const cd = p.customDimensions?.length;
+      switch (p.pieceId) {
+        case 'cottageFoundation':
+          rects.push({
+            x: wx,
+            z: wz,
+            hw: ((cw ?? 2.0) * 0.5) * s + 1.05,
+            hd: ((cd ?? 2.0) * 0.5) * s + 1.05,
+            yaw,
+          });
+          break;
+        case 'blacksmithPlatform':
+          rects.push({
+            x: wx,
+            z: wz,
+            hw: 2.9 * s + 0.95,
+            hd: 3.45 * s + 0.95,
+            yaw,
+          });
+          break;
+        case 'stonePorchSteps':
+        case 'timberPorchShelter':
+          rects.push({
+            x: wx,
+            z: wz,
+            hw: ((cw ?? 2.2) * 0.5) * s + 0.65,
+            hd: ((cd ?? 1.8) * 0.5) * s + 0.65,
+            yaw,
+          });
+          break;
+        case 'cottageTurret':
+        case 'grainSilo':
+          rects.push({
+            x: wx,
+            z: wz,
+            hw: 1.85 * s + 0.75,
+            hd: 1.85 * s + 0.75,
+            yaw,
+          });
+          break;
+        case 'lumberSawmillYard':
+          rects.push({
+            x: wx,
+            z: wz,
+            hw: 2.8 * s + 0.75,
+            hd: 2.5 * s + 0.75,
+            yaw,
+          });
+          break;
+        case 'coveredWoodBridge':
+          rects.push({
+            x: wx,
+            z: wz,
+            hw: 2.4 * s + 0.6,
+            hd: 8.2 * s + 0.6,
+            yaw,
+          });
+          break;
+        case 'riverDock':
+          rects.push({
+            x: wx,
+            z: wz,
+            hw: 2.1 * s + 0.5,
+            hd: 4.0 * s + 0.5,
+            yaw,
+          });
+          break;
+        case 'cobbleRoadPatch':
+          rects.push({
+            x: wx,
+            z: wz,
+            hw: 2.1 * s + 0.45,
+            hd: 2.1 * s + 0.45,
+            yaw,
+          });
+          break;
+        case 'townSquareFountain':
+          rects.push({
+            x: wx,
+            z: wz,
+            hw: 2.4 * s + 0.65,
+            hd: 2.4 * s + 0.65,
+            yaw,
+          });
+          break;
+        case 'horseHitchingArea':
+          rects.push({
+            x: wx,
+            z: wz,
+            hw: 2.1 * s + 0.5,
+            hd: 1.3 * s + 0.5,
+            yaw,
+          });
+          break;
+        default:
+          break;
+      }
     }
   }
   return rects;

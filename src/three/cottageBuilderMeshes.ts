@@ -2733,11 +2733,11 @@ export function samplePlayerPieceSurfaceY(
     if (lz > deckHalfD && Math.abs(lx) <= 1.32 * s) {
       const t = THREE.MathUtils.clamp((deckHalfD + stairOutD - lz) / stairOutD, 0, 1);
       const stairY = wy + (0.08 + t * (def.walkableHeight - 0.08)) * s;
-      return stairY <= actorY + 0.85 ? stairY : null;
+      return stairY <= actorY + 1.15 ? stairY : null;
     }
     if (Math.abs(lz) <= deckHalfD) {
       const topY = wy + def.walkableHeight * s;
-      return topY <= actorY + 0.85 ? topY : null;
+      return topY <= actorY + 1.15 ? topY : null;
     }
     return null;
   }
@@ -2748,17 +2748,17 @@ export function samplePlayerPieceSurfaceY(
     const tNorm = THREE.MathUtils.clamp(lz / Math.max(0.1, effD * 0.5 * s), -1, 1);
     const camberY = Math.cos(tNorm * Math.PI * 0.5) * 0.44;
     const bridgeTopY = wy + (def.walkableHeight + camberY) * s;
-    return bridgeTopY <= actorY + 0.72 ? bridgeTopY : null;
+    return bridgeTopY <= actorY + 0.88 ? bridgeTopY : null;
   }
 
   if (piece.pieceId === 'stonePorchSteps') {
     const t = THREE.MathUtils.clamp((halfD - lz) / Math.max(0.05, halfD * 2), 0, 1);
     const stepY = wy + (0.08 + t * def.walkableHeight) * s;
-    return stepY <= actorY + 0.82 ? stepY : null;
+    return stepY <= actorY + 1.05 ? stepY : null;
   }
 
   const topY = wy + def.walkableHeight * s;
-  return topY <= actorY + 0.78 ? topY : null;
+  return topY <= actorY + 1.0 ? topY : null;
 }
 
 /**

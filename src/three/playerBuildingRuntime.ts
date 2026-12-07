@@ -29,6 +29,7 @@ import {
   WOODLAND_VILLAGER_PROFILES,
   getDefaultMaterialForPieceInPack,
 } from '../data/cottageBuildingCatalog';
+import { HANKLIN_VILLAGE_LAYOUT_VERSION } from '../data/floatingIslandVillageBlueprint';
 import {
   buildCottagePieceMesh,
   getSharedTexturedVertexColorMaterialFor,
@@ -935,43 +936,87 @@ export class PlayerBuildingRuntime {
     // Load saved village & external architectural surface customizations
     this.externalSavedOverrides = loadSavedExternalArch(this.storageSubKey);
     const saved = loadSavedVillage(this.storageSubKey);
+    const hasInitialRhv = Boolean(options.initialPromotedPieces?.some((p) => p.id.startsWith('rhv_')));
+    const rhvLayoutKey = `maker.rhvLayoutVersion::${this.storageSubKey}`;
+    let storedRhvVersion = 0;
+    try {
+      storedRhvVersion = Number(localStorage.getItem(rhvLayoutKey) || '0');
+    } catch {
+      storedRhvVersion = 0;
+    }
+
     if (saved && Array.isArray(saved.pieces)) {
       this.cottageNames = { ...(saved.cottageNames ?? {}) };
-      for (const p of saved.pieces) {
-        if (COTTAGE_PIECE_BY_ID[p.pieceId]) {
-          this.spawnPieceEntry(p, false);
+      const savedHasRhv = saved.pieces.some((p) => p.id.startsWith('rhv_'));
+      const savedHasOldUnscaledRhv = saved.pieces.some(
+        (p) =>
+          p.id.startsWith('rhv_') &&
+          ((p.pieceId === 'villageEntranceArch' && p.worldPos[0] > -52) ||
+            (p.pieceId === 'cottageFoundation' && (p.scale ?? 1) < 1.5))
+      );
+      const shouldRefreshRhv =
+        hasInitialRhv && (storedRhvVersion < HANKLIN_VILLAGE_LAYOUT_VERSION || savedHasOldUnscaledRhv);
+
+      if (shouldRefreshRhv && options.initialPromotedPieces) {
+        // Keep all custom player-built pieces intact while refreshing built-in rhv_* village template pieces
+        const customSavedPieces = saved.pieces.filter((p) => !p.id.startsWith('rhv_'));
+        for (const p of customSavedPieces) {
+          if (COTTAGE_PIECE_BY_ID[p.pieceId]) {
+            this.spawnPieceEntry(p, false);
+          }
         }
-      }
-      // One-time merge for newly introduced Riverhaven village template pieces on pre-existing saves
-      if (options.initialPromotedPieces && options.initialPromotedPieces.length > 0) {
-        const rhvSyncKey = `maker.rhvMerged.v1::${this.storageSubKey}`;
-        let alreadySynced = false;
+        for (const p of options.initialPromotedPieces) {
+          if (!p.id.startsWith('rhv_') || !COTTAGE_PIECE_BY_ID[p.pieceId]) continue;
+          const overlapsCustom = customSavedPieces.some(
+            (ep) => Math.hypot(ep.worldPos[0] - p.worldPos[0], ep.worldPos[2] - p.worldPos[2]) < 2.2
+          );
+          if (!overlapsCustom) {
+            this.spawnPieceEntry({ ...p }, false);
+          }
+        }
         try {
-          alreadySynced = localStorage.getItem(rhvSyncKey) === '1';
+          localStorage.setItem(rhvLayoutKey, String(HANKLIN_VILLAGE_LAYOUT_VERSION));
         } catch {
-          alreadySynced = false;
+          // ignore storage quota
         }
-        const hasRhv = saved.pieces.some((p) => p.id.startsWith('rhv_'));
-        if (!alreadySynced && !hasRhv) {
-          let mergedAny = false;
-          for (const p of options.initialPromotedPieces) {
-            if (!p.id.startsWith('rhv_') || !COTTAGE_PIECE_BY_ID[p.pieceId]) continue;
-            const overlapsExisting = saved.pieces.some(
-              (ep) =>
-                Math.hypot(ep.worldPos[0] - p.worldPos[0], ep.worldPos[2] - p.worldPos[2]) < 2.2
-            );
-            if (!overlapsExisting) {
-              this.spawnPieceEntry({ ...p }, false);
-              mergedAny = true;
-            }
+        this.saveAll();
+      } else {
+        for (const p of saved.pieces) {
+          if (COTTAGE_PIECE_BY_ID[p.pieceId]) {
+            this.spawnPieceEntry(p, false);
           }
+        }
+        // One-time merge for newly introduced Hanklin Village template pieces on pre-existing saves without rhv_*
+        if (options.initialPromotedPieces && options.initialPromotedPieces.length > 0 && !savedHasRhv) {
+          const rhvSyncKey = `maker.rhvMerged.v1::${this.storageSubKey}`;
+          let alreadySynced = false;
           try {
-            localStorage.setItem(rhvSyncKey, '1');
+            alreadySynced = localStorage.getItem(rhvSyncKey) === '1';
           } catch {
-            // ignore storage quota
+            alreadySynced = false;
           }
-          if (mergedAny) {
-            this.saveAll();
+          if (!alreadySynced) {
+            let mergedAny = false;
+            for (const p of options.initialPromotedPieces) {
+              if (!p.id.startsWith('rhv_') || !COTTAGE_PIECE_BY_ID[p.pieceId]) continue;
+              const overlapsExisting = saved.pieces.some(
+                (ep) =>
+                  Math.hypot(ep.worldPos[0] - p.worldPos[0], ep.worldPos[2] - p.worldPos[2]) < 2.2
+              );
+              if (!overlapsExisting) {
+                this.spawnPieceEntry({ ...p }, false);
+                mergedAny = true;
+              }
+            }
+            try {
+              localStorage.setItem(rhvSyncKey, '1');
+              localStorage.setItem(rhvLayoutKey, String(HANKLIN_VILLAGE_LAYOUT_VERSION));
+            } catch {
+              // ignore storage quota
+            }
+            if (mergedAny) {
+              this.saveAll();
+            }
           }
         }
       }
@@ -979,6 +1024,13 @@ export class PlayerBuildingRuntime {
       for (const p of options.initialPromotedPieces) {
         if (COTTAGE_PIECE_BY_ID[p.pieceId]) {
           this.spawnPieceEntry({ ...p }, false);
+        }
+      }
+      if (hasInitialRhv) {
+        try {
+          localStorage.setItem(rhvLayoutKey, String(HANKLIN_VILLAGE_LAYOUT_VERSION));
+        } catch {
+          // ignore storage quota
         }
       }
     }
@@ -7383,10 +7435,13 @@ export class PlayerBuildingRuntime {
         const cur = queue.shift()!;
         component.push(cur);
         const [cx, , cz] = cur.piece.worldPos;
+        const curScale = Math.max(0.5, cur.piece.scale || 1);
         for (const other of structuralEntries) {
           if (visited.has(other.piece.id)) continue;
           const [ox, , oz] = other.piece.worldPos;
-          if (Math.hypot(cx - ox, cz - oz) <= 5.2) {
+          const otherScale = Math.max(0.5, other.piece.scale || 1);
+          const linkRadius = Math.max(5.2, (curScale + otherScale) * 2.35);
+          if (Math.hypot(cx - ox, cz - oz) <= linkRadius) {
             visited.add(other.piece.id);
             queue.push(other);
           }
@@ -7409,6 +7464,7 @@ export class PlayerBuildingRuntime {
       let roofCount = 0;
       let doorCount = 0;
       let structureCount = 0;
+      let maxPieceScale = 1;
       const pieceIds: string[] = [];
       const roofPieceIds: string[] = [];
       const chimneyAnchors: [number, number, number][] = [];
@@ -7421,31 +7477,33 @@ export class PlayerBuildingRuntime {
         const def = COTTAGE_PIECE_BY_ID[e.piece.pieceId];
         if (!def) continue;
         const [wx, wy, wz] = e.piece.worldPos;
+        const s = Math.max(0.4, e.piece.scale || 1);
+        if (s > maxPieceScale) maxPieceScale = s;
         const dims = e.piece.customDimensions;
-        const halfW = Math.max(0.8, (dims ? dims.width : def.footprint[0]) * 0.5);
-        const halfD = Math.max(0.8, (dims ? dims.length : def.footprint[2]) * 0.5);
+        const halfW = Math.max(0.8 * s, (dims ? dims.width : def.footprint[0]) * 0.5 * s);
+        const halfD = Math.max(0.8 * s, (dims ? dims.length : def.footprint[2]) * 0.5 * s);
         minX = Math.min(minX, wx - halfW);
         maxX = Math.max(maxX, wx + halfW);
         minZ = Math.min(minZ, wz - halfD);
         maxZ = Math.max(maxZ, wz + halfD);
         if (def.isFloor) {
-          floorY = Math.min(floorY, wy + (def.walkableHeight ?? 0.365));
-          wallMinX = Math.min(wallMinX, wx - 1.0);
-          wallMaxX = Math.max(wallMaxX, wx + 1.0);
-          wallMinZ = Math.min(wallMinZ, wz - 1.0);
-          wallMaxZ = Math.max(wallMaxZ, wz + 1.0);
+          floorY = Math.min(floorY, wy + (def.walkableHeight ?? 0.365) * s);
+          wallMinX = Math.min(wallMinX, wx - 1.0 * s);
+          wallMaxX = Math.max(wallMaxX, wx + 1.0 * s);
+          wallMinZ = Math.min(wallMinZ, wz - 1.0 * s);
+          wallMaxZ = Math.max(wallMaxZ, wz + 1.0 * s);
         }
         if (def.isPerimeter) {
           const rotRad = (e.piece.rotationDeg * Math.PI) / 180;
           const absCos = Math.abs(Math.cos(rotRad));
           const absSin = Math.abs(Math.sin(rotRad));
-          const spanX = (def.footprint[0] * absCos + def.footprint[2] * absSin) * 0.5;
-          const spanZ = (def.footprint[0] * absSin + def.footprint[2] * absCos) * 0.5;
+          const spanX = (def.footprint[0] * absCos + def.footprint[2] * absSin) * 0.5 * s;
+          const spanZ = (def.footprint[0] * absSin + def.footprint[2] * absCos) * 0.5 * s;
           wallMinX = Math.min(wallMinX, wx - spanX);
           wallMaxX = Math.max(wallMaxX, wx + spanX);
           wallMinZ = Math.min(wallMinZ, wz - spanZ);
           wallMaxZ = Math.max(wallMaxZ, wz + spanZ);
-          maxWallTopY = Math.max(maxWallTopY, wy + def.footprint[1]);
+          maxWallTopY = Math.max(maxWallTopY, wy + def.footprint[1] * s);
         }
         if (def.isRoof || e.piece.attachedToRoofId) {
           if (def.isRoof) {
@@ -7457,7 +7515,8 @@ export class PlayerBuildingRuntime {
         if (def.isDoor) {
           doorCount++;
           const yaw = (e.piece.rotationDeg * Math.PI) / 180;
-          doorPos = [wx + Math.sin(yaw) * 1.5, wy, wz + Math.cos(yaw) * 1.5];
+          const frontOut = Math.max(2.1, 2.35 * s);
+          doorPos = [wx + Math.sin(yaw) * frontOut, wy, wz + Math.cos(yaw) * frontOut];
         }
         if (def.isFloor || def.isPerimeter) structureCount++;
         if (e.chimneyWorldPos) {
@@ -7485,38 +7544,38 @@ export class PlayerBuildingRuntime {
         floorY = this.cb.sampleGroundY(centerX, centerZ);
       }
       const ceilingY = Math.max(
-        floorY + 1.85,
+        floorY + 1.85 * maxPieceScale,
         Number.isFinite(minRoofBaseY)
           ? minRoofBaseY + 0.15
           : maxWallTopY > -Infinity
           ? maxWallTopY
-          : floorY + 2.15
+          : floorY + 2.15 * maxPieceScale
       );
       const interiorMinX = Number.isFinite(wallMinX) ? wallMinX : minX;
       const interiorMaxX = Number.isFinite(wallMaxX) ? wallMaxX : maxX;
       const interiorMinZ = Number.isFinite(wallMinZ) ? wallMinZ : minZ;
       const interiorMaxZ = Number.isFinite(wallMaxZ) ? wallMaxZ : maxZ;
 
-      // Coordinate proximity fallback for known Hanklin Village buildings
+      // Coordinate proximity fallback for known Hanklin Village 2× buildings
       if (!shopName) {
-        if (Math.hypot(centerX - (-37.9), centerZ - 70.8) <= 9.0) shopName = 'Hanklin Lantern Tavern';
-        else if (Math.hypot(centerX - (-17.4), centerZ - 49.4) <= 9.0) shopName = 'Ironhearth Blacksmith Forge';
-        else if (Math.hypot(centerX - (-27.5), centerZ - 70.8) <= 9.0) shopName = 'Hanklin Hearth Bakery';
-        else if (Math.hypot(centerX - 3.9, centerZ - 62.7) <= 9.0) shopName = 'Hanklin Merchant Bank';
-        else if (Math.hypot(centerX - (-6.2), centerZ - 67.0) <= 9.0) shopName = 'Hanklin General Mercantile';
-        else if (Math.hypot(centerX - (-9.2), centerZ - 46.8) <= 9.0) shopName = 'Silverleaf Apothecary & Herbs';
-        else if (Math.hypot(centerX - (-29.0), centerZ - 50.8) <= 9.0) shopName = 'Hanklin Produce & Orchard';
-        else if (Math.hypot(centerX - 12.0, centerZ - 57.5) <= 9.0) shopName = 'Cloverfield Butcher Shop';
-        else if (Math.hypot(centerX - (-1.3), centerZ - 42.5) <= 9.0) shopName = 'Hanklin Old Watermill';
-        else if (Math.hypot(centerX - (-38.7), centerZ - 50.8) <= 9.0) shopName = 'Whispering Woods Sawmill';
-        else if (Math.hypot(centerX - (-18), centerZ - 14.5) <= 9.0) shopName = "Boatman's Hanklin Haven";
-        else if (Math.hypot(centerX - 30, centerZ - 22) <= 9.0) shopName = 'Orchard Meadow Cottage';
-        else if (Math.hypot(centerX - 34, centerZ - (-2)) <= 9.0) shopName = 'Pastoral Hill Cottage';
+        if (Math.hypot(centerX - (-42.0), centerZ - 76.5) <= 11.0) shopName = 'Hanklin Lantern Tavern';
+        else if (Math.hypot(centerX - (-12.5), centerZ - 44.0) <= 10.0) shopName = 'Ironhearth Blacksmith Forge';
+        else if (Math.hypot(centerX - (-24.5), centerZ - 76.5) <= 11.0) shopName = 'Hanklin Hearth Bakery';
+        else if (Math.hypot(centerX - 22.5, centerZ - 65.5) <= 11.0) shopName = 'Hanklin Merchant Bank';
+        else if (Math.hypot(centerX - 7.5, centerZ - 69.5) <= 11.0) shopName = 'Hanklin General Mercantile';
+        else if (Math.hypot(centerX - 0.5, centerZ - 39.5) <= 10.0) shopName = 'Silverleaf Apothecary & Herbs';
+        else if (Math.hypot(centerX - (-28.0), centerZ - 46.5) <= 11.0) shopName = 'Hanklin Produce & Orchard';
+        else if (Math.hypot(centerX - 36.5, centerZ - 69.5) <= 10.0) shopName = 'Cloverfield Butcher Shop';
+        else if (Math.hypot(centerX - (-7.5), centerZ - 28.5) <= 10.0) shopName = 'Hanklin Old Watermill';
+        else if (Math.hypot(centerX - (-44.0), centerZ - 46.5) <= 11.0) shopName = 'Whispering Woods Sawmill';
+        else if (Math.hypot(centerX - (-20.5), centerZ - 16.5) <= 10.0) shopName = "Boatman's Hanklin Haven";
+        else if (Math.hypot(centerX - 30, centerZ - 22) <= 10.0) shopName = 'Orchard Meadow Cottage';
+        else if (Math.hypot(centerX - 34, centerZ - (-2)) <= 10.0) shopName = 'Pastoral Hill Cottage';
       }
 
       const hasYard = yardEntries.some((ye) => {
         const [yx, , yz] = ye.piece.worldPos;
-        return Math.hypot(yx - centerX, yz - centerZ) <= 7.5;
+        return Math.hypot(yx - centerX, yz - centerZ) <= 7.5 * maxPieceScale;
       });
 
       const isComplete = roofCount >= 1 && doorCount >= 1 && structureCount >= 3;
@@ -7567,11 +7626,12 @@ export class PlayerBuildingRuntime {
       if (!alreadyInCluster) {
         const [wx, , wz] = e.piece.worldPos;
         for (const cl of nextClusters) {
+          const pad = Math.max(2.8, Math.min(4.8, (cl.maxX - cl.minX) * 0.32));
           if (
-            wx >= cl.minX - 2.8 &&
-            wx <= cl.maxX + 2.8 &&
-            wz >= cl.minZ - 2.8 &&
-            wz <= cl.maxZ + 2.8
+            wx >= cl.minX - pad &&
+            wx <= cl.maxX + pad &&
+            wz >= cl.minZ - pad &&
+            wz <= cl.maxZ + pad
           ) {
             cl.pieceIds.push(pid);
             break;
@@ -7622,18 +7682,53 @@ export class PlayerBuildingRuntime {
         hatColor: profile.hatColor,
       });
 
-      const homeX = cluster.doorPos ? cluster.doorPos[0] : cluster.maxX + 1.6;
-      const homeZ = cluster.doorPos ? cluster.doorPos[2] : cluster.maxZ + 1.6;
-      const homeY = this.cb.sampleGroundY(homeX, homeZ);
+      // Compute outward direction from building center through doorway so villagers stroll safely in front yard!
+      const rawX = cluster.doorPos ? cluster.doorPos[0] : cluster.maxX + 2.2;
+      const rawZ = cluster.doorPos ? cluster.doorPos[2] : cluster.maxZ + 2.2;
+      let outDx = rawX - cluster.centerX;
+      let outDz = rawZ - cluster.centerZ;
+      const outLen = Math.hypot(outDx, outDz) || 1;
+      outDx /= outLen;
+      outDz /= outLen;
+      const rightDx = -outDz;
+      const rightDz = outDx;
+
+      const sampleSafeY = (wx: number, wz: number): number => {
+        const gy = this.cb.sampleGroundY(wx, wz);
+        const sy = this.sampleSurfaceY(wx, wz, gy + 0.85);
+        return sy !== null ? Math.max(gy, sy) : gy;
+      };
+
+      const startX = rawX + outDx * 1.4;
+      const startZ = rawZ + outDz * 1.4;
+      const startGroundY = sampleSafeY(startX, startZ);
+      const [homeX, homeZ] = this.resolveCollision(startX, startZ, startGroundY, 0.48);
+      const homeY = sampleSafeY(homeX, homeZ);
       fig.root.position.set(homeX, homeY, homeZ);
       this.residentsGroup.add(fig.root);
 
-      const waypoints: [number, number][] = [
-        [homeX, homeZ],
-        [homeX + 2.4, homeZ + 1.4],
-        [homeX - 1.9, homeZ + 2.1],
-        [homeX + 0.8, homeZ - 2.0],
+      // Build collision-validated outdoor front-yard patrol waypoints (strictly outside walls & on dry ground)
+      const candidateOffsets: [number, number][] = [
+        [0, 0],
+        [2.4, 0.9],
+        [0.4, 2.5],
+        [-2.3, 1.1],
       ];
+      const waypoints: [number, number][] = [];
+      for (const [lat, fwd] of candidateOffsets) {
+        const cx = homeX + rightDx * lat + outDx * fwd;
+        const cz = homeZ + rightDz * lat + outDz * fwd;
+        const cy = sampleSafeY(cx, cz);
+        // Never place a waypoint in water (below waterLevel + 0.35)
+        if (cy < -1.3) continue;
+        const [rx, rz] = this.resolveCollision(cx, cz, cy, 0.48);
+        if (Math.hypot(rx - cx, rz - cz) < 0.35) {
+          waypoints.push([rx, rz]);
+        }
+      }
+      if (waypoints.length < 2) {
+        waypoints.push([homeX, homeZ]);
+      }
 
       this.residents.set(cluster.id, {
         clusterId: cluster.id,
@@ -7650,11 +7745,11 @@ export class PlayerBuildingRuntime {
         x: homeX,
         y: homeY,
         z: homeZ,
-        yaw: 0,
+        yaw: Math.atan2(outDx, outDz),
         homeX,
         homeZ,
         waypoints,
-        waypointIdx: 1,
+        waypointIdx: waypoints.length > 1 ? 1 : 0,
         pauseTimer: 1.5,
         walkPhase: idx * 1.4,
         waveFactor: 0,
@@ -8188,11 +8283,15 @@ export class PlayerBuildingRuntime {
       if (action === 'none') continue;
 
       const [wx, wy, wz] = e.piece.worldPos;
-      if (Math.abs(heroY - wy) > 2.25) continue;
-
       const s = Math.max(0.4, e.piece.scale || 1);
-      const maxRange =
+      if (Math.abs(heroY - wy) > Math.max(2.35, 1.55 * s)) continue;
+
+      const baseRange =
         action === 'sleep' ? 2.55 : action === 'warmHearth' ? 2.5 : action === 'sit' ? 2.45 : 2.4;
+      const maxRange =
+        action === 'toggleDoor' || action === 'toggleShutter'
+          ? Math.max(baseRange, 1.7 * s)
+          : baseRange * Math.min(1.4, Math.max(1.0, s * 0.85));
       const dx = heroX - wx;
       const dz = heroZ - wz;
       const d = Math.hypot(dx, dz);
@@ -8733,7 +8832,6 @@ export class PlayerBuildingRuntime {
       const dxHero = heroX - res.x;
       const dzHero = heroZ - res.z;
       const distHeroSq = dxHero * dxHero + dzHero * dzHero;
-      const isFar = distHeroSq > 1156; // > 34m away: skip heavy collision/surface checks
 
       // Distance-gate resident shadow casting (~38m near / ~42m hysteresis) to slash CSM rig draw calls
       const prevShadowState = res.root.userData._shadowsEnabled as boolean | undefined;
@@ -8779,25 +8877,30 @@ export class PlayerBuildingRuntime {
             const step = Math.min(dist, 0.95 * safeDt);
             const nx = res.x + (dx / dist) * step;
             const nz = res.z + (dz / dist) * step;
-            if (isFar) {
-              res.x = nx;
-              res.z = nz;
+            // Always resolve building wall collision at all distances (<=6 residents total) so villagers never walk through walls!
+            const [rx, rz] = this.resolveCollision(nx, nz, res.y, 0.46);
+            const movedDist = Math.hypot(rx - res.x, rz - res.z);
+            const gyCandidate = this.cb.sampleGroundY(rx, rz);
+            if (gyCandidate < -1.35 || (step > 0.01 && movedDist < step * 0.28)) {
+              // Blocked by a building wall or water's edge — turn cleanly to next waypoint instead of pushing into wall
+              res.waypointIdx = (res.waypointIdx + 1) % res.waypoints.length;
+              res.pauseTimer = 0.85;
             } else {
-              const [rx, rz] = this.resolveCollision(nx, nz, res.y, 0.38);
               res.x = rx;
               res.z = rz;
+              movedResident = true;
+              const targetYaw = Math.atan2(rx - (nx - (dx / dist) * step), rz - (nz - (dz / dist) * step));
+              res.yaw = this.dampAngle(res.yaw, Number.isFinite(targetYaw) ? targetYaw : Math.atan2(dx, dz), 5.5, safeDt);
+              res.walkPhase += safeDt * 5.2;
             }
-            movedResident = true;
-            const targetYaw = Math.atan2(dx, dz);
-            res.yaw = this.dampAngle(res.yaw, targetYaw, 5.5, safeDt);
-            res.walkPhase += safeDt * 5.2;
           }
         }
       }
 
-      if (!isFar && movedResident) {
+      // Always keep residents firmly grounded on terrain or building floor (never standing on air!)
+      if (movedResident || !Number.isFinite(res.y)) {
         const gy = this.cb.sampleGroundY(res.x, res.z);
-        const sy = this.sampleSurfaceY(res.x, res.z, gy + 0.6);
+        const sy = this.sampleSurfaceY(res.x, res.z, gy + 0.85);
         res.y = sy !== null ? Math.max(gy, sy) : gy;
       }
       res.root.position.set(res.x, res.y, res.z);

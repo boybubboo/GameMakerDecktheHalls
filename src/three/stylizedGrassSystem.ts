@@ -427,6 +427,19 @@ function populateTerrainAndColorTextures(
     return sampleTerrainHeight(terrain, wx, wz);
   };
 
+  const compiledExcludeRects =
+    excludeRects && excludeRects.length > 0
+      ? excludeRects.map((er) => ({
+          x: er.x,
+          z: er.z,
+          hw: er.hw,
+          hd: er.hd,
+          cos: Math.cos(er.yaw),
+          sin: Math.sin(er.yaw),
+          maxR: Math.hypot(er.hw, er.hd) + 0.25,
+        }))
+      : null;
+
   for (let row = rStart; row <= rEnd; row++) {
     const wz = -worldRadius + row * step;
     for (let col = cStart; col <= cEnd; col++) {
@@ -567,15 +580,15 @@ function populateTerrainAndColorTextures(
       if (mask > 0.01 && hasMainCave && isInsideMountainCave(wx, wz)) {
         mask = 0;
       }
-      if (mask > 0.01 && excludeRects && excludeRects.length > 0) {
-        for (let ri = 0; ri < excludeRects.length; ri++) {
-          const er = excludeRects[ri];
+      if (mask > 0.01 && compiledExcludeRects) {
+        for (let ri = 0; ri < compiledExcludeRects.length; ri++) {
+          const er = compiledExcludeRects[ri];
           const dxE = wx - er.x;
+          if (dxE > er.maxR || dxE < -er.maxR) continue;
           const dzE = wz - er.z;
-          const cE = Math.cos(er.yaw);
-          const sE = Math.sin(er.yaw);
-          const lxE = dxE * cE - dzE * sE;
-          const lzE = dxE * sE + dzE * cE;
+          if (dzE > er.maxR || dzE < -er.maxR) continue;
+          const lxE = dxE * er.cos - dzE * er.sin;
+          const lzE = dxE * er.sin + dzE * er.cos;
           if (Math.abs(lxE) <= er.hw && Math.abs(lzE) <= er.hd) {
             mask = 0;
             break;
