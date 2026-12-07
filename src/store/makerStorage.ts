@@ -152,7 +152,7 @@ export function migrateProject(proj: GameProject): GameProject {
     const needsFloatingIslandTerrainRepair =
       isFloatingIslandLvl &&
       ((!lvl.terrain!.freeformWorld && lvl.terrain!.size <= IslandTerrain.gridSize) ||
-        (lvl.terrain!.revision ?? 0) < 7 ||
+        (lvl.terrain!.revision ?? 0) < 8 ||
         hasOldHanklinLayout);
     const defaultCanopy =
       !lvl.canopyEngine && env === 'openWorld'
@@ -180,7 +180,7 @@ export function migrateProject(proj: GameProject): GameProject {
     );
     const movedVillageEntitySpots: Record<string, { wx: number; wz: number; rot?: number }> = {
       'Village Gate Signpost': { wx: -60.8, wz: 64.8, rot: 20 },
-      'Tavern Hitching Horses': { wx: -51.6, wz: 71.5, rot: 178 },
+      'Tavern Hitching Horses': { wx: -42.5, wz: 75.0, rot: 178 },
       'Garrick the Lumberjack': { wx: -40.2, wz: 54.4 },
       'Sawmill Chopping Stump': { wx: -42.6, wz: 55.0 },
       'Split-Oak Chopping Stump': { wx: -45.2, wz: 55.2 },

@@ -153,12 +153,59 @@ function samplePolylineSpline(waypoints: [number, number][], totalSamples = 140)
 }
 
 function distToSpline(samples: SplineSample[], x: number, z: number): number {
-  let best = Number.POSITIVE_INFINITY;
-  for (const s of samples) {
-    const d = Math.hypot(s.x - x, s.z - z);
-    if (d < best) best = d;
+  let bestSq = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < samples.length; i++) {
+    const s = samples[i];
+    const dx = s.x - x;
+    const dz = s.z - z;
+    const dSq = dx * dx + dz * dz;
+    if (dSq < bestSq) bestSq = dSq;
   }
-  return best;
+  return Math.sqrt(bestSq);
+}
+
+/**
+ * Spatial hash grid over one or more road splines for O(1) exact `isNearAnyRoad(x, z, tol)` checks.
+ */
+function buildSplineProximityTester(splines: SplineSample[][], cellSize = 14) {
+  const buckets = new Map<number, number[]>();
+  const packKey = (gx: number, gz: number) => ((gx + 32768) << 16) | ((gz + 32768) & 0xffff);
+  const invCell = 1 / cellSize;
+  for (let sIdx = 0; sIdx < splines.length; sIdx++) {
+    const samples = splines[sIdx];
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      const gx = Math.floor(s.x * invCell);
+      const gz = Math.floor(s.z * invCell);
+      const key = packKey(gx, gz);
+      let arr = buckets.get(key);
+      if (!arr) {
+        arr = [];
+        buckets.set(key, arr);
+      }
+      arr.push(s.x, s.z);
+    }
+  }
+  return (x: number, z: number, tol: number): boolean => {
+    if (tol <= 0) return false;
+    const tolSq = tol * tol;
+    const gx0 = Math.floor((x - tol) * invCell);
+    const gx1 = Math.floor((x + tol) * invCell);
+    const gz0 = Math.floor((z - tol) * invCell);
+    const gz1 = Math.floor((z + tol) * invCell);
+    for (let gx = gx0; gx <= gx1; gx++) {
+      for (let gz = gz0; gz <= gz1; gz++) {
+        const arr = buckets.get(packKey(gx, gz));
+        if (!arr) continue;
+        for (let i = 0; i < arr.length; i += 2) {
+          const dx = arr[i] - x;
+          const dz = arr[i + 1] - z;
+          if (dx * dx + dz * dz < tolSq) return true;
+        }
+      }
+    }
+    return false;
+  };
 }
 
 function carveRoadCorridor(
@@ -173,34 +220,89 @@ function carveRoadCorridor(
   terrainSize = IslandTerrain.gridSize,
   worldRadius = IslandTerrain.radius
 ) {
+  if (samples.length === 0) return;
   const size = terrainSize;
   const width = size + 1;
   const step = (2 * worldRadius) / size;
-  for (let row = 0; row < width; row++) {
-    for (let col = 0; col < width; col++) {
-      const vx = -worldRadius + col * step;
+  const invStep = 1 / step;
+  const outerHalfWSq = outerHalfW * outerHalfW;
+
+  // Compute tight bounding box of the spline padded by outerHalfW
+  let minX = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let minZ = Number.POSITIVE_INFINITY;
+  let maxZ = Number.NEGATIVE_INFINITY;
+  for (let i = 0; i < samples.length; i++) {
+    const s = samples[i];
+    if (s.x < minX) minX = s.x;
+    if (s.x > maxX) maxX = s.x;
+    if (s.z < minZ) minZ = s.z;
+    if (s.z > maxZ) maxZ = s.z;
+  }
+  const bCol0 = Math.max(0, Math.floor((minX - outerHalfW + worldRadius) * invStep));
+  const bCol1 = Math.min(size, Math.ceil((maxX + outerHalfW + worldRadius) * invStep));
+  const bRow0 = Math.max(0, Math.floor((minZ - outerHalfW + worldRadius) * invStep));
+  const bRow1 = Math.min(size, Math.ceil((maxZ + outerHalfW + worldRadius) * invStep));
+  if (bCol0 > bCol1 || bRow0 > bRow1) return;
+
+  const boxW = bCol1 - bCol0 + 1;
+  const boxH = bRow1 - bRow0 + 1;
+  const minDistSq = new Float32Array(boxW * boxH);
+  minDistSq.fill(Number.POSITIVE_INFINITY);
+  const touched: number[] = [];
+
+  for (let i = 0; i < samples.length; i++) {
+    const s = samples[i];
+    const c0 = Math.max(bCol0, Math.floor((s.x - outerHalfW + worldRadius) * invStep));
+    const c1 = Math.min(bCol1, Math.ceil((s.x + outerHalfW + worldRadius) * invStep));
+    const r0 = Math.max(bRow0, Math.floor((s.z - outerHalfW + worldRadius) * invStep));
+    const r1 = Math.min(bRow1, Math.ceil((s.z + outerHalfW + worldRadius) * invStep));
+    for (let row = r0; row <= r1; row++) {
       const vz = -worldRadius + row * step;
-      const d = distToSpline(samples, vx, vz);
-      if (d > outerHalfW) continue;
-      const idx = row * width + col;
-      const rDist = IslandRiver.distanceTo(vx, vz);
-      if (rDist < 6.4) continue;
-      if (d <= innerHalfW) {
-        const u = d / Math.max(0.001, innerHalfW);
-        // Sunken centre rut deepest along the middle of the road
-        const centerTrough = recessDepth * (1.28 - 0.36 * u * u);
-        heights[idx] = Math.max(minSafeHeight, heights[idx] - centerTrough);
-        // Worn, darker dirt layer (8) in the road centre; standard road dirt (6) along outer track
-        layers[idx] = layerIdx === 6 && u <= 0.54 ? 8 : layerIdx;
-      } else {
-        const s = (d - innerHalfW) / Math.max(0.001, outerHalfW - innerHalfW);
-        // Transition from sunken edge up onto raised road shoulders before feathering back into surrounding terrain
-        const edgeDip = s < 0.24 ? (1 - s / 0.24) * recessDepth * 0.45 : 0;
-        const shoulderPhase = Math.max(0, Math.min(1, (s - 0.12) / 0.88));
-        const shoulderBerm = Math.sin(shoulderPhase * Math.PI) * (1 - shoulderPhase * 0.28) * Math.max(0.12, recessDepth * 0.65);
-        heights[idx] = Math.max(minSafeHeight, heights[idx] - edgeDip + shoulderBerm);
-        if (s < 0.22) layers[idx] = layerIdx;
+      const dz = vz - s.z;
+      const dzSq = dz * dz;
+      const rowOff = (row - bRow0) * boxW;
+      for (let col = c0; col <= c1; col++) {
+        const vx = -worldRadius + col * step;
+        const dx = vx - s.x;
+        const dSq = dx * dx + dzSq;
+        if (dSq > outerHalfWSq) continue;
+        const bIdx = rowOff + (col - bCol0);
+        if (dSq < minDistSq[bIdx]) {
+          if (minDistSq[bIdx] === Number.POSITIVE_INFINITY) touched.push(bIdx);
+          minDistSq[bIdx] = dSq;
+        }
       }
+    }
+  }
+
+  for (let t = 0; t < touched.length; t++) {
+    const bIdx = touched[t];
+    const localRow = Math.floor(bIdx / boxW);
+    const localCol = bIdx - localRow * boxW;
+    const row = bRow0 + localRow;
+    const col = bCol0 + localCol;
+    const vx = -worldRadius + col * step;
+    const vz = -worldRadius + row * step;
+    const rDist = IslandRiver.distanceTo(vx, vz);
+    if (rDist < 6.4) continue;
+    const d = Math.sqrt(minDistSq[bIdx]);
+    const idx = row * width + col;
+    if (d <= innerHalfW) {
+      const u = d / Math.max(0.001, innerHalfW);
+      // Sunken centre rut deepest along the middle of the road
+      const centerTrough = recessDepth * (1.28 - 0.36 * u * u);
+      heights[idx] = Math.max(minSafeHeight, heights[idx] - centerTrough);
+      // Worn, darker dirt layer (8) in the road centre; standard road dirt (6) along outer track
+      layers[idx] = layerIdx === 6 && u <= 0.54 ? 8 : layerIdx;
+    } else {
+      const s = (d - innerHalfW) / Math.max(0.001, outerHalfW - innerHalfW);
+      // Transition from sunken edge up onto raised road shoulders before feathering back into surrounding terrain
+      const edgeDip = s < 0.24 ? (1 - s / 0.24) * recessDepth * 0.45 : 0;
+      const shoulderPhase = Math.max(0, Math.min(1, (s - 0.12) / 0.88));
+      const shoulderBerm = Math.sin(shoulderPhase * Math.PI) * (1 - shoulderPhase * 0.28) * Math.max(0.12, recessDepth * 0.65);
+      heights[idx] = Math.max(minSafeHeight, heights[idx] - edgeDip + shoulderBerm);
+      if (s < 0.22) layers[idx] = layerIdx;
     }
   }
 }
@@ -220,13 +322,24 @@ function levelPlazaCircle(
   const size = terrainSize;
   const width = size + 1;
   const step = (2 * worldRadius) / size;
-  for (let row = 0; row < width; row++) {
-    for (let col = 0; col < width; col++) {
+  const invStep = 1 / step;
+  const blendSq = blendRadius * blendRadius;
+  const r0 = Math.max(0, Math.floor((cz - blendRadius + worldRadius) * invStep));
+  const r1 = Math.min(size, Math.ceil((cz + blendRadius + worldRadius) * invStep));
+  const c0 = Math.max(0, Math.floor((cx - blendRadius + worldRadius) * invStep));
+  const c1 = Math.min(size, Math.ceil((cx + blendRadius + worldRadius) * invStep));
+  for (let row = r0; row <= r1; row++) {
+    const vz = -worldRadius + row * step;
+    const dz = vz - cz;
+    const dzSq = dz * dz;
+    const rowOff = row * width;
+    for (let col = c0; col <= c1; col++) {
       const vx = -worldRadius + col * step;
-      const vz = -worldRadius + row * step;
-      const d = Math.hypot(vx - cx, vz - cz);
-      if (d > blendRadius) continue;
-      const idx = row * width + col;
+      const dx = vx - cx;
+      const dSq = dx * dx + dzSq;
+      if (dSq > blendSq) continue;
+      const d = Math.sqrt(dSq);
+      const idx = rowOff + col;
       if (d <= flatRadius) {
         heights[idx] = targetH;
         if (layerIdx !== undefined) layers[idx] = layerIdx;
@@ -253,13 +366,23 @@ function carveLakeBasin(
   const size = terrainSize;
   const width = size + 1;
   const step = (2 * worldRadius) / size;
-  for (let row = 0; row < width; row++) {
-    for (let col = 0; col < width; col++) {
+  const invStep = 1 / step;
+  const r0 = Math.max(0, Math.floor((cz - rz * 1.55 + worldRadius) * invStep));
+  const r1 = Math.min(size, Math.ceil((cz + rz * 1.55 + worldRadius) * invStep));
+  const c0 = Math.max(0, Math.floor((cx - rx * 1.55 + worldRadius) * invStep));
+  const c1 = Math.min(size, Math.ceil((cx + rx * 1.55 + worldRadius) * invStep));
+  for (let row = r0; row <= r1; row++) {
+    const vz = -worldRadius + row * step;
+    const uz = (vz - cz) / rz;
+    const uzSq = uz * uz;
+    const rowOff = row * width;
+    for (let col = c0; col <= c1; col++) {
       const vx = -worldRadius + col * step;
-      const vz = -worldRadius + row * step;
-      const u = Math.hypot((vx - cx) / rx, (vz - cz) / rz);
-      if (u > 1.55) continue;
-      const idx = row * width + col;
+      const ux = (vx - cx) / rx;
+      const uSq = ux * ux + uzSq;
+      if (uSq > 1.55 * 1.55) continue;
+      const u = Math.sqrt(uSq);
+      const idx = rowOff + col;
       if (u <= 0.72) {
         heights[idx] = bedHeight;
         layers[idx] = 1; // sandy lake bed
@@ -433,15 +556,26 @@ export function applyRiverhavenVillageToTerrain(base: TerrainData): TerrainData 
     const width = size + 1;
     const worldRadius = terrainRadius;
     const step = (2 * worldRadius) / size;
-    for (let row = 0; row < width; row++) {
-      for (let col = 0; col < width; col++) {
+    const invStep = 1 / step;
+    const blendSq = blendRadius * blendRadius;
+    const r0 = Math.max(0, Math.floor((cz - blendRadius + worldRadius) * invStep));
+    const r1 = Math.min(size, Math.ceil((cz + blendRadius + worldRadius) * invStep));
+    const c0 = Math.max(0, Math.floor((cx - blendRadius + worldRadius) * invStep));
+    const c1 = Math.min(size, Math.ceil((cx + blendRadius + worldRadius) * invStep));
+    for (let row = r0; row <= r1; row++) {
+      const vz = -worldRadius + row * step;
+      const dz = vz - cz;
+      const dzSq = dz * dz;
+      const rowOff = row * width;
+      for (let col = c0; col <= c1; col++) {
         const vx = -worldRadius + col * step;
-        const vz = -worldRadius + row * step;
-        const d = Math.hypot(vx - cx, vz - cz);
-        if (d > blendRadius) continue;
+        const dx = vx - cx;
+        const dSq = dx * dx + dzSq;
+        if (dSq > blendSq) continue;
         const rDist = IslandRiver.distanceTo(vx, vz);
         if (rDist < minRiverDist) continue;
-        const idx = row * width + col;
+        const d = Math.sqrt(dSq);
+        const idx = rowOff + col;
         const riverFade = rDist < minRiverDist + 3.0 ? quinticSmooth((rDist - minRiverDist) / 3.0) : 1.0;
         if (d <= flatRadius) {
           heights[idx] = targetH * riverFade + heights[idx] * (1 - riverFade);
@@ -468,9 +602,10 @@ export function applyRiverhavenVillageToTerrain(base: TerrainData): TerrainData 
   levelDryPad(2.5, 40.5, 6.6, 10.8, 1.38, 0, 6.2); // Elderberry Apothecary & Herbalist (8m × 8m)
   levelDryPad(-14.2, 24.5, 4.2, 7.4, 0.95, 0, 6.2); // Grain Silo courtyard mound
 
-  // South Row (Meadow) 2× shop pads — Tavern set far back from Entrance Arch (-58, 61) & Boulevard!
-  levelDryPad(-43.5, 78.0, 8.6, 14.2, 1.42, 0); // Golden Tankard Tavern (12m × 8m, 2-story)
-  levelDryPad(-52.5, 73.5, 4.4, 8.0, 1.42, 6);  // Tavern Hitching Yard
+  // South Row (Meadow) 2× shop pads — Tavern relocated to (-35.0, 78.0) in open meadow with dedicated front approach terrace!
+  levelDryPad(-35.0, 78.0, 9.8, 16.0, 1.40, 0); // Golden Tankard Tavern (12m × 8m, 2-story)
+  levelDryPad(-36.5, 68.0, 6.2, 10.5, 1.40, 6); // Tavern Welcome Lane / Front Courtyard Terrace
+  levelDryPad(-42.5, 75.0, 4.6, 7.8, 1.40, 6);  // Tavern Hitching Yard
   levelDryPad(-23.5, 77.5, 8.0, 13.2, 1.40, 0); // Honeycrust Bakery (12m × 8m)
   levelDryPad(6.5, 70.5, 8.0, 13.2, 1.40, 0);   // Crossroads Mercantile Store (12m × 8m)
   levelDryPad(24.5, 66.0, 8.0, 13.2, 1.42, 5);  // Hanklin Town Bank (12m × 8m)
@@ -495,8 +630,13 @@ export function applyRiverhavenVillageToTerrain(base: TerrainData): TerrainData 
     const width = size + 1;
     const worldRadius = terrainRadius;
     const stepM = (2 * worldRadius) / size;
-    for (let row = 0; row < width; row++) {
-      for (let col = 0; col < width; col++) {
+    const invStepM = 1 / stepM;
+    const wmR0 = Math.max(0, Math.floor((wmCz - 19.5 + worldRadius) * invStepM));
+    const wmR1 = Math.min(size, Math.ceil((wmCz + 19.5 + worldRadius) * invStepM));
+    const wmC0 = Math.max(0, Math.floor((wmCx - 19.5 + worldRadius) * invStepM));
+    const wmC1 = Math.min(size, Math.ceil((wmCx + 19.5 + worldRadius) * invStepM));
+    for (let row = wmR0; row <= wmR1; row++) {
+      for (let col = wmC0; col <= wmC1; col++) {
         const vx = -worldRadius + col * stepM;
         const vz = -worldRadius + row * stepM;
         const dx = vx - wmCx;
@@ -576,6 +716,14 @@ export function applyRiverhavenVillageToTerrain(base: TerrainData): TerrainData 
     ],
     45
   );
+  const tavernSpur = samplePolylineSpline(
+    [
+      [-38.0, 61.0],
+      [-36.5, 66.5],
+      [-35.0, 71.5],
+    ],
+    35
+  );
   const eastBridgeVillageRoad = samplePolylineSpline(
     [
       [7.5, 47.8],
@@ -624,6 +772,7 @@ export function applyRiverhavenVillageToTerrain(base: TerrainData): TerrainData 
 
   carveRoadCorridor(heights, layers, mainApproachRoad, 2.55, 4.6, 6, 0.12, IslandTerrain.waterLevel + 0.55, terrainSize, terrainRadius);
   carveRoadCorridor(heights, layers, marketPlazaSpur, 2.3, 4.2, 5, 0.08, IslandTerrain.waterLevel + 0.55, terrainSize, terrainRadius);
+  carveRoadCorridor(heights, layers, tavernSpur, 2.1, 3.8, 6, 0.10, IslandTerrain.waterLevel + 0.55, terrainSize, terrainRadius);
   carveRoadCorridor(heights, layers, eastBridgeVillageRoad, 2.35, 4.3, 6, 0.12, IslandTerrain.waterLevel + 0.55, terrainSize, terrainRadius);
   carveRoadCorridor(heights, layers, northBankRoad, 2.15, 4.0, 6, 0.14, IslandTerrain.waterLevel + 0.55, terrainSize, terrainRadius);
   carveRoadCorridor(heights, layers, northBridgeLinkRoad, 2.1, 3.9, 6, 0.12, IslandTerrain.waterLevel + 0.55, terrainSize, terrainRadius);
@@ -644,8 +793,9 @@ export function applyRiverhavenVillageToTerrain(base: TerrainData): TerrainData 
     [0.5, 39.5, 9.8, 8.0],    // Apothecary (2×)
     [-7.5, 28.5, 10.2, 8.4],  // Riverside Watermill (2×)
     [-14.2, 24.5, 5.8, 4.4],  // Grain Silo
-    [-42.0, 76.5, 12.2, 10.4], // Tavern (2×)
-    [-51.5, 72.5, 6.8, 5.4],  // Tavern Hitching Yard
+    [-35.0, 78.0, 12.0, 8.5], // Tavern (2×)
+    [-36.5, 68.0, 6.5, 5.0],  // Tavern Front Courtyard & Walkway
+    [-42.5, 75.0, 5.5, 4.2],  // Tavern Hitching Yard
     [-24.5, 76.5, 11.4, 9.6], // Bakery (2×)
     [-7.5, 74.0, 11.2, 9.0],  // Market Plaza (Fountain & Market Carts)
     [7.5, 69.5, 11.2, 9.4],   // Mercantile (2×)
@@ -662,12 +812,14 @@ export function applyRiverhavenVillageToTerrain(base: TerrainData): TerrainData 
   const allRoads = [
     mainApproachRoad,
     marketPlazaSpur,
+    tavernSpur,
     eastBridgeVillageRoad,
     northBankRoad,
     northBridgeLinkRoad,
     boathouseRiverLane,
     watermillSpur,
   ];
+  const isNearVillageRoad = buildSplineProximityTester(allRoads, 12);
   const clearedScatter = base.scatter.filter((item) => {
     const isTree =
       item.kind === 'tree' ||
@@ -680,14 +832,16 @@ export function applyRiverhavenVillageToTerrain(base: TerrainData): TerrainData 
       ((item.kind === 'tallGrass' || item.kind === 'flower' || item.kind === 'fern') &&
         Math.hypot(item.x + 7.5, item.z - 74.0) > 13.0);
     for (const [cx, cz, tr, fr] of clearCircles) {
-      if (Math.hypot(item.x - cx, item.z - cz) < (isTree ? tr : isRoadDetail ? Math.min(4.8, fr) : fr)) {
+      const lim = isTree ? tr : isRoadDetail ? Math.min(4.8, fr) : fr;
+      const dx = item.x - cx;
+      const dz = item.z - cz;
+      if (dx * dx + dz * dz < lim * lim) {
         return false;
       }
     }
-    for (const road of allRoads) {
-      if (distToSpline(road, item.x, item.z) < (isTree ? 4.8 : isRoadDetail ? 0.0 : 2.4)) {
-        return false;
-      }
+    const roadLim = isTree ? 4.8 : isRoadDetail ? 0.0 : 2.4;
+    if (roadLim > 0 && isNearVillageRoad(item.x, item.z, roadLim)) {
+      return false;
     }
     return true;
   });
@@ -782,7 +936,49 @@ export function applyRiverhavenVillageToTerrain(base: TerrainData): TerrainData 
   };
 }
 
+let cachedFloatingIslandTerrainTemplate: TerrainData | null = null;
+let cachedHash2Lut: Float64Array | null = null;
+const HASH2_LUT_HALF = 128;
+const HASH2_LUT_SIZE = 256;
+
+function getHash2Lut(): Float64Array {
+  if (cachedHash2Lut) return cachedHash2Lut;
+  const lut = new Float64Array(HASH2_LUT_SIZE * HASH2_LUT_SIZE);
+  for (let iz = -HASH2_LUT_HALF; iz < HASH2_LUT_HALF; iz++) {
+    const rowOff = (iz + HASH2_LUT_HALF) * HASH2_LUT_SIZE;
+    for (let ix = -HASH2_LUT_HALF; ix < HASH2_LUT_HALF; ix++) {
+      const s = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+      lut[rowOff + (ix + HASH2_LUT_HALF)] = s - Math.floor(s);
+    }
+  }
+  cachedHash2Lut = lut;
+  return lut;
+}
+
+function cloneFloatingIslandTerrainTemplate(tpl: TerrainData): TerrainData {
+  return {
+    ...tpl,
+    heights: tpl.heights.slice(),
+    layers: tpl.layers.slice(),
+    scatter: tpl.scatter.map((item) => ({ ...item, id: uid() })),
+    waterBodies: tpl.waterBodies?.map((wb) => ({
+      ...wb,
+      center: [wb.center[0], wb.center[1]] as [number, number],
+      points: wb.points?.map((pt) => [pt[0], pt[1]] as [number, number]),
+    })),
+    roads: tpl.roads?.map((r) => ({
+      ...r,
+      points: r.points.map((pt) => [pt[0], pt[1]] as [number, number]),
+    })),
+    mountainConfig: tpl.mountainConfig ? { ...tpl.mountainConfig } : undefined,
+    caves: tpl.caves?.map((c) => ({ ...c })),
+  };
+}
+
 export function createFloatingIslandTerrain(): TerrainData {
+  if (cachedFloatingIslandTerrainTemplate) {
+    return cloneFloatingIslandTerrainTemplate(cachedFloatingIslandTerrainTemplate);
+  }
   const size = 540;
   const worldRadius = 640;
   const width = size + 1;
@@ -790,9 +986,19 @@ export function createFloatingIslandTerrain(): TerrainData {
   const heights = new Array<number>(width * width).fill(0);
   const layers = new Array<number>(width * width).fill(0);
 
-  // Deterministic multi-octave BotW-style value noise helpers
+  // Deterministic multi-octave BotW-style value noise helpers (bit-identical via integer LUT)
+  const hashLut = getHash2Lut();
   const hash2 = (x: number, z: number): number => {
     const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+    return s - Math.floor(s);
+  };
+  const hashInt = (ix: number, iz: number): number => {
+    const lx = ix + HASH2_LUT_HALF;
+    const lz = iz + HASH2_LUT_HALF;
+    if ((lx | lz) >= 0 && lx < HASH2_LUT_SIZE && lz < HASH2_LUT_SIZE) {
+      return hashLut[(lz << 8) | lx];
+    }
+    const s = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
     return s - Math.floor(s);
   };
   const vNoise = (x: number, z: number): number => {
@@ -802,10 +1008,10 @@ export function createFloatingIslandTerrain(): TerrainData {
     const fz = z - iz;
     const ux = fx * fx * (3 - 2 * fx);
     const uz = fz * fz * (3 - 2 * fz);
-    const a = hash2(ix, iz);
-    const b = hash2(ix + 1, iz);
-    const c = hash2(ix, iz + 1);
-    const d = hash2(ix + 1, iz + 1);
+    const a = hashInt(ix, iz);
+    const b = hashInt(ix + 1, iz);
+    const c = hashInt(ix, iz + 1);
+    const d = hashInt(ix + 1, iz + 1);
     return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
   };
   const fbm = (x: number, z: number, octaves = 4): number => {
@@ -982,13 +1188,32 @@ export function createFloatingIslandTerrain(): TerrainData {
   const mountainSpiralRoad = samplePolylineSpline(mountainSpiralPts, 260);
 
   // 1. Sculpt organic continent topography across 640m radius
+  const invCaveRx = 1 / 42;
+  const invCaveRz = 1 / 34;
+  const invDownsRx = 1 / 195;
+  const invDownsRz = 1 / 165;
+  const invPondRx = 1 / pondRx;
+  const invPondRz = 1 / pondRz;
+  const invLakeDropRx = 1 / (lakeRx + 55);
+  const invLakeDropRz = 1 / (lakeRz + 45);
+  const invSpringRx = 1 / 14;
+  const invSpringRz = 1 / 12;
   for (let row = 0; row < width; row++) {
+    const vz = -worldRadius + row * step;
+    const rowOff = row * width;
+    const nearSwampZ = Math.abs(vz - swampCz) < swampRz * 1.85;
+    const nearLakeZ = Math.abs(vz - lakeCz) < lakeRz * 1.85;
+    const nearPondZ = Math.abs(vz - pondCz) < pondRz * 1.95;
+    const nearCaveZ = Math.abs(vz - 50) < 43;
+    const nearDownsZ = Math.abs(vz - 285) < 192;
+    const nearSpringZ = Math.abs(vz - 221) < 14.5;
+    const nearHubZ = Math.abs(vz - 46) < 128;
+
     for (let col = 0; col < width; col++) {
       const vx = -worldRadius + col * step;
-      const vz = -worldRadius + row * step;
-      const idx = row * width + col;
+      const idx = rowOff + col;
 
-      const rad = Math.hypot(vx, vz);
+      const rad = Math.sqrt(vx * vx + vz * vz);
       const ang = Math.atan2(vz, vx);
       // Natural coves, headlands & peninsulas near full 640m radius
       const coastRadius =
@@ -1006,11 +1231,16 @@ export function createFloatingIslandTerrain(): TerrainData {
       let layer = 0;
 
       // Blend down smoothly toward Riverhaven central river basin around (-10, 50)
-      const hubDist = Math.hypot(vx + 6, vz - 46);
-      if (hubDist < 128) {
-        const w = 1 - quinticSmooth(Math.max(0, (hubDist - 62) / 66));
-        const valleyH = 1.42 + fbm(vx * 0.016, vz * 0.016, 2) * 0.45;
-        h = h * (1 - w) + valleyH * w;
+      if (nearHubZ && Math.abs(vx + 6) < 128) {
+        const hx = vx + 6;
+        const hz = vz - 46;
+        const hubDistSq = hx * hx + hz * hz;
+        if (hubDistSq < 128 * 128) {
+          const hubDist = Math.sqrt(hubDistSq);
+          const w = 1 - quinticSmooth(Math.max(0, (hubDist - 62) / 66));
+          const valleyH = 1.42 + fbm(vx * 0.016, vz * 0.016, 2) * 0.45;
+          h = h * (1 - w) + valleyH * w;
+        }
       }
 
       // Colossal Northern Alpine Mountain Range (z < -45) dwarfing the landscape!
@@ -1031,13 +1261,12 @@ export function createFloatingIslandTerrain(): TerrainData {
         const mountainAdd =
           (p1 + p2 * 0.92 + p3 * 0.9 + spine) * northEnvelope * eastWestFade * ridgeSculpt;
         // Keep the Grand Conifer Lake valley open east of x = 135, z > -295
+        const ldx = (vx - lakeCx) * invLakeDropRx;
+        const ldz = (vz - lakeCz) * invLakeDropRz;
         const lakeDropMask =
           1 -
           0.92 *
-            (1 -
-              quinticSmooth(
-                Math.min(1, Math.hypot((vx - lakeCx) / (lakeRx + 55), (vz - lakeCz) / (lakeRz + 45)))
-              ));
+            (1 - quinticSmooth(Math.min(1, Math.sqrt(ldx * ldx + ldz * ldz))));
         const effMtn = mountainAdd * Math.max(0.08, lakeDropMask);
         // Terraced, ridged geological shelves & craggy rock ribs across mid-to-upper mountain flanks
         if (effMtn > 4.2) {
@@ -1063,123 +1292,149 @@ export function createFloatingIslandTerrain(): TerrainData {
       }
 
       // Southern foothill shoulder cradling Shadowrock Cavern at (-80, 67) with terraced ridged crags
-      const dCaveHill = Math.hypot((vx + 86) / 42, (vz - 50) / 34);
-      if (dCaveHill < 1.25) {
-        const cw = 1 - quinticSmooth(Math.max(0, (dCaveHill - 0.35) / 0.9));
-        const rawCrag = 14.5 + ridgedFbm(vx * 0.03, vz * 0.03, 3) * 5.2;
-        const cragStep = 2.4;
-        const cPhase = rawCrag / cragStep;
-        const cFloor = Math.floor(cPhase);
-        const cFrac = cPhase - cFloor;
-        const terracedCrag = (cFloor + (cFrac < 0.52 ? cFrac * 0.25 : 0.13 + ((cFrac - 0.52) / 0.48) * 0.87)) * cragStep;
-        h = h * (1 - cw * 0.7) + (rawCrag * 0.45 + terracedCrag * 0.55) * (cw * 0.7);
+      if (nearCaveZ && Math.abs(vx + 86) < 53) {
+        const cxn = (vx + 86) * invCaveRx;
+        const czn = (vz - 50) * invCaveRz;
+        const dCaveHillSq = cxn * cxn + czn * czn;
+        if (dCaveHillSq < 1.25 * 1.25) {
+          const dCaveHill = Math.sqrt(dCaveHillSq);
+          const cw = 1 - quinticSmooth(Math.max(0, (dCaveHill - 0.35) / 0.9));
+          const rawCrag = 14.5 + ridgedFbm(vx * 0.03, vz * 0.03, 3) * 5.2;
+          const cragStep = 2.4;
+          const cPhase = rawCrag / cragStep;
+          const cFloor = Math.floor(cPhase);
+          const cFrac = cPhase - cFloor;
+          const terracedCrag = (cFloor + (cFrac < 0.52 ? cFrac * 0.25 : 0.13 + ((cFrac - 0.52) / 0.48) * 0.87)) * cragStep;
+          h = h * (1 - cw * 0.7) + (rawCrag * 0.45 + terracedCrag * 0.55) * (cw * 0.7);
+        }
       }
 
       // Wildflower Downs (South-Central & South-West rolling sunlit meadows)
-      const dDowns = Math.hypot((vx + 20) / 195, (vz - 285) / 165);
-      if (dDowns < 1.15) {
-        const dw = 1 - quinticSmooth(Math.max(0, (dDowns - 0.3) / 0.85));
-        const gentleDowns =
-          3.4 +
-          Math.sin(vx * 0.015 + 0.5) * 1.65 +
-          Math.cos(vz * 0.018 - 0.4) * 1.45 +
-          fbm(vx * 0.025, vz * 0.025, 3) * 1.2;
-        h = h * (1 - dw * 0.78) + gentleDowns * (dw * 0.78);
+      let dDowns = 2.0;
+      if (nearDownsZ && Math.abs(vx + 20) < 226) {
+        const dxn = (vx + 20) * invDownsRx;
+        const dzn = (vz - 285) * invDownsRz;
+        const dDownsSq = dxn * dxn + dzn * dzn;
+        if (dDownsSq < 1.15 * 1.15) {
+          dDowns = Math.sqrt(dDownsSq);
+          const dw = 1 - quinticSmooth(Math.max(0, (dDowns - 0.3) / 0.85));
+          const gentleDowns =
+            3.4 +
+            Math.sin(vx * 0.015 + 0.5) * 1.65 +
+            Math.cos(vz * 0.018 - 0.4) * 1.45 +
+            fbm(vx * 0.025, vz * 0.025, 3) * 1.2;
+          h = h * (1 - dw * 0.78) + gentleDowns * (dw * 0.78);
+        }
       }
 
       // Concentrated Mirehollow Swamp — continuous knee-deep murky mire basin & squelchy mud banks
-      const swampAng = Math.atan2(vz - swampCz, vx - swampCx);
-      const swampWobble =
-        1 +
-        0.13 * Math.sin(swampAng * 3 - 0.6) +
-        0.08 * Math.cos(swampAng * 5 + 1.1) +
-        fbm(vx * 0.045 + 6.2, vz * 0.045 - 3.4, 2) * 0.12;
-      const uSwamp = Math.hypot(
-        (vx - swampCx) / (swampRx * swampWobble),
-        (vz - swampCz) / (swampRz * swampWobble)
-      );
-      if (uSwamp < 1.28) {
-        // Knee-deep murky mire floor (0.44m..0.78m below swampWaterY) with submerged mud bars
-        const mudRipple =
-          fbm(vx * 0.055 + 9.4, vz * 0.055 - 5.1, 2) * 0.16 +
-          Math.sin(vx * 0.09) * Math.cos(vz * 0.085) * 0.07;
-        const kneeDeepFloor = swampWaterY - 0.60 + mudRipple;
-        if (uSwamp < 0.84) {
-          h = kneeDeepFloor;
-          layer = 8; // dark waterlogged mud & mire silt
-        } else {
-          const bt = quinticSmooth((uSwamp - 0.84) / (1.28 - 0.84));
-          const bankMudH = Math.min(h, swampWaterY + 0.95);
-          h = kneeDeepFloor * (1 - bt) + bankMudH * bt;
-          layer = bt < 0.62 ? 8 : 4; // squelchy mud shoreline transitioning to damp bog moss
+      if (nearSwampZ && Math.abs(vx - swampCx) < swampRx * 1.85) {
+        const swampAng = Math.atan2(vz - swampCz, vx - swampCx);
+        const swampWobble =
+          1 +
+          0.13 * Math.sin(swampAng * 3 - 0.6) +
+          0.08 * Math.cos(swampAng * 5 + 1.1) +
+          fbm(vx * 0.045 + 6.2, vz * 0.045 - 3.4, 2) * 0.12;
+        const sxn = (vx - swampCx) / (swampRx * swampWobble);
+        const szn = (vz - swampCz) / (swampRz * swampWobble);
+        const uSwampSq = sxn * sxn + szn * szn;
+        if (uSwampSq < 1.28 * 1.28) {
+          const uSwamp = Math.sqrt(uSwampSq);
+          // Knee-deep murky mire floor (0.44m..0.78m below swampWaterY) with submerged mud bars
+          const mudRipple =
+            fbm(vx * 0.055 + 9.4, vz * 0.055 - 5.1, 2) * 0.16 +
+            Math.sin(vx * 0.09) * Math.cos(vz * 0.085) * 0.07;
+          const kneeDeepFloor = swampWaterY - 0.60 + mudRipple;
+          if (uSwamp < 0.84) {
+            h = kneeDeepFloor;
+            layer = 8; // dark waterlogged mud & mire silt
+          } else {
+            const bt = quinticSmooth((uSwamp - 0.84) / (1.28 - 0.84));
+            const bankMudH = Math.min(h, swampWaterY + 0.95);
+            h = kneeDeepFloor * (1 - bt) + bankMudH * bt;
+            layer = bt < 0.62 ? 8 : 4; // squelchy mud shoreline transitioning to damp bog moss
+          }
         }
       }
 
       // North-East Grand Conifer Lake & Central Island
-      const lakeAng = Math.atan2(vz - lakeCz, vx - lakeCx);
-      const lakeShoreWobble =
-        1 + 0.14 * Math.sin(lakeAng * 3 + 0.8) + 0.08 * Math.cos(lakeAng * 5 - 1.4);
-      const uLake = Math.hypot(
-        (vx - lakeCx) / (lakeRx * lakeShoreWobble),
-        (vz - lakeCz) / (lakeRz * lakeShoreWobble)
-      );
-      if (uLake < 1.38) {
-        const dIsland = Math.hypot((vx - lakeCx) / 28, (vz - lakeCz) / 23);
-        const islWobble = 1 + 0.12 * Math.sin(lakeAng * 4 - 0.5);
-        const uIsl = dIsland / islWobble;
-        const sandbarBlend =
-          vx < lakeCx - 20 && vx > lakeCx - lakeRx * 0.95 && Math.abs(vz - lakeCz) < 12
-            ? Math.exp(-((vz - lakeCz) ** 2) / 52) * 2.15
-            : 0;
-        const deepBedY = lakeWaterY - 3.6 + sandbarBlend;
-        if (uIsl < 1.18) {
-          // Central Pine Island rising proudly from the middle of the lake!
-          if (uIsl < 0.62) {
-            h = 5.4 + fbm(vx * 0.08, vz * 0.08, 3) * 1.9;
-            layer = 4;
+      if (nearLakeZ && Math.abs(vx - lakeCx) < lakeRx * 1.85) {
+        const lakeAng = Math.atan2(vz - lakeCz, vx - lakeCx);
+        const lakeShoreWobble =
+          1 + 0.14 * Math.sin(lakeAng * 3 + 0.8) + 0.08 * Math.cos(lakeAng * 5 - 1.4);
+        const lxn = (vx - lakeCx) / (lakeRx * lakeShoreWobble);
+        const lzn = (vz - lakeCz) / (lakeRz * lakeShoreWobble);
+        const uLakeSq = lxn * lxn + lzn * lzn;
+        if (uLakeSq < 1.38 * 1.38) {
+          const uLake = Math.sqrt(uLakeSq);
+          const ixn = (vx - lakeCx) / 28;
+          const izn = (vz - lakeCz) / 23;
+          const dIsland = Math.sqrt(ixn * ixn + izn * izn);
+          const islWobble = 1 + 0.12 * Math.sin(lakeAng * 4 - 0.5);
+          const uIsl = dIsland / islWobble;
+          const sandbarBlend =
+            vx < lakeCx - 20 && vx > lakeCx - lakeRx * 0.95 && Math.abs(vz - lakeCz) < 12
+              ? Math.exp(-((vz - lakeCz) ** 2) / 52) * 2.15
+              : 0;
+          const deepBedY = lakeWaterY - 3.6 + sandbarBlend;
+          if (uIsl < 1.18) {
+            // Central Pine Island rising proudly from the middle of the lake!
+            if (uIsl < 0.62) {
+              h = 5.4 + fbm(vx * 0.08, vz * 0.08, 3) * 1.9;
+              layer = 4;
+            } else {
+              const it = quinticSmooth((uIsl - 0.62) / (1.18 - 0.62));
+              h = (5.4 + fbm(vx * 0.08, vz * 0.08, 3) * 1.4) * (1 - it) + deepBedY * it;
+              layer = it > 0.68 ? 1 : 0;
+            }
+          } else if (uLake < 0.82) {
+            h = deepBedY;
+            layer = 1;
           } else {
-            const it = quinticSmooth((uIsl - 0.62) / (1.18 - 0.62));
-            h = (5.4 + fbm(vx * 0.08, vz * 0.08, 3) * 1.4) * (1 - it) + deepBedY * it;
-            layer = it > 0.68 ? 1 : 0;
+            const lt = quinticSmooth((uLake - 0.82) / (1.38 - 0.82));
+            h = deepBedY * (1 - lt) + Math.max(h, lakeWaterY + 1.8) * lt;
+            if (lt < 0.42) layer = 1;
+            else if (lt < 0.72) layer = 4;
           }
-        } else if (uLake < 0.82) {
-          h = deepBedY;
-          layer = 1;
-        } else {
-          const lt = quinticSmooth((uLake - 0.82) / (1.38 - 0.82));
-          h = deepBedY * (1 - lt) + Math.max(h, lakeWaterY + 1.8) * lt;
-          if (lt < 0.42) layer = 1;
-          else if (lt < 0.72) layer = 4;
         }
       }
 
       // South-East Serene Lilypad Pond (elevated tranquil hillside spring at +0.70m)
-      const uPond = Math.hypot((vx - pondCx) / pondRx, (vz - pondCz) / pondRz);
-      const pondWobble = uPond + fbm(vx * 0.09, vz * 0.09, 2) * 0.11;
-      if (pondWobble < 1.55) {
-        const pondBedY = pondWaterY - 1.35;
-        const rimTarget = pondWaterY + 0.95;
-        if (pondWobble < 0.74) {
-          h = pondBedY;
-          layer = 1;
-        } else if (pondWobble < 1.08) {
-          const pt = quinticSmooth((pondWobble - 0.74) / (1.08 - 0.74));
-          h = pondBedY * (1 - pt) + rimTarget * pt;
-          layer = pt < 0.45 ? 1 : 4;
-        } else {
-          const rt = quinticSmooth((pondWobble - 1.08) / (1.55 - 1.08));
-          h = rimTarget * (1 - rt) + h * rt;
-          if (rt < 0.55) layer = 4;
+      if (nearPondZ && Math.abs(vx - pondCx) < pondRx * 1.95) {
+        const pxn = (vx - pondCx) * invPondRx;
+        const pzn = (vz - pondCz) * invPondRz;
+        const uPond = Math.sqrt(pxn * pxn + pzn * pzn);
+        const pondWobble = uPond + fbm(vx * 0.09, vz * 0.09, 2) * 0.11;
+        if (pondWobble < 1.55) {
+          const pondBedY = pondWaterY - 1.35;
+          const rimTarget = pondWaterY + 0.95;
+          if (pondWobble < 0.74) {
+            h = pondBedY;
+            layer = 1;
+          } else if (pondWobble < 1.08) {
+            const pt = quinticSmooth((pondWobble - 0.74) / (1.08 - 0.74));
+            h = pondBedY * (1 - pt) + rimTarget * pt;
+            layer = pt < 0.45 ? 1 : 4;
+          } else {
+            const rt = quinticSmooth((pondWobble - 1.08) / (1.55 - 1.08));
+            h = rimTarget * (1 - rt) + h * rt;
+            if (rt < 0.55) layer = 4;
+          }
         }
       }
 
       // Mossy Granite Spring Shelf on East Lip of Whispering Lilypond feeding the Sylvan Spring Cascade
-      const dSpringLedge = Math.hypot((vx - 273) / 14, (vz - 221) / 12);
-      if (dSpringLedge < 1.15) {
-        const lw = 1 - quinticSmooth(Math.max(0, (dSpringLedge - 0.28) / 0.87));
-        const ledgeH = 6.3 + ridgedFbm(vx * 0.06, vz * 0.06, 2) * 1.4;
-        h = h * (1 - lw) + ledgeH * lw;
-        if (lw > 0.42) layer = 2;
+      if (nearSpringZ && Math.abs(vx - 273) < 16.5) {
+        const spx = (vx - 273) * invSpringRx;
+        const spz = (vz - 221) * invSpringRz;
+        const dSpringSq = spx * spx + spz * spz;
+        if (dSpringSq < 1.15 * 1.15) {
+          const dSpringLedge = Math.sqrt(dSpringSq);
+          const lw = 1 - quinticSmooth(Math.max(0, (dSpringLedge - 0.28) / 0.87));
+          const ledgeH = 6.3 + ridgedFbm(vx * 0.06, vz * 0.06, 2) * 1.4;
+          h = h * (1 - lw) + ledgeH * lw;
+          if (lw > 0.42) layer = 2;
+        }
       }
 
       // Carve flowing IslandRiver channel cleanly through central valley + connect toward Lake & West cove
@@ -1238,16 +1493,27 @@ export function createFloatingIslandTerrain(): TerrainData {
   // Level bridge abutments right up to the riverbank lip without filling the river channel
   const levelBridgeAbutment = (cx: number, cz: number, targetH: number) => {
     const stepM = (2 * worldRadius) / size;
+    const invStepM = 1 / stepM;
     const flatR = 3.2;
     const blendR = 6.2;
-    for (let row = 0; row < width; row++) {
-      for (let col = 0; col < width; col++) {
+    const blendSq = blendR * blendR;
+    const r0 = Math.max(0, Math.floor((cz - blendR + worldRadius) * invStepM));
+    const r1 = Math.min(size, Math.ceil((cz + blendR + worldRadius) * invStepM));
+    const c0 = Math.max(0, Math.floor((cx - blendR + worldRadius) * invStepM));
+    const c1 = Math.min(size, Math.ceil((cx + blendR + worldRadius) * invStepM));
+    for (let row = r0; row <= r1; row++) {
+      const vz = -worldRadius + row * stepM;
+      const dz = vz - cz;
+      const dzSq = dz * dz;
+      const rowOff = row * width;
+      for (let col = c0; col <= c1; col++) {
         const vx = -worldRadius + col * stepM;
-        const vz = -worldRadius + row * stepM;
-        const d = Math.hypot(vx - cx, vz - cz);
-        if (d > blendR) continue;
+        const dx = vx - cx;
+        const dSq = dx * dx + dzSq;
+        if (dSq > blendSq) continue;
         if (IslandRiver.distanceTo(vx, vz) < 4.9) continue;
-        const idx = row * width + col;
+        const d = Math.sqrt(dSq);
+        const idx = rowOff + col;
         if (d <= flatR) {
           heights[idx] = targetH;
           layers[idx] = 6;
@@ -1299,37 +1565,85 @@ export function createFloatingIslandTerrain(): TerrainData {
     const innerHalf = 2.55;
     const shoulderOuter = 3.55;
     const blendOuter = 7.4;
-    for (let row = 0; row < width; row++) {
-      for (let col = 0; col < width; col++) {
-        const vx = -worldRadius + col * step;
+    const blendOuterSq = blendOuter * blendOuter;
+    const invStep = 1 / step;
+
+    let minX = Number.POSITIVE_INFINITY;
+    let maxX = Number.NEGATIVE_INFINITY;
+    let minZ = Number.POSITIVE_INFINITY;
+    let maxZ = Number.NEGATIVE_INFINITY;
+    for (let i = 0; i < n; i++) {
+      const s = samples[i];
+      if (s.x < minX) minX = s.x;
+      if (s.x > maxX) maxX = s.x;
+      if (s.z < minZ) minZ = s.z;
+      if (s.z > maxZ) maxZ = s.z;
+    }
+    const bCol0 = Math.max(0, Math.floor((minX - blendOuter + worldRadius) * invStep));
+    const bCol1 = Math.min(size, Math.ceil((maxX + blendOuter + worldRadius) * invStep));
+    const bRow0 = Math.max(0, Math.floor((minZ - blendOuter + worldRadius) * invStep));
+    const bRow1 = Math.min(size, Math.ceil((maxZ + blendOuter + worldRadius) * invStep));
+    if (bCol0 > bCol1 || bRow0 > bRow1) return;
+
+    const boxW = bCol1 - bCol0 + 1;
+    const boxH = bRow1 - bRow0 + 1;
+    const minDistSq = new Float32Array(boxW * boxH);
+    minDistSq.fill(Number.POSITIVE_INFINITY);
+    const bestSampleIdx = new Int32Array(boxW * boxH);
+    const touched: number[] = [];
+
+    for (let i = 0; i < n; i++) {
+      const sp = samples[i];
+      const c0 = Math.max(bCol0, Math.floor((sp.x - blendOuter + worldRadius) * invStep));
+      const c1 = Math.min(bCol1, Math.ceil((sp.x + blendOuter + worldRadius) * invStep));
+      const r0 = Math.max(bRow0, Math.floor((sp.z - blendOuter + worldRadius) * invStep));
+      const r1 = Math.min(bRow1, Math.ceil((sp.z + blendOuter + worldRadius) * invStep));
+      for (let row = r0; row <= r1; row++) {
         const vz = -worldRadius + row * step;
-        let bestD = Number.POSITIVE_INFINITY;
-        let bestIdx = 0;
-        for (let i = 0; i < n; i++) {
-          const d = Math.hypot(samples[i].x - vx, samples[i].z - vz);
-          if (d < bestD) {
-            bestD = d;
-            bestIdx = i;
+        const dz = vz - sp.z;
+        const dzSq = dz * dz;
+        const rowOff = (row - bRow0) * boxW;
+        for (let col = c0; col <= c1; col++) {
+          const vx = -worldRadius + col * step;
+          const dx = vx - sp.x;
+          const dSq = dx * dx + dzSq;
+          if (dSq > blendOuterSq) continue;
+          const bIdx = rowOff + (col - bCol0);
+          if (dSq < minDistSq[bIdx]) {
+            if (minDistSq[bIdx] === Number.POSITIVE_INFINITY) touched.push(bIdx);
+            minDistSq[bIdx] = dSq;
+            bestSampleIdx[bIdx] = i;
           }
         }
-        if (bestD > blendOuter) continue;
-        if (IslandRiver.distanceTo(vx, vz) < 6.0) continue;
-        const idx = row * width + col;
-        const targetH = Math.max(IslandTerrain.waterLevel + 0.75, smoothH[bestIdx]);
-        if (bestD <= innerHalf) {
-          const u = bestD / innerHalf;
-          // Sunken road centre grading smoothly up toward the road edges
-          heights[idx] = targetH - 0.22 + 0.14 * (u * u);
-          layers[idx] = u <= 0.54 ? 8 : 6;
-        } else {
-          const s = (bestD - innerHalf) / (blendOuter - innerHalf);
-          const w = 1 - quinticSmooth(s);
-          const shoulderU = Math.min(1, (bestD - innerHalf) / (shoulderOuter - innerHalf));
-          const shoulderBerm = bestD <= shoulderOuter ? Math.sin(shoulderU * Math.PI) * 0.14 : 0;
-          heights[idx] = (targetH - 0.06 + shoulderBerm) * w + heights[idx] * (1 - w);
-          if (bestD <= shoulderOuter) {
-            layers[idx] = bestD <= innerHalf + 0.35 ? 6 : layers[idx];
-          }
+      }
+    }
+
+    for (let t = 0; t < touched.length; t++) {
+      const bIdx = touched[t];
+      const localRow = Math.floor(bIdx / boxW);
+      const localCol = bIdx - localRow * boxW;
+      const row = bRow0 + localRow;
+      const col = bCol0 + localCol;
+      const vx = -worldRadius + col * step;
+      const vz = -worldRadius + row * step;
+      if (IslandRiver.distanceTo(vx, vz) < 6.0) continue;
+      const bestD = Math.sqrt(minDistSq[bIdx]);
+      const bestIdx = bestSampleIdx[bIdx];
+      const idx = row * width + col;
+      const targetH = Math.max(IslandTerrain.waterLevel + 0.75, smoothH[bestIdx]);
+      if (bestD <= innerHalf) {
+        const u = bestD / innerHalf;
+        // Sunken road centre grading smoothly up toward the road edges
+        heights[idx] = targetH - 0.22 + 0.14 * (u * u);
+        layers[idx] = u <= 0.54 ? 8 : 6;
+      } else {
+        const s = (bestD - innerHalf) / (blendOuter - innerHalf);
+        const w = 1 - quinticSmooth(s);
+        const shoulderU = Math.min(1, (bestD - innerHalf) / (shoulderOuter - innerHalf));
+        const shoulderBerm = bestD <= shoulderOuter ? Math.sin(shoulderU * Math.PI) * 0.14 : 0;
+        heights[idx] = (targetH - 0.06 + shoulderBerm) * w + heights[idx] * (1 - w);
+        if (bestD <= shoulderOuter) {
+          layers[idx] = bestD <= innerHalf + 0.35 ? 6 : layers[idx];
         }
       }
     }
@@ -1378,18 +1692,25 @@ export function createFloatingIslandTerrain(): TerrainData {
   levelPlazaCircle(heights, layers, 86, -242, 7.2, 12.5, 24.5, 6, size, worldRadius);
 
   // Carve Shadowrock Cavern accessible mouth pocket at (-80, 67)
-  for (let row = 0; row < width; row++) {
-    for (let col = 0; col < width; col++) {
-      const vx = -worldRadius + col * step;
-      const vz = -worldRadius + row * step;
-      const loc = toMountainCaveLocal(vx, vz);
-      if (loc.lz <= 10.5 && loc.lz >= -6.5 && Math.abs(loc.lx) <= 8.5) {
-        const edgeFadeX = Math.max(0, 1 - Math.abs(loc.lx) / 8.5);
-        const edgeFadeZ = loc.lz > 5.0 ? Math.max(0, 1 - (loc.lz - 5.0) / 5.5) : 1;
-        const w = Math.min(1, edgeFadeX * edgeFadeZ * 1.4);
-        const idx = row * width + col;
-        heights[idx] = heights[idx] * (1 - w) + (MountainCave.floorY - 0.14) * w;
-        if (w > 0.4) layers[idx] = 2;
+  {
+    const invStep = 1 / step;
+    const caveR0 = Math.max(0, Math.floor((MountainCave.z - 22 + worldRadius) * invStep));
+    const caveR1 = Math.min(size, Math.ceil((MountainCave.z + 22 + worldRadius) * invStep));
+    const caveC0 = Math.max(0, Math.floor((MountainCave.x - 22 + worldRadius) * invStep));
+    const caveC1 = Math.min(size, Math.ceil((MountainCave.x + 22 + worldRadius) * invStep));
+    for (let row = caveR0; row <= caveR1; row++) {
+      for (let col = caveC0; col <= caveC1; col++) {
+        const vx = -worldRadius + col * step;
+        const vz = -worldRadius + row * step;
+        const loc = toMountainCaveLocal(vx, vz);
+        if (loc.lz <= 10.5 && loc.lz >= -6.5 && Math.abs(loc.lx) <= 8.5) {
+          const edgeFadeX = Math.max(0, 1 - Math.abs(loc.lx) / 8.5);
+          const edgeFadeZ = loc.lz > 5.0 ? Math.max(0, 1 - (loc.lz - 5.0) / 5.5) : 1;
+          const w = Math.min(1, edgeFadeX * edgeFadeZ * 1.4);
+          const idx = row * width + col;
+          heights[idx] = heights[idx] * (1 - w) + (MountainCave.floorY - 0.14) * w;
+          if (w > 0.4) layers[idx] = 2;
+        }
       }
     }
   }
@@ -1401,15 +1722,19 @@ export function createFloatingIslandTerrain(): TerrainData {
     const row = Math.max(0, Math.min(size, Math.round(((wz + worldRadius) / (2 * worldRadius)) * size)));
     return heights[row * width + col] ?? 0;
   };
-  const isNearRoad = (wx: number, wz: number, tol: number): boolean =>
-    distToSpline(heroToTownRoad, wx, wz) < tol ||
-    distToSpline(lakeRoad, wx, wz) < tol ||
-    distToSpline(pondRoad, wx, wz) < tol ||
-    distToSpline(downsRoad, wx, wz) < tol ||
-    distToSpline(westBridgeRoad, wx, wz) < tol ||
-    distToSpline(swampTrail, wx, wz) < tol ||
-    distToSpline(mountainApproachRoad, wx, wz) < tol ||
-    distToSpline(mountainSpiralRoad, wx, wz) < tol;
+  const isNearRoad = buildSplineProximityTester(
+    [
+      heroToTownRoad,
+      lakeRoad,
+      pondRoad,
+      downsRoad,
+      westBridgeRoad,
+      swampTrail,
+      mountainApproachRoad,
+      mountainSpiralRoad,
+    ],
+    14
+  );
 
   const isClearingPad = (wx: number, wz: number): boolean =>
     Math.hypot(wx + 378, wz - 232) < 13.5 || // Witch's Cottage (2×)
@@ -2329,9 +2654,11 @@ export function createFloatingIslandTerrain(): TerrainData {
         floorElevation: MountainCave.floorY,
       },
     ],
-    revision: 6,
+    revision: 7,
   };
-  return applyRiverhavenVillageToTerrain(shapedBase);
+  const result = applyRiverhavenVillageToTerrain(shapedBase);
+  cachedFloatingIslandTerrainTemplate = result;
+  return cloneFloatingIslandTerrainTemplate(result);
 }
 
 export const DrivingWaypoints: [number, number][] = [

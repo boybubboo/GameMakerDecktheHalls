@@ -14456,12 +14456,22 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 ? `Press [E] · Greet ${nearVillager.name} (${nearVillager.role})`
                 : null;
               setVillagePrompt((cur) => (cur === nextHint ? cur : nextHint));
-              if (didInteract && nearPiece) {
+              if (didInteract && nearPiece && !interactConsumed) {
+                interactConsumed = true;
                 if (nearPiece.action === 'toggleDoor' || nearPiece.action === 'toggleShutter') {
                   const isNowOpen = playerBuilder.toggleDoor(nearPiece.id);
+                  if (isNowOpen) {
+                    openedDoorIds.add(nearPiece.id);
+                  } else {
+                    openedDoorIds.delete(nearPiece.id);
+                  }
                   if (nearPiece.action === 'toggleShutter') {
                     showToast(
                       isNowOpen ? `Opened ${nearPiece.label} shutters` : `Closed ${nearPiece.label} shutters`
+                    );
+                  } else {
+                    showToast(
+                      isNowOpen ? `${nearPiece.label} opened — walk inside to explore!` : `${nearPiece.label} closed`
                     );
                   }
                 } else if (nearPiece.action === 'sit') {

@@ -897,25 +897,74 @@ export const IslandRiver = (() => {
     samples[i].tz = dz / len;
   }
 
+  const xs = new Float64Array(count);
+  const zs = new Float64Array(count);
+  for (let i = 0; i < count; i++) {
+    xs[i] = samples[i].x;
+    zs[i] = samples[i].z;
+  }
+  const invSpanX = (count - 1) / 328;
+
+  const findBestIndex = (x: number, z: number): { idx: number; distSq: number } => {
+    const i0 = Math.max(0, Math.min(count - 1, Math.round((x + 164) * invSpanX)));
+    let bestIdx = i0;
+    const dx0 = xs[i0] - x;
+    const dz0 = zs[i0] - z;
+    let bestDistSq = dx0 * dx0 + dz0 * dz0;
+    for (let i = i0 + 1; i < count; i++) {
+      const dx = xs[i] - x;
+      const dxSq = dx * dx;
+      if (dxSq >= bestDistSq) break;
+      const dz = zs[i] - z;
+      const dSq = dxSq + dz * dz;
+      if (dSq < bestDistSq) {
+        bestDistSq = dSq;
+        bestIdx = i;
+      }
+    }
+    for (let i = i0 - 1; i >= 0; i--) {
+      const dx = xs[i] - x;
+      const dxSq = dx * dx;
+      if (dxSq >= bestDistSq) break;
+      const dz = zs[i] - z;
+      const dSq = dxSq + dz * dz;
+      if (dSq < bestDistSq) {
+        bestDistSq = dSq;
+        bestIdx = i;
+      }
+    }
+    return { idx: bestIdx, distSq: bestDistSq };
+  };
+
   return {
     samples,
     closest(x: number, z: number): { dist: number; tx: number; tz: number; cx: number; cz: number } {
-      let bestDistSq = Number.POSITIVE_INFINITY;
-      let best = samples[0];
-      for (let i = 0; i < count; i++) {
-        const s = samples[i];
-        const dx = s.x - x;
-        const dz = s.z - z;
-        const dSq = dx * dx + dz * dz;
-        if (dSq < bestDistSq) {
-          bestDistSq = dSq;
-          best = s;
-        }
-      }
-      return { dist: Math.sqrt(bestDistSq), tx: best.tx, tz: best.tz, cx: best.x, cz: best.z };
+      const { idx, distSq } = findBestIndex(x, z);
+      const best = samples[idx];
+      return { dist: Math.sqrt(distSq), tx: best.tx, tz: best.tz, cx: best.x, cz: best.z };
     },
     distanceTo(x: number, z: number): number {
-      return this.closest(x, z).dist;
+      const i0 = Math.max(0, Math.min(count - 1, Math.round((x + 164) * invSpanX)));
+      const dx0 = xs[i0] - x;
+      const dz0 = zs[i0] - z;
+      let bestDistSq = dx0 * dx0 + dz0 * dz0;
+      for (let i = i0 + 1; i < count; i++) {
+        const dx = xs[i] - x;
+        const dxSq = dx * dx;
+        if (dxSq >= bestDistSq) break;
+        const dz = zs[i] - z;
+        const dSq = dxSq + dz * dz;
+        if (dSq < bestDistSq) bestDistSq = dSq;
+      }
+      for (let i = i0 - 1; i >= 0; i--) {
+        const dx = xs[i] - x;
+        const dxSq = dx * dx;
+        if (dxSq >= bestDistSq) break;
+        const dz = zs[i] - z;
+        const dSq = dxSq + dz * dz;
+        if (dSq < bestDistSq) bestDistSq = dSq;
+      }
+      return Math.sqrt(bestDistSq);
     },
   };
 })();

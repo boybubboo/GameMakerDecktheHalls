@@ -15,7 +15,7 @@ import { createEntity } from './registries/catalogs';
  * so pre-existing localStorage village saves automatically refresh `rhv_*` template pieces
  * while keeping any player-built custom pieces intact.
  */
-export const HANKLIN_VILLAGE_LAYOUT_VERSION = 2;
+export const HANKLIN_VILLAGE_LAYOUT_VERSION = 3;
 
 function makeCard(whenKey: string, actionKeys: string[], detail = ''): BehaviorCard {
   return {
@@ -312,11 +312,11 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
   }
 
   // =========================================================================
-  // 3. THE GOLDEN TANKARD TAVERN (-43.5, 78.0) — SOUTH ROW LOT 1 (2× SCALE: 12m × 8m)
-  //    Set generously back from the boulevard (17m south of road, 22m+ from Entrance Arch!)
+  // 3. THE GOLDEN TANKARD TAVERN (-35.0, 78.0) — SOUTH ROW LOT 1 (2× SCALE: 12m × 8m)
+  //    Spacious meadow lot clear of western hill, with dedicated cobblestone entry lane and courtyard!
   // =========================================================================
   {
-    const t = makeComposer(-43.5, 78.0, 178, { scale: 2.0, footHalfW: 6.2, footHalfD: 4.2 });
+    const t = makeComposer(-35.0, 78.0, 178, { scale: 2.0, footHalfW: 6.2, footHalfD: 4.2 });
     // 12m × 8m Fieldstone plinth floor
     for (const fx of [-2, 0, 2]) {
       for (const fz of [-1, 1]) {
@@ -363,18 +363,19 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
     t.put(-2.2, roofY + 0.35, -1.25, 0, 'stoneChimney', 'mossyFieldstone');
 
     // Wide Tavern Front Veranda Porch, Lanterns, Flowers & Embossed Ale Tankard Sign
-    t.put(0, 0, 3.05, 0, 'timberPorchShelter', 'blueScallopSlate');
-    t.put(0, 0, 2.75, 0, 'stonePorchSteps', 'mossyFieldstone');
-    t.put(-2.6, 0, 3.05, 0, 'timberBeamPost', 'timberPlank');
-    t.put(2.6, 0, 3.05, 0, 'timberBeamPost', 'timberPlank');
+    // Porch steps meet doorway threshold seamlessly at lz = 2.55 (no dead gap)
+    t.put(0, 0, 2.85, 0, 'timberPorchShelter', 'blueScallopSlate');
+    t.put(0, 0, 2.55, 0, 'stonePorchSteps', 'mossyFieldstone');
+    t.put(-2.6, 0, 2.85, 0, 'timberBeamPost', 'timberPlank');
+    t.put(2.6, 0, 2.85, 0, 'timberBeamPost', 'timberPlank');
     t.put(-1.12, wallY + 1.85, 2.32, 0, 'cottageLantern', 'rustedIron', { scale: 1.45 });
     t.put(1.12, wallY + 1.85, 2.32, 0, 'cottageLantern', 'rustedIron', { scale: 1.45 });
     t.put(2.92, wallY + 1.92, 2.52, 0, 'signTavern', 'timberPlank', { scale: 1.45 });
     t.put(-2.0, wallY + 0.72, 2.48, 0, 'windowFlowerBox', 'timberPlank', { scale: 1.65 });
     t.put(2.0, wallY + 0.72, 2.42, 0, 'windowFlowerBox', 'timberPlank', { scale: 1.65 });
     t.put(-3.24, wallY + 0.25, 0.0, 270, 'climbingIvyDrape', 'mossyThatch', { scale: 1.85 });
-    t.putGrounded(-2.1, 3.35, 0, 'gardenBench', 'timberPlank', 0, { scale: 1.15 });
-    t.putGrounded(2.1, 3.35, 0, 'gardenBench', 'timberPlank', 0, { scale: 1.15 });
+    t.putGrounded(-2.1, 3.25, 0, 'gardenBench', 'timberPlank', 0, { scale: 1.15 });
+    t.putGrounded(2.1, 3.25, 0, 'gardenBench', 'timberPlank', 0, { scale: 1.15 });
 
     // Spacious Stocked Tavern Hall Interior (human-proportioned furniture with wide aisles!)
     t.putInterior(1.75, wallY, -1.25, 0, 'tavernBarCounter', 'timberPlank', 1.45);
@@ -390,7 +391,7 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
   }
 
   // Wooden Hitching Area with water trough & hay beside the Tavern entrance (horses spawn alongside!)
-  addGrounded('horseHitchingArea', 'timberPlank', -51.5, 72.5, 178, 0, { scale: 1.15 });
+  addGrounded('horseHitchingArea', 'timberPlank', -42.5, 75.0, 178, 0, { scale: 1.15 });
 
   // =========================================================================
   // 4. IRONHEARTH BLACKSMITH (-12.5, 44.0) — NORTH ROW LOT 3 (1.75× OPEN FORGE DECK)
@@ -1135,8 +1136,8 @@ export function createFloatingIslandVillageEntities(worldRadius = IslandTerrain.
   };
 
   return [
-    // Tethered Saddle Horses right at the Tavern Wooden Hitching Area (-51.5, 72.5)
-    place('prop', 'Tavern Hitching Horses', -51.6, 71.5, {
+    // Tethered Saddle Horses right at the Tavern Wooden Hitching Area (-42.5, 75.0)
+    place('prop', 'Tavern Hitching Horses', -42.5, 75.0, {
       notes: 'RPG Prop: tetheredHorses',
       scale: 1.0,
       rotation: 178,
