@@ -172,7 +172,7 @@ export function ProfileCurvePreview({ profile }: { profile: CharacterLimbProfile
   }
   pts.push(...topPts, ...botPts);
   return (
-    <svg viewBox="0 0 160 44" className="w-full h-11 rounded-xl bg-slate-900/75 border border-white/10">
+    <svg viewBox="0 0 160 44" className="w-full h-11 rounded-xl bg-[#0C1610] border-2 border-[#365B43]">
       <line x1="6" y1="22" x2="154" y2="22" stroke="rgba(255,255,255,0.14)" strokeDasharray="3 3" />
       <polygon points={pts.join(' ')} fill={profile.color} fillOpacity="0.32" stroke={profile.color} strokeWidth="1.8" />
     </svg>
@@ -196,7 +196,7 @@ export function MuzzleProfilePreview({ muzzle }: { muzzle: CharacterMuzzleConfig
     widthPts.push(`${x.toFixed(1)},${(24 - wx).toFixed(1)}`);
   });
   return (
-    <svg viewBox="0 0 160 48" className="w-full h-12 rounded-xl bg-slate-900/75 border border-white/10">
+    <svg viewBox="0 0 160 48" className="w-full h-12 rounded-xl bg-[#0C1610] border-2 border-[#365B43]">
       <line x1="10" y1="24" x2="150" y2="24" stroke="rgba(255,255,255,0.14)" strokeDasharray="3 3" />
       <polygon
         points={[...sideTop, ...sideBot].join(' ')}
@@ -208,7 +208,7 @@ export function MuzzleProfilePreview({ muzzle }: { muzzle: CharacterMuzzleConfig
       <polyline points={widthPts.join(' ')} fill="none" stroke="rgba(255,255,255,0.45)" strokeDasharray="2 2" strokeWidth="1.2" />
       {muzzle.segments.map((_, idx) => {
         const x = 14 + (idx / 4) * 132;
-        return <circle key={idx} cx={x} cy={24} r={2} fill="#7C5CFF" />;
+        return <circle key={idx} cx={x} cy={24} r={2} fill="#F3C454" />;
       })}
     </svg>
   );

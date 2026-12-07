@@ -1718,6 +1718,7 @@ export interface RuleRecipe {
   conditionKeys: string[];
   actionKeys: string[];
   kinds: EntityKind[];
+  category?: 'social' | 'work' | 'leisure' | 'threat' | 'travel' | 'moods';
 }
 
 export interface BindableStat {

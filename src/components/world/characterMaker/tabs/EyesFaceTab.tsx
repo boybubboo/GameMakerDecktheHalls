@@ -417,7 +417,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                 return (
                 <>
                   {/* Eyes Shape (Disc <-> Full Sphere), Count & Pupils */}
-                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                  <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-extrabold">Eye Count</span>
                       <div className="flex gap-1">
@@ -428,8 +428,8 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                             onClick={() => updateDoc((d) => ({ ...d, eyeCount: cnt }), true)}
                             className={`px-2 py-0.5 rounded-lg text-[11px] font-extrabold ${
                               doc.eyeCount === cnt
-                                ? 'bg-[#7C5CFF] text-white'
-                                : 'bg-white dark:bg-[#141722]'
+                                ? 'bg-[#F3C454] border border-[#2F503B] text-[#171C18]'
+                                : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                             }`}
                           >
                             {cnt}
@@ -524,8 +524,8 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                           onClick={() => patchEyeSide({ pupilStyle: opt.id }, true)}
                           className={`py-1 px-1.5 rounded-xl text-[10px] font-bold border ${
                             activeEyeSide.pupilStyle === opt.id
-                              ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                              : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                              ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                              : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                           }`}
                         >
                           {opt.label}
@@ -541,9 +541,9 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                       0.02,
                       (val) => patchEyeSide({ pupilSize: val })
                     )}
-                    <div className="p-2 rounded-xl bg-white/60 dark:bg-[#141722]/75 space-y-2">
+                    <div className="p-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10.5px] font-extrabold text-slate-600 dark:text-[#C8D0E4]">
+                        <span className="text-[10.5px] font-extrabold text-[#3C5C47] dark:text-[#CBE0D2]">
                           Pupil Position
                         </span>
                         {((activeEyeSide.pupilOffsetX ?? 0) !== 0 ||
@@ -551,7 +551,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                           <button
                             type="button"
                             onClick={() => patchEyeSide({ pupilOffsetX: 0, pupilOffsetY: 0 }, true)}
-                            className="px-2 py-0.5 rounded-lg bg-slate-200/80 dark:bg-[#1B1F2E] text-[10px] font-bold hover:text-[#7C5CFF]"
+                            className="px-2 py-0.5 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[10px] font-bold hover:border-[#F3C454]"
                           >
                             Center
                           </button>
@@ -585,14 +585,14 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                   </div>
 
                   {/* Eyelids (Rest Height from Barely Over Eye to Sleepy to Closed + Rotation + Blink) */}
-                  <div className="p-3 rounded-2xl border border-[#20B46A]/40 bg-[#20B46A]/8 space-y-3">
+                  <div className="p-3 rounded-2xl border-2 border-[#2BB673]/70 bg-[#2BB673]/10 dark:bg-[#13261B] space-y-3">
                     <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 text-xs font-extrabold text-[#20B46A]">
+                      <label className="flex items-center gap-2 text-xs font-extrabold text-[#166E43] dark:text-[#6EE7B7]">
                         <input
                           type="checkbox"
                           checked={activeEyeSide.eyelidEnabled}
                           onChange={(e) => patchEyeSide({ eyelidEnabled: e.target.checked }, true)}
-                          className="accent-[#20B46A]"
+                          className="accent-[#2BB673]"
                         />
                         <span>
                           Eyelids &amp; Blink
@@ -603,7 +603,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                         <button
                           type="button"
                           onClick={triggerManualBlink}
-                          className="px-2.5 py-1 rounded-lg bg-[#20B46A] text-white text-[11px] font-extrabold"
+                          className="px-2.5 py-1 rounded-lg bg-[#2BB673] border border-[#2F503B] text-[#0D1A12] text-[11px] font-extrabold"
                         >
                           Test Blink
                         </button>
@@ -634,7 +634,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                               <button
                                 type="button"
                                 onClick={() => patchEyeSide({ eyelidTiltDeg: 0 }, true)}
-                                className="px-2 py-0.5 rounded-lg bg-white/70 dark:bg-[#141722] text-[10px] font-bold text-slate-600 dark:text-[#C8D0E4] hover:text-[#20B46A]"
+                                className="px-2 py-0.5 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[10px] font-bold text-[#3C5C47] dark:text-[#CBE0D2] hover:border-[#F3C454]"
                               >
                                 Level Eyelids (0°)
                               </button>
@@ -677,7 +677,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                     <div className="flex items-center justify-between">
                       <div>
                         <div className="text-xs font-extrabold">Organic Cheek Puffs</div>
-                        <div className="text-[10px] text-slate-500 dark:text-[#8D95AA]">
+                        <div className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3]">
                           Soft paired lower-head cheek puffs (hidden at 0)
                         </div>
                       </div>
@@ -696,7 +696,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                               true
                             )
                           }
-                          className="px-2 py-0.5 rounded-lg bg-white dark:bg-[#141722] text-[10px] font-bold hover:text-[#7C5CFF]"
+                          className="px-2 py-0.5 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[10px] font-bold hover:border-[#F3C454]"
                         >
                           Reset
                         </button>
@@ -756,7 +756,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                         onChange={(e) =>
                           updateDoc((d) => ({ ...d, eyebrowEnabled: e.target.checked }), true)
                         }
-                        className="accent-[#7C5CFF]"
+                        className="accent-[#2BB673]"
                       />
                     </label>
                     {doc.eyebrowEnabled && (
@@ -975,7 +975,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                           0.02,
                           (val) => updateDoc((d) => ({ ...d, beakOpen: val }))
                         )}
-                        <label className="flex items-center justify-between text-[11px] font-bold px-2 py-1.5 rounded-xl bg-white/60 dark:bg-[#141722]/75 cursor-pointer select-none">
+                        <label className="flex items-center justify-between text-[11px] font-bold px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] cursor-pointer select-none">
                           <span>Open at Mouth Base Pivot</span>
                           <input
                             type="checkbox"
@@ -1077,7 +1077,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                       </>
                     )}
 
-                    <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
+                    <div className="pt-2 border-t border-[#365B43]/60 space-y-2.5">
                       <label className="flex items-center justify-between text-xs font-extrabold">
                         <span>Movable Nostrils (Horse / Moose)</span>
                         <input
@@ -1157,7 +1157,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                       <div className="flex items-center justify-between gap-2">
                         <div>
                           <div className="text-xs font-extrabold">3D Mouth Recess</div>
-                          <div className="text-[10px] text-slate-500 dark:text-[#9CA5BC]">
+                          <div className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3]">
                             Crisp hollowed-out smiling semi-circle cavity
                           </div>
                         </div>
@@ -1234,7 +1234,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                                       true
                                     )
                                   }
-                                  className="text-[#7C5CFF] hover:underline"
+                                  className="text-[#1D8A52] dark:text-[#F3C454] hover:underline"
                                 >
                                   Reset
                                 </button>
@@ -1389,7 +1389,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                                     onChange={(e) =>
                                       patchTongue({ enabled: e.target.checked }, true)
                                     }
-                                    className="accent-[#EC4899]"
+                                    className="accent-[#F3C454]"
                                   />
                                   <span>3D Sculpted Tongue</span>
                                 </label>
@@ -1422,7 +1422,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                                         onClick={() => patchTongue({ style: opt.id }, true)}
                                         className={`py-1 px-1.5 rounded-xl text-[10px] font-bold border truncate ${
                                           tongueCfg.style === opt.id
-                                            ? 'bg-[#EC4899] text-white border-[#EC4899]'
+                                            ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
                                             : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
                                         }`}
                                       >
@@ -1625,7 +1625,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                                         onClick={() => patchTeeth({ archMode: opt.id }, true)}
                                         className={`py-1 px-1 rounded-xl text-[10px] font-bold border truncate ${
                                           teethCfg.archMode === opt.id
-                                            ? 'bg-slate-800 text-white dark:bg-white dark:text-slate-900 border-transparent'
+                                            ? 'bg-[#2BB673] text-[#0D1A12] border-[#2F503B]'
                                             : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
                                         }`}
                                       >
@@ -1765,11 +1765,11 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                   )}
 
                   {/* Voice & Speech Lip-Sync Test */}
-                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-2.5 border border-[#7C5CFF]/20">
+                  <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] space-y-2.5 border-2 border-[#365B43]">
                     <div className="flex items-center justify-between gap-2">
                       <div>
                         <div className="text-xs font-extrabold">Voice &amp; Speech Test</div>
-                        <div className="text-[10px] text-slate-500 dark:text-[#9CA5BC]">
+                        <div className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3]">
                           {VOICE_ARCHETYPE_SPECS[resolvedArchetype].label} · {VOICE_MOOD_LABELS[resolvedMood]}
                         </div>
                       </div>
@@ -1778,8 +1778,8 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                         onClick={() => handleTriggerSpeechTest()}
                         className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors ${
                           isTestingSpeech
-                            ? 'bg-[#20B46A] text-white'
-                            : 'bg-[#7C5CFF] hover:bg-[#6B4CE6] text-white'
+                            ? 'bg-[#2BB673] border border-[#2F503B] text-[#0D1A12]'
+                            : 'bg-[#F3C454] hover:bg-[#F7D174] border border-[#2F503B] text-[#171C18]'
                         }`}
                       >
                         {isTestingSpeech ? (
@@ -1797,7 +1797,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                         value={testPhrase}
                         onChange={(e) => setTestPhrase(e.target.value)}
                         placeholder="Type a line to test voice & mouth lip-sync…"
-                        className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#141722] border border-slate-200/70 dark:border-white/[0.07] text-[11px] font-medium focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]"
+                        className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-[11px] font-medium focus:outline-none focus:border-[#F3C454]"
                       />
                       <div className="grid grid-cols-3 gap-1">
                         {[
@@ -1818,7 +1818,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                             key={sample.label}
                             type="button"
                             onClick={() => handleTriggerSpeechTest(sample.line)}
-                            className="py-1 px-1.5 rounded-lg text-[10px] font-bold bg-white dark:bg-[#141722] border border-slate-200/70 dark:border-white/[0.07] text-slate-700 dark:text-slate-200 hover:border-[#7C5CFF]"
+                            className="py-1 px-1.5 rounded-lg text-[10px] font-bold bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-slate-900 dark:text-[#EFE9DB] hover:border-[#F3C454]"
                           >
                             {sample.label}
                           </button>
@@ -1828,7 +1828,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
 
                     <div className="grid grid-cols-2 gap-2 pt-1">
                       <label className="space-y-1">
-                        <span className="text-[10px] font-bold text-slate-600 dark:text-[#9CA5BC]">
+                        <span className="text-[10px] font-bold text-[#3C5C47] dark:text-[#CBE0D2]">
                           Voice Archetype
                         </span>
                         <select
@@ -1838,7 +1838,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                               archetype: e.target.value as GibberishVoiceArchetype,
                             })
                           }
-                          className="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-[#141722] border border-slate-200/70 dark:border-white/[0.07] text-[11px] font-bold"
+                          className="w-full px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-[11px] font-bold"
                         >
                           <option value="auto">Auto ({VOICE_ARCHETYPE_SPECS[resolvedArchetype].label})</option>
                           <option value="feminine">Feminine (High)</option>
@@ -1852,7 +1852,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                       </label>
 
                       <label className="space-y-1">
-                        <span className="text-[10px] font-bold text-slate-600 dark:text-[#9CA5BC]">
+                        <span className="text-[10px] font-bold text-[#3C5C47] dark:text-[#CBE0D2]">
                           Emotional Tone
                         </span>
                         <select
@@ -1862,7 +1862,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                               mood: e.target.value as GibberishVoiceMood,
                             })
                           }
-                          className="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-[#141722] border border-slate-200/70 dark:border-white/[0.07] text-[11px] font-bold"
+                          className="w-full px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-[11px] font-bold"
                         >
                           <option value="auto">Auto ({VOICE_MOOD_LABELS[resolvedMood]})</option>
                           <option value="whimsical">Whimsical</option>
@@ -2059,7 +2059,7 @@ export const EyesFaceTab: React.FC<EyesFaceTabProps> = ({
                             </div>
 
                             {ext.mouthTeethStyle === 'buck' && (
-                              <div className="p-2 rounded-xl bg-white/70 dark:bg-[#141722]/90 space-y-2">
+                              <div className="p-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] space-y-2">
                                 {renderSliderRow(
                                   'Buck Teeth Size / Length',
                                   ext.buckTeethSize,

@@ -27,7 +27,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
 }) => (
                 <>
                   {/* Ears */}
-                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                  <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
                     <div className="text-xs font-extrabold">Ears &amp; Antennae</div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {EAR_OPTIONS.map((opt) => (
@@ -49,8 +49,8 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                           }
                           className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border ${
                             doc.earStyle === opt.id
-                              ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                              : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                              ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                              : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                           }`}
                         >
                           {opt.label}
@@ -78,9 +78,9 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                           '×'
                         )}
                         {doc.earStyle !== 'antennae' && (
-                          <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.06] space-y-2">
+                          <div className="pt-2 border-t border-[#365B43]/60 space-y-2">
                             <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                              <span className="text-[11px] font-bold text-[#3C5C47] dark:text-[#CBE0D2]">
                                 Curve &amp; Point Shape
                               </span>
                               {(doc.earBaseScale !== undefined ||
@@ -101,7 +101,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                                       true
                                     )
                                   }
-                                  className="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-[#141722] text-[10px] font-bold hover:text-[#7C5CFF]"
+                                  className="px-2 py-0.5 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[10px] font-bold hover:border-[#F3C454]"
                                 >
                                   Reset
                                 </button>
@@ -214,7 +214,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                                   onChange={(e) =>
                                     updateDoc((d) => ({ ...d, innerEarEnabled: e.target.checked }), true)
                                   }
-                                  className="accent-[#7C5CFF]"
+                                  className="accent-[#2BB673]"
                                 />
                                 <span>Enabled</span>
                               </label>
@@ -277,7 +277,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                               true
                             )
                           }
-                          className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#7C5CFF]/15 text-[#7C5CFF] hover:bg-[#7C5CFF]/25 transition-colors"
+                          className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#F3C454] border border-[#2F503B] text-[#171C18] hover:bg-[#F7D174] transition-colors"
                         >
                           Storybook S-Curve
                         </button>
@@ -411,8 +411,8 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                             onClick={() => updateDoc((d) => ({ ...d, hornCount: cnt }), true)}
                             className={`px-2 py-0.5 rounded-lg text-[11px] font-extrabold ${
                               doc.hornCount === cnt
-                                ? 'bg-[#7C5CFF] text-white'
-                                : 'bg-white dark:bg-[#141722]'
+                                ? 'bg-[#F3C454] border border-[#2F503B] text-[#171C18]'
+                                : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                             }`}
                           >
                             {cnt}
@@ -553,7 +553,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                       <button
                         type="button"
                         onClick={() => setInspectorTab('coat')}
-                        className="w-full py-2 px-3 rounded-xl bg-[#7C5CFF]/15 hover:bg-[#7C5CFF]/25 text-[#7C5CFF] text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition-colors"
+                        className="w-full py-2 px-3 rounded-xl bg-[#F3C454] hover:bg-[#F7D174] border-2 border-[#2F503B] text-[#171C18] text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <Sparkles size={13} />
                         <span>Open Hair, Fur, Scales &amp; Spikes Studio →</span>

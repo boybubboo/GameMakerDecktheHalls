@@ -37,6 +37,15 @@ import { EntityItemAssignPanel } from '../shared/EntityItemAssignPanel';
 import { MakerIcon } from '../shared/IconMap';
 import { EmptyHint, FieldLabel, MakerCard } from '../shared/MakerUI';
 import { VertexPaintModal } from '../world/VertexPaintModal';
+import {
+  DrawnCastIcon,
+  EMBOSSED_PANEL_CLASS,
+  EMBOSSED_TAB_BASE,
+  EMBOSSED_TAB_DARK,
+  EMBOSSED_TAB_DARKER,
+  EMBOSSED_TAB_GREEN,
+  EMBOSSED_TAB_YELLOW,
+} from '../world/DrawnWorldIcons';
 import { CastScaleViewport3D } from './CastScaleViewport3D';
 import { HeroInspector } from './HeroInspector';
 import {
@@ -72,7 +81,9 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     <div className="h-full min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden maker-scroll">
       {/* Left Sidebar: AI Creator OR Sections + list */}
       {aiPanelState.isOpen ? (
-        <aside className="w-full lg:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] overflow-hidden flex flex-col">
+        <aside
+          className={`w-full lg:w-80 shrink-0 lg:my-3 lg:ml-3 lg:h-[calc(100%-1.5rem)] lg:min-h-0 rounded-2xl ${EMBOSSED_PANEL_CLASS} overflow-hidden flex flex-col`}
+        >
           <ContextualAiPanel
             store={store}
             initialContext={aiPanelState.preferredContext}
@@ -81,156 +92,169 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           />
         </aside>
       ) : (
-        <aside className="w-full lg:w-72 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-extrabold">What is here</h2>
-          <button
-            type="button"
-            onClick={() => setShowingAdd(true)}
-            className="w-8 h-8 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center hover:bg-[#7C5CFF]/25"
-            title="Add something"
-          >
-            <Plus size={16} strokeWidth={2.5} />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-3 lg:grid-cols-2 gap-2">
-          {EntitySectionMeta.map((sec) => {
-            const rawCount = currentLevel.entities.filter((e) => EntityKindMeta[e.kind].section === sec.id).length;
-            const count = sec.id === 'cast' ? rawCount + 1 : rawCount;
-            const active = selectedSection === sec.id;
-            return (
-              <button
-                key={sec.id}
-                type="button"
-                onClick={() => {
-                  setSelectedSection(sec.id);
-                  if (sec.id === 'cast') {
-                    store.setSelectedEntityID(null);
-                    setFocusedTarget('hero');
-                  } else {
-                    const first = currentLevel.entities.find((e) => EntityKindMeta[e.kind].section === sec.id);
-                    store.setSelectedEntityID(first?.id ?? null);
-                    setFocusedTarget(first ? 'entity' : 'hero');
-                  }
-                }}
-                className={`p-2.5 rounded-2xl text-center border transition-all ${
-                  active
-                    ? 'bg-[#7C5CFF]/15 border-[#7C5CFF] text-slate-900 dark:text-white'
-                    : 'bg-slate-100 dark:bg-[#1F2430] border-transparent text-slate-600 dark:text-[#949BB0]'
-                }`}
-              >
-                <div className="flex justify-center mb-1">
-                  <MakerIcon symbol={sec.symbol} size={16} color={active ? '#7C5CFF' : 'currentColor'} />
-                </div>
-                <div className="text-[11px] font-bold">{sec.title}</div>
-                <div className="text-[10px] text-slate-400 dark:text-[#6B7285] tabular-nums">{count}</div>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.08] space-y-1.5">
-          <div className="text-xs font-extrabold">
-            {EntitySectionMeta.find((s) => s.id === selectedSection)?.title}
-          </div>
-
-          {selectedSection === 'cast' && (
+        <aside
+          className={`w-full lg:w-72 shrink-0 lg:my-3 lg:ml-3 lg:h-[calc(100%-1.5rem)] lg:min-h-0 rounded-2xl ${EMBOSSED_PANEL_CLASS} lg:overflow-y-auto maker-scroll p-4 space-y-4`}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <DrawnCastIcon size={18} className="text-[#D99B26] dark:text-[#F3C454]" />
+              <h2 className="text-base font-black tracking-tight">What is here</h2>
+            </div>
             <button
               type="button"
-              onClick={() => {
-                store.setSelectedEntityID(null);
-                setFocusedTarget('hero');
-              }}
-              className={`w-full flex items-center gap-2.5 p-2 rounded-xl border text-left transition-colors ${
-                heroSelected
-                  ? 'bg-[#7C5CFF]/15 border-[#7C5CFF]/60'
-                  : 'border-transparent hover:bg-slate-100 dark:hover:bg-[#1F2430]'
-              }`}
+              onClick={() => setShowingAdd(true)}
+              className={`w-8 h-8 rounded-xl flex items-center justify-center ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
+              title="Add something"
             >
-              <AssetThumbnail
-                customAsset={heroCustomAsset}
-                hero={{
-                  body: currentProject.heroBody,
-                  colors: currentProject.heroColors,
-                }}
-                size={36}
-                rounded="rounded-lg"
-                alt={currentProject.heroName}
-              />
-              <div className="min-w-0 flex-1">
-                <div className="text-xs font-extrabold truncate">{currentProject.heroName}</div>
-                <div className="text-[11px] text-slate-500 dark:text-[#949BB0] truncate tabular-nums">
-                  Hero · {heroProfile.stats.maxHealth} HP · {heroProfile.skills.length} skills
-                </div>
-              </div>
+              <Plus size={16} strokeWidth={2.5} />
             </button>
-          )}
+          </div>
 
-          {sectionEntities.length === 0 && selectedSection !== 'cast' ? (
-            <p className="text-xs text-slate-500 dark:text-[#949BB0]">Nothing here yet.</p>
-          ) : (
-            sectionEntities.map((ent) => {
-              const meta = EntityKindMeta[ent.kind];
-              const selected = !heroSelected && ent.id === store.selectedEntityID;
-              const entCustom = ent.customAssetId
-                ? store.customAssets.find((a) => a.id === ent.customAssetId) ?? null
-                : null;
+          <div className="grid grid-cols-3 lg:grid-cols-2 gap-2">
+            {EntitySectionMeta.map((sec) => {
+              const rawCount = currentLevel.entities.filter((e) => EntityKindMeta[e.kind].section === sec.id).length;
+              const count = sec.id === 'cast' ? rawCount + 1 : rawCount;
+              const active = selectedSection === sec.id;
               return (
                 <button
-                  key={ent.id}
+                  key={sec.id}
                   type="button"
                   onClick={() => {
-                    store.setSelectedEntityID(ent.id);
-                    setFocusedTarget('entity');
+                    setSelectedSection(sec.id);
+                    if (sec.id === 'cast') {
+                      store.setSelectedEntityID(null);
+                      setFocusedTarget('hero');
+                    } else {
+                      const first = currentLevel.entities.find((e) => EntityKindMeta[e.kind].section === sec.id);
+                      store.setSelectedEntityID(first?.id ?? null);
+                      setFocusedTarget(first ? 'entity' : 'hero');
+                    }
                   }}
-                  className={`w-full flex items-center gap-2.5 p-2 rounded-xl border text-left transition-colors ${
-                    selected
-                      ? 'bg-[#7C5CFF]/15 border-[#7C5CFF]/50'
-                      : 'border-transparent hover:bg-slate-100 dark:hover:bg-[#1F2430]'
+                  className={`p-2.5 rounded-2xl text-center ${EMBOSSED_TAB_BASE} ${
+                    active ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
                   }`}
                 >
-                  <AssetThumbnail
-                    entity={ent}
-                    customAsset={entCustom}
-                    size={36}
-                    rounded="rounded-lg"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-bold truncate">{ent.name}</div>
-                    <div className="text-[11px] text-slate-500 dark:text-[#949BB0] truncate">
-                      {meta.title}
-                      {ent.customAssetId ? ' · 3D GLB' : ''}
-                    </div>
+                  <div className="flex justify-center mb-1">
+                    <MakerIcon
+                      symbol={sec.symbol}
+                      size={16}
+                      color={active ? '#171C18' : '#F3C454'}
+                    />
                   </div>
-                  {ent.cards.length > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-lg bg-[#A855F7]/15 text-[#A855F7] text-[10px] font-bold">
-                      {ent.cards.length}
-                    </span>
-                  )}
+                  <div className="text-[11px] font-black">{sec.title}</div>
+                  <div
+                    className={`text-[10px] tabular-nums ${
+                      active ? 'text-[#171C18]/75' : 'text-slate-500 dark:text-[#AFC3B4]'
+                    }`}
+                  >
+                    {count}
+                  </div>
                 </button>
               );
-            })
-          )}
+            })}
+          </div>
 
-          <button
-            type="button"
-            onClick={() => setShowingAdd(true)}
-            className="w-full mt-2 py-2.5 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] text-xs font-bold hover:bg-[#7C5CFF]/25 inline-flex items-center justify-center gap-1.5"
-          >
-            <Plus size={14} />
-            <span>Add something</span>
-          </button>
+          <div className="pt-2 border-t-2 border-[#365B43] space-y-1.5">
+            <div className="text-xs font-black uppercase tracking-wider text-emerald-900 dark:text-[#F3C454]">
+              {EntitySectionMeta.find((s) => s.id === selectedSection)?.title}
+            </div>
 
-          <button
-            type="button"
-            onClick={() => store.openMonsterMaker()}
-            className="w-full py-2.5 rounded-xl bg-[#EC4899]/15 text-[#EC4899] text-xs font-extrabold hover:bg-[#EC4899]/25 inline-flex items-center justify-center gap-1.5"
-          >
-            <Sparkles size={14} />
-            <span>Design 4-Legged Monster</span>
-          </button>
-        </div>
+            {selectedSection === 'cast' && (
+              <button
+                type="button"
+                onClick={() => {
+                  store.setSelectedEntityID(null);
+                  setFocusedTarget('hero');
+                }}
+                className={`w-full flex items-center gap-2.5 p-2 rounded-xl border-2 text-left transition-colors ${
+                  heroSelected
+                    ? 'bg-[#F3C454]/20 border-[#F3C454]'
+                    : 'bg-[#D1E2CE] dark:bg-[#0F1C14] border-[#365B43] hover:border-[#F3C454]/60'
+                }`}
+              >
+                <AssetThumbnail
+                  customAsset={heroCustomAsset}
+                  hero={{
+                    body: currentProject.heroBody,
+                    colors: currentProject.heroColors,
+                  }}
+                  size={36}
+                  rounded="rounded-lg"
+                  alt={currentProject.heroName}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-extrabold truncate">{currentProject.heroName}</div>
+                  <div className="text-[11px] text-slate-600 dark:text-[#AFC3B4] truncate tabular-nums">
+                    Hero · {heroProfile.stats.maxHealth} HP · {heroProfile.skills.length} skills
+                  </div>
+                </div>
+              </button>
+            )}
+
+            {sectionEntities.length === 0 && selectedSection !== 'cast' ? (
+              <p className="text-xs text-slate-600 dark:text-[#AFC3B4]">Nothing here yet.</p>
+            ) : (
+              sectionEntities.map((ent) => {
+                const meta = EntityKindMeta[ent.kind];
+                const selected = !heroSelected && ent.id === store.selectedEntityID;
+                const entCustom = ent.customAssetId
+                  ? store.customAssets.find((a) => a.id === ent.customAssetId) ?? null
+                  : null;
+                return (
+                  <button
+                    key={ent.id}
+                    type="button"
+                    onClick={() => {
+                      store.setSelectedEntityID(ent.id);
+                      setFocusedTarget('entity');
+                    }}
+                    className={`w-full flex items-center gap-2.5 p-2 rounded-xl border-2 text-left transition-colors ${
+                      selected
+                        ? 'bg-[#F3C454]/20 border-[#F3C454]'
+                        : 'bg-[#D1E2CE] dark:bg-[#0F1C14] border-[#365B43] hover:border-[#F3C454]/60'
+                    }`}
+                  >
+                    <AssetThumbnail
+                      entity={ent}
+                      customAsset={entCustom}
+                      size={36}
+                      rounded="rounded-lg"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold truncate">{ent.name}</div>
+                      <div className="text-[11px] text-slate-600 dark:text-[#AFC3B4] truncate">
+                        {meta.title}
+                        {ent.customAssetId ? ' · 3D GLB' : ''}
+                      </div>
+                    </div>
+                    {ent.cards.length > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-lg bg-[#F3C454]/25 border border-[#F3C454]/60 text-amber-900 dark:text-[#F3C454] text-[10px] font-extrabold">
+                        {ent.cards.length}
+                      </span>
+                    )}
+                  </button>
+                );
+              })
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowingAdd(true)}
+              className={`w-full mt-2 py-2.5 rounded-xl text-xs inline-flex items-center justify-center gap-1.5 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
+            >
+              <Plus size={14} />
+              <span>Add something</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => store.openMonsterMaker()}
+              className={`w-full py-2.5 rounded-xl text-xs inline-flex items-center justify-center gap-1.5 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARKER}`}
+            >
+              <Sparkles size={14} className="text-[#F3C454]" />
+              <span>Design 4-Legged Monster</span>
+            </button>
+          </div>
         </aside>
       )}
 
@@ -248,19 +272,21 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           </div>
 
           {!store.isPlaying && (
-            <CastScaleViewport3D
-              project={currentProject}
-              level={currentLevel}
-              customAssets={store.customAssets}
-              focusedTarget={focusedTarget}
-              selectedEntity={currentEntity}
-              onSelectTarget={(next) => {
-                setFocusedTarget(next);
-                if (next === 'hero') {
-                  store.setSelectedEntityID(null);
-                }
-              }}
-            />
+            <div className="rounded-2xl overflow-hidden border-[3px] border-[#E0A82C] dark:border-[#F3C454] shadow-[0_5px_0_rgba(10,20,14,0.45)]">
+              <CastScaleViewport3D
+                project={currentProject}
+                level={currentLevel}
+                customAssets={store.customAssets}
+                focusedTarget={focusedTarget}
+                selectedEntity={currentEntity}
+                onSelectTarget={(next) => {
+                  setFocusedTarget(next);
+                  if (next === 'hero') {
+                    store.setSelectedEntityID(null);
+                  }
+                }}
+              />
+            </div>
           )}
 
           {/* Quick World Scale Control linked directly to focused 3D character */}
@@ -292,12 +318,12 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               }
             };
             return (
-              <div className="flex flex-wrap items-center gap-3 p-2.5 rounded-xl bg-slate-100 dark:bg-[#1F2430]">
+              <div className="flex flex-wrap items-center gap-3 p-2.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43]">
                 <div className="min-w-[140px]">
                   <div className="text-[11px] font-extrabold">
                     World Scale ({ent ? ent.name : currentProject.heroName})
                   </div>
-                  <div className="text-[10px] text-slate-500 dark:text-[#949BB0]">
+                  <div className="text-[10px] text-slate-600 dark:text-[#AFC3B4]">
                     Game-only size vs conifer tree
                   </div>
                 </div>
@@ -308,7 +334,7 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   step={0.05}
                   value={activeScale}
                   onChange={(e) => setActiveScale(Number(e.target.value))}
-                  className="flex-1 min-w-[140px] accent-[#7C5CFF]"
+                  className="flex-1 min-w-[140px] accent-[#F3C454]"
                 />
                 <span className="text-xs font-extrabold tabular-nums w-12 text-right">
                   {activeScale.toFixed(2)}×
@@ -316,7 +342,7 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 <button
                   type="button"
                   onClick={() => setActiveScale(1)}
-                  className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold hover:border-[#7C5CFF]"
+                  className="px-2.5 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[11px] font-bold hover:border-[#F3C454]"
                 >
                   Reset 1×
                 </button>
@@ -328,7 +354,7 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         {/* Hero Card */}
         <MakerCard
           className={`space-y-4 ${
-            heroSelected ? 'ring-2 ring-[#7C5CFF]/35 border-[#7C5CFF]/60' : ''
+            heroSelected ? 'ring-2 ring-[#F3C454]/40 border-[#F3C454]' : ''
           }`}
         >
           <div
@@ -356,7 +382,7 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 onChange={(e) =>
                   store.updateProject('rename hero', (p) => ({ ...p, heroName: e.target.value }), false)
                 }
-                className="text-lg font-extrabold bg-transparent focus:outline-none border-b border-transparent focus:border-[#7C5CFF] w-full"
+                className="text-lg font-extrabold bg-transparent focus:outline-none border-b-2 border-transparent focus:border-[#F3C454] w-full"
               />
             </div>
 
@@ -370,7 +396,7 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   store.setWorldTool('move');
                   store.setSelectedTab('world');
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-extrabold transition-colors"
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
                 title="Jump to World view with Hero selected to place or move"
               >
                 <MapPin size={13} />
@@ -381,10 +407,10 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 onChange={(e) =>
                   store.updateProject('change hero look', (p) => ({ ...p, heroBody: e.target.value }))
                 }
-                className="px-3.5 py-2 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] text-xs font-bold focus:outline-none"
+                className="px-3.5 py-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-emerald-900 dark:text-[#F3C454] text-xs font-bold focus:outline-none"
               >
                 {PresetLibrary.heroBodies.map((b) => (
-                  <option key={b} value={b}>
+                  <option key={b} value={b} className="bg-white dark:bg-[#15251B]">
                     {b}
                   </option>
                 ))}
@@ -393,7 +419,7 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           </div>
 
           {/* Hero colors */}
-          <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
+          <div className="flex flex-wrap items-center gap-4 pt-2 border-t-2 border-[#365B43]">
             {(
               [
                 { key: 'tunic', label: 'Tunic' },
@@ -402,7 +428,7 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 { key: 'skin', label: 'Skin' },
               ] as const
             ).map(({ key, label }) => (
-              <label key={key} className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-[#949BB0]">
+              <label key={key} className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-[#AFC3B4]">
                 <span>{label}</span>
                 <input
                   type="color"
@@ -426,15 +452,15 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               <button
                 type="button"
                 onClick={() => setChatStudioState({ target: 'hero', tab: 'bubble' })}
-                className="px-3.5 py-1.5 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] text-xs font-bold hover:bg-[#7C5CFF]/25 inline-flex items-center gap-1.5"
+                className={`px-3.5 py-1.5 rounded-xl text-xs inline-flex items-center gap-1.5 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
               >
-                <MessageCircle size={13} />
+                <MessageCircle size={13} className="text-[#F3C454]" />
                 <span>Hero Chat Bubble</span>
               </button>
               <button
                 type="button"
                 onClick={() => store.openHeroActions()}
-                className="px-3.5 py-1.5 rounded-xl bg-[#F59E0B]/15 text-[#F59E0B] text-xs font-bold hover:bg-[#F59E0B]/25"
+                className={`px-3.5 py-1.5 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
               >
                 Change their moves →
               </button>
@@ -442,12 +468,12 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           </div>
 
           {/* Hero Custom Tripo 3D Rig Binding */}
-          <div className="pt-3 border-t border-slate-200/70 dark:border-white/[0.08] space-y-3">
+          <div className="pt-3 border-t-2 border-[#365B43] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Box size={14} className="text-[#7C5CFF]" />
+                <Box size={14} className="text-[#F3C454]" />
                 <span className="text-xs font-extrabold">3D Model Source</span>
-                <span className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                <span className="text-[11px] text-slate-600 dark:text-[#AFC3B4]">
                   {heroCustomAsset
                     ? `Using rigged GLB: ${heroCustomAsset.name}`
                     : currentProject.heroBody === 'StandardHumanoid'
@@ -467,11 +493,11 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       applyHeroAssetSkillDefaults(p, chosenAsset)
                     );
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold border border-slate-200/60 dark:border-white/[0.08]"
+                  className="px-3 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] text-xs font-bold border-2 border-[#365B43]"
                 >
-                  <option value="">Native Look ({currentProject.heroBody})</option>
+                  <option value="" className="bg-white dark:bg-[#15251B]">Native Look ({currentProject.heroBody})</option>
                   {store.customAssets.map((a) => (
-                    <option key={a.id} value={a.id}>
+                    <option key={a.id} value={a.id} className="bg-white dark:bg-[#15251B]">
                       GLB: {a.name} ({a.animationClips.length} clips)
                     </option>
                   ))}
@@ -483,7 +509,7 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       ? store.openCharacterMaker(heroCustomAsset.id)
                       : store.openCharacterMaker()
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#A855F7] text-white text-xs font-bold hover:bg-[#9333EA] whitespace-nowrap"
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
                 >
                   <User size={12} />
                   <span>
@@ -495,15 +521,15 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 <button
                   type="button"
                   onClick={() => store.setShowingAssetVault(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#7C5CFF] text-white text-xs font-bold hover:bg-[#6A48F5] whitespace-nowrap"
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
                 >
-                  <Upload size={12} />
+                  <Upload size={12} className="text-[#F3C454]" />
                   <span>Upload .glb</span>
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-100 dark:bg-[#1F2430]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43]">
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-[11px] font-semibold">
                   <span>World Scale (This Game)</span>
@@ -515,7 +541,7 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         onClick={() =>
                           store.updateProject('reset hero scale', (p) => ({ ...p, heroModelScale: 1 }))
                         }
-                        className="text-[10px] font-bold text-[#7C5CFF] hover:underline"
+                        className="text-[10px] font-bold text-[#D99B26] dark:text-[#F3C454] hover:underline"
                       >
                         Reset
                       </button>
@@ -536,7 +562,7 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       false
                     );
                   }}
-                  className="w-full accent-[#7C5CFF]"
+                  className="w-full accent-[#F3C454]"
                 />
               </div>
               {heroCustomAsset ? (
@@ -558,11 +584,11 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         false
                       )
                     }
-                    className="w-full accent-[#7C5CFF]"
+                    className="w-full accent-[#F3C454]"
                   />
                 </div>
               ) : (
-                <div className="flex items-center text-[11px] text-slate-500 dark:text-[#949BB0]">
+                <div className="flex items-center text-[11px] text-slate-600 dark:text-[#AFC3B4]">
                   Sizes your hero relative to trees &amp; props in this project without altering saved character recipes.
                 </div>
               )}
@@ -577,7 +603,7 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               <h3 className="text-lg font-extrabold">
                 {EntitySectionMeta.find((s) => s.id === selectedSection)?.title}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-[#949BB0]">
+              <p className="text-xs text-slate-600 dark:text-[#AFC3B4]">
                 {EntitySectionMeta.find((s) => s.id === selectedSection)?.blurb}
               </p>
             </div>
@@ -585,15 +611,15 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               <button
                 type="button"
                 onClick={() => store.openMonsterMaker()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#EC4899]/15 text-[#EC4899] hover:bg-[#EC4899]/25 text-xs font-extrabold"
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
               >
-                <Sparkles size={13} />
+                <Sparkles size={13} className="text-[#F3C454]" />
                 <span>Creature Maker</span>
               </button>
               <button
                 type="button"
                 onClick={() => setShowingAdd(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] text-xs font-bold"
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
               >
                 <Plus size={13} />
                 <span>Add</span>
@@ -602,15 +628,15 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           </div>
 
           {(currentProject.customMonsters?.length ?? 0) > 0 && selectedSection === 'cast' && (
-            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
+            <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#949BB0]">
+                <span className="text-[11px] font-black uppercase tracking-wider text-emerald-900 dark:text-[#F3C454]">
                   Saved Animals &amp; Monsters
                 </span>
                 <button
                   type="button"
                   onClick={() => store.openMonsterMaker()}
-                  className="text-[11px] font-bold text-[#EC4899] hover:underline"
+                  className="text-[11px] font-bold text-[#2BB673] hover:underline"
                 >
                   + Create New
                 </button>
@@ -619,18 +645,18 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 {(currentProject.customMonsters ?? []).map((mon) => (
                   <div
                     key={mon.id}
-                    className="flex items-center gap-2 pl-2 pr-1.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08]"
+                    className="flex items-center gap-2 pl-2 pr-1.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43]"
                   >
                     <button
                       type="button"
                       onClick={() => {
                         store.openMonsterMaker({ blueprint: mon });
                       }}
-                      className="text-left hover:text-[#EC4899] transition-colors"
+                      className="text-left hover:text-[#F3C454] transition-colors"
                       title="Edit monster design"
                     >
                       <div className="text-xs font-bold leading-tight">{mon.name}</div>
-                      <div className="text-[10px] text-slate-500 dark:text-[#949BB0]">
+                      <div className="text-[10px] text-slate-600 dark:text-[#AFC3B4]">
                         {mon.legPairs * 2}L · {mon.headCount}H{mon.canFly ? ' · Flies' : ''}
                       </div>
                     </button>
@@ -641,7 +667,7 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         setSelectedSection('cast');
                         setFocusedTarget('entity');
                       }}
-                      className="px-2 py-1 rounded-lg bg-[#7C5CFF]/15 text-[#7C5CFF] hover:bg-[#7C5CFF]/25 text-[10px] font-extrabold"
+                      className="px-2 py-1 rounded-lg bg-[#2BB673] text-white hover:bg-[#23A064] text-[10px] font-extrabold"
                       title="Place into level"
                     >
                       + Place
@@ -678,10 +704,10 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       store.setSelectedEntityID(ent.id);
                       setFocusedTarget('entity');
                     }}
-                    className={`p-3.5 rounded-2xl bg-white dark:bg-[#171A23] border text-left transition-all ${
+                    className={`p-3.5 rounded-2xl bg-[#E6F0E4] dark:bg-[#15251B] border-[3px] shadow-[0_4px_0_rgba(10,20,14,0.35)] text-left transition-all ${
                       selected
-                        ? 'border-[#7C5CFF] ring-2 ring-[#7C5CFF]/25'
-                        : 'border-slate-200/80 dark:border-white/[0.08] hover:border-[#7C5CFF]/50'
+                        ? 'border-[#F3C454] ring-2 ring-[#F3C454]/30'
+                        : 'border-[#365B43] hover:border-[#F3C454]/60'
                     }`}
                   >
                     <div className="flex items-start justify-between mb-2.5">
@@ -692,11 +718,11 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         rounded="rounded-xl"
                       />
                       {ent.customAssetId && (
-                        <Box size={14} className="text-[#20B46A]" />
+                        <Box size={14} className="text-[#2BB673]" />
                       )}
                     </div>
                     <div className="text-sm font-bold truncate">{ent.name}</div>
-                    <div className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                    <div className="text-[11px] text-slate-600 dark:text-[#AFC3B4]">
                       {meta.title}
                       {ent.cards.length > 0 ? ` · ${ent.cards.length} rules` : ''}
                     </div>
@@ -709,7 +735,9 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       </main>
 
       {/* Right Inspector: Contextual Hero or Selected Entity Editor */}
-      <aside className="w-full lg:w-[360px] shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      <aside
+        className={`w-full lg:w-[360px] shrink-0 lg:my-3 lg:mr-3 lg:h-[calc(100%-1.5rem)] lg:min-h-0 rounded-2xl ${EMBOSSED_PANEL_CLASS} lg:overflow-y-auto maker-scroll p-4 space-y-4`}
+      >
         {!heroSelected && currentEntity ? (
           <EntityInspector
             entity={currentEntity}
@@ -797,12 +825,12 @@ const EntityInspector: React.FC<{
             onChange={(e) =>
               store.updateEntity(entity.id, 'rename', (ent) => ({ ...ent, name: e.target.value }), false)
             }
-            className="w-full text-base font-extrabold bg-transparent focus:outline-none border-b border-transparent focus:border-[#7C5CFF]"
+            className="w-full text-base font-black text-[#171C18] dark:text-[#ECF5EA] bg-transparent focus:outline-none border-b-2 border-transparent focus:border-[#F3C454]"
           />
-          <div className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0] mt-0.5">
+          <div className="text-[11px] font-bold text-[#405946] dark:text-[#A3BDA9] mt-0.5">
             <span style={{ color: meta.tint }}>{meta.title}</span>
             {entity.isBoss && <span className="text-[#F59E0B]"> · Boss</span>}
-            {entity.isBuddy && <span className="text-[#20B46A]"> · Buddy</span>}
+            {entity.isBuddy && <span className="text-[#2BB673]"> · Buddy</span>}
           </div>
         </div>
       </div>
@@ -810,20 +838,20 @@ const EntityInspector: React.FC<{
       <button
         type="button"
         onClick={() => store.setAttributeModifierTarget({ kind: 'entity', entityId: entity.id })}
-        className="w-full py-2.5 px-3 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-xs transition-colors"
+        className={`w-full py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-2 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
       >
         <SlidersHorizontal size={14} />
         <span>Edit Attributes, Role &amp; Dialogue</span>
       </button>
 
       {/* 3D Appearance (Native vs Custom GLB) */}
-      <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+      <div className="p-3.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
         <div className="flex items-center justify-between">
           <FieldLabel text="3D Appearance" />
           <button
             type="button"
             onClick={() => store.setShowingAssetVault(true)}
-            className="text-[11px] font-bold text-[#7C5CFF] hover:underline"
+            className="text-[11px] font-extrabold text-[#2E6F4E] dark:text-[#F3C454] hover:underline"
           >
             Open Vault
           </button>
@@ -837,11 +865,11 @@ const EntityInspector: React.FC<{
               customAssetId: e.target.value || undefined,
             }))
           }
-          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+          className="w-full px-3 py-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#171C18] dark:text-[#ECF5EA] text-xs font-bold border-2 border-[#365B43]"
         >
-          <option value="">Built-in Look ({meta.title})</option>
+          <option value="" className="bg-white dark:bg-[#15251B]">Built-in Look ({meta.title})</option>
           {store.customAssets.map((a) => (
-            <option key={a.id} value={a.id}>
+            <option key={a.id} value={a.id} className="bg-white dark:bg-[#15251B]">
               {a.name} ({a.category})
             </option>
           ))}
@@ -850,12 +878,12 @@ const EntityInspector: React.FC<{
         {/* Non-permanent World Scale Adjuster (for both Custom GLB & Built-in Cast) */}
         <div className="space-y-2 pt-1">
           {boundAsset && (
-            <div className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+            <div className="text-[11px] font-semibold text-[#405946] dark:text-[#A3BDA9]">
               {boundAsset.hasSkeleton ? 'Rigged' : 'Static mesh'} · {boundAsset.animationClips.length} clips
             </div>
           )}
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px] font-semibold">
+            <div className="flex items-center justify-between text-[11px] font-bold text-[#171C18] dark:text-[#ECF5EA]">
               <span>World Scale (This Game)</span>
               <div className="flex items-center gap-2">
                 <span className="tabular-nums">
@@ -871,7 +899,7 @@ const EntityInspector: React.FC<{
                         (ent) => (boundAsset ? { ...ent, modelScaleAdjust: 1 } : { ...ent, scale: 1 })
                       )
                     }
-                    className="text-[10px] font-bold text-[#7C5CFF] hover:underline"
+                    className="text-[10px] font-extrabold text-[#2E6F4E] dark:text-[#F3C454] hover:underline"
                   >
                     Reset
                   </button>
@@ -893,12 +921,12 @@ const EntityInspector: React.FC<{
                   false
                 );
               }}
-              className="w-full accent-[#7C5CFF]"
+              className="w-full accent-[#F3C454]"
             />
           </div>
           {boundAsset && (
             <div className="space-y-1">
-              <div className="flex justify-between text-[11px] font-semibold">
+              <div className="flex justify-between text-[11px] font-bold text-[#171C18] dark:text-[#ECF5EA]">
                 <span>Ground Height (Y)</span>
                 <span>{(entity.modelOffsetY ?? 0).toFixed(2)}m</span>
               </div>
@@ -916,7 +944,7 @@ const EntityInspector: React.FC<{
                     false
                   )
                 }
-                className="w-full accent-[#7C5CFF]"
+                className="w-full accent-[#F3C454]"
               />
             </div>
           )}
@@ -933,7 +961,7 @@ const EntityInspector: React.FC<{
                 ? store.openCharacterMaker(boundAsset.id)
                 : store.openCharacterMaker()
             }
-            className="w-full py-2 rounded-xl bg-[#A855F7]/15 hover:bg-[#A855F7]/25 text-[#A855F7] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+            className={`w-full py-2 px-3 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
           >
             <User size={13} />
             <span>
@@ -953,7 +981,7 @@ const EntityInspector: React.FC<{
                 blueprint: entity.monsterConfig ?? undefined,
               })
             }
-            className="w-full py-2 rounded-xl bg-[#EC4899]/15 hover:bg-[#EC4899]/25 text-[#EC4899] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+            className={`w-full py-2 px-3 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
           >
             <Sparkles size={13} />
             <span>
@@ -968,7 +996,7 @@ const EntityInspector: React.FC<{
           <button
             type="button"
             onClick={onOpenVertexPainter}
-            className="w-full py-2 rounded-xl bg-[#EC4899]/15 hover:bg-[#EC4899]/25 text-[#EC4899] text-xs font-bold inline-flex items-center justify-center gap-1.5"
+            className={`w-full py-2 px-3 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
           >
             <Paintbrush size={13} />
             <span>
@@ -988,7 +1016,7 @@ const EntityInspector: React.FC<{
       </div>
 
       {entity.kind === 'npc' && (
-        <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+        <div className="p-3.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
           <FieldLabel text="Creature & Buddy Role" />
           <select
             value={entity.creatureType ?? ''}
@@ -998,20 +1026,20 @@ const EntityInspector: React.FC<{
                 creatureType: (e.target.value || undefined) as CreatureBodyId | undefined,
               }))
             }
-            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+            className="w-full px-3 py-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#171C18] dark:text-[#ECF5EA] text-xs font-bold border-2 border-[#365B43]"
           >
-            <option value="">Default Townsperson</option>
-            <option value="Skunk">Skunk</option>
-            <option value="Porcupine">Porcupine</option>
-            <option value="Mole Rat">Mole Rat</option>
-            <option value="Vulture">Vulture</option>
-            <option value="Duckling">Duckling</option>
-            <option value="Squirrel">Squirrel</option>
-            <option value="Badger">Badger</option>
-            <option value="Owl">Owl</option>
+            <option value="" className="bg-white dark:bg-[#15251B]">Default Townsperson</option>
+            <option value="Skunk" className="bg-white dark:bg-[#15251B]">Skunk</option>
+            <option value="Porcupine" className="bg-white dark:bg-[#15251B]">Porcupine</option>
+            <option value="Mole Rat" className="bg-white dark:bg-[#15251B]">Mole Rat</option>
+            <option value="Vulture" className="bg-white dark:bg-[#15251B]">Vulture</option>
+            <option value="Duckling" className="bg-white dark:bg-[#15251B]">Duckling</option>
+            <option value="Squirrel" className="bg-white dark:bg-[#15251B]">Squirrel</option>
+            <option value="Badger" className="bg-white dark:bg-[#15251B]">Badger</option>
+            <option value="Owl" className="bg-white dark:bg-[#15251B]">Owl</option>
           </select>
 
-          <label className="flex items-center justify-between text-xs font-semibold cursor-pointer pt-0.5">
+          <label className="flex items-center justify-between text-xs font-bold text-[#171C18] dark:text-[#ECF5EA] cursor-pointer pt-0.5">
             <span>Recruitable Buddy Companion</span>
             <input
               type="checkbox"
@@ -1022,11 +1050,11 @@ const EntityInspector: React.FC<{
                   isBuddy: e.target.checked,
                 }))
               }
-              className="accent-[#20B46A] w-4 h-4"
+              className="accent-[#2BB673] w-4 h-4"
             />
           </label>
 
-          <label className="flex items-center justify-between text-xs font-semibold cursor-pointer pt-0.5">
+          <label className="flex items-center justify-between text-xs font-bold text-[#171C18] dark:text-[#ECF5EA] cursor-pointer pt-0.5">
             <span>Stroll Skill (Roads, Sit &amp; Wave)</span>
             <input
               type="checkbox"
@@ -1042,11 +1070,11 @@ const EntityInspector: React.FC<{
                   strollSkillEnabled: e.target.checked,
                 }))
               }
-              className="accent-[#7C5CFF] w-4 h-4"
+              className="accent-[#2BB673] w-4 h-4"
             />
           </label>
 
-          <label className="flex items-center justify-between text-xs font-semibold cursor-pointer pt-0.5">
+          <label className="flex items-center justify-between text-xs font-bold text-[#171C18] dark:text-[#ECF5EA] cursor-pointer pt-0.5">
             <span>Auto Head Focus (Look at Characters)</span>
             <input
               type="checkbox"
@@ -1062,7 +1090,7 @@ const EntityInspector: React.FC<{
                   autoHeadFocus: e.target.checked,
                 }))
               }
-              className="accent-[#20B46A] w-4 h-4"
+              className="accent-[#2BB673] w-4 h-4"
             />
           </label>
 
@@ -1080,10 +1108,10 @@ const EntityInspector: React.FC<{
                   )
                 }
                 placeholder="Detour area (e.g. Mountain Cave)"
-                className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-medium border border-slate-200/70 dark:border-white/[0.08]"
+                className="w-full px-3 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#171C18] dark:text-[#ECF5EA] text-xs font-semibold border-2 border-[#365B43]"
               />
               <div className="space-y-1">
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                <span className="text-[11px] font-bold text-[#405946] dark:text-[#A3BDA9]">
                   Misfit power granted on join
                 </span>
                 <select
@@ -1094,11 +1122,11 @@ const EntityInspector: React.FC<{
                       misfitAbility: (e.target.value || undefined) as MisfitAbilityId | undefined,
                     }))
                   }
-                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+                  className="w-full px-3 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#171C18] dark:text-[#ECF5EA] text-xs font-bold border-2 border-[#365B43]"
                 >
-                  <option value="">None (companion only)</option>
+                  <option value="" className="bg-white dark:bg-[#15251B]">None (companion only)</option>
                   {MisfitAbilityCatalog.map((ab) => (
-                    <option key={ab.id} value={ab.id}>
+                    <option key={ab.id} value={ab.id} className="bg-white dark:bg-[#15251B]">
                       {ab.title} — {ab.strengthLabel}
                     </option>
                   ))}
@@ -1106,9 +1134,9 @@ const EntityInspector: React.FC<{
               </div>
             </div>
           ) : (
-            <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
+            <div className="space-y-2 pt-2 border-t-2 border-[#365B43]/60">
               <div className="space-y-1">
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                <span className="text-[11px] font-bold text-[#405946] dark:text-[#A3BDA9]">
                   Woodland Critter Reaction
                 </span>
                 <select
@@ -1124,19 +1152,19 @@ const EntityInspector: React.FC<{
                           : ent.critterWarmOn ?? 'nearbyPower',
                     }));
                   }}
-                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+                  className="w-full px-3 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#171C18] dark:text-[#ECF5EA] text-xs font-bold border-2 border-[#365B43]"
                 >
-                  <option value="none">Friendly (no special attitude)</option>
-                  <option value="teasing">Teasing / Scolding initially</option>
-                  <option value="nervous">Shy / Backs away initially</option>
-                  <option value="grumpy">Grumpy / Skeptical initially</option>
+                  <option value="none" className="bg-white dark:bg-[#15251B]">Friendly (no special attitude)</option>
+                  <option value="teasing" className="bg-white dark:bg-[#15251B]">Teasing / Scolding initially</option>
+                  <option value="nervous" className="bg-white dark:bg-[#15251B]">Shy / Backs away initially</option>
+                  <option value="grumpy" className="bg-white dark:bg-[#15251B]">Grumpy / Skeptical initially</option>
                 </select>
               </div>
 
               {entity.critterAttitude && entity.critterAttitude !== 'none' && (
                 <div className="space-y-2">
                   <div className="space-y-1">
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                    <span className="text-[11px] font-bold text-[#405946] dark:text-[#A3BDA9]">
                       Warms up &amp; cheers when…
                     </span>
                     <select
@@ -1147,11 +1175,11 @@ const EntityInspector: React.FC<{
                           critterWarmOn: e.target.value as CritterWarmTrigger,
                         }))
                       }
-                      className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+                      className="w-full px-3 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#171C18] dark:text-[#ECF5EA] text-xs font-bold border-2 border-[#365B43]"
                     >
-                      <option value="nearbyPower">Nearby Misfit power or puzzle solved</option>
-                      <option value="allBuddies">All buddies reunited</option>
-                      <option value="flagSet">Story flag raised</option>
+                      <option value="nearbyPower" className="bg-white dark:bg-[#15251B]">Nearby Misfit power or puzzle solved</option>
+                      <option value="allBuddies" className="bg-white dark:bg-[#15251B]">All buddies reunited</option>
+                      <option value="flagSet" className="bg-white dark:bg-[#15251B]">Story flag raised</option>
                     </select>
                   </div>
 
@@ -1168,12 +1196,12 @@ const EntityInspector: React.FC<{
                         )
                       }
                       placeholder="Flag key (e.g. acorn_latch_snapped)"
-                      className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-medium border border-slate-200/70 dark:border-white/[0.08]"
+                      className="w-full px-3 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#171C18] dark:text-[#ECF5EA] text-xs font-semibold border-2 border-[#365B43]"
                     />
                   )}
 
                   <label className="block space-y-1">
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                    <span className="text-[11px] font-bold text-[#405946] dark:text-[#A3BDA9]">
                       Won-over lines (one per line)
                     </span>
                     <textarea
@@ -1188,7 +1216,7 @@ const EntityInspector: React.FC<{
                         )
                       }
                       placeholder="Whoa — you misfits really saved the day!"
-                      className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-medium resize-none border border-slate-200/70 dark:border-white/[0.08]"
+                      className="w-full px-3 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#171C18] dark:text-[#ECF5EA] text-xs font-semibold resize-none border-2 border-[#365B43]"
                     />
                   </label>
                 </div>
@@ -1201,11 +1229,11 @@ const EntityInspector: React.FC<{
       <EntityItemAssignPanel entity={entity} store={store} />
 
       {meta.usesStats && (
-        <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-3">
+        <div className="p-3.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
           <FieldLabel text="Stats & Brain" />
           {entity.kind === 'baddie' && (
             <>
-              <label className="flex items-center justify-between text-xs font-semibold cursor-pointer">
+              <label className="flex items-center justify-between text-xs font-bold text-[#171C18] dark:text-[#ECF5EA] cursor-pointer">
                 <span>Make it a Boss</span>
                 <input
                   type="checkbox"
@@ -1216,11 +1244,11 @@ const EntityInspector: React.FC<{
                       isBoss: e.target.checked,
                     }))
                   }
-                  className="accent-[#F59E0B] w-4 h-4"
+                  className="accent-[#F3C454] w-4 h-4"
                 />
               </label>
               <div className="space-y-1">
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                <span className="text-[11px] font-bold text-[#405946] dark:text-[#A3BDA9]">
                   Behavior style
                 </span>
                 <select
@@ -1231,10 +1259,10 @@ const EntityInspector: React.FC<{
                       brain: e.target.value,
                     }))
                   }
-                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold"
+                  className="w-full px-3 py-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#171C18] dark:text-[#ECF5EA] text-xs font-bold border-2 border-[#365B43]"
                 >
                   {PresetLibrary.brains.map((b) => (
-                    <option key={b} value={b}>
+                    <option key={b} value={b} className="bg-white dark:bg-[#15251B]">
                       {b}
                     </option>
                   ))}
@@ -1244,7 +1272,7 @@ const EntityInspector: React.FC<{
           )}
 
           <div className="space-y-1">
-            <div className="flex justify-between text-xs font-semibold">
+            <div className="flex justify-between text-xs font-bold text-[#171C18] dark:text-[#ECF5EA]">
               <span>Health</span>
               <span>{entity.health}</span>
             </div>
@@ -1264,7 +1292,7 @@ const EntityInspector: React.FC<{
           </div>
 
           <div className="space-y-1">
-            <div className="flex justify-between text-xs font-semibold">
+            <div className="flex justify-between text-xs font-bold text-[#171C18] dark:text-[#ECF5EA]">
               <span>Speed</span>
               <span>{entity.speed}</span>
             </div>
@@ -1279,24 +1307,24 @@ const EntityInspector: React.FC<{
                   speed: Number(e.target.value),
                 }))
               }
-              className="w-full accent-[#7C5CFF]"
+              className="w-full accent-[#F3C454]"
             />
           </div>
         </div>
       )}
 
       {entity.kind === 'treasure' && (
-        <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
+        <div className="p-3.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
           <FieldLabel text="What is inside" />
           <select
             value={entity.loot}
             onChange={(e) =>
               store.updateEntity(entity.id, 'change loot', (ent) => ({ ...ent, loot: e.target.value }))
             }
-            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold"
+            className="w-full px-3 py-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#171C18] dark:text-[#ECF5EA] text-xs font-bold border-2 border-[#365B43]"
           >
             {PresetLibrary.loot.map((l) => (
-              <option key={l} value={l}>
+              <option key={l} value={l} className="bg-white dark:bg-[#15251B]">
                 {l}
               </option>
             ))}
@@ -1305,7 +1333,7 @@ const EntityInspector: React.FC<{
       )}
 
       {entity.kind === 'puzzle' && (
-        <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+        <div className="p-3.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
           <FieldLabel text="Puzzle & Misfit Trait" />
           <select
             value={entity.puzzleType}
@@ -1315,17 +1343,17 @@ const EntityInspector: React.FC<{
                 puzzleType: e.target.value,
               }))
             }
-            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold"
+            className="w-full px-3 py-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#171C18] dark:text-[#ECF5EA] text-xs font-bold border-2 border-[#365B43]"
           >
             {PresetLibrary.puzzles.map((p) => (
-              <option key={p} value={p}>
+              <option key={p} value={p} className="bg-white dark:bg-[#15251B]">
                 {p}
               </option>
             ))}
           </select>
 
           <div className="space-y-1">
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+            <span className="text-[11px] font-bold text-[#405946] dark:text-[#A3BDA9]">
               Misfit power required to solve
             </span>
             <select
@@ -1336,11 +1364,11 @@ const EntityInspector: React.FC<{
                   puzzleRequires: (e.target.value || undefined) as MisfitAbilityId | undefined,
                 }))
               }
-              className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+              className="w-full px-3 py-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#171C18] dark:text-[#ECF5EA] text-xs font-bold border-2 border-[#365B43]"
             >
-              <option value="">Walk over / Touch (default)</option>
+              <option value="" className="bg-white dark:bg-[#15251B]">Walk over / Touch (default)</option>
               {MisfitAbilityCatalog.map((ab) => (
-                <option key={ab.id} value={ab.id}>
+                <option key={ab.id} value={ab.id} className="bg-white dark:bg-[#15251B]">
                   {ab.title} ({ab.flawLabel})
                 </option>
               ))}
@@ -1359,7 +1387,7 @@ const EntityInspector: React.FC<{
               )
             }
             placeholder="Flag set when solved (e.g. bramble_cleared)"
-            className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-medium border border-slate-200/70 dark:border-white/[0.08]"
+            className="w-full px-3 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#171C18] dark:text-[#ECF5EA] text-xs font-semibold border-2 border-[#365B43]"
           />
 
           <input
@@ -1374,7 +1402,7 @@ const EntityInspector: React.FC<{
               )
             }
             placeholder="Message shown when solved"
-            className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-medium border border-slate-200/70 dark:border-white/[0.08]"
+            className="w-full px-3 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#171C18] dark:text-[#ECF5EA] text-xs font-semibold border-2 border-[#365B43]"
           />
         </div>
       )}
@@ -1387,7 +1415,7 @@ const EntityInspector: React.FC<{
           entity.dialogue.trim().split('\n')[0] ||
           (entity.kind === 'baddie' ? 'Hey! Come back here!' : 'Hello, traveller!');
         return (
-          <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-3">
+          <div className="p-3.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
             <div className="flex items-center justify-between gap-2">
               <FieldLabel
                 text={
@@ -1398,7 +1426,7 @@ const EntityInspector: React.FC<{
                     : 'Sign Text & Bubble'
                 }
               />
-              <span className="text-[10px] font-semibold text-slate-500 dark:text-[#949BB0]">
+              <span className="text-[10px] font-bold text-[#405946] dark:text-[#A3BDA9]">
                 {fontOpt.label}
               </span>
             </div>
@@ -1419,7 +1447,7 @@ const EntityInspector: React.FC<{
                   ? 'Write a taunt or battle cry...'
                   : 'Write a helpful hint (new lines for multi-page chat)...'
               }
-              className="w-full p-2.5 rounded-xl bg-white dark:bg-[#171A23] text-xs focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]"
+              className="w-full p-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#171C18] dark:text-[#ECF5EA] border-2 border-[#365B43] text-xs font-semibold focus:outline-none focus:border-[#F3C454]"
             />
 
             <DialogueVoiceEditor
@@ -1441,7 +1469,7 @@ const EntityInspector: React.FC<{
             />
 
             {/* Live compact preview of this character's customized bubble */}
-            <div className="py-2.5 px-2 rounded-xl bg-slate-200/70 dark:bg-[#141822] flex justify-center overflow-hidden">
+            <div className="py-2.5 px-2 rounded-xl bg-[#B7D0B2] dark:bg-[#0A160E] border-2 border-[#365B43] flex justify-center overflow-hidden">
               <ChatBubbleView
                 speaker={entity.name}
                 text={sampleLine}
@@ -1454,25 +1482,25 @@ const EntityInspector: React.FC<{
             <button
               type="button"
               onClick={() => onOpenChatStudio('bubble')}
-              className="w-full py-2 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+              className={`w-full py-2 px-3 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
             >
               <MessageCircle size={13} />
               <span>Customize Bubble & Font</span>
             </button>
 
             {/* Quick Project Display Mode Toggle */}
-            <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.08] space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+            <div className="pt-2 border-t-2 border-[#365B43]/60 space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-bold text-[#405946] dark:text-[#A3BDA9]">
                 <span>Game Chat Display</span>
                 <button
                   type="button"
                   onClick={() => onOpenChatStudio('panel')}
-                  className="text-[#7C5CFF] hover:underline font-bold"
+                  className="text-[#2E6F4E] dark:text-[#F3C454] hover:underline font-extrabold"
                 >
                   Panel Options
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white dark:bg-[#171A23]">
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43]">
                 <button
                   type="button"
                   onClick={() =>
@@ -1484,10 +1512,10 @@ const EntityInspector: React.FC<{
                       },
                     }))
                   }
-                  className={`py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-colors ${
+                  className={`py-1.5 rounded-lg text-[11px] inline-flex items-center justify-center gap-1 ${EMBOSSED_TAB_BASE} ${
                     chatSettings.displayMode === 'bubbles'
-                      ? 'bg-[#7C5CFF] text-white'
-                      : 'text-slate-500 dark:text-[#949BB0]'
+                      ? EMBOSSED_TAB_YELLOW
+                      : 'border-transparent text-[#405946] dark:text-[#A3BDA9] font-bold'
                   }`}
                 >
                   <MessageCircle size={11} />
@@ -1504,10 +1532,10 @@ const EntityInspector: React.FC<{
                       },
                     }))
                   }
-                  className={`py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-colors ${
+                  className={`py-1.5 rounded-lg text-[11px] inline-flex items-center justify-center gap-1 ${EMBOSSED_TAB_BASE} ${
                     chatSettings.displayMode === 'bottomPanel'
-                      ? 'bg-[#7C5CFF] text-white'
-                      : 'text-slate-500 dark:text-[#949BB0]'
+                      ? EMBOSSED_TAB_YELLOW
+                      : 'border-transparent text-[#405946] dark:text-[#A3BDA9] font-bold'
                   }`}
                 >
                   <PanelBottom size={11} />
@@ -1520,7 +1548,7 @@ const EntityInspector: React.FC<{
       })()}
 
       {entity.kind === 'platform' && (
-        <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-3">
+        <div className="p-3.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
           <FieldLabel text="Moving platform" />
           <select
             value={entity.platformPreset}
@@ -1530,10 +1558,10 @@ const EntityInspector: React.FC<{
                 platformPreset: e.target.value as PlatformPreset,
               }))
             }
-            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold"
+            className="w-full px-3 py-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#171C18] dark:text-[#ECF5EA] text-xs font-bold border-2 border-[#365B43]"
           >
             {PlatformMotion.presets.map((p) => (
-              <option key={p.id} value={p.id}>
+              <option key={p.id} value={p.id} className="bg-white dark:bg-[#15251B]">
                 {p.title}
               </option>
             ))}
@@ -1550,10 +1578,10 @@ const EntityInspector: React.FC<{
                     platformMotion: m,
                   }))
                 }
-                className={`py-1.5 rounded-xl text-xs font-bold capitalize ${
+                className={`py-1.5 rounded-xl text-xs capitalize ${EMBOSSED_TAB_BASE} ${
                   entity.platformMotion === m
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'bg-white dark:bg-[#171A23] text-slate-500 dark:text-[#949BB0]'
+                    ? EMBOSSED_TAB_YELLOW
+                    : EMBOSSED_TAB_DARKER
                 }`}
               >
                 {m}
@@ -1562,7 +1590,7 @@ const EntityInspector: React.FC<{
           </div>
 
           <div className="space-y-1">
-            <div className="flex justify-between text-xs font-semibold">
+            <div className="flex justify-between text-xs font-bold text-[#171C18] dark:text-[#ECF5EA]">
               <span>Speed</span>
               <span>{entity.platformSpeed.toFixed(1)}×</span>
             </div>
@@ -1578,17 +1606,17 @@ const EntityInspector: React.FC<{
                   platformSpeed: Number(e.target.value),
                 }))
               }
-              className="w-full accent-[#7C5CFF]"
+              className="w-full accent-[#F3C454]"
             />
           </div>
         </div>
       )}
 
-      <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
+      <div className="space-y-2 pt-2 border-t-2 border-[#365B43]/60">
         <button
           type="button"
           onClick={() => store.setSelectedTab('logic')}
-          className="w-full py-2.5 rounded-xl bg-[#A855F7]/15 text-[#A855F7] text-xs font-bold hover:bg-[#A855F7]/25"
+          className={`w-full py-2.5 px-3 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
         >
           Open Logic Rules ({entity.cards.length})
         </button>
@@ -1596,7 +1624,7 @@ const EntityInspector: React.FC<{
         <button
           type="button"
           onClick={() => store.deleteEntity(entity.id)}
-          className="w-full py-2 rounded-xl bg-[#F2545B]/12 text-[#F2545B] text-xs font-bold hover:bg-[#F2545B]/20 inline-flex items-center justify-center gap-1.5"
+          className="w-full py-2 rounded-xl border-2 border-[#7A2A2E] bg-[#F2545B]/15 text-[#B4232A] dark:text-[#FF8A90] text-xs font-extrabold hover:bg-[#F2545B]/25 inline-flex items-center justify-center gap-1.5"
         >
           <Trash2 size={13} />
           <span>Delete {entity.name}</span>

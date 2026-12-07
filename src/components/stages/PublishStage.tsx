@@ -3,6 +3,7 @@ import { CheckCircle2, Download, Sparkles, TriangleAlert, X } from 'lucide-react
 import type { MakerStore } from '../../store/useMakerStore';
 import { MakerIcon } from '../shared/IconMap';
 import { CountTile, FieldLabel, IconBadge, MakerCard } from '../shared/MakerUI';
+import { EMBOSSED_PANEL_CLASS, EMBOSSED_TAB_BASE, EMBOSSED_TAB_YELLOW } from '../world/DrawnWorldIcons';
 
 export const PublishStage: React.FC<{ store: MakerStore; onClose?: () => void }> = ({
   store,
@@ -48,15 +49,15 @@ export const PublishStage: React.FC<{ store: MakerStore; onClose?: () => void }>
   return (
     <div className="h-full min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden maker-scroll">
       {/* Left Sidebar: Checklist */}
-      <aside className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
-        <h2 className="text-base font-extrabold">Checklist</h2>
+      <aside className={`w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 border-b-[3px] lg:border-b-0 lg:border-r-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4 ${EMBOSSED_PANEL_CLASS}`}>
+        <h2 className="text-base font-extrabold text-slate-900 dark:text-[#F7F3E9]">Checklist</h2>
 
         {issues.length === 0 ? (
-          <div className="flex items-center gap-3 p-3 rounded-2xl bg-[#20B46A]/15">
-            <CheckCircle2 size={22} className="text-[#20B46A] shrink-0" />
+          <div className="flex items-center gap-3 p-3 rounded-2xl bg-[#2BB673]/15 border-2 border-[#2BB673]/60">
+            <CheckCircle2 size={22} className="text-[#2BB673] shrink-0" />
             <div>
-              <div className="text-sm font-bold">All clear</div>
-              <div className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+              <div className="text-sm font-bold text-slate-900 dark:text-[#F7F3E9]">All clear</div>
+              <div className="text-[11px] text-[#3C5C47] dark:text-[#9CB0A3]">
                 Nothing is missing.
               </div>
             </div>
@@ -75,19 +76,19 @@ export const PublishStage: React.FC<{ store: MakerStore; onClose?: () => void }>
                   store.setSelectedTab(issue.tab);
                   onClose?.();
                 }}
-                className="w-full flex items-start gap-2.5 p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#272D3C] text-left transition-colors"
+                className="w-full flex items-start gap-2.5 p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] hover:border-[#F3C454] text-left transition-colors"
               >
                 <TriangleAlert
                   size={15}
                   className={
                     issue.isBlocking
                       ? 'text-[#F2545B] shrink-0 mt-0.5'
-                      : 'text-[#F59E0B] shrink-0 mt-0.5'
+                      : 'text-[#F3C454] shrink-0 mt-0.5'
                   }
                 />
                 <div className="min-w-0">
-                  <div className="text-xs font-bold">{issue.title}</div>
-                  <div className="text-[11px] text-slate-500 dark:text-[#949BB0] leading-snug">
+                  <div className="text-xs font-bold text-slate-900 dark:text-[#F7F3E9]">{issue.title}</div>
+                  <div className="text-[11px] text-[#3C5C47] dark:text-[#9CB0A3] leading-snug">
                     {issue.detail}
                   </div>
                 </div>
@@ -96,16 +97,16 @@ export const PublishStage: React.FC<{ store: MakerStore; onClose?: () => void }>
           </div>
         )}
 
-        <div className="pt-3 border-t border-slate-200/70 dark:border-white/[0.08] space-y-2">
-          <div className="text-xs font-extrabold">Levels</div>
+        <div className="pt-3 border-t-2 border-[#365B43]/60 space-y-2">
+          <div className="text-xs font-extrabold text-slate-900 dark:text-[#F7F3E9]">Levels</div>
           {currentProject.levels.map((lvl, idx) => (
             <div key={lvl.id} className="flex items-center gap-2 text-xs py-1">
-              <span className="w-5 h-5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-bold flex items-center justify-center">
+              <span className="w-5 h-5 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[10px] font-bold flex items-center justify-center">
                 {idx + 1}
               </span>
-              <span className="flex-1 truncate font-medium">{lvl.name}</span>
+              <span className="flex-1 truncate font-medium text-slate-900 dark:text-[#EFE9DB]">{lvl.name}</span>
               {lvl.hasPortal ? (
-                <Sparkles size={13} className="text-[#7C5CFF]" />
+                <Sparkles size={13} className="text-[#F3C454]" />
               ) : (
                 <TriangleAlert size={13} className="text-[#F2545B]" />
               )}
@@ -128,22 +129,22 @@ export const PublishStage: React.FC<{ store: MakerStore; onClose?: () => void }>
                 onChange={(e) =>
                   store.updateProject('rename game', (p) => ({ ...p, name: e.target.value }), false)
                 }
-                className="text-2xl font-black bg-transparent w-full focus:outline-none border-b border-transparent focus:border-[#7C5CFF]"
+                className="text-2xl font-black bg-transparent w-full focus:outline-none border-b border-transparent focus:border-[#F3C454]"
               />
-              <p className="text-xs text-slate-500 dark:text-[#949BB0] truncate">
+              <p className="text-xs text-[#3C5C47] dark:text-[#9CB0A3] truncate">
                 {currentProject.coverTagline || currentProject.tagline}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500 dark:text-[#949BB0]">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#3C5C47] dark:text-[#9CB0A3]">
             <span style={{ color: currentProject.colorHex }}>
               {currentProject.levels.length} level{currentProject.levels.length === 1 ? '' : 's'}
             </span>
             <span>·</span>
-            <span className="text-[#F59E0B]">{currentProject.difficulty}</span>
+            <span className="text-[#F3C454]">{currentProject.difficulty}</span>
             <span>·</span>
-            <span className={currentProject.published ? 'text-[#20B46A]' : ''}>
+            <span className={currentProject.published ? 'text-[#2BB673]' : ''}>
               {currentProject.published ? 'Ready to share' : 'Draft'}
             </span>
           </div>
@@ -164,7 +165,7 @@ export const PublishStage: React.FC<{ store: MakerStore; onClose?: () => void }>
                 )
               }
               placeholder="One-line hook for your title screen…"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-sm font-semibold focus:outline-none focus:border-[#F3C454]"
             />
           </div>
 
@@ -180,10 +181,10 @@ export const PublishStage: React.FC<{ store: MakerStore; onClose?: () => void }>
                     onClick={() =>
                       store.updateProject('set difficulty', (p) => ({ ...p, difficulty: diff }))
                     }
-                    className={`flex-1 py-2 rounded-xl text-xs font-bold transition-colors ${
+                    className={`flex-1 py-2 rounded-xl text-xs font-extrabold border-2 transition-colors ${
                       active
-                        ? 'bg-[#7C5CFF] text-white'
-                        : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                        ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                     }`}
                   >
                     {diff}
@@ -193,9 +194,9 @@ export const PublishStage: React.FC<{ store: MakerStore; onClose?: () => void }>
             </div>
           </div>
 
-          <label className="flex items-center justify-between pt-2 border-t border-slate-200/70 dark:border-white/[0.08] cursor-pointer">
+          <label className="flex items-center justify-between pt-2 border-t-2 border-[#365B43]/60 cursor-pointer">
             <div className="flex items-center gap-2 text-sm font-bold">
-              <MakerIcon symbol="checkmark.seal.fill" size={16} color="#20B46A" />
+              <MakerIcon symbol="checkmark.seal.fill" size={16} color="#2BB673" />
               <span>Mark as ready to play</span>
             </div>
             <input
@@ -207,7 +208,7 @@ export const PublishStage: React.FC<{ store: MakerStore; onClose?: () => void }>
                   published: e.target.checked,
                 }))
               }
-              className="accent-[#20B46A] w-4 h-4"
+              className="accent-[#2BB673] w-4 h-4"
             />
           </label>
         </MakerCard>
@@ -215,31 +216,31 @@ export const PublishStage: React.FC<{ store: MakerStore; onClose?: () => void }>
         {/* Share / Export card */}
         <MakerCard className="space-y-3">
           <div className="flex items-center gap-2">
-            <MakerIcon symbol="cube.fill" size={18} color="#7C5CFF" />
+            <MakerIcon symbol="cube.fill" size={18} color="#F3C454" />
             <h3 className="text-base font-extrabold">Share the game</h3>
           </div>
-          <p className="text-xs text-slate-500 dark:text-[#949BB0] leading-relaxed">
+          <p className="text-xs text-[#3C5C47] dark:text-[#9CB0A3] leading-relaxed">
             Packs every level, sculpted terrain, cast, rules, HUD, and optionally your custom `.glb` models into one `.maker.json` bundle.
           </p>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-500 dark:text-[#949BB0]">Your name</span>
+            <span className="text-xs font-bold text-[#3C5C47] dark:text-[#9CB0A3]">Your name</span>
             <input
               type="text"
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
               placeholder="Maker Creator"
-              className="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+              className="flex-1 px-3 py-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-semibold focus:outline-none focus:border-[#F3C454]"
             />
           </div>
 
-          <label className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-[#949BB0] cursor-pointer py-1">
+          <label className="flex items-center justify-between text-xs font-semibold text-[#3C5C47] dark:text-[#CBE0D2] cursor-pointer py-1">
             <span>Include custom 3D (.glb) models in bundle</span>
             <input
               type="checkbox"
               checked={includeAssets}
               onChange={(e) => setIncludeAssets(e.target.checked)}
-              className="accent-[#7C5CFF] w-4 h-4"
+              className="accent-[#2BB673] w-4 h-4"
             />
           </label>
 
@@ -247,7 +248,7 @@ export const PublishStage: React.FC<{ store: MakerStore; onClose?: () => void }>
             type="button"
             disabled={exporting}
             onClick={() => void handleDownload()}
-            className="w-full py-3 rounded-xl bg-[#7C5CFF] text-white text-sm font-bold hover:bg-[#6A48F5] inline-flex items-center justify-center gap-2 disabled:opacity-50"
+            className={`w-full py-3 rounded-2xl text-sm inline-flex items-center justify-center gap-2 disabled:opacity-50 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
           >
             <Download size={16} />
             <span>
@@ -262,18 +263,18 @@ export const PublishStage: React.FC<{ store: MakerStore; onClose?: () => void }>
       </main>
 
       {/* Right Inspector: Numbers */}
-      <aside className="w-full lg:w-72 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
-        <h3 className="text-base font-extrabold">The numbers</h3>
+      <aside className={`w-full lg:w-72 shrink-0 lg:h-full lg:min-h-0 border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4 ${EMBOSSED_PANEL_CLASS}`}>
+        <h3 className="text-base font-extrabold text-slate-900 dark:text-[#F7F3E9]">The numbers</h3>
         <div className="grid grid-cols-2 gap-2.5">
-          <CountTile value={`${currentProject.levels.length}`} label="Levels" tint="#20B46A" />
+          <CountTile value={`${currentProject.levels.length}`} label="Levels" tint="#2BB673" />
           <CountTile value={`${totalEntities}`} label="Things" tint="#38BDF8" />
-          <CountTile value={`${currentProject.enabledActions.length}`} label="Moves" tint="#F59E0B" />
-          <CountTile value={`${currentProject.hud.widgets.length}`} label="HUD parts" tint="#7C5CFF" />
+          <CountTile value={`${currentProject.enabledActions.length}`} label="Moves" tint="#F3C454" />
+          <CountTile value={`${currentProject.hud.widgets.length}`} label="HUD parts" tint="#6EE7B7" />
         </div>
 
-        <div className="pt-3 border-t border-slate-200/70 dark:border-white/[0.08] space-y-1">
+        <div className="pt-3 border-t-2 border-[#365B43]/60 space-y-1">
           <FieldLabel text="Saved locally" />
-          <p className="text-xs text-slate-500 dark:text-[#949BB0] leading-relaxed">
+          <p className="text-xs text-[#3C5C47] dark:text-[#9CB0A3] leading-relaxed">
             Everything stays in your browser until you download a `.maker.json` bundle to share.
           </p>
         </div>
@@ -306,18 +307,18 @@ export const PublishModal: React.FC<{ store: MakerStore; onClose: () => void }> 
         aria-modal="true"
         aria-label="Publish and Share Game"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-6xl h-[min(90vh,820px)] rounded-2xl bg-[#F4F5F8] dark:bg-[#0F1117] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-6xl h-[min(90vh,820px)] rounded-2xl bg-[#D7E6D5] dark:bg-[#0D1A12] border-[3px] border-[#365B43] shadow-2xl flex flex-col overflow-hidden"
       >
-        <header className="shrink-0 px-5 py-3 bg-white dark:bg-[#171A23] border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-3">
+        <header className="shrink-0 px-5 py-3 bg-[#E3EFE1] dark:bg-[#15281C] border-b-[3px] border-[#365B43] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-[#0EA5E9]/15 text-[#0EA5E9] flex items-center justify-center shrink-0">
-              <MakerIcon symbol="paperplane.fill" size={16} color="#0EA5E9" />
+            <div className="w-8 h-8 rounded-xl bg-[#F3C454]/20 border border-[#F3C454]/60 text-[#F3C454] flex items-center justify-center shrink-0">
+              <MakerIcon symbol="paperplane.fill" size={16} color="#F3C454" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm font-black tracking-tight truncate">
+              <h2 className="text-sm font-black tracking-tight truncate text-slate-900 dark:text-[#F7F3E9]">
                 Publish &amp; Share
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-[#949BB0] truncate">
+              <p className="text-[11px] text-[#3C5C47] dark:text-[#9CB0A3] truncate">
                 {store.currentProject.name} · Readiness checklist &amp; shareable bundle
               </p>
             </div>
@@ -326,7 +327,7 @@ export const PublishModal: React.FC<{ store: MakerStore; onClose: () => void }> 
             type="button"
             onClick={onClose}
             aria-label="Close Publish"
-            className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-500 hover:text-slate-900 dark:hover:text-white"
+            className="p-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] hover:border-[#F3C454] text-slate-900 dark:text-[#EFE9DB]"
           >
             <X size={16} />
           </button>

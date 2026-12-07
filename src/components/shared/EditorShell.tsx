@@ -10,7 +10,6 @@ import {
   Lightbulb,
   Mountain,
   Paintbrush,
-  Play,
   Redo2,
   Save,
   Settings,
@@ -68,18 +67,36 @@ import {
   useEditorResourceMonitor,
 } from '../../utils/resourceMonitor';
 
+import {
+  DrawnAudioIcon,
+  DrawnCastIcon,
+  DrawnInterfaceIcon,
+  DrawnLogicIcon,
+  DrawnMotionIcon,
+  DrawnRocketPlayIcon,
+  DrawnStudioBadgeIcon,
+  DrawnWorldIcon,
+  EMBOSSED_TAB_BASE,
+  EMBOSSED_TAB_DARK,
+  EMBOSSED_TAB_GREEN,
+  EMBOSSED_TAB_YELLOW,
+  type DrawnIconProps,
+} from '../world/DrawnWorldIcons';
+
 const STAGE_TABS: {
   id: StageTab;
   title: string;
+  subtitle: string;
   symbol: string;
   accent: string;
+  DrawnIcon: React.FC<DrawnIconProps>;
 }[] = [
-  { id: 'world', title: 'World', symbol: 'map.fill', accent: '#16A34A' },
-  { id: 'cast', title: 'Cast', symbol: 'person.2.fill', accent: '#0284C7' },
-  { id: 'motion', title: 'Motion', symbol: 'motion.studio', accent: '#6D4AFF' },
-  { id: 'logic', title: 'Logic', symbol: 'arrow.triangle.branch', accent: '#9333EA' },
-  { id: 'audio', title: 'Audio', symbol: 'speaker.wave.2.fill', accent: '#EC4899' },
-  { id: 'interface', title: 'Interface', symbol: 'slider.horizontal.3', accent: '#D97706' },
+  { id: 'world', title: 'World', subtitle: 'Paint the land', symbol: 'map.fill', accent: '#F3C454', DrawnIcon: DrawnWorldIcon },
+  { id: 'cast', title: 'Cast', subtitle: 'Meet your cast', symbol: 'person.2.fill', accent: '#F3C454', DrawnIcon: DrawnCastIcon },
+  { id: 'motion', title: 'Motion', subtitle: 'Move & dance', symbol: 'motion.studio', accent: '#F3C454', DrawnIcon: DrawnMotionIcon },
+  { id: 'logic', title: 'Logic', subtitle: 'Game rules', symbol: 'arrow.triangle.branch', accent: '#F3C454', DrawnIcon: DrawnLogicIcon },
+  { id: 'audio', title: 'Audio', subtitle: 'Sounds & music', symbol: 'speaker.wave.2.fill', accent: '#F3C454', DrawnIcon: DrawnAudioIcon },
+  { id: 'interface', title: 'HUD', subtitle: 'Hearts & score', symbol: 'slider.horizontal.3', accent: '#F3C454', DrawnIcon: DrawnInterfaceIcon },
 ];
 
 const AUTO_SAVE_META_DEBOUNCE_MS = 2500;
@@ -150,65 +167,71 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
   const hasBlockingPublishIssue = store.issues.some((i) => i.isBlocking);
 
   return (
-    <div className="h-dvh min-h-0 flex flex-col bg-[#F4F5F8] dark:bg-[#0F1117] text-slate-900 dark:text-[#F3F5FA] overflow-hidden transition-colors">
-      {/* Unified Studio Header: Project | 5 High-Contrast Stage Tabs | Create, AI, History, Settings, Publish, Play */}
+    <div className="h-dvh min-h-0 flex flex-col bg-[#B7D0B2] dark:bg-[#0A160E] text-slate-900 dark:text-[#F4EFE4] overflow-hidden transition-colors">
+      {/* Studio Header: Brand + Bold-Bordered Stage Tabs + Actions */}
       <Profiler id="EditorShell.Header" onRender={onEditorProfilerRender}>
-        <header className="shrink-0 bg-white dark:bg-[#151822] border-b border-slate-200/80 dark:border-white/[0.08] px-3 sm:px-4 py-2 flex items-center justify-between gap-4 z-30">
-          {/* Left: Back + Project Title */}
+        <header className="shrink-0 bg-[#AFC9AA] dark:bg-[#0A160E] border-b-[3px] border-[#365B43] px-3 sm:px-4 py-3 sm:py-3.5 flex items-center justify-between gap-3 z-30">
+          {/* Left: Back + Studio Emblem + Project Title */}
           <div className="flex items-center gap-2.5 shrink-0 min-w-0">
             <button
               type="button"
               onClick={() => store.closeProject()}
               title="Back to all games"
               aria-label="Back to all games"
-              className="h-9 px-2.5 rounded-xl bg-slate-100 dark:bg-[#1E2331] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-[#272D3E] inline-flex items-center gap-1.5 text-xs font-bold transition-colors shrink-0 whitespace-nowrap"
+              className={`h-11 px-3 rounded-2xl inline-flex items-center gap-1.5 text-xs shrink-0 whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
             >
-              <ChevronLeft size={15} strokeWidth={2.5} />
-              <span className="hidden xl:inline">Games</span>
+              <ChevronLeft size={16} strokeWidth={2.6} />
+              <span className="hidden 2xl:inline">Games</span>
             </button>
 
-            <h1 className="hidden md:block text-sm sm:text-[15px] font-display font-bold tracking-tight text-slate-900 dark:text-white truncate max-w-[165px]">
-              {currentProject.name}
-            </h1>
+            <div className="hidden lg:flex items-center gap-2.5 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-[#F3C454] border-[3px] border-[#2F503B] text-[#171C18] flex items-center justify-center shrink-0 shadow-[inset_0_2px_0_rgba(255,255,255,0.7),0_3px_0_rgba(10,20,14,0.45)]">
+                <DrawnStudioBadgeIcon size={24} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[10px] font-black uppercase tracking-wider text-emerald-900 dark:text-[#F3C454] leading-none">
+                  Your Studio
+                </div>
+                <h1 className="text-sm sm:text-base font-display font-extrabold tracking-tight text-slate-900 dark:text-[#F7F3E9] truncate max-w-[140px] leading-tight mt-0.5">
+                  {currentProject.name}
+                </h1>
+              </div>
+            </div>
           </div>
 
-          {/* Center: Bold, Contrasty Stage Tabs */}
+          {/* Center: Large Prominent Bold-Bordered Major Stage Tabs + Create */}
           <nav
             aria-label="Editor Stages"
-            className="flex items-center justify-center gap-1.5 p-1 rounded-2xl bg-slate-100/90 dark:bg-[#10131C] border border-slate-200/80 dark:border-white/[0.07] shrink-0"
+            className="flex items-center justify-center gap-2 sm:gap-2.5 shrink-0"
           >
             {STAGE_TABS.map((tab) => {
               const active = store.selectedTab === tab.id;
+              const DrawnIcon = tab.DrawnIcon;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => store.setSelectedTab(tab.id)}
-                  className={`h-8 sm:h-9 inline-flex items-center gap-2 px-3 sm:px-4 rounded-xl text-xs sm:text-[13px] font-extrabold tracking-tight transition-all shrink-0 whitespace-nowrap ${
-                    active
-                      ? 'text-white shadow-sm'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-[#1C2130] hover:text-slate-950 dark:hover:text-white'
+                  className={`h-[68px] sm:h-[76px] min-w-[74px] sm:min-w-[88px] px-3 sm:px-4 rounded-2xl flex flex-col items-center justify-center gap-1 text-center shrink-0 whitespace-nowrap ${EMBOSSED_TAB_BASE} ${
+                    active ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARK
                   }`}
-                  style={
-                    active
-                      ? { backgroundColor: tab.accent }
-                      : undefined
-                  }
                 >
-                  <MakerIcon
-                    symbol={tab.symbol}
-                    size={15}
-                    color={active ? '#FFFFFF' : tab.accent}
+                  <DrawnIcon
+                    size={26}
+                    className={active ? 'text-[#171C18] shrink-0' : 'text-[#D99B26] dark:text-[#F3C454] shrink-0'}
                   />
-                  <span>{tab.title}</span>
+                  <span
+                    className={`text-xs sm:text-[13px] leading-none ${
+                      active ? 'uppercase font-black tracking-wider' : 'font-extrabold tracking-tight'
+                    }`}
+                  >
+                    {tab.title}
+                  </span>
                 </button>
               );
             })}
-          </nav>
 
-          {/* Right: Focused Creation & Action Controls */}
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Create Studio Dropdown */}
+            {/* Create Studio Dropdown (Prominent Major Tab) */}
             <div className="relative">
               <button
                 type="button"
@@ -216,15 +239,16 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                   setCreateMenuOpen((v) => !v);
                   setSettingsMenuOpen(false);
                 }}
-                className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors border ${
-                  createMenuOpen
-                    ? 'bg-[#6D4AFF] border-[#6D4AFF] text-white'
-                    : 'bg-[#6D4AFF]/12 dark:bg-[#7C5CFF]/18 border-[#6D4AFF]/25 text-[#5B3DF5] dark:text-[#C4B5FD] hover:bg-[#6D4AFF]/20'
+                title="Open Maker Studios"
+                className={`h-[68px] sm:h-[76px] min-w-[74px] sm:min-w-[88px] px-3 sm:px-4 rounded-2xl flex flex-col items-center justify-center gap-1 text-center whitespace-nowrap ${EMBOSSED_TAB_BASE} ${
+                  createMenuOpen ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARK
                 }`}
               >
-                <Wand2 size={14} />
-                <span>Create</span>
-                <ChevronDown size={12} />
+                <Wand2 size={24} className={createMenuOpen ? 'text-[#171C18]' : 'text-[#D99B26] dark:text-[#F3C454]'} />
+                <span className="inline-flex items-center gap-1 text-xs sm:text-[13px] leading-none">
+                  <span>Create</span>
+                  <ChevronDown size={12} />
+                </span>
               </button>
 
               {createMenuOpen && (
@@ -233,8 +257,8 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                     className="fixed inset-0 z-20"
                     onClick={() => setCreateMenuOpen(false)}
                   />
-                  <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-white dark:bg-[#171A23] shadow-2xl border border-slate-200/80 dark:border-white/[0.1] py-1.5 z-30">
-                    <div className="px-3.5 py-1 text-[11px] font-bold text-slate-400">
+                  <div className="absolute right-0 mt-2 w-68 rounded-2xl bg-[#FAF7EF] dark:bg-[#15251B] shadow-[0_8px_0_rgba(10,20,14,0.45)] border-[3px] border-[#365B43] py-2 z-30">
+                    <div className="px-3.5 py-1 text-[11px] font-black uppercase tracking-wider text-emerald-900 dark:text-[#F3C454]">
                       Maker Studios
                     </div>
                     {[
@@ -242,35 +266,35 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                         label: 'Object Maker',
                         desc: 'Sculpt props & mechanisms',
                         Icon: Shapes,
-                        color: '#7C5CFF',
+                        color: '#F3C454',
                         action: () => store.openObjectMaker(),
                       },
                       {
                         label: 'Plant Maker',
                         desc: 'Leaves, fans & flowers',
                         Icon: Sprout,
-                        color: '#20B46A',
+                        color: '#2BB673',
                         action: () => store.openPlantMaker(),
                       },
                       {
                         label: 'Character Maker',
                         desc: 'Clay rig, morphs & voices',
                         Icon: User,
-                        color: '#A855F7',
+                        color: '#F3C454',
                         action: () => store.openCharacterMaker(),
                       },
                       {
                         label: 'Creature Maker',
                         desc: 'Animals, beasts & abilities',
                         Icon: Sparkles,
-                        color: '#EC4899',
+                        color: '#F59E0B',
                         action: () => store.openMonsterMaker(),
                       },
                       {
                         label: 'Tree Maker',
                         desc: 'Canopy trunks & branches',
                         Icon: Trees,
-                        color: '#16A34A',
+                        color: '#2BB673',
                         action: () => store.openTreeMaker(),
                       },
                       {
@@ -294,17 +318,17 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setCreateMenuOpen(false);
                             item.action();
                           }}
-                          className="w-full px-3.5 py-2 flex items-center gap-2.5 text-left hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                          className="w-full px-3.5 py-2 flex items-center gap-2.5 text-left hover:bg-[#E4EFE2] dark:hover:bg-[#243C2E] transition-colors"
                         >
                           <span
-                            className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-                            style={{ backgroundColor: `${item.color}20`, color: item.color }}
+                            className="w-8 h-8 rounded-xl border-2 border-[#365B43] bg-[#D1E2CE] dark:bg-[#0F1C14] flex items-center justify-center shrink-0"
+                            style={{ color: item.color }}
                           >
                             <Icon size={14} />
                           </span>
                           <div className="min-w-0">
                             <div className="text-xs font-extrabold leading-tight">{item.label}</div>
-                            <div className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                            <div className="text-[11px] text-slate-600 dark:text-[#AFC3B4]">
                               {item.desc}
                             </div>
                           </div>
@@ -312,21 +336,21 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                       );
                     })}
 
-                    <div className="my-1.5 border-t border-slate-200/70 dark:border-white/[0.08]" />
-                    <div className="px-3.5 py-1 text-[11px] font-bold text-slate-400">
+                    <div className="my-1.5 border-t-2 border-[#365B43]" />
+                    <div className="px-3.5 py-1 text-[11px] font-black uppercase tracking-wider text-emerald-900 dark:text-[#F3C454]">
                       Sky, Surfaces &amp; Effects
                     </div>
                     {[
                       {
                         label: 'Atmosphere & Sky',
                         Icon: CloudSun,
-                        color: '#0EA5E9',
+                        color: '#38BDF8',
                         action: () => store.setShowingAtmosphereDrawer(!store.showingAtmosphereDrawer),
                       },
                       {
                         label: 'Texture Maker',
                         Icon: Layers,
-                        color: '#7C5CFF',
+                        color: '#F3C454',
                         action: () => store.setShowingTextureStudio(true),
                       },
                       {
@@ -341,14 +365,14 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                       {
                         label: 'Vertex Paint',
                         Icon: Paintbrush,
-                        color: '#EC4899',
+                        color: '#F3C454',
                         action: () =>
                           store.setVertexPaintTarget(store.selectedEntityID ?? 'forestTree'),
                       },
                       {
                         label: 'Terrain Heightmap',
                         Icon: Mountain,
-                        color: '#20B46A',
+                        color: '#2BB673',
                         action: () => store.setShowingTerrainEditor(true),
                       },
                     ].map((item) => {
@@ -361,7 +385,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setCreateMenuOpen(false);
                             item.action();
                           }}
-                          className="w-full px-3.5 py-1.5 flex items-center gap-2.5 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                          className="w-full px-3.5 py-1.5 flex items-center gap-2.5 text-left text-xs font-bold hover:bg-[#E4EFE2] dark:hover:bg-[#243C2E] transition-colors"
                         >
                           <Icon size={14} style={{ color: item.color }} />
                           <span>{item.label}</span>
@@ -372,7 +396,10 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                 </>
               )}
             </div>
+          </nav>
 
+          {/* Right: Bold-Bordered Tools & Play CTA */}
+          <div className="flex items-center gap-2 shrink-0">
             {/* AI Helper */}
             <button
               type="button"
@@ -380,27 +407,25 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
               title="AI Helper"
               aria-label="Toggle AI Helper"
               aria-pressed={aiPanelState.isOpen}
-              className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors shrink-0 border ${
-                aiPanelState.isOpen
-                  ? 'bg-[#6D4AFF] border-[#6D4AFF] text-white shadow-xs'
-                  : 'bg-slate-100 dark:bg-[#1E2331] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:border-[#6D4AFF]/50'
+              className={`h-10 inline-flex items-center gap-1.5 px-3 rounded-2xl text-xs whitespace-nowrap shrink-0 ${EMBOSSED_TAB_BASE} ${
+                aiPanelState.isOpen ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARK
               }`}
             >
-              <Sparkles size={14} className={aiPanelState.isOpen ? 'text-white' : 'text-[#F59E0B]'} />
-              <span>AI</span>
+              <Sparkles size={15} className={aiPanelState.isOpen ? 'text-[#171C18]' : 'text-[#D99B26] dark:text-[#F3C454]'} />
+              <span className="hidden xl:inline">AI</span>
             </button>
 
             {/* Undo / Redo Group */}
-            <div className="hidden sm:inline-flex items-center h-9 rounded-xl bg-slate-100 dark:bg-[#1E2331] border border-slate-200/80 dark:border-white/[0.08] p-0.5 shrink-0">
+            <div className={`hidden sm:inline-flex items-center h-10 rounded-2xl p-0.5 shrink-0 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}>
               <button
                 type="button"
                 disabled={!store.canUndo}
                 onClick={() => store.undo()}
                 title={store.canUndo ? `Undo ${store.undoLabel}` : 'Undo'}
                 aria-label="Undo"
-                className="w-8 h-full rounded-lg flex items-center justify-center disabled:opacity-35 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-[#2A3142] transition-colors"
+                className="w-8 h-full rounded-xl flex items-center justify-center disabled:opacity-35 text-slate-700 dark:text-[#E5E0D3] hover:bg-white dark:hover:bg-[#23352B] transition-colors"
               >
-                <Undo2 size={14} />
+                <Undo2 size={15} />
               </button>
               <button
                 type="button"
@@ -408,13 +433,13 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                 onClick={() => store.redo()}
                 title="Redo"
                 aria-label="Redo"
-                className="w-8 h-full rounded-lg flex items-center justify-center disabled:opacity-35 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-[#2A3142] transition-colors"
+                className="w-8 h-full rounded-xl flex items-center justify-center disabled:opacity-35 text-slate-700 dark:text-[#E5E0D3] hover:bg-white dark:hover:bg-[#23352B] transition-colors"
               >
-                <Redo2 size={14} />
+                <Redo2 size={15} />
               </button>
             </div>
 
-            {/* Settings & Project Menu (Theme, Hints, Atmosphere, Vault, Save, Director, Export) */}
+            {/* Settings & Project Menu */}
             <div className="relative">
               <button
                 type="button"
@@ -424,14 +449,12 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                 }}
                 aria-expanded={settingsMenuOpen}
                 title="Studio Settings, Theme, Hints & Project Tools"
-                className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors border shrink-0 ${
-                  settingsMenuOpen
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-transparent'
-                    : 'bg-slate-100 dark:bg-[#1E2331] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-[#272D3E]'
+                className={`h-10 inline-flex items-center gap-1.5 px-3 rounded-2xl text-xs whitespace-nowrap shrink-0 ${EMBOSSED_TAB_BASE} ${
+                  settingsMenuOpen ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARK
                 }`}
               >
-                <Settings size={14} />
-                <span className="hidden lg:inline">Settings</span>
+                <Settings size={15} />
+                <span className="hidden 2xl:inline">Settings</span>
               </button>
 
               {settingsMenuOpen && (
@@ -440,28 +463,28 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                     className="fixed inset-0 z-20"
                     onClick={() => setSettingsMenuOpen(false)}
                   />
-                  <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-white dark:bg-[#171A23] shadow-2xl border border-slate-200/80 dark:border-white/[0.1] p-2.5 space-y-2 z-30">
-                    <div className="px-1.5 py-0.5 text-[11px] font-bold text-slate-400">
+                  <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-[#E6F0E4] dark:bg-[#15251B] shadow-[0_8px_0_rgba(10,20,14,0.45)] border-[3px] border-[#365B43] p-2.5 space-y-2 z-30">
+                    <div className="px-1.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-emerald-900 dark:text-[#F3C454]">
                       Preferences
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.06]">
+                    <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43]">
                       <span className="text-xs font-bold">Appearance</span>
                       <ThemeToggle theme={store.theme} onChange={store.setTheme} compact />
                     </div>
 
-                    <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.06] cursor-pointer">
+                    <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] cursor-pointer">
                       <span className="text-xs font-bold">Guided Workflow Hints</span>
                       <input
                         type="checkbox"
                         checked={hintsEnabled}
                         onChange={(e) => setHintsEnabled(e.target.checked)}
-                        className="accent-[#6D4AFF] w-4 h-4"
+                        className="accent-[#F3C454] w-4 h-4"
                       />
                     </label>
 
-                    <div className="border-t border-slate-200/70 dark:border-white/[0.08] pt-1.5">
-                      <div className="px-1.5 pb-1 text-[11px] font-bold text-slate-400">
+                    <div className="border-t-2 border-[#365B43] pt-1.5">
+                      <div className="px-1.5 pb-1 text-[11px] font-black uppercase tracking-wider text-emerald-900 dark:text-[#F3C454]">
                         World &amp; Project Tools
                       </div>
                       <div className="space-y-0.5">
@@ -471,17 +494,17 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setSettingsMenuOpen(false);
                             store.setShowingAtmosphereDrawer(!store.showingAtmosphereDrawer);
                           }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                          className="w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
                         >
                           <span className="flex items-center gap-2.5">
                             <TimeOfDayIcon
                               preset={activeTimePreset}
                               size={14}
-                              className="text-[#0EA5E9]"
+                              className="text-[#38BDF8]"
                             />
                             <span>Atmosphere &amp; Sky</span>
                           </span>
-                          <CloudSun size={13} className="text-slate-400" />
+                          <CloudSun size={13} className="text-slate-500 dark:text-[#AFC3B4]" />
                         </button>
 
                         <button
@@ -490,13 +513,13 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setSettingsMenuOpen(false);
                             store.setShowingAssetVault(true);
                           }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                          className="w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
                         >
                           <span className="flex items-center gap-2.5">
-                            <Box size={14} className="text-[#7C5CFF]" />
+                            <Box size={14} className="text-[#F3C454]" />
                             <span>3D Asset Vault</span>
                           </span>
-                          <span className="text-[11px] font-bold tabular-nums text-slate-400">
+                          <span className="text-[11px] font-bold tabular-nums text-slate-500 dark:text-[#AFC3B4]">
                             {store.customAssets.length}
                           </span>
                         </button>
@@ -507,9 +530,9 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setSettingsMenuOpen(false);
                             store.setShowingPresets(true);
                           }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
                         >
-                          <Save size={14} className="text-[#20B46A]" />
+                          <Save size={14} className="text-[#2BB673]" />
                           <span>Save &amp; Load Presets</span>
                         </button>
 
@@ -519,7 +542,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setSettingsMenuOpen(false);
                             store.setShowingDirector(true);
                           }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
                         >
                           <Clapperboard size={14} className="text-[#F59E0B]" />
                           <span>Story Director</span>
@@ -531,7 +554,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setSettingsMenuOpen(false);
                             store.setShowingIdeas(true);
                           }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
                         >
                           <Lightbulb size={14} className="text-[#F59E0B]" />
                           <span>Ideas Coach</span>
@@ -543,9 +566,9 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setSettingsMenuOpen(false);
                             setShowingExportZip(true);
                           }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
                         >
-                          <FileArchive size={14} className="text-[#7C5CFF]" />
+                          <FileArchive size={14} className="text-[#F3C454]" />
                           <span>Export Adventure ZIP</span>
                         </button>
                       </div>
@@ -560,22 +583,20 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
               type="button"
               onClick={() => store.setShowingPublish(true)}
               title="Publish & Share Game"
-              className={`relative h-9 inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors border shrink-0 ${
-                store.showingPublish
-                  ? 'bg-[#0284C7] border-[#0284C7] text-white'
-                  : 'bg-[#0EA5E9]/12 border-[#0EA5E9]/30 text-[#0284C7] dark:text-[#38BDF8] hover:bg-[#0EA5E9]/20'
+              className={`relative h-10 inline-flex items-center gap-1.5 px-3 rounded-2xl text-xs whitespace-nowrap shrink-0 ${EMBOSSED_TAB_BASE} ${
+                store.showingPublish ? EMBOSSED_TAB_GREEN : EMBOSSED_TAB_DARK
               }`}
             >
               <MakerIcon
                 symbol="paperplane.fill"
-                size={13}
-                color={store.showingPublish ? '#FFFFFF' : '#0EA5E9'}
+                size={14}
+                color={store.showingPublish ? '#FFFFFF' : '#2BB673'}
               />
-              <span className="hidden sm:inline">Publish</span>
+              <span className="hidden xl:inline">Share</span>
               {hasBlockingPublishIssue && !store.showingPublish && (
                 <span
                   aria-hidden="true"
-                  className="w-2 h-2 rounded-full bg-[#F59E0B]"
+                  className="w-2 h-2 rounded-full bg-[#F3C454]"
                 />
               )}
             </button>
@@ -587,10 +608,10 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                 store.setPlayFromPoint(null);
                 store.setIsPlaying(true);
               }}
-              className="h-9 inline-flex items-center gap-1.5 px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs sm:text-[13px] font-extrabold shadow-sm shrink-0 whitespace-nowrap transition-colors"
+              className={`h-[68px] sm:h-[76px] inline-flex flex-col items-center justify-center gap-1 px-5 rounded-2xl text-xs sm:text-sm shrink-0 whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
             >
-              <Play size={13} fill="currentColor" />
-              <span>Play</span>
+              <DrawnRocketPlayIcon size={24} />
+              <span className="leading-none">Play!</span>
             </button>
           </div>
         </header>

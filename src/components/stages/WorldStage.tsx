@@ -7,10 +7,8 @@ import {
   Compass,
   Crosshair,
   Eraser,
-  Eye,
   Gamepad2,
   Globe,
-  HelpCircle,
   Lock,
   Map as MapIcon,
   MapPin,
@@ -177,6 +175,23 @@ import {
   type LeftCreationTab,
   type LeftPropsSubTab,
 } from '../world/WorldLeftCreationPanel';
+import {
+  DrawnAddIslandIcon,
+  DrawnClearTintIcon,
+  DrawnCube3DIcon,
+  DrawnFlagLandIcon,
+  DrawnLightbulbIcon,
+  DrawnMap2DIcon,
+  DrawnOceanEraseIcon,
+  DrawnPaintLandIcon,
+  DrawnPickHandIcon,
+  DrawnWorldIcon,
+  EMBOSSED_PANEL_CLASS,
+  EMBOSSED_TAB_BASE,
+  EMBOSSED_TAB_DARK,
+  EMBOSSED_TAB_DARKER,
+  EMBOSSED_TAB_YELLOW,
+} from '../world/DrawnWorldIcons';
 import { WorldViewport3D } from '../world/WorldViewport3D';
 
 const DropKinds: EntityKind[] = [
@@ -996,7 +1011,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     <div className="h-full min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden maker-scroll">
       {/* Left sidebar: Contextual AI Creator OR Focused Creation & Land Elements Panel */}
       {aiPanelState.isOpen ? (
-        <aside className="w-full lg:w-[296px] xl:w-[320px] shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] overflow-hidden flex flex-col">
+        <aside className={`w-full lg:w-[296px] xl:w-[320px] shrink-0 lg:h-full lg:min-h-0 lg:my-2.5 lg:ml-2.5 lg:h-[calc(100%-1.25rem)] rounded-2xl overflow-hidden flex flex-col ${EMBOSSED_PANEL_CLASS}`}>
           <ContextualAiPanel
             store={store}
             initialContext={aiPanelState.preferredContext}
@@ -1074,14 +1089,14 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 <div className="relative">
                   <Search
                     size={13}
-                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#3C5C47] dark:text-[#9CB0A3] pointer-events-none"
                   />
             <input
               type="text"
               value={contentsSearch}
               onChange={(e) => setContentsSearch(e.target.value)}
               placeholder="Search characters, objects, buildings…"
-              className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-medium border border-slate-200/60 dark:border-white/[0.06] focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]"
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] text-xs font-medium text-[#17281E] dark:text-[#EFE9DB] placeholder:text-[#557761] dark:placeholder:text-[#789681] border-2 border-[#365B43] focus:outline-none focus:border-[#F3C454]"
             />
           </div>
 
@@ -1089,7 +1104,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           <div className="space-y-3">
             {(showHeroInContents || actorsInLevel.length > 0 || unplacedCharacterAssets.length > 0) && (
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-[#7D859B] px-1">
+                <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3] px-1">
                   <span>Cast &amp; NPCs</span>
                   <span className="tabular-nums">
                     {(currentLevel.hasStart && showHeroInContents ? 1 : 0) + actorsInLevel.length} placed
@@ -1108,12 +1123,12 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           e.dataTransfer.setData('text/plain', currentProject.heroName);
                           e.dataTransfer.effectAllowed = 'copy';
                         }}
-                        className={`w-full flex items-center gap-1.5 px-2 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-grab active:cursor-grabbing ${
+                        className={`w-full flex items-center gap-1.5 px-2 py-1.5 rounded-xl text-xs font-semibold border-2 transition-colors cursor-grab active:cursor-grabbing ${
                           heroSelected || placingHeroNow
-                            ? 'bg-[#7C5CFF]/15 border-[#7C5CFF] text-[#7C5CFF]'
+                            ? 'bg-[#F3C454]/20 border-[#F3C454] text-[#8B5E00] dark:text-[#F3C454]'
                             : heroPlaced
-                            ? 'bg-violet-500/8 border-violet-500/30 text-slate-900 dark:text-white hover:bg-violet-500/14'
-                            : 'bg-slate-50/70 dark:bg-[#1B1F2B]/50 border-slate-200/60 dark:border-white/[0.06] text-slate-500 dark:text-[#8E96AB] hover:border-slate-300 dark:hover:border-white/20'
+                            ? 'bg-[#2BB673]/12 border-[#2BB673]/40 text-[#17281E] dark:text-[#EFE9DB] hover:bg-[#2BB673]/20'
+                            : 'bg-[#D1E2CE] dark:bg-[#1B2F23] border-[#365B43] text-[#3C5C47] dark:text-[#A4BFA9] hover:border-[#F3C454]/60'
                         }`}
                         title={
                           heroPlaced
@@ -1130,7 +1145,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           <span className="truncate flex-1">{currentProject.heroName}</span>
                           <span
                             className={`text-[10px] font-bold shrink-0 ${
-                              heroPlaced ? 'text-[#7C5CFF]' : 'text-slate-400 dark:text-[#7D859B]'
+                              heroPlaced ? 'text-[#2BB673] dark:text-[#6EE7B7]' : 'text-[#557761] dark:text-[#789681]'
                             }`}
                           >
                             {heroPlaced ? 'On map' : 'Unplaced'}
@@ -1140,10 +1155,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           type="button"
                           onClick={() => focusHeroStart(!placingHeroNow)}
                           title="Click on the 3D/2D map to place Hero"
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-extrabold transition-colors shrink-0 ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-extrabold transition-colors shrink-0 border ${
                             placingHeroNow
-                              ? 'bg-[#7C5CFF] text-white'
-                              : 'bg-[#7C5CFF]/12 text-[#7C5CFF] hover:bg-[#7C5CFF] hover:text-white'
+                              ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                              : 'bg-[#F3C454]/20 border-[#F3C454]/50 text-[#8B5E00] dark:text-[#F3C454] hover:bg-[#F3C454] hover:text-[#171C18]'
                           }`}
                         >
                           <MapPin size={10} />
@@ -1168,10 +1183,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         }}
                         onClick={() => focusEntity(ent)}
                         title={`Click to magnify map to ${ent.name}`}
-                        className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-xl text-left text-xs font-semibold border transition-colors ${
+                        className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-xl text-left text-xs font-semibold border-2 transition-colors ${
                           active
-                            ? 'bg-[#7C5CFF]/15 border-[#7C5CFF] text-[#7C5CFF]'
-                            : 'bg-emerald-500/8 border-emerald-500/30 text-slate-900 dark:text-white hover:bg-emerald-500/14'
+                            ? 'bg-[#F3C454]/20 border-[#F3C454] text-[#8B5E00] dark:text-[#F3C454]'
+                            : 'bg-[#2BB673]/12 border-[#2BB673]/40 text-[#17281E] dark:text-[#EFE9DB] hover:bg-[#2BB673]/20'
                         }`}
                       >
                         <CharacterShapeIcon
@@ -1180,7 +1195,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           size={22}
                         />
                         <span className="truncate flex-1">{ent.name}</span>
-                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold shrink-0">
+                        <span className="text-[10px] text-[#15803D] dark:text-[#6EE7B7] font-bold shrink-0">
                           {ent.isBuddy ? 'Buddy · On map' : `${EntityKindMeta[ent.kind].title} · On map`}
                         </span>
                       </button>
@@ -1214,10 +1229,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           store.setActiveWorldDomain('select');
                         }}
                         title={`Drag ${asset.name} onto the map, or click to arm placement`}
-                        className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-xl text-left text-xs font-semibold border transition-colors cursor-grab active:cursor-grabbing ${
+                        className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-xl text-left text-xs font-semibold border-2 transition-colors cursor-grab active:cursor-grabbing ${
                           armed
-                            ? 'bg-[#20B46A]/15 border-[#20B46A] text-slate-900 dark:text-white'
-                            : 'bg-slate-50/70 dark:bg-[#1B1F2B]/50 border-slate-200/60 dark:border-white/[0.06] text-slate-500 dark:text-[#8E96AB] hover:border-slate-300 dark:hover:border-white/20'
+                            ? 'bg-[#2BB673]/20 border-[#2BB673] text-[#17281E] dark:text-[#EFE9DB]'
+                            : 'bg-[#D1E2CE] dark:bg-[#1B2F23] border-[#365B43] text-[#3C5C47] dark:text-[#A4BFA9] hover:border-[#F3C454]/60'
                         }`}
                       >
                         <CharacterShapeIcon
@@ -1226,7 +1241,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           size={22}
                         />
                         <span className="truncate flex-1">{asset.name}</span>
-                        <span className="text-[10px] text-slate-400 dark:text-[#7D859B] shrink-0">
+                        <span className="text-[10px] text-[#557761] dark:text-[#789681] shrink-0">
                           {armed ? 'Click map' : 'Unplaced'}
                         </span>
                       </button>
@@ -1238,7 +1253,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
             {propsInLevel.length > 0 && (
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-[#7D859B] px-1">
+                <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3] px-1">
                   <span>Objects &amp; Props</span>
                   <span className="tabular-nums">{propsInLevel.length}</span>
                 </div>
@@ -1250,15 +1265,15 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         key={ent.id}
                         type="button"
                         onClick={() => focusEntity(ent)}
-                        className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-xl text-left text-xs font-semibold border transition-colors ${
+                        className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-xl text-left text-xs font-semibold border-2 transition-colors ${
                           active
-                            ? 'bg-[#7C5CFF]/15 border-[#7C5CFF] text-[#7C5CFF]'
-                            : 'bg-amber-900/6 dark:bg-amber-950/20 border-amber-800/25 text-slate-900 dark:text-white hover:bg-amber-900/12'
+                            ? 'bg-[#F3C454]/20 border-[#F3C454] text-[#8B5E00] dark:text-[#F3C454]'
+                            : 'bg-[#F3C454]/10 border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] hover:bg-[#F3C454]/18'
                         }`}
                       >
                         <PropChairIcon size={22} />
                         <span className="truncate flex-1">{ent.name}</span>
-                        <span className="text-[10px] text-[#8B5A2B] dark:text-amber-400/90 font-bold shrink-0">
+                        <span className="text-[10px] text-[#8B5E00] dark:text-[#F3C454] font-bold shrink-0">
                           On map
                         </span>
                       </button>
@@ -1270,7 +1285,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
             {buildingsInLevel.length > 0 && (
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-[#7D859B] px-1">
+                <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3] px-1">
                   <span>Buildings</span>
                   <span className="tabular-nums">{buildingsInLevel.length}</span>
                 </div>
@@ -1282,15 +1297,15 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         key={ent.id}
                         type="button"
                         onClick={() => focusEntity(ent)}
-                        className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-xl text-left text-xs font-semibold border transition-colors ${
+                        className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-xl text-left text-xs font-semibold border-2 transition-colors ${
                           active
-                            ? 'bg-[#7C5CFF]/15 border-[#7C5CFF] text-[#7C5CFF]'
-                            : 'bg-slate-500/10 border-slate-500/30 text-slate-900 dark:text-white hover:bg-slate-500/16'
+                            ? 'bg-[#F3C454]/20 border-[#F3C454] text-[#8B5E00] dark:text-[#F3C454]'
+                            : 'bg-[#D1E2CE] dark:bg-[#1B2F23] border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] hover:bg-[#E4EFE2] dark:hover:bg-[#243C2E]'
                         }`}
                       >
                         <BuildingHouseIcon size={22} />
                         <span className="truncate flex-1">{ent.name}</span>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold shrink-0">
+                        <span className="text-[10px] text-[#3C5C47] dark:text-[#A4BFA9] font-bold shrink-0">
                           On map
                         </span>
                       </button>
@@ -1302,21 +1317,21 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           </div>
 
           {/* Collapsible Level Essentials & Rules */}
-          <div className="rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#1C202B] overflow-hidden">
+          <div className="rounded-2xl border-2 border-[#365B43] bg-[#D1E2CE] dark:bg-[#0F1C14] overflow-hidden">
             <button
               type="button"
               onClick={() => setShowLevelSettings((v) => !v)}
-              className="w-full px-3 py-2.5 flex items-center justify-between text-xs font-extrabold hover:bg-slate-100 dark:hover:bg-[#232938]"
+              className="w-full px-3 py-2.5 flex items-center justify-between text-xs font-extrabold text-[#17281E] dark:text-[#EFE9DB] hover:bg-[#E4EFE2] dark:hover:bg-[#1B2F23]"
             >
               <span className="flex items-center gap-1.5">
-                <SlidersHorizontal size={13} className="text-[#7C5CFF]" />
+                <SlidersHorizontal size={13} className="text-[#D97706] dark:text-[#F3C454]" />
                 <span>Level Settings &amp; Rules</span>
               </span>
               {showLevelSettings ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
             </button>
 
             {showLevelSettings && (
-              <div className="p-3 pt-1 space-y-3.5 border-t border-slate-200/70 dark:border-white/[0.06]">
+              <div className="p-3 pt-1.5 space-y-3.5 border-t border-[#365B43]/60">
                 {/* Level name */}
                 <div className="space-y-1">
                   <FieldLabel text="Level name" />
@@ -1330,7 +1345,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         false
                       )
                     }
-                    className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/60 dark:border-white/[0.06] text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]"
+                    className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-xs font-semibold focus:outline-none focus:border-[#F3C454]"
                   />
                 </div>
 
@@ -1378,10 +1393,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               };
                             });
                           }}
-                          className={`px-2 py-1.5 rounded-xl text-[10px] font-bold border text-left transition-colors ${
+                          className={`px-2 py-1.5 rounded-xl text-[10px] font-bold border-2 text-left transition-colors ${
                             active
-                              ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 text-[#7C5CFF]'
-                              : 'border-transparent bg-white dark:bg-[#171A23] text-slate-600 dark:text-[#949BB0]'
+                              ? 'border-[#2F503B] bg-[#F3C454] text-[#171C18]'
+                              : 'border-[#365B43] bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#3C5C47] dark:text-[#A4BFA9]'
                           }`}
                         >
                           {et.title}
@@ -1401,10 +1416,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         onClick={() =>
                           store.updateLevel('enable auto swim', (lvl) => ({ ...lvl, canSwim: true }))
                         }
-                        className={`px-2 py-1.5 rounded-xl text-[10px] font-bold border ${
+                        className={`px-2 py-1.5 rounded-xl text-[10px] font-bold border-2 ${
                           currentLevel.canSwim !== false
-                            ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]'
-                            : 'border-transparent bg-white dark:bg-[#171A23] text-slate-600 dark:text-[#949BB0]'
+                            ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#0284C7] dark:text-[#38BDF8]'
+                            : 'border-[#365B43] bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#3C5C47] dark:text-[#A4BFA9]'
                         }`}
                       >
                         Auto-swim
@@ -1414,10 +1429,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         onClick={() =>
                           store.updateLevel('disable auto swim', (lvl) => ({ ...lvl, canSwim: false }))
                         }
-                        className={`px-2 py-1.5 rounded-xl text-[10px] font-bold border ${
+                        className={`px-2 py-1.5 rounded-xl text-[10px] font-bold border-2 ${
                           currentLevel.canSwim === false
-                            ? 'border-[#F59E0B] bg-[#F59E0B]/15 text-[#F59E0B]'
-                            : 'border-transparent bg-white dark:bg-[#171A23] text-slate-600 dark:text-[#949BB0]'
+                            ? 'border-[#F3C454] bg-[#F3C454]/20 text-[#8B5E00] dark:text-[#F3C454]'
+                            : 'border-[#365B43] bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#3C5C47] dark:text-[#A4BFA9]'
                         }`}
                       >
                         Splash respawn
@@ -1439,12 +1454,12 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     }));
                   };
                   return (
-                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#171A23] space-y-2.5 border border-[#20B46A]/25">
+                    <div className="p-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] space-y-2.5 border-2 border-[#2BB673]/50">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-extrabold text-[#20B46A]">
+                        <span className="text-[11px] font-extrabold text-[#15803D] dark:text-[#6EE7B7]">
                           Platformer Layers &amp; Style
                         </span>
-                        <span className="text-[10px] font-bold text-slate-400 dark:text-[#949BB0]">
+                        <span className="text-[10px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">
                           {sCfg.segments.length} plats · {sCfg.vines.length} climbs · {sCfg.secretRooms.length} rooms
                         </span>
                       </div>
@@ -1459,14 +1474,14 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               const nextPreset = createSideScrollerPresetConfig(nextLayout, sCfg.theme);
                               updateSideCfg('apply platformer layout', () => nextPreset);
                             }}
-                            className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-bold"
+                            className="w-full px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-bold"
                           >
-                            <option value="flat2D">Flat 2D Run</option>
-                            <option value="verticalClimber">Vertical Tower (DK)</option>
-                            <option value="layeredJungle">Layered Jungle (DKC)</option>
-                            <option value="underwater">Underwater Coral</option>
-                            <option value="skyTemple">Sky Temple</option>
-                            <option value="cavern">Crystal Cavern</option>
+                            <option value="flat2D" className="bg-white dark:bg-[#15251B]">Flat 2D Run</option>
+                            <option value="verticalClimber" className="bg-white dark:bg-[#15251B]">Vertical Tower (DK)</option>
+                            <option value="layeredJungle" className="bg-white dark:bg-[#15251B]">Layered Jungle (DKC)</option>
+                            <option value="underwater" className="bg-white dark:bg-[#15251B]">Underwater Coral</option>
+                            <option value="skyTemple" className="bg-white dark:bg-[#15251B]">Sky Temple</option>
+                            <option value="cavern" className="bg-white dark:bg-[#15251B]">Crystal Cavern</option>
                           </select>
                         </div>
                         <div className="space-y-0.5">
@@ -1484,14 +1499,14 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 layers: nextLayers,
                               }));
                             }}
-                            className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-bold"
+                            className="w-full px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-bold"
                           >
-                            <option value="sunnyCliffs">Sunny Cliffs</option>
-                            <option value="jungleCanopy">Jungle Canopy</option>
-                            <option value="underwaterCoral">Coral Reef</option>
-                            <option value="volcanicForge">Volcanic Forge</option>
-                            <option value="crystalCavern">Crystal Cavern</option>
-                            <option value="skyTemple">Sky Temple</option>
+                            <option value="sunnyCliffs" className="bg-white dark:bg-[#15251B]">Sunny Cliffs</option>
+                            <option value="jungleCanopy" className="bg-white dark:bg-[#15251B]">Jungle Canopy</option>
+                            <option value="underwaterCoral" className="bg-white dark:bg-[#15251B]">Coral Reef</option>
+                            <option value="volcanicForge" className="bg-white dark:bg-[#15251B]">Volcanic Forge</option>
+                            <option value="crystalCavern" className="bg-white dark:bg-[#15251B]">Crystal Cavern</option>
+                            <option value="skyTemple" className="bg-white dark:bg-[#15251B]">Sky Temple</option>
                           </select>
                         </div>
                       </div>
@@ -1511,7 +1526,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           ).map(([label, key]) => (
                             <label
                               key={key}
-                              className="flex flex-col items-center gap-0.5 text-[9px] font-bold text-slate-500 dark:text-[#949BB0]"
+                              className="flex flex-col items-center gap-0.5 text-[9px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]"
                             >
                               <span>{label}</span>
                               <input
@@ -1553,15 +1568,15 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 },
                               }));
                             }}
-                            className="w-full px-1.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-bold"
+                            className="w-full px-1.5 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-bold"
                           >
-                            <option value="water">Water</option>
-                            <option value="lava">Lava</option>
-                            <option value="mist">Mist</option>
-                            <option value="none">None</option>
+                            <option value="water" className="bg-white dark:bg-[#15251B]">Water</option>
+                            <option value="lava" className="bg-white dark:bg-[#15251B]">Lava</option>
+                            <option value="mist" className="bg-white dark:bg-[#15251B]">Mist</option>
+                            <option value="none" className="bg-white dark:bg-[#15251B]">None</option>
                           </select>
                         </div>
-                        <label className="flex flex-col gap-0.5 text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+                        <label className="flex flex-col gap-0.5 text-[10px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">
                           <span>Liquid Tint</span>
                           <input
                             type="color"
@@ -1585,10 +1600,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               gravityScale: !prevCfg.swimPhysics ? 0.48 : 1.0,
                             }))
                           }
-                          className={`px-2 py-1 rounded-lg text-[10px] font-extrabold border ${
+                          className={`px-2 py-1 rounded-lg text-[10px] font-extrabold border-2 ${
                             sCfg.swimPhysics
-                              ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]'
-                              : 'border-slate-200 dark:border-white/10 text-slate-500 dark:text-[#949BB0]'
+                              ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#0284C7] dark:text-[#38BDF8]'
+                              : 'border-[#365B43] bg-[#D1E2CE] dark:bg-[#0F1C14] text-[#3C5C47] dark:text-[#A4BFA9]'
                           }`}
                         >
                           {sCfg.swimPhysics ? 'Swim ON' : 'Land Grav'}
@@ -1619,7 +1634,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               ],
                             }))
                           }
-                          className="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-300 text-[10px] font-extrabold inline-flex items-center justify-center gap-1"
+                          className="px-2 py-1 rounded-lg bg-[#2BB673]/20 hover:bg-[#2BB673]/30 border border-[#2BB673]/40 text-[#15803D] dark:text-[#6EE7B7] text-[10px] font-extrabold inline-flex items-center justify-center gap-1"
                         >
                           <Plus size={11} />
                           <span>Add Vine / Ladder</span>
@@ -1647,7 +1662,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               ],
                             }))
                           }
-                          className="px-2 py-1 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-purple-600 dark:text-purple-300 text-[10px] font-extrabold inline-flex items-center justify-center gap-1"
+                          className="px-2 py-1 rounded-lg bg-[#F3C454]/20 hover:bg-[#F3C454]/30 border border-[#F3C454]/50 text-[#8B5E00] dark:text-[#F3C454] text-[10px] font-extrabold inline-flex items-center justify-center gap-1"
                         >
                           <Plus size={11} />
                           <span>Add Secret Room</span>
@@ -1677,10 +1692,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           cameraMode: e.target.value as CameraMode,
                         }))
                       }
-                      className="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-[11px] font-semibold"
+                      className="w-full px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[11px] font-semibold"
                     >
                       {CameraModes.map((cm) => (
-                        <option key={cm.id} value={cm.id}>
+                        <option key={cm.id} value={cm.id} className="bg-white dark:bg-[#15251B]">
                           {cm.title}
                         </option>
                       ))}
@@ -1692,7 +1707,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       <button
                         type="button"
                         onClick={() => store.setSelectedTab('audio')}
-                        className="inline-flex items-center gap-1 text-[10px] font-extrabold text-[#EC4899] hover:underline whitespace-nowrap"
+                        className="inline-flex items-center gap-1 text-[10px] font-extrabold text-[#D97706] dark:text-[#F3C454] hover:underline whitespace-nowrap"
                       >
                         <Music size={10} />
                         <span>Studio</span>
@@ -1706,10 +1721,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           audio: { ...lvl.audio, mood: e.target.value as typeof lvl.audio.mood },
                         }))
                       }
-                      className="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-[11px] font-semibold"
+                      className="w-full px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[11px] font-semibold"
                     >
                       {MusicMoodOptions.map((m) => (
-                        <option key={m.id} value={m.id}>
+                        <option key={m.id} value={m.id} className="bg-white dark:bg-[#15251B]">
                           {currentLevel.audio.musicTrackId ? `Fallback: ${m.title}` : m.title}
                         </option>
                       ))}
@@ -1728,10 +1743,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         completeCondition: e.target.value as typeof lvl.completeCondition,
                       }))
                     }
-                    className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-[11px] font-semibold"
+                    className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[11px] font-semibold"
                   >
                     {CompleteConditions.map((c) => (
-                      <option key={c.id} value={c.id}>
+                      <option key={c.id} value={c.id} className="bg-white dark:bg-[#15251B]">
                         {c.title}
                       </option>
                     ))}
@@ -1739,7 +1754,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 </div>
 
                 {/* Gameplay Mode + Driving + Roguelike + Dungeon + Duckling + Storybook */}
-                <div className="p-2.5 rounded-xl bg-white dark:bg-[#171A23] space-y-2.5">
+                <div className="p-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <FieldLabel text="Gameplay Mode" />
                     <select
@@ -1779,23 +1794,23 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               : lvl.cameraMode,
                         }));
                       }}
-                      className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] font-bold"
+                      className="px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[11px] font-bold"
                     >
-                      <option value="adventure">Adventure</option>
-                      <option value="rpg">Isometric RPG</option>
-                      <option value="buddies">Buddies Quest</option>
-                      <option value="driving">Forest Driving</option>
-                      <option value="roguelike">Roguelike Run</option>
+                      <option value="adventure" className="bg-white dark:bg-[#15251B]">Adventure</option>
+                      <option value="rpg" className="bg-white dark:bg-[#15251B]">Isometric RPG</option>
+                      <option value="buddies" className="bg-white dark:bg-[#15251B]">Buddies Quest</option>
+                      <option value="driving" className="bg-white dark:bg-[#15251B]">Forest Driving</option>
+                      <option value="roguelike" className="bg-white dark:bg-[#15251B]">Roguelike Run</option>
                     </select>
                   </div>
 
                   {currentLevel.gameplayMode === 'rpg' && (
-                    <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+                    <div className="space-y-2 pt-2 border-t border-[#365B43]/50">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-extrabold text-[#8B5CF6]">
+                        <span className="text-[11px] font-extrabold text-[#D97706] dark:text-[#F3C454]">
                           Isometric RPG Diorama & Loot
                         </span>
-                        <span className="text-[10px] font-bold text-slate-400">
+                        <span className="text-[10px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">
                           Sword · Bow · Magic
                         </span>
                       </div>
@@ -1826,16 +1841,16 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               },
                             }));
                           }}
-                          className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-bold"
+                          className="px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-bold"
                         >
-                          <option value="medievalVillage">Medieval Village</option>
-                          <option value="jungleRuins">Lush Jungle Ruins</option>
-                          <option value="deepWoodedForest">Deep Wooded Forest</option>
-                          <option value="stoneTemple">Stone Temple Sanctuary</option>
-                          <option value="coastalVillage">Coastal Harbor Village</option>
-                          <option value="interiorCottage">Interior: Forest Cottage</option>
-                          <option value="interiorTavern">Interior: Timber Tavern</option>
-                          <option value="interiorCave">Interior: Volumetric Cave</option>
+                          <option value="medievalVillage" className="bg-white dark:bg-[#15251B]">Medieval Village</option>
+                          <option value="jungleRuins" className="bg-white dark:bg-[#15251B]">Lush Jungle Ruins</option>
+                          <option value="deepWoodedForest" className="bg-white dark:bg-[#15251B]">Deep Wooded Forest</option>
+                          <option value="stoneTemple" className="bg-white dark:bg-[#15251B]">Stone Temple Sanctuary</option>
+                          <option value="coastalVillage" className="bg-white dark:bg-[#15251B]">Coastal Harbor Village</option>
+                          <option value="interiorCottage" className="bg-white dark:bg-[#15251B]">Interior: Forest Cottage</option>
+                          <option value="interiorTavern" className="bg-white dark:bg-[#15251B]">Interior: Timber Tavern</option>
+                          <option value="interiorCave" className="bg-white dark:bg-[#15251B]">Interior: Volumetric Cave</option>
                         </select>
 
                         <select
@@ -1854,16 +1869,16 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               },
                             }));
                           }}
-                          className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-bold"
+                          className="px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-bold"
                         >
-                          <option value="both">Chests + Fanned Cards</option>
-                          <option value="fannedCards">Fanned Reward Cards</option>
-                          <option value="traditional">Traditional Chests</option>
+                          <option value="both" className="bg-white dark:bg-[#15251B]">Chests + Fanned Cards</option>
+                          <option value="fannedCards" className="bg-white dark:bg-[#15251B]">Fanned Reward Cards</option>
+                          <option value="traditional" className="bg-white dark:bg-[#15251B]">Traditional Chests</option>
                         </select>
                       </div>
 
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-bold text-slate-500">Path & Bridge Style</span>
+                        <span className="text-[10px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">Path & Bridge Style</span>
                         <select
                           value={currentLevel.rpgConfig?.pathStyle ?? 'weatheredStone'}
                           onChange={(e) => {
@@ -1880,21 +1895,21 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               },
                             }));
                           }}
-                          className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-bold"
+                          className="px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-bold"
                         >
-                          <option value="weatheredStone">Weathered Broken Stone</option>
-                          <option value="ropeBridgeSlats">Rope Bridge (Broken Slat)</option>
-                          <option value="mossyCobble">Mossy Cobblestone</option>
-                          <option value="woodPlankWalkway">Distressed Wood Slats</option>
+                          <option value="weatheredStone" className="bg-white dark:bg-[#15251B]">Weathered Broken Stone</option>
+                          <option value="ropeBridgeSlats" className="bg-white dark:bg-[#15251B]">Rope Bridge (Broken Slat)</option>
+                          <option value="mossyCobble" className="bg-white dark:bg-[#15251B]">Mossy Cobblestone</option>
+                          <option value="woodPlankWalkway" className="bg-white dark:bg-[#15251B]">Distressed Wood Slats</option>
                         </select>
                       </div>
                     </div>
                   )}
 
                   {currentLevel.gameplayMode === 'roguelike' && (
-                    <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+                    <div className="space-y-2 pt-2 border-t border-[#365B43]/50">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-extrabold text-[#E11D48]">
+                        <span className="text-[11px] font-extrabold text-[#F2545B]">
                           Roguelike Rules
                         </span>
                         <button
@@ -1911,7 +1926,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               })
                             );
                           }}
-                          className="px-2 py-0.5 rounded-lg bg-[#E11D48]/15 text-[#E11D48] text-[10px] font-extrabold"
+                          className="px-2 py-0.5 rounded-lg bg-[#F2545B]/15 border border-[#F2545B]/40 text-[#F2545B] text-[10px] font-extrabold"
                         >
                           Roll Floor
                         </button>
@@ -1930,10 +1945,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               },
                             }));
                           }}
-                          className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-semibold"
+                          className="px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-semibold"
                         >
                           {[2, 3, 4, 5].map((n) => (
-                            <option key={n} value={n}>
+                            <option key={n} value={n} className="bg-white dark:bg-[#15251B]">
                               Boss / {n}f
                             </option>
                           ))}
@@ -1951,10 +1966,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               },
                             }));
                           }}
-                          className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-semibold"
+                          className="px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-semibold"
                         >
                           {[4, 6, 8, 10].map((hp) => (
-                            <option key={hp} value={hp}>
+                            <option key={hp} value={hp} className="bg-white dark:bg-[#15251B]">
                               Start {hp} HP
                             </option>
                           ))}
@@ -1976,8 +1991,8 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         store.updateLevel(label, (lvl) => applyDungeonStyleToLevel(lvl, merged));
                       };
                       return (
-                        <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
-                          <span className="text-[11px] font-extrabold text-amber-500 block">
+                        <div className="space-y-2 pt-2 border-t border-[#365B43]/50">
+                          <span className="text-[11px] font-extrabold text-[#D97706] dark:text-[#F3C454] block">
                             Dungeon Theme
                           </span>
                           <div className="grid grid-cols-2 gap-1">
@@ -1990,7 +2005,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                     applyDungeonStyleToLevel(lvl, preset.style)
                                   )
                                 }
-                                className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-bold truncate text-left"
+                                className="px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-bold truncate text-left"
                               >
                                 {preset.name}
                               </button>
@@ -2004,10 +2019,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   wallStyle: e.target.value as DungeonWallStyle,
                                 })
                               }
-                              className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-semibold"
+                              className="px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-semibold"
                             >
                               {(Object.keys(DUNGEON_WALL_STYLE_META) as DungeonWallStyle[]).map((k) => (
-                                <option key={k} value={k}>
+                                <option key={k} value={k} className="bg-white dark:bg-[#15251B]">
                                   {DUNGEON_WALL_STYLE_META[k].label}
                                 </option>
                               ))}
@@ -2019,11 +2034,11 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   floorStyle: e.target.value as DungeonFloorStyle,
                                 })
                               }
-                              className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-semibold"
+                              className="px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-semibold"
                             >
                               {(Object.keys(DUNGEON_FLOOR_STYLE_META) as DungeonFloorStyle[]).map(
                                 (k) => (
-                                  <option key={k} value={k}>
+                                  <option key={k} value={k} className="bg-white dark:bg-[#15251B]">
                                     {DUNGEON_FLOOR_STYLE_META[k].label}
                                   </option>
                                 )
@@ -2036,10 +2051,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   propStyle: e.target.value as DungeonPropStyle,
                                 })
                               }
-                              className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-semibold"
+                              className="px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-semibold"
                             >
                               {(Object.keys(DUNGEON_PROP_STYLE_META) as DungeonPropStyle[]).map((k) => (
-                                <option key={k} value={k}>
+                                <option key={k} value={k} className="bg-white dark:bg-[#15251B]">
                                   {DUNGEON_PROP_STYLE_META[k].label}
                                 </option>
                               ))}
@@ -2051,18 +2066,18 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   trapStyle: e.target.value as DungeonTrapStyle,
                                 })
                               }
-                              className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-semibold"
+                              className="px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-semibold"
                             >
                               {(Object.keys(DUNGEON_TRAP_STYLE_META) as DungeonTrapStyle[]).map((k) => (
-                                <option key={k} value={k}>
+                                <option key={k} value={k} className="bg-white dark:bg-[#15251B]">
                                   {DUNGEON_TRAP_STYLE_META[k].label}
                                 </option>
                               ))}
                             </select>
                           </div>
-                          <div className="space-y-1 pt-1.5 border-t border-slate-200/50 dark:border-white/[0.04]">
+                          <div className="space-y-1 pt-1.5 border-t border-[#365B43]/40">
                             <div className="flex items-center justify-between">
-                              <span className="text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+                              <span className="text-[10px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">
                                 Place Scenario Trap Hazard
                               </span>
                             </div>
@@ -2096,7 +2111,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                         entities: [...lvl.entities, newTrap],
                                       }));
                                     }}
-                                    className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-[10px] font-semibold flex items-center justify-between text-left truncate transition-colors"
+                                    className="px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] hover:bg-[#E4EFE2] dark:hover:bg-[#243C2E] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-semibold flex items-center justify-between text-left truncate transition-colors"
                                   >
                                     <span className="truncate">{meta.label}</span>
                                     <span
@@ -2156,15 +2171,15 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     };
 
                     return (
-                      <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+                      <div className="space-y-2 pt-2 border-t border-[#365B43]/50">
                         <div className="text-[11px] font-extrabold text-sky-600 dark:text-sky-400 flex items-center justify-between">
                           <span>Vehicle &amp; Driving Setup</span>
-                          <span className="text-[9px] font-normal text-slate-400">Phase 2 Engine</span>
+                          <span className="text-[9px] font-normal text-[#557761] dark:text-[#789681]">Phase 2 Engine</span>
                         </div>
 
                         {/* Car Chassis Preset */}
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-slate-500 dark:text-white/60">Chassis Archetype</label>
+                          <label className="text-[10px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">Chassis Archetype</label>
                           <select
                             value={drivingCfg.carId}
                             onChange={(e) =>
@@ -2179,10 +2194,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 },
                               }))
                             }
-                            className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] font-semibold"
+                            className="w-full px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[11px] font-semibold"
                           >
                             {CAR_PRESETS.map((car) => (
-                              <option key={car.id} value={car.id}>
+                              <option key={car.id} value={car.id} className="bg-white dark:bg-[#15251B]">
                                 {car.name}
                               </option>
                             ))}
@@ -2192,7 +2207,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         {/* Physics & Driver */}
                         <div className="grid grid-cols-2 gap-1.5">
                           <div className="space-y-1">
-                            <label className="text-[10px] font-bold text-slate-500 dark:text-white/60">Physics</label>
+                            <label className="text-[10px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">Physics</label>
                             <select
                               value={drivingCfg.physicsId}
                               onChange={(e) =>
@@ -2207,10 +2222,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   },
                                 }))
                               }
-                              className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-semibold"
+                              className="w-full px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-semibold"
                             >
                               {DRIVING_PHYSICS_PRESETS.map((p) => (
-                                <option key={p.id} value={p.id}>
+                                <option key={p.id} value={p.id} className="bg-white dark:bg-[#15251B]">
                                   {p.name}
                                 </option>
                               ))}
@@ -2218,7 +2233,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           </div>
 
                           <div className="space-y-1">
-                            <label className="text-[10px] font-bold text-slate-500 dark:text-white/60">Pilot</label>
+                            <label className="text-[10px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">Pilot</label>
                             <select
                               value={drivingCfg.driverId}
                               onChange={(e) =>
@@ -2233,10 +2248,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   },
                                 }))
                               }
-                              className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-semibold"
+                              className="w-full px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-semibold"
                             >
                               {DRIVER_TYPES.map((d) => (
-                                <option key={d.id} value={d.id}>
+                                <option key={d.id} value={d.id} className="bg-white dark:bg-[#15251B]">
                                   {d.name}
                                 </option>
                               ))}
@@ -2246,7 +2261,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
                         {/* Camera View */}
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-slate-500 dark:text-white/60">Camera View</label>
+                          <label className="text-[10px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">Camera View</label>
                           <select
                             value={drivingCfg.cameraView ?? 'closeChase'}
                             onChange={(e) =>
@@ -2261,10 +2276,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 },
                               }))
                             }
-                            className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-semibold"
+                            className="w-full px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-semibold"
                           >
                             {DRIVING_CAMERA_VIEWS.map((cam) => (
-                              <option key={cam.id} value={cam.id}>
+                              <option key={cam.id} value={cam.id} className="bg-white dark:bg-[#15251B]">
                                 {cam.name}
                               </option>
                             ))}
@@ -2272,66 +2287,67 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         </div>
 
                         {/* Vehicle Customizer (Wheels, Roof, Wings, Colors) */}
-                        <div className="p-2 rounded-xl bg-slate-100/80 dark:bg-black/30 border border-slate-200 dark:border-white/10 space-y-2">
-                          <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-sky-300">
+                        <div className="p-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] space-y-2">
+                          <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#3C5C47] dark:text-sky-300">
                             Custom Modifications
                           </div>
 
                           <div className="grid grid-cols-2 gap-1.5">
                             {/* Wheel Style */}
                             <div className="space-y-0.5">
-                              <label className="text-[9px] font-bold text-slate-500 dark:text-white/60">Wheels</label>
+                              <label className="text-[9px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">Wheels</label>
                               <select
                                 value={custom.wheelStyle ?? 'standard'}
                                 onChange={(e) => updateCustomVehicle({ wheelStyle: e.target.value as VehicleWheelStyle })}
-                                className="w-full px-1.5 py-1 rounded bg-white dark:bg-[#171A23] text-[10px] font-semibold"
+                                className="w-full px-1.5 py-1 rounded bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-semibold"
                               >
-                                <option value="standard">Stock</option>
-                                <option value="thickMag">Thick Mag Wheels</option>
-                                <option value="offroadKnobby">Off-Road Knobby</option>
-                                <option value="stoneRoller">Stone Rollers</option>
-                                <option value="slick">F1 Slicks</option>
+                                <option value="standard" className="bg-white dark:bg-[#15251B]">Stock</option>
+                                <option value="thickMag" className="bg-white dark:bg-[#15251B]">Thick Mag Wheels</option>
+                                <option value="offroadKnobby" className="bg-white dark:bg-[#15251B]">Off-Road Knobby</option>
+                                <option value="stoneRoller" className="bg-white dark:bg-[#15251B]">Stone Rollers</option>
+                                <option value="slick" className="bg-white dark:bg-[#15251B]">F1 Slicks</option>
                               </select>
                             </div>
 
                             {/* Roof Style */}
                             <div className="space-y-0.5">
-                              <label className="text-[9px] font-bold text-slate-500 dark:text-white/60">Roof / Canopy</label>
+                              <label className="text-[9px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">Roof / Canopy</label>
                               <select
                                 value={custom.roofStyle ?? 'standard'}
                                 onChange={(e) => updateCustomVehicle({ roofStyle: e.target.value as VehicleRoofStyle })}
-                                className="w-full px-1.5 py-1 rounded bg-white dark:bg-[#171A23] text-[10px] font-semibold"
+                                className="w-full px-1.5 py-1 rounded bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-semibold"
                               >
-                                <option value="standard">Standard</option>
-                                <option value="sunroof">Tinted Sunroof</option>
-                                <option value="openTop">Open Roadster</option>
-                                <option value="rollCage">Roll Cage</option>
+                                <option value="standard" className="bg-white dark:bg-[#15251B]">Standard</option>
+                                <option value="sunroof" className="bg-white dark:bg-[#15251B]">Tinted Sunroof</option>
+                                <option value="openTop" className="bg-white dark:bg-[#15251B]">Open Roadster</option>
+                                <option value="rollCage" className="bg-white dark:bg-[#15251B]">Roll Cage</option>
                               </select>
                             </div>
                           </div>
 
                           {/* Wings for Chasm Flight */}
                           <div className="space-y-0.5">
-                            <label className="text-[9px] font-bold text-slate-500 dark:text-white/60">Aerodynamic Wings (Chasm Leaps)</label>
+                            <label className="text-[9px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">Aerodynamic Wings (Chasm Leaps)</label>
                             <select
                               value={custom.wingStyle ?? 'none'}
                               onChange={(e) => updateCustomVehicle({ wingStyle: e.target.value as VehicleWingStyle })}
-                              className="w-full px-1.5 py-1 rounded bg-white dark:bg-[#171A23] text-[10px] font-semibold"
+                              className="w-full px-1.5 py-1 rounded bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[10px] font-semibold"
                             >
-                              <option value="none">No Permanent Wings</option>
-                              <option value="gliderWings">🪽 Chasm Glider Wings (Hold Space)</option>
-                              <option value="aeroFins">📐 Downforce Aero Fins</option>
-                              <option value="jetWing">🚀 Turbo Jet Wings</option>
+                              <option value="none" className="bg-white dark:bg-[#15251B]">No Permanent Wings</option>
+                              <option value="gliderWings" className="bg-white dark:bg-[#15251B]">🪽 Chasm Glider Wings (Hold Space)</option>
+                              <option value="aeroFins" className="bg-white dark:bg-[#15251B]">📐 Downforce Aero Fins</option>
+                              <option value="jetWing" className="bg-white dark:bg-[#15251B]">🚀 Turbo Jet Wings</option>
                             </select>
                           </div>
 
                           {/* Accessories Toggles */}
-                          <div className="flex flex-wrap items-center gap-2 pt-1 text-[10px] font-semibold">
+                          <div className="flex flex-wrap items-center gap-2 pt-1 text-[10px] font-semibold text-[#17281E] dark:text-[#DCE8DC]">
                             <label className="flex items-center gap-1 cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={Boolean(custom.hasSpoiler)}
                                 onChange={(e) => updateCustomVehicle({ hasSpoiler: e.target.checked })}
+                                className="accent-[#F3C454]"
                               />
                               <span>Spoiler</span>
                             </label>
@@ -2340,6 +2356,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 type="checkbox"
                                 checked={Boolean(custom.hasBullbar)}
                                 onChange={(e) => updateCustomVehicle({ hasBullbar: e.target.checked })}
+                                className="accent-[#F3C454]"
                               />
                               <span>Bullbar</span>
                             </label>
@@ -2348,6 +2365,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 type="checkbox"
                                 checked={Boolean(custom.hasTwinExhaust)}
                                 onChange={(e) => updateCustomVehicle({ hasTwinExhaust: e.target.checked })}
+                                className="accent-[#F3C454]"
                               />
                               <span>Twin Exhaust</span>
                             </label>
@@ -2355,31 +2373,31 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
                           {/* Color Palette */}
                           <div className="grid grid-cols-3 gap-1 pt-1">
-                            <label className="flex flex-col gap-0.5 text-[9px] font-bold text-slate-500 dark:text-white/60">
+                            <label className="flex flex-col gap-0.5 text-[9px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">
                               <span>Body Color</span>
                               <input
                                 type="color"
                                 value={custom.bodyColor ?? '#D946EF'}
                                 onChange={(e) => updateCustomVehicle({ bodyColor: e.target.value })}
-                                className="w-full h-6 rounded cursor-pointer border border-white/20 bg-transparent"
+                                className="w-full h-6 rounded cursor-pointer border border-[#365B43] bg-transparent"
                               />
                             </label>
-                            <label className="flex flex-col gap-0.5 text-[9px] font-bold text-slate-500 dark:text-white/60">
+                            <label className="flex flex-col gap-0.5 text-[9px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">
                               <span>Accent Color</span>
                               <input
                                 type="color"
                                 value={custom.accentColor ?? '#38BDF8'}
                                 onChange={(e) => updateCustomVehicle({ accentColor: e.target.value })}
-                                className="w-full h-6 rounded cursor-pointer border border-white/20 bg-transparent"
+                                className="w-full h-6 rounded cursor-pointer border border-[#365B43] bg-transparent"
                               />
                             </label>
-                            <label className="flex flex-col gap-0.5 text-[9px] font-bold text-slate-500 dark:text-white/60">
+                            <label className="flex flex-col gap-0.5 text-[9px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">
                               <span>Rim Color</span>
                               <input
                                 type="color"
                                 value={custom.rimColor ?? '#F8FAFC'}
                                 onChange={(e) => updateCustomVehicle({ rimColor: e.target.value })}
-                                className="w-full h-6 rounded cursor-pointer border border-white/20 bg-transparent"
+                                className="w-full h-6 rounded cursor-pointer border border-[#365B43] bg-transparent"
                               />
                             </label>
                           </div>
@@ -2387,7 +2405,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
                         {/* Quick Driving Props Placement */}
                         <div className="space-y-1 pt-1">
-                          <label className="text-[10px] font-bold text-slate-500 dark:text-white/60">Quick Add Driving Props</label>
+                          <label className="text-[10px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">Quick Add Driving Props</label>
                           <div className="grid grid-cols-2 gap-1 text-[10px] font-semibold">
                             <button
                               type="button"
@@ -2420,7 +2438,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             <button
                               type="button"
                               onClick={() => spawnDriveProp('checkpointArch', 'Rally Arch')}
-                              className="col-span-2 px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 transition-colors text-center"
+                              className="col-span-2 px-2 py-1 rounded-lg bg-[#2BB673]/20 hover:bg-[#2BB673]/30 border border-[#2BB673]/40 text-[#15803D] dark:text-[#6EE7B7] transition-colors text-center"
                             >
                               + 🏁 Rally Checkpoint Arch
                             </button>
@@ -2431,8 +2449,8 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   })()}
 
                   {currentLevel.gameplayMode !== 'driving' && (
-                    <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
-                      <label className="flex items-center justify-between text-[11px] font-bold cursor-pointer">
+                    <div className="space-y-2 pt-2 border-t border-[#365B43]/50">
+                      <label className="flex items-center justify-between text-[11px] font-bold cursor-pointer text-[#17281E] dark:text-[#EFE9DB]">
                         <span>Escort Baby Duckling</span>
                         <input
                           type="checkbox"
@@ -2443,7 +2461,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               startWithDuckling: e.target.checked,
                             }))
                           }
-                          className="accent-[#F59E0B] w-4 h-4"
+                          className="accent-[#F3C454] w-4 h-4"
                         />
                       </label>
                       <textarea
@@ -2457,7 +2475,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           )
                         }
                         placeholder="Opening hero dialogue…"
-                        className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] resize-none"
+                        className="w-full px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[11px] resize-none"
                       />
                       <DialogueVoiceEditor
                         dialogueText={currentLevel.heroIntroSpeech ?? ''}
@@ -2478,8 +2496,8 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   )}
 
                   {/* Storybook Framing */}
-                  <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
-                    <label className="flex items-center justify-between text-[11px] font-bold cursor-pointer">
+                  <div className="space-y-2 pt-2 border-t border-[#365B43]/50">
+                    <label className="flex items-center justify-between text-[11px] font-bold cursor-pointer text-[#17281E] dark:text-[#EFE9DB]">
                       <span>Storybook Framing</span>
                       <input
                         type="checkbox"
@@ -2494,7 +2512,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             },
                           }));
                         }}
-                        className="accent-[#8C4A27] w-4 h-4"
+                        className="accent-[#F3C454] w-4 h-4"
                       />
                     </label>
                     {currentProject.storybook?.enabled && (() => {
@@ -2512,10 +2530,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 },
                               }))
                             }
-                            className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] font-semibold"
+                            className="w-full px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[11px] font-semibold"
                           >
                             {StorybookThemeCatalog.map((t) => (
-                              <option key={t.id} value={t.id}>
+                              <option key={t.id} value={t.id} className="bg-white dark:bg-[#15251B]">
                                 {t.title}
                               </option>
                             ))}
@@ -2531,7 +2549,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               )
                             }
                             placeholder="Chapter Title…"
-                            className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px]"
+                            className="w-full px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[11px]"
                           />
                           <textarea
                             rows={2}
@@ -2550,7 +2568,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               )
                             }
                             placeholder="Prologue narration…"
-                            className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] resize-none"
+                            className="w-full px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[11px] resize-none"
                           />
                         </div>
                       );
@@ -2570,14 +2588,14 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         },
                       }));
                     return (
-                      <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
-                        <label className="flex items-center justify-between text-[11px] font-bold cursor-pointer">
+                      <div className="space-y-2 pt-2 border-t border-[#365B43]/50">
+                        <label className="flex items-center justify-between text-[11px] font-bold cursor-pointer text-[#17281E] dark:text-[#EFE9DB]">
                           <span>In-Game Cottage Builder</span>
                           <input
                             type="checkbox"
                             checked={pb.enabled}
                             onChange={(e) => patchPb('toggle player building', { enabled: e.target.checked })}
-                            className="accent-[#E09F3E] w-4 h-4"
+                            className="accent-[#F3C454] w-4 h-4"
                           />
                         </label>
                         {pb.enabled && (
@@ -2593,10 +2611,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   key={opt.id}
                                   type="button"
                                   onClick={() => patchPb('change building economy mode', { economyMode: opt.id })}
-                                  className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-colors ${
+                                  className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
                                     pb.economyMode === opt.id
-                                      ? 'bg-[#E09F3E] text-[#1C1611]'
-                                      : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-slate-300'
+                                      ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                                      : 'bg-[#D1E2CE] dark:bg-[#0F1C14] border-[#365B43] text-[#3C5C47] dark:text-[#A4BFA9]'
                                   }`}
                                 >
                                   {opt.label}
@@ -2611,17 +2629,17 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   defaultStylePack: e.target.value as BuildingStylePackId,
                                 })
                               }
-                              className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] font-semibold"
+                              className="w-full px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[11px] font-semibold"
                             >
                               {BUILDING_STYLE_PACKS.map((pack) => (
-                                <option key={pack.id} value={pack.id}>
+                                <option key={pack.id} value={pack.id} className="bg-white dark:bg-[#15251B]">
                                   Style: {pack.name}
                                 </option>
                               ))}
                             </select>
 
                             {pb.economyMode === 'gatherResources' && (
-                              <label className="flex items-center justify-between text-[11px] cursor-pointer text-slate-600 dark:text-slate-300">
+                              <label className="flex items-center justify-between text-[11px] cursor-pointer text-[#3C5C47] dark:text-[#A4BFA9]">
                                 <span>Starter Builder Pouch</span>
                                 <input
                                   type="checkbox"
@@ -2629,12 +2647,12 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   onChange={(e) =>
                                     patchPb('toggle starter builder pouch', { starterPouch: e.target.checked })
                                   }
-                                  className="accent-[#E09F3E] w-3.5 h-3.5"
+                                  className="accent-[#F3C454] w-3.5 h-3.5"
                                 />
                               </label>
                             )}
 
-                            <label className="flex items-center justify-between text-[11px] cursor-pointer text-slate-600 dark:text-slate-300">
+                            <label className="flex items-center justify-between text-[11px] cursor-pointer text-[#3C5C47] dark:text-[#A4BFA9]">
                               <span>Living Villagers Move In</span>
                               <input
                                 type="checkbox"
@@ -2642,12 +2660,12 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 onChange={(e) =>
                                   patchPb('toggle living villagers', { livingVillagers: e.target.checked })
                                 }
-                                className="accent-[#E09F3E] w-3.5 h-3.5"
+                                className="accent-[#F3C454] w-3.5 h-3.5"
                               />
                             </label>
 
                             {promotedCount > 0 && (
-                              <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/50 dark:border-white/[0.06]">
+                              <div className="flex items-center justify-between text-[10px] text-[#3C5C47] dark:text-[#A4BFA9] pt-1 border-t border-[#365B43]/40">
                                 <span>Saved village: {promotedCount} pieces</span>
                                 <button
                                   type="button"
@@ -2676,7 +2694,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   {currentLevel.objectives.map((obj) => (
                     <div
                       key={obj.id}
-                      className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-[11px]"
+                      className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-[11px]"
                     >
                       <span className="truncate">{obj.text}</span>
                       <button
@@ -2687,7 +2705,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             objectives: lvl.objectives.filter((o) => o.id !== obj.id),
                           }))
                         }
-                        className="text-slate-400 hover:text-[#F2545B]"
+                        className="text-[#557761] dark:text-[#9CB0A3] hover:text-[#F2545B]"
                       >
                         <Trash2 size={11} />
                       </button>
@@ -2702,12 +2720,12 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         if (e.key === 'Enter') handleAddObjective();
                       }}
                       placeholder="Add a goal…"
-                      className="flex-1 px-2.5 py-1 rounded-xl bg-white dark:bg-[#171A23] text-xs"
+                      className="flex-1 px-2.5 py-1 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-xs focus:outline-none focus:border-[#F3C454]"
                     />
                     <button
                       type="button"
                       onClick={handleAddObjective}
-                      className="px-2.5 py-1 rounded-xl bg-[#7C5CFF] text-white text-[11px] font-bold"
+                      className="px-2.5 py-1 rounded-xl bg-[#F3C454] border-2 border-[#2F503B] text-[#171C18] text-[11px] font-black"
                     >
                       Add
                     </button>
@@ -2715,8 +2733,8 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 </div>
 
                 {/* Start / Portal / Reset */}
-                <div className="space-y-1.5 pt-1 border-t border-slate-200/70 dark:border-white/[0.06]">
-                  <label className="flex items-center justify-between text-xs font-semibold cursor-pointer">
+                <div className="space-y-1.5 pt-1 border-t border-[#365B43]/50">
+                  <label className="flex items-center justify-between text-xs font-semibold cursor-pointer text-[#17281E] dark:text-[#EFE9DB]">
                     <span>Hero start spot</span>
                     <input
                       type="checkbox"
@@ -2727,10 +2745,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           hasStart: e.target.checked,
                         }))
                       }
-                      className="accent-[#7C5CFF] w-4 h-4"
+                      className="accent-[#F3C454] w-4 h-4"
                     />
                   </label>
-                  <label className="flex items-center justify-between text-xs font-semibold cursor-pointer">
+                  <label className="flex items-center justify-between text-xs font-semibold cursor-pointer text-[#17281E] dark:text-[#EFE9DB]">
                     <span>Exit portal</span>
                     <input
                       type="checkbox"
@@ -2741,10 +2759,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           hasPortal: e.target.checked,
                         }))
                       }
-                      className="accent-[#7C5CFF] w-4 h-4"
+                      className="accent-[#F3C454] w-4 h-4"
                     />
                   </label>
-                  <label className="flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer">
+                  <label className="flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer text-[#17281E] dark:text-[#EFE9DB]">
                     <span>Fog of War (hide untravelled map)</span>
                     <input
                       type="checkbox"
@@ -2755,14 +2773,14 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           worldMapFogOfWar: e.target.checked,
                         }))
                       }
-                      className="accent-[#38BDF8] w-4 h-4 shrink-0"
+                      className="accent-[#2BB673] w-4 h-4 shrink-0"
                     />
                   </label>
                   {envType === 'openWorld' && (
                     <button
                       type="button"
                       onClick={() => store.resetTerrain()}
-                      className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold text-slate-600 dark:text-[#949BB0] hover:text-[#F2545B]"
+                      className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-semibold text-[#3C5C47] dark:text-[#A4BFA9] hover:text-[#F2545B]"
                     >
                       <RotateCcw size={12} />
                       <span>Reset world ground</span>
@@ -2781,27 +2799,29 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       {/* Center: Docked Viewport Header + Optional Guided Hint + Canvas + Lightweight Bottom Bar */}
       <main
         className={`shrink-0 lg:shrink lg:flex-1 lg:h-full lg:min-h-0 lg:min-w-0 flex flex-col lg:overflow-hidden ${
-          showLeftPanel ? 'p-2.5 sm:p-3 gap-2' : 'p-2 gap-2'
+          showLeftPanel ? 'p-2.5 sm:p-3 gap-2.5' : 'p-2.5 gap-2.5'
         }`}
       >
         {/* Docked Top Viewport Control Bar (never overlaps the map or 3D scene) */}
-        <div className="shrink-0 flex items-stretch justify-between gap-2.5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#151822] border border-slate-200/80 dark:border-white/[0.08]">
-          <div className="flex-1 min-w-0 flex flex-col justify-center gap-1.5">
-            {/* Row 1: Viewport mode & camera framing */}
-            <div className="flex flex-wrap items-center gap-1.5">
+        <div
+          className={`shrink-0 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-2xl ${EMBOSSED_PANEL_CLASS}`}
+        >
+          <div className="flex-1 min-w-0 flex items-center justify-between gap-2 overflow-x-auto maker-scroll">
+            {/* Left cluster: Panel toggle + 3D/2D view switcher + Camera presets */}
+            <div className="flex items-center gap-2 shrink-0">
               {!showLeftPanel && (
                 <button
                   type="button"
                   onClick={() => setLeftPanelOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-[#6D4AFF]/12 text-[#6D4AFF] dark:text-[#C4B5FD] border border-[#6D4AFF]/25 whitespace-nowrap"
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
                 >
-                  <PanelLeftOpen size={13} />
-                  <span>{isWorldMapScope ? 'World Brushes' : 'Build Tools'}</span>
+                  <PanelLeftOpen size={14} />
+                  <span>{isWorldMapScope ? 'World Tools' : 'Build Tools'}</span>
                 </button>
               )}
 
               {envType === 'openWorld' && (
-                <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#10131C] border border-slate-200/80 dark:border-white/[0.08]">
+                <div className="inline-flex items-center gap-1.5 p-1 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] shrink-0">
                   <button
                     type="button"
                     onClick={() => {
@@ -2812,13 +2832,11 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         detail: 'Right-drag or Alt-drag to orbit, scroll to zoom, and sculpt or drop items directly in 3D.',
                       });
                     }}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap ${
-                      store.worldViewMode === '3d'
-                        ? 'bg-[#6D4AFF] text-white'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${
+                      store.worldViewMode === '3d' ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
                     }`}
                   >
-                    <Eye size={13} />
+                    <DrawnCube3DIcon size={16} />
                     <span>3D View</span>
                   </button>
                   <button
@@ -2839,22 +2857,20 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           : 'Paint terrain, water, caves, and roads from above. Shift+Drag pans and Scroll zooms.',
                       });
                     }}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap ${
-                      store.worldViewMode === '2d'
-                        ? 'bg-[#16A34A] text-white'
-                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${
+                      store.worldViewMode === '2d' ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
                     }`}
                   >
-                    <MapIcon size={13} />
+                    <DrawnMap2DIcon size={16} />
                     <span>2D Map</span>
                   </button>
                 </div>
               )}
 
-              {store.worldViewMode === '3d' ? (
+              {store.worldViewMode === '3d' && (
                 <>
-                  <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-white">
-                    <Compass size={12} className="mx-1.5 text-slate-400" />
+                  <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-slate-700 dark:text-white shrink-0">
+                    <Compass size={13} className="mx-1.5 text-slate-500 dark:text-[#9CB0A3]" />
                     {(
                       [
                         { id: 'iso', label: 'Iso' },
@@ -2874,7 +2890,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             detail: 'Snapped camera framing. Right-drag to orbit freely or press Lock Angle (L) to keep it fixed.',
                           });
                         }}
-                        className="px-2 py-1 rounded-lg text-[10px] font-extrabold hover:bg-slate-200/70 dark:hover:bg-white/15 transition-colors"
+                        className="px-2 py-1 rounded-lg text-[11px] font-extrabold hover:bg-[#E6F0E4] dark:hover:bg-[#1B2F23] transition-colors"
                       >
                         {p.label}
                       </button>
@@ -2895,38 +2911,29 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       });
                     }}
                     title="Lock camera orbit/pan while placing details (Shortcut: L)"
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition-colors whitespace-nowrap ${
-                      store.cameraAngleLocked
-                        ? 'bg-[#F59E0B] border-[#F59E0B] text-white'
-                        : 'bg-slate-100 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] whitespace-nowrap shrink-0 ${EMBOSSED_TAB_BASE} ${
+                      store.cameraAngleLocked ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
                     }`}
                   >
-                    {store.cameraAngleLocked ? <Lock size={11} /> : <Unlock size={11} />}
-                    <span>{store.cameraAngleLocked ? 'Angle Locked (L)' : 'Lock Angle (L)'}</span>
+                    {store.cameraAngleLocked ? <Lock size={12} /> : <Unlock size={12} />}
+                    <span>{store.cameraAngleLocked ? 'Locked (L)' : 'Lock (L)'}</span>
                   </button>
                 </>
-              ) : (
-                <span className="hidden xl:inline text-[11px] font-medium text-slate-500 dark:text-[#8E96AB] pl-1">
-                  Shift+Drag or Right-Drag to pan · Scroll to zoom
-                  {isWorldMapScope ? ' · Double-click a Land to edit' : ''}
-                </span>
               )}
             </div>
 
-            {/* Row 2: Hints, New, Map, Land selector */}
-            <div className="flex flex-wrap items-center gap-1.5">
+            {/* Right cluster: Hints, New, Map, Land selector */}
+            <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setHintsEnabled(!hintsEnabled)}
               title={hintsEnabled ? 'Hide guided workflow hints' : 'Show guided workflow hints'}
               aria-pressed={hintsEnabled}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-colors whitespace-nowrap ${
-                hintsEnabled
-                  ? 'bg-[#6366F1]/12 border-[#6366F1]/30 text-[#4F46E5] dark:text-[#A5B4FC]'
-                  : 'bg-slate-100 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${
+                hintsEnabled ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
               }`}
             >
-              <HelpCircle size={12} />
+              <DrawnLightbulbIcon size={16} />
               <span>Hints</span>
             </button>
 
@@ -2939,9 +2946,9 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     setLandMenuOpen(false);
                   }}
                   title="Start from a blank ocean world or reset the active land"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#12151E] hover:bg-slate-200/70 dark:hover:bg-[#1F2430] text-slate-800 dark:text-white text-[11px] font-bold border border-slate-200/80 dark:border-white/[0.08]"
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARKER}`}
                 >
-                  <RotateCcw size={12} className="text-[#F59E0B]" />
+                  <RotateCcw size={13} className="text-[#D97706] dark:text-[#F3C454]" />
                   <span>New</span>
                 </button>
                 {scratchMenuOpen && (
@@ -2950,8 +2957,8 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       className="fixed inset-0 z-20"
                       onClick={() => setScratchMenuOpen(false)}
                     />
-                    <div className="absolute right-0 mt-1.5 w-60 rounded-2xl bg-white dark:bg-[#171A23] shadow-2xl border border-slate-200/80 dark:border-white/[0.1] p-2 space-y-1.5 z-30">
-                      <div className="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <div className="absolute right-0 mt-1.5 w-60 rounded-2xl bg-[#E6F0E4] dark:bg-[#15251B] shadow-2xl border-[3px] border-[#365B43] p-2 space-y-1.5 z-30">
+                      <div className="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#9CB0A3]">
                         Start from Scratch
                       </div>
                       <button
@@ -2967,8 +2974,8 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           <span className="block text-xs font-extrabold text-[#F2545B]">
                             Blank Ocean World
                           </span>
-                          <span className="block text-[10px] text-slate-500 dark:text-[#949BB0]">
-                            Clear everything and paint landmasses from zero
+                          <span className="block text-[10px] text-slate-500 dark:text-[#9CB0A3]">
+                            Clear everything and draw islands from zero
                           </span>
                         </span>
                       </button>
@@ -2986,7 +2993,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             <span className="block text-xs font-extrabold">
                               Reset Current Land
                             </span>
-                            <span className="block text-[10px] text-slate-500 dark:text-[#949BB0]">
+                            <span className="block text-[10px] text-slate-500 dark:text-[#9CB0A3]">
                               Flatten sculpting &amp; remove props in {currentLevel.name}
                             </span>
                           </span>
@@ -3001,9 +3008,9 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             <button
               type="button"
               onClick={() => setShowingMap(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#12151E] hover:bg-slate-200/70 dark:hover:bg-[#1F2430] text-slate-800 dark:text-white text-[11px] font-bold border border-slate-200/80 dark:border-white/[0.08]"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARKER}`}
             >
-              <MapIcon size={12} className="text-[#7C5CFF]" />
+              <DrawnMap2DIcon size={15} className="text-[#2BB673]" />
               <span>Map</span>
             </button>
 
@@ -3015,27 +3022,27 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   setScratchMenuOpen(false);
                 }}
                 data-testid="world-scope-dropdown"
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-[#12151E] hover:bg-slate-800 dark:hover:bg-[#1F2430] text-white text-[11px] font-extrabold border transition-all ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARKER} ${
                   hintsEnabled && isWorldMapScope && hasWorldTerrain
-                    ? 'border-[#6366F1] ring-2 ring-[#6366F1]/45'
-                    : 'border-slate-700 dark:border-white/[0.12]'
+                    ? 'ring-2 ring-[#F3C454]/60'
+                    : ''
                 }`}
                 title="Switch, add, or manage Lands and Levels"
               >
                 {isWorldMapScope ? (
-                  <Globe size={12} style={{ color: WORLD_TERRAIN_YELLOW }} />
+                  <DrawnWorldIcon size={16} className="text-[#F3C454]" />
                 ) : activeRegion ? (
                   <span
-                    className="w-2.5 h-2.5 rounded-full border border-white/40 shrink-0"
+                    className="w-3 h-3 rounded-full border border-white/50 shrink-0"
                     style={{ backgroundColor: activeRegion.colorHex }}
                   />
                 ) : (
-                  <MapIcon size={12} className="text-[#7C5CFF]" />
+                  <MapIcon size={14} className="text-[#F3C454]" />
                 )}
-                <span className="max-w-[120px] truncate">
+                <span className="max-w-[130px] truncate">
                   {isWorldMapScope ? 'World Map' : currentLevel.name}
                 </span>
-                <ChevronDown size={12} className="opacity-75" />
+                <ChevronDown size={13} className="opacity-85" />
               </button>
 
               {landMenuOpen && (
@@ -3044,7 +3051,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     className="fixed inset-0 z-20"
                     onClick={() => setLandMenuOpen(false)}
                   />
-                  <div className="absolute right-0 mt-1.5 w-64 rounded-2xl bg-white dark:bg-[#171A23] shadow-2xl border border-slate-200/80 dark:border-white/[0.1] p-1.5 space-y-1 z-30">
+                  <div className="absolute right-0 mt-1.5 w-64 rounded-2xl bg-[#E6F0E4] dark:bg-[#15251B] shadow-2xl border-[3px] border-[#365B43] p-1.5 space-y-1 z-30">
                     {envType === 'openWorld' && (
                       <>
                         <button
@@ -3055,19 +3062,19 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           }}
                           className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-xs font-extrabold transition-colors ${
                             isWorldMapScope
-                              ? 'bg-[#7C5CFF]/15 text-[#7C5CFF]'
-                              : 'hover:bg-slate-100 dark:hover:bg-[#1F2430] text-slate-800 dark:text-slate-100'
+                              ? 'bg-[#F3C454]/20 text-[#8B5E00] dark:text-[#F3C454]'
+                              : 'hover:bg-[#D1E2CE] dark:hover:bg-[#1B2F23] text-[#17281E] dark:text-[#EFE9DB]'
                           }`}
                         >
                           <Globe size={13} style={{ color: WORLD_TERRAIN_YELLOW }} />
                           <span className="flex-1 truncate">World Map (Overview)</span>
                           {isWorldMapScope && <Check size={12} />}
                         </button>
-                        <div className="my-1 border-t border-slate-200/70 dark:border-white/[0.08]" />
+                        <div className="my-1 border-t border-[#365B43]/60" />
                       </>
                     )}
 
-                    <div className="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <div className="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3]">
                       {envType === 'openWorld'
                         ? `Lands & Levels (${wmRegions.length + extraNonRegionLevels.length})`
                         : `Levels (${currentProject.levels.length})`}
@@ -3075,7 +3082,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
                     {envType === 'openWorld' ? (
                       wmRegions.length === 0 && extraNonRegionLevels.length === 0 ? (
-                        <div className="px-2.5 py-2 text-[11px] text-slate-500 dark:text-[#949BB0]">
+                        <div className="px-2.5 py-2 text-[11px] text-[#3C5C47] dark:text-[#A4BFA9]">
                           Paint yellow terrain, then name your first Land below.
                         </div>
                       ) : (
@@ -3092,8 +3099,8 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 }}
                                 className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs font-bold transition-colors ${
                                   active
-                                    ? 'bg-[#7C5CFF]/15 text-[#7C5CFF]'
-                                    : 'hover:bg-slate-100 dark:hover:bg-[#1F2430] text-slate-700 dark:text-slate-200'
+                                    ? 'bg-[#F3C454]/20 text-[#8B5E00] dark:text-[#F3C454]'
+                                    : 'hover:bg-[#D1E2CE] dark:hover:bg-[#1B2F23] text-[#17281E] dark:text-[#EFE9DB]'
                                 }`}
                               >
                                 <span
@@ -3117,11 +3124,11 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 }}
                                 className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs font-bold transition-colors ${
                                   active
-                                    ? 'bg-[#7C5CFF]/15 text-[#7C5CFF]'
-                                    : 'hover:bg-slate-100 dark:hover:bg-[#1F2430] text-slate-700 dark:text-slate-200'
+                                    ? 'bg-[#F3C454]/20 text-[#8B5E00] dark:text-[#F3C454]'
+                                    : 'hover:bg-[#D1E2CE] dark:hover:bg-[#1B2F23] text-[#17281E] dark:text-[#EFE9DB]'
                                 }`}
                               >
-                                <MapIcon size={12} className="text-slate-400 shrink-0" />
+                                <MapIcon size={12} className="text-[#557761] dark:text-[#9CB0A3] shrink-0" />
                                 <span className="flex-1 truncate">{lvl.name}</span>
                                 {active && <Check size={12} />}
                               </button>
@@ -3143,11 +3150,11 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               }}
                               className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs font-bold transition-colors ${
                                 active
-                                  ? 'bg-[#7C5CFF]/15 text-[#7C5CFF]'
-                                  : 'hover:bg-slate-100 dark:hover:bg-[#1F2430] text-slate-700 dark:text-slate-200'
+                                  ? 'bg-[#F3C454]/20 text-[#8B5E00] dark:text-[#F3C454]'
+                                  : 'hover:bg-[#D1E2CE] dark:hover:bg-[#1B2F23] text-[#17281E] dark:text-[#EFE9DB]'
                               }`}
                             >
-                              <span className="w-4 text-[11px] text-slate-400 tabular-nums">
+                              <span className="w-4 text-[11px] text-[#557761] dark:text-[#9CB0A3] tabular-nums">
                                 {idx + 1}.
                               </span>
                               <span className="flex-1 truncate">{lvl.name}</span>
@@ -3159,7 +3166,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     )}
 
                     {envType === 'openWorld' ? (
-                      <div className="pt-1 border-t border-slate-200/70 dark:border-white/[0.08] flex gap-1 px-1 pb-0.5">
+                      <div className="pt-1 border-t border-[#365B43]/60 flex gap-1 px-1 pb-0.5">
                         <input
                           type="text"
                           value={quickLandName}
@@ -3172,7 +3179,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             }
                           }}
                           placeholder={`New Land ${wmRegions.length + 1}…`}
-                          className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold outline-none focus:ring-1 focus:ring-[#7C5CFF]"
+                          className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-xs font-semibold outline-none focus:border-[#F3C454]"
                         />
                         <button
                           type="button"
@@ -3181,20 +3188,20 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setQuickLandName('');
                             setTool('terrain');
                           }}
-                          className="px-2 py-1 rounded-lg bg-[#7C5CFF] text-white text-[11px] font-extrabold shrink-0"
+                          className="px-2 py-1 rounded-lg bg-[#F3C454] border border-[#2F503B] text-[#171C18] text-[11px] font-black shrink-0"
                         >
                           + Land
                         </button>
                       </div>
                     ) : (
-                      <div className="pt-1 border-t border-slate-200/70 dark:border-white/[0.08]">
+                      <div className="pt-1 border-t border-[#365B43]/60">
                         <button
                           type="button"
                           onClick={() => {
                             store.addLevel();
                             setLandMenuOpen(false);
                           }}
-                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs font-bold text-[#7C5CFF] hover:bg-[#7C5CFF]/10"
+                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs font-bold text-[#D97706] dark:text-[#F3C454] hover:bg-[#F3C454]/15"
                         >
                           <Plus size={13} />
                           <span>Add a level</span>
@@ -3209,7 +3216,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           store.deleteCurrentLevel();
                           setLandMenuOpen(false);
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs font-bold text-[#F2545B] hover:bg-[#F2545B]/10"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs font-bold text-[#F2545B] hover:bg-[#F2545B]/15"
                       >
                         <Trash2 size={13} />
                         <span>Delete current level</span>
@@ -3240,10 +3247,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               }}
               aria-pressed={store.activeWorldDomain === 'atmosphere'}
               title="Open Atmosphere, Sky & Weather controls"
-              className={`self-stretch shrink-0 min-w-[90px] sm:min-w-[104px] px-3 py-1.5 rounded-2xl border flex flex-col items-center justify-center gap-0.5 transition-all ${
+              className={`self-stretch shrink-0 min-w-[90px] sm:min-w-[104px] px-3 py-1.5 rounded-2xl border-[3px] flex flex-col items-center justify-center gap-0.5 transition-all ${
                 store.activeWorldDomain === 'atmosphere'
-                  ? 'bg-gradient-to-br from-[#0EA5E9] to-[#2563EB] border-[#38BDF8] text-white shadow-md shadow-sky-500/25'
-                  : 'bg-gradient-to-br from-sky-50 to-indigo-50/70 dark:from-[#182235] dark:to-[#161B2B] border-sky-200/80 dark:border-sky-400/25 text-slate-800 dark:text-slate-100 hover:border-[#0EA5E9] hover:shadow-sm'
+                  ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18] uppercase font-black'
+                  : 'bg-[#17291E] hover:bg-[#1E3527] border-[#365B43] text-[#EFE9DB]'
               }`}
             >
               <AtmosphereButtonGraphic className="w-11 h-7 shrink-0" />
@@ -3279,7 +3286,9 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           }
         />
 
-        <div className="h-[420px] sm:h-[480px] lg:h-auto lg:flex-1 min-h-[280px] rounded-2xl overflow-hidden border border-slate-200/80 dark:border-white/[0.1] shadow-sm relative bg-[#0B0F1A]">
+        <div
+          className="h-[420px] sm:h-[480px] lg:h-auto lg:flex-1 min-h-[280px] rounded-2xl overflow-hidden relative border-[3px] border-[#E0A82C] dark:border-[#F3C454] shadow-[0_5px_0_rgba(10,20,14,0.45)] bg-[#0B1E2D]"
+        >
           {!store.isPlaying &&
             (store.worldViewMode === '2d' && envType === 'openWorld' ? (
               <Overview2DPainter
@@ -3634,12 +3643,165 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             ) : null)}
         </div>
 
-        {/* Bottom Precision & Viewport Action Bar (Land/Level scope only; World Map stays clean in Left Panel) */}
-        {!isWorldMapScope && (
+        {/* Bottom Drawn-Icon World Map Dock OR Land Precision Bar */}
+        {isWorldMapScope ? (
+          <div className="shrink-0 w-full grid grid-cols-3 sm:grid-cols-6 gap-2.5 pt-0.5 pb-1">
+            {(() => {
+              const selectedColorRegion =
+                wmRegions.find((r) => r.code === store.selectedWorldLandCode) ?? wmRegions[0] ?? null;
+              const is2D = store.worldViewMode === '2d';
+              const isTerrainActive =
+                !worldMapSelectMode && (is2D || activeTool === 'terrain') && store.worldMapBrushMode === 'terrain';
+              const isOceanActive =
+                !worldMapSelectMode &&
+                (is2D || activeTool === 'terrain') &&
+                store.worldMapBrushMode === 'eraseTerrain';
+              const isColorLandActive =
+                !worldMapSelectMode &&
+                (is2D || activeTool === 'terrain') &&
+                store.worldMapBrushMode === 'paintLand';
+              const isPickActive =
+                worldMapSelectMode || (!is2D && activeTool !== 'terrain');
+              const isClearActive =
+                !worldMapSelectMode &&
+                (is2D || activeTool === 'terrain') &&
+                store.worldMapBrushMode === 'clearLand';
+
+              const activateBrush = (mode: 'terrain' | 'eraseTerrain' | 'paintLand' | 'clearLand', title: string, detail: string) => {
+                setWorldMapSelectMode(false);
+                store.setWorldMapBrushMode(mode);
+                setTool('terrain');
+                publishGuidanceHint({ badge: 'World Map', title, detail });
+              };
+
+              return (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      activateBrush(
+                        'terrain',
+                        'Paint Land Brush',
+                        'Drag across the blue ocean to draw golden islands and continents.'
+                      )
+                    }
+                    className={`w-full min-w-0 px-2 py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 ${EMBOSSED_TAB_BASE} ${
+                      isTerrainActive ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
+                    }`}
+                  >
+                    <DrawnPaintLandIcon size={24} />
+                    <span className="text-xs leading-none truncate max-w-full">Paint Land</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      activateBrush(
+                        'eraseTerrain',
+                        'Carve Ocean Brush',
+                        'Drag over land to carve lakes, bays, or coastlines back into water.'
+                      )
+                    }
+                    className={`w-full min-w-0 px-2 py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 ${EMBOSSED_TAB_BASE} ${
+                      isOceanActive ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
+                    }`}
+                  >
+                    <DrawnOceanEraseIcon size={24} />
+                    <span className="text-xs leading-none truncate max-w-full">Ocean</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = selectedColorRegion ?? store.addWorldLandRegion('Land 1');
+                      if (target) {
+                        store.setSelectedWorldLandCode(target.code);
+                        activateBrush(
+                          'paintLand',
+                          `Coloring ${target.name}`,
+                          'Brush over golden land to paint where this Land belongs.'
+                        );
+                      }
+                    }}
+                    className={`w-full min-w-0 px-2 py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 ${EMBOSSED_TAB_BASE} ${
+                      isColorLandActive ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
+                    }`}
+                  >
+                    <DrawnFlagLandIcon
+                      size={24}
+                      accent={selectedColorRegion?.colorHex || '#2BB673'}
+                    />
+                    <span className="text-xs leading-none truncate max-w-full">
+                      {selectedColorRegion ? selectedColorRegion.name : 'Color Land'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWorldMapSelectMode(true);
+                      setTool('move');
+                      publishGuidanceHint({
+                        badge: 'World Map',
+                        title: 'Pick Land Tool',
+                        detail: 'Click any Land to inspect it, or double-click a Land to build inside it.',
+                      });
+                    }}
+                    className={`w-full min-w-0 px-2 py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 ${EMBOSSED_TAB_BASE} ${
+                      isPickActive ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
+                    }`}
+                  >
+                    <DrawnPickHandIcon size={24} />
+                    <span className="text-xs leading-none truncate max-w-full">Pick Land</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      activateBrush(
+                        'clearLand',
+                        'Clear Land Tint',
+                        'Brush over a colored Land to turn it back into plain golden terrain.'
+                      )
+                    }
+                    className={`w-full min-w-0 px-2 py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 ${EMBOSSED_TAB_BASE} ${
+                      isClearActive ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
+                    }`}
+                  >
+                    <DrawnClearTintIcon size={24} />
+                    <span className="text-xs leading-none truncate max-w-full">Clear Tint</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const created = store.addWorldLandRegion();
+                      if (created) {
+                        setWorldMapSelectMode(false);
+                        setTool('terrain');
+                        publishGuidanceHint({
+                          badge: 'New Land',
+                          title: `Created ${created.name}!`,
+                          detail: 'Brush across your islands to paint where this new Land lives.',
+                        });
+                      }
+                    }}
+                    className={`w-full min-w-0 px-2 py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARKER}`}
+                  >
+                    <DrawnAddIslandIcon size={24} />
+                    <span className="text-xs font-extrabold leading-none text-[#1C985D] dark:text-[#74C08E] truncate max-w-full">
+                      + New Land
+                    </span>
+                  </button>
+                </>
+              );
+            })()}
+          </div>
+        ) : (
         <div className="shrink-0 space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#151822] border border-slate-200/80 dark:border-white/[0.08]">
+          <div className={`flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-2xl ${EMBOSSED_PANEL_CLASS}`}>
             {/* Transform & Drop Tools */}
-            <div className="inline-flex items-center gap-1 p-0.5 rounded-xl bg-slate-100 dark:bg-[#10131C] border border-slate-200/70 dark:border-white/[0.07]">
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43]">
               {(
                 [
                   { id: 'move', label: 'Move', Icon: Move, hint: 'Click any prop, character, or building in the scene and drag to reposition it (hold Alt/Shift for height).' },
@@ -3676,10 +3838,8 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         detail: t.hint,
                       });
                     }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap ${
-                      active
-                        ? 'bg-[#6D4AFF] text-white shadow-xs'
-                        : 'text-slate-600 dark:text-[#9FA8BE] hover:text-slate-900 dark:hover:text-white'
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${
+                      active ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
                     }`}
                   >
                     <Icon size={13} />
@@ -3692,8 +3852,8 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             {/* Active Brush Quick Size (when sculpting terrain) + Snap */}
             <div className="flex flex-wrap items-center gap-2">
               {activeTool === 'terrain' && envType === 'openWorld' && (
-                <div className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-[#10131C] border border-slate-200/70 dark:border-white/[0.07] text-xs font-bold">
-                  <span className="text-slate-500 dark:text-[#949BB0]">Brush</span>
+                <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-extrabold">
+                  <span className="text-slate-700 dark:text-[#9CB0A3]">Brush</span>
                   <input
                     type="range"
                     min={4}
@@ -3716,16 +3876,16 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         detail: 'Slide left for fine paths and detail carving, or right for broad hills, lakes, and meadows.',
                       });
                     }}
-                    className="w-20 accent-[#6D4AFF]"
+                    className="w-20 accent-[#F3C454]"
                   />
-                  <span className="tabular-nums w-9 text-right text-[#6D4AFF] dark:text-[#A5B4FC]">
+                  <span className="tabular-nums w-9 text-right text-amber-700 dark:text-[#F3C454]">
                     {brushRadius}m
                   </span>
                 </div>
               )}
 
-              <div className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-100 dark:bg-[#10131C] border border-slate-200/70 dark:border-white/[0.07]">
-                <span className="px-2 text-[11px] font-bold text-slate-400">Snap</span>
+              <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43]">
+                <span className="px-2 text-[11px] font-extrabold text-slate-600 dark:text-[#9CB0A3]">Snap</span>
                 {([0, 0.5, 1, 2] as const).map((snapVal) => (
                   <button
                     key={snapVal}
@@ -3741,10 +3901,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             : `Snapping moved and dropped items every ${snapVal}m so structures align cleanly.`,
                       });
                     }}
-                    className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                    className={`px-2 py-1 rounded-lg text-[11px] font-extrabold transition-colors ${
                       store.worldGridSnap === snapVal
-                        ? 'bg-[#16A34A] text-white'
-                        : 'text-slate-500 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-[#F3C454] text-[#171C18]'
+                        : 'text-slate-600 dark:text-[#9CB0A3] hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     {snapVal === 0 ? 'Off' : `${snapVal}m`}
@@ -3759,7 +3919,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             store.worldViewMode === '3d' &&
             (store.activeWorldDomain === 'buildings' ||
               (activeTool === 'add' && addPaletteMode === 'blocks' && !activePlaceFxTemplate)) && (
-            <div className="rounded-2xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] p-2 space-y-1.5">
+            <div className="rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] p-2 space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <div className="flex flex-wrap items-center gap-1">
                   {BUILDING_MATERIALS.map((mat) => (
@@ -3767,10 +3927,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       key={mat.id}
                       type="button"
                       onClick={() => setActiveBuildMaterial(mat.id)}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border ${
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border-2 ${
                         activeBuildMaterial === mat.id
-                          ? 'border-[#F59E0B] bg-[#F59E0B]/15 text-[#D97706] dark:text-[#FBBF24]'
-                          : 'border-transparent bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                          ? 'border-[#2F503B] bg-[#F3C454] text-[#171C18]'
+                          : 'border-[#365B43] bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#3C5C47] dark:text-[#A4BFA9]'
                       }`}
                     >
                       <span
@@ -3785,10 +3945,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   <button
                     type="button"
                     onClick={() => toggleKeepToolAdjustments()}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-extrabold ${
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-extrabold border-2 ${
                       keepToolAdjustments
-                        ? 'bg-[#7C5CFF] text-white'
-                        : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                        ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#3C5C47] dark:text-[#A4BFA9]'
                     }`}
                   >
                     <SlidersHorizontal size={11} />
@@ -3797,10 +3957,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   <button
                     type="button"
                     onClick={() => setCurveGuideEnabled((v) => !v)}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-extrabold ${
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-extrabold border-2 ${
                       curveGuideEnabled
-                        ? 'bg-[#0EA5E9] text-white'
-                        : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                        ? 'bg-[#2BB673] border-[#264733] text-white'
+                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#3C5C47] dark:text-[#A4BFA9]'
                     }`}
                   >
                     <Spline size={11} />
@@ -3819,10 +3979,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       setAddPaletteMode('blocks');
                       setTool('add');
                     }}
-                    className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold border ${
+                    className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold border-2 ${
                       activeBuildShape === shape.id
-                        ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                        : 'bg-slate-100 dark:bg-[#1F2430] border-transparent text-slate-700 dark:text-[#C8D0E4]'
+                        ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#17281E] dark:text-[#DCE8DC]'
                     }`}
                   >
                     <Box size={11} />
@@ -3836,10 +3996,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     setAddPaletteMode('blocks');
                     setTool('add');
                   }}
-                  className={`shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-bold border ${
+                  className={`shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-bold border-2 ${
                     activeBuildShape === 'rusticDoor'
-                      ? 'bg-[#F59E0B] text-white border-[#F59E0B]'
-                      : 'bg-slate-100 dark:bg-[#1F2430] border-transparent'
+                      ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                      : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#17281E] dark:text-[#DCE8DC]'
                   }`}
                 >
                   Rustic Door
@@ -3851,10 +4011,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     setAddPaletteMode('blocks');
                     setTool('add');
                   }}
-                  className={`shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-bold border ${
+                  className={`shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-bold border-2 ${
                     activeBuildShape === 'door'
-                      ? 'bg-[#20B46A] text-white border-[#20B46A]'
-                      : 'bg-slate-100 dark:bg-[#1F2430] border-transparent'
+                      ? 'bg-[#2BB673] text-white border-[#264733]'
+                      : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#17281E] dark:text-[#DCE8DC]'
                   }`}
                 >
                   Modular Door
@@ -3870,7 +4030,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             !placePlatformerModuleId &&
             !activePlaceFxTemplate &&
             store.activeWorldDomain !== 'buildings' && (
-              <div className="rounded-2xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] p-2 flex gap-1.5 overflow-x-auto maker-scroll">
+              <div className="rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] p-2 flex gap-1.5 overflow-x-auto maker-scroll">
                 <button
                   type="button"
                   onClick={() => {
@@ -3878,10 +4038,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     setActivePlacementAssetId(null);
                     setDropPreset('heroStart');
                   }}
-                  className={`shrink-0 inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-xl text-[11px] font-bold border ${
+                  className={`shrink-0 inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-xl text-[11px] font-bold border-2 ${
                     dropPreset === 'heroStart'
-                      ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                      : 'bg-[#7C5CFF]/12 text-[#7C5CFF] border-[#7C5CFF]/30'
+                      ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                      : 'bg-[#F3C454]/15 text-[#8B5E00] dark:text-[#F3C454] border-[#F3C454]/45'
                   }`}
                 >
                   <AssetThumbnail
@@ -3908,10 +4068,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         setActivePlacementAssetId(null);
                         setDropKind(k);
                       }}
-                      className={`shrink-0 inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-xl text-[11px] font-bold border ${
+                      className={`shrink-0 inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-xl text-[11px] font-bold border-2 ${
                         active
-                          ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                          : 'bg-slate-100 dark:bg-[#1F2430] border-transparent'
+                          ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                          : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#17281E] dark:text-[#DCE8DC]'
                       }`}
                     >
                       <AssetThumbnail kind={k} size={20} rounded="rounded-lg" />
@@ -3927,10 +4087,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     setDropKind('checkpoint');
                     setDropPreset('savePlinth');
                   }}
-                  className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold border ${
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold border-2 ${
                     dropPreset === 'savePlinth'
-                      ? 'bg-[#0EA5E9] text-white border-[#0EA5E9]'
-                      : 'bg-[#0EA5E9]/12 text-[#0284C7] dark:text-[#38BDF8] border-[#38BDF8]/30'
+                      ? 'bg-[#2BB673] text-white border-[#264733]'
+                      : 'bg-[#2BB673]/15 text-[#15803D] dark:text-[#6EE7B7] border-[#2BB673]/40'
                   }`}
                 >
                   <Compass size={13} />

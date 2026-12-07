@@ -41,6 +41,7 @@ import {
   sampleWorldMapInto,
 } from '../../utils/worldMap';
 import { MAKER_ASSET_DRAG_MIME } from './LeftAssetsPanel';
+import { EMBOSSED_TAB_BASE, EMBOSSED_TAB_DARKER } from './DrawnWorldIcons';
 import {
   MAKER_HERO_DRAG_MIME,
   drawCanvasEntityMarker,
@@ -1249,32 +1250,40 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
         </div>
 
         {/* Outside Right Rail: Brush Size, Density, Magnify & Live Readout */}
-        <aside className="w-[128px] shrink-0 bg-[#101522] border-l border-white/[0.1] flex flex-col justify-between p-2.5 gap-3 overflow-y-auto maker-scroll text-white">
+        <aside
+          className={`w-[126px] shrink-0 flex flex-col justify-between p-2.5 gap-3 overflow-y-auto maker-scroll text-white ${
+            isWorldMapMode
+              ? 'bg-[#15251B] border-l-[3px] border-[#365B43]'
+              : 'bg-[#101522] border-l border-white/[0.1]'
+          }`}
+        >
           <div className="space-y-3">
-            {/* Magnify / Zoom Controls */}
+            {/* Zoom Controls */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-bold">
-                <span className="text-slate-400">Magnify</span>
-                <span className="tabular-nums text-slate-200">{zoomPercent}%</span>
+              <div className="flex items-center justify-between text-[11px] font-extrabold">
+                <span className="text-[#9CB0A3]">Zoom</span>
+                <span className="tabular-nums text-[#F3C454]">{zoomPercent}%</span>
               </div>
-              <div className="grid grid-cols-3 gap-1">
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.max(0.65, z * 0.85))}
-                  className="flex items-center justify-center py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] transition-colors"
-                  title="Zoom Out"
-                  aria-label="Zoom Out"
-                >
-                  <ZoomOut size={13} />
-                </button>
+              <div className="grid grid-cols-1 gap-2">
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.min(maxZoom, z * 1.15))}
-                  className="flex items-center justify-center py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] transition-colors"
+                  className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-[11px] ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARKER}`}
                   title="Zoom In"
                   aria-label="Zoom In"
                 >
-                  <ZoomIn size={13} />
+                  <ZoomIn size={14} className="text-[#F3C454]" />
+                  <span>Closer</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.max(0.65, z * 0.85))}
+                  className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-[11px] ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARKER}`}
+                  title="Zoom Out"
+                  aria-label="Zoom Out"
+                >
+                  <ZoomOut size={14} className="text-[#9CB0A3]" />
+                  <span>Farther</span>
                 </button>
                 <button
                   type="button"
@@ -1283,22 +1292,23 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
                     setZoom(fitted.zoom);
                     setPan(fitted.pan);
                   }}
-                  className="flex items-center justify-center py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] transition-colors"
+                  className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-[11px] ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARKER}`}
                   title="Fit & Center View"
                   aria-label="Reset Pan & Zoom"
                 >
-                  <RotateCcw size={13} />
+                  <RotateCcw size={13} className="text-[#2BB673]" />
+                  <span>Center</span>
                 </button>
               </div>
             </div>
 
-            <div className="border-t border-white/[0.08]" />
+            <div className="border-t-2 border-[#293B30]" />
 
             {/* Brush Size */}
-            <label className="block space-y-1">
-              <div className="flex items-center justify-between text-[11px] font-bold">
-                <span className="text-slate-400">Size</span>
-                <span className="tabular-nums text-[#F59E0B]">{activeBrushRadius}m</span>
+            <label className="block space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-extrabold">
+                <span className="text-[#9CB0A3]">Brush</span>
+                <span className="tabular-nums text-[#F3C454]">{activeBrushRadius}m</span>
               </div>
               <input
                 type="range"
@@ -1307,7 +1317,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
                 step={isWorldMapMode ? 2 : 1}
                 value={activeBrushRadius}
                 onChange={(e) => setActiveBrushRadius(Number(e.target.value))}
-                className="w-full accent-[#F59E0B]"
+                className="w-full accent-[#F3C454]"
               />
             </label>
 
@@ -1334,12 +1344,12 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
 
             {(isPanning || shiftHeld) && (
               <div
-                className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-white/[0.08] border border-white/15 text-[10px] font-bold"
+                className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-[#18261E] border-2 border-[#F3C454]/60 text-[10px] font-extrabold"
                 data-testid="pan-hand-indicator"
               >
                 <Hand
                   size={12}
-                  className={isPanning ? 'text-[#20B46A] shrink-0' : 'text-amber-300 shrink-0'}
+                  className={isPanning ? 'text-[#2BB673] shrink-0' : 'text-[#F3C454] shrink-0'}
                 />
                 <span className="truncate">{isPanning ? 'Panning' : 'Shift · Pan'}</span>
               </div>
@@ -1347,18 +1357,18 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
           </div>
 
           {/* Live Coordinates / World Extent */}
-          <div className="pt-2 border-t border-white/[0.08] text-[10px] font-mono tabular-nums text-slate-300 space-y-0.5">
+          <div className="pt-2 border-t-2 border-[#2E4D39] text-[10px] font-mono tabular-nums text-[#C8D6CD] space-y-0.5">
             {hoverWorld ? (
               <>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">X</span>
-                  <span>{hoverWorld[0].toFixed(1)}m</span>
+                  <span className="text-[#7D9486]">X</span>
+                  <span>{hoverWorld[0].toFixed(0)}m</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Z</span>
-                  <span>{hoverWorld[1].toFixed(1)}m</span>
+                  <span className="text-[#7D9486]">Z</span>
+                  <span>{hoverWorld[1].toFixed(0)}m</span>
                 </div>
-                <div className="flex justify-between text-slate-400 pt-0.5">
+                <div className="flex justify-between text-[#9CB0A3] pt-0.5">
                   <span>{isWorldMapMode ? 'Map' : 'Y'}</span>
                   <span>
                     {isWorldMapMode
@@ -1368,9 +1378,9 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
                 </div>
               </>
             ) : (
-              <div className="text-slate-500 leading-snug">
+              <div className="text-[#7D9486] leading-snug font-sans font-semibold">
                 {isWorldMapMode
-                  ? `World ${worldMapRadius * 2}×${worldMapRadius * 2}m`
+                  ? `Map ${worldMapRadius * 2}×${worldMapRadius * 2}m`
                   : 'Hover map for coords'}
               </div>
             )}

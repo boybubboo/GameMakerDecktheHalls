@@ -136,6 +136,14 @@ import type {
   WeatheringPreset,
 } from '../../types/maker';
 import { uid } from '../../utils/terrain';
+import {
+  EMBOSSED_PANEL_CLASS,
+  EMBOSSED_TAB_BASE,
+  EMBOSSED_TAB_DARK,
+  EMBOSSED_TAB_DARKER,
+  EMBOSSED_TAB_GREEN,
+  EMBOSSED_TAB_YELLOW,
+} from './DrawnWorldIcons';
 import { AssetThumbnail } from '../shared/AssetThumbnail';
 
 export interface PlantMakerModalProps {
@@ -2507,20 +2515,20 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
   }, [activeClusterGroup, selectedGroupId, doc.parts, primaryPart]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-1 sm:p-2">
-      <div className="w-full max-w-[1760px] h-[95dvh] rounded-2xl bg-white dark:bg-[#171A23] text-slate-900 dark:text-[#F3F5FA] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-1 sm:p-2">
+      <div className="w-full max-w-[1760px] h-[95dvh] rounded-2xl bg-[#D7E6D5] dark:bg-[#0D1A12] text-slate-900 dark:text-[#EFE9DB] border-[3px] border-[#365B43] shadow-2xl flex flex-col overflow-hidden">
         {/* TOP STUDIO HEADER */}
-        <header className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#171A23]">
+        <header className="shrink-0 px-3.5 py-2.5 border-b-[3px] border-[#365B43] flex flex-wrap items-center justify-between gap-2 bg-[#E3EFE1] dark:bg-[#15281C]">
           <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
-            <div className="w-8 h-8 rounded-xl bg-[#20B46A]/15 text-[#20B46A] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-[#F3C454] text-[#171C18] border border-[#2F503B] flex items-center justify-center shrink-0">
               <Sprout size={17} />
             </div>
-            <span className="text-xs font-extrabold uppercase tracking-wider text-[#20B46A] whitespace-nowrap">
+            <span className="text-xs font-black uppercase tracking-wider text-[#26734D] dark:text-[#F3C454] whitespace-nowrap">
               Plant Maker
             </span>
 
             {/* Section Switcher: Botanical Plants vs Flower Maker vs Bush Maker vs Grass & Meadow */}
-            <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+            <div className="inline-flex items-center p-0.5 rounded-xl bg-[#D1E2CE] dark:bg-[#111F16] border-2 border-[#365B43]">
               <button
                 type="button"
                 onClick={() => {
@@ -2533,10 +2541,10 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       : null;
                   });
                 }}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-black transition-colors whitespace-nowrap ${
                   studioSection === 'plant'
-                    ? 'bg-[#20B46A] text-white shadow-sm'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#F3C454] text-[#171C18] shadow-sm'
+                    : 'text-[#3C5C47] dark:text-[#9CB0A3] hover:text-slate-900 dark:hover:text-[#F7F3E9]'
                 }`}
               >
                 <Leaf size={12} />
@@ -2559,10 +2567,10 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                     });
                   }
                 }}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-black transition-colors whitespace-nowrap ${
                   studioSection === 'flower'
-                    ? 'bg-[#EC4899] text-white shadow-sm'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#F3C454] text-[#171C18] shadow-sm'
+                    : 'text-[#3C5C47] dark:text-[#9CB0A3] hover:text-slate-900 dark:hover:text-[#F7F3E9]'
                 }`}
               >
                 <Flower2 size={12} />
@@ -2581,10 +2589,10 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                     });
                   }
                 }}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-black transition-colors whitespace-nowrap ${
                   studioSection === 'bush'
-                    ? 'bg-[#16A34A] text-white shadow-sm'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#F3C454] text-[#171C18] shadow-sm'
+                    : 'text-[#3C5C47] dark:text-[#9CB0A3] hover:text-slate-900 dark:hover:text-[#F7F3E9]'
                 }`}
               >
                 <Trees size={12} />
@@ -2593,10 +2601,10 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setStudioSection('grass')}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-black transition-colors whitespace-nowrap ${
                   studioSection === 'grass'
-                    ? 'bg-[#20B46A] text-white shadow-sm'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#F3C454] text-[#171C18] shadow-sm'
+                    : 'text-[#3C5C47] dark:text-[#9CB0A3] hover:text-slate-900 dark:hover:text-[#F7F3E9]'
                 }`}
               >
                 <Wind size={12} />
@@ -2625,16 +2633,16 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       ? 'Bush name…'
                       : 'Plant name…'
                   }
-                  className="w-40 sm:w-48 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-extrabold focus:outline-none focus:border-[#20B46A]"
+                  className="w-40 sm:w-48 px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-extrabold text-slate-900 dark:text-[#EFE9DB] focus:outline-none focus:border-[#F3C454]"
                 />
                 {studioSection === 'plant' && (
                   <select
                     value={assetCategory}
                     onChange={(e) => setAssetCategory(e.target.value as AssetCategory)}
-                    className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                    className="px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-bold text-slate-900 dark:text-[#EFE9DB] focus:outline-none focus:border-[#F3C454]"
                   >
-                    <option value="plant">Plant</option>
-                    <option value="scenery">Scenery</option>
+                    <option value="plant" className="bg-[#E6F0E4] dark:bg-[#1B2F23]">Plant</option>
+                    <option value="scenery" className="bg-[#E6F0E4] dark:bg-[#1B2F23]">Scenery</option>
                   </select>
                 )}
               </div>
@@ -2779,10 +2787,10 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   type="button"
                   onClick={() => requestOpenContextualAiModal('plant')}
                   title="AI Plant Creator"
-                  className="px-2.5 py-1.5 rounded-xl bg-[#20B46A]/15 hover:bg-[#20B46A]/25 text-[#20B46A] border border-[#20B46A]/35 text-xs font-extrabold inline-flex items-center gap-1 whitespace-nowrap"
+                  className={`h-8 px-2.5 rounded-xl text-xs inline-flex items-center gap-1 whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
                 >
                   <Wand2 size={13} />
-                  <Sparkles size={11} className="text-[#F59E0B]" />
+                  <Sparkles size={11} />
                   <span>AI</span>
                 </button>
 
@@ -2791,7 +2799,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   disabled={undoStack.length === 0}
                   onClick={handleUndo}
                   title="Undo (Ctrl+Z)"
-                  className="p-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] disabled:opacity-35 hover:bg-slate-200 dark:hover:bg-[#282F3F]"
+                  className="h-8 w-8 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] flex items-center justify-center disabled:opacity-35 hover:border-[#F3C454]"
                 >
                   <Undo2 size={14} />
                 </button>
@@ -2800,17 +2808,17 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   disabled={redoStack.length === 0}
                   onClick={handleRedo}
                   title="Redo (Ctrl+Shift+Z)"
-                  className="p-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] disabled:opacity-35 hover:bg-slate-200 dark:hover:bg-[#282F3F]"
+                  className="h-8 w-8 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] flex items-center justify-center disabled:opacity-35 hover:border-[#F3C454]"
                 >
                   <Redo2 size={14} />
                 </button>
 
-                <label className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-[11px] font-bold cursor-pointer whitespace-nowrap">
+                <label className="hidden xl:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[11px] font-bold text-slate-900 dark:text-[#EFE9DB] cursor-pointer whitespace-nowrap">
                   <input
                     type="checkbox"
                     checked={placeOnSave}
                     onChange={(e) => setPlaceOnSave(e.target.checked)}
-                    className="accent-[#20B46A]"
+                    className="accent-[#2BB673]"
                   />
                   <span>Drop in Level</span>
                 </label>
@@ -2820,7 +2828,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                     type="button"
                     disabled={saving}
                     onClick={() => void handleSaveAsset({ asCopy: true, placeNow: false })}
-                    className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#282F3F] text-xs font-bold disabled:opacity-50 whitespace-nowrap"
+                    className="h-8 px-3 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] hover:border-[#F3C454] text-xs font-bold text-slate-900 dark:text-[#EFE9DB] disabled:opacity-50 whitespace-nowrap"
                   >
                     Save Copy
                   </button>
@@ -2830,13 +2838,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   type="button"
                   disabled={saving}
                   onClick={() => void handleSaveAsset({ placeNow: placeOnSave })}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl hover:opacity-95 text-white text-xs font-extrabold shadow-sm disabled:opacity-50 whitespace-nowrap ${
-                    studioSection === 'flower'
-                      ? 'bg-[#EC4899]'
-                      : studioSection === 'bush'
-                      ? 'bg-[#16A34A]'
-                      : 'bg-[#20B46A]'
-                  }`}
+                  className={`h-8 px-3.5 rounded-xl text-xs inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
                 >
                   <Save size={13} />
                   <span>
@@ -2860,7 +2862,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                     patchGrassConfig(createDefaultGrassConfig(), true);
                     flashToast('Reset grass settings to defaults');
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#282F3F] text-xs font-bold whitespace-nowrap"
+                  className="h-8 px-3 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] hover:border-[#F3C454] text-xs font-bold text-slate-900 dark:text-[#EFE9DB] whitespace-nowrap"
                 >
                   <RotateCcw size={13} />
                   <span>Reset Defaults</span>
@@ -2868,7 +2870,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#20B46A] hover:opacity-95 text-white text-xs font-extrabold shadow-sm whitespace-nowrap"
+                  className={`h-8 px-3.5 rounded-xl text-xs inline-flex items-center gap-1.5 whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
                 >
                   <span>Done</span>
                 </button>
@@ -2879,9 +2881,9 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close Plant Maker"
-              className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-500"
+              className="h-8 w-8 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] flex items-center justify-center hover:bg-rose-500 hover:border-rose-600 hover:text-white transition-colors"
             >
-              <X size={16} />
+              <X size={15} />
             </button>
           </div>
         </header>
@@ -2953,7 +2955,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
         <div className="flex-1 min-h-0 flex overflow-hidden">
           {/* LEFT DOCK */}
           {showLeftDock && studioSection === 'plant' && (
-            <aside className="w-[258px] shrink-0 border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex flex-col min-h-0">
+            <aside className="w-[258px] shrink-0 border-r-[3px] border-[#365B43] bg-[#D3E3D0] dark:bg-[#111F16] flex flex-col min-h-0">
               {/* Organic Botanical & Fantasy Shapes Panel */}
               <div className="p-2.5 border-b border-slate-200/80 dark:border-white/[0.08] space-y-2 h-[50%] min-h-[210px] flex flex-col min-h-0">
                 <div className="flex items-center justify-between gap-1 shrink-0">
@@ -3209,7 +3211,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
           {/* LEFT DOCK: GRASS SAMPLE PLOT & MEADOW PRESETS */}
           {showLeftDock && studioSection === 'grass' && (
-            <aside className="w-[268px] shrink-0 border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex flex-col min-h-0">
+            <aside className="w-[268px] shrink-0 border-r-[3px] border-[#365B43] bg-[#D3E3D0] dark:bg-[#111F16] flex flex-col min-h-0">
               <div className="p-3 border-b border-slate-200/80 dark:border-white/[0.08] space-y-2.5 shrink-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#20B46A]">
@@ -3329,7 +3331,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
           {/* LEFT DOCK: FLOWER MAKER STARTER FLOWERS & SAVED FLOWERS */}
           {showLeftDock && studioSection === 'flower' && (
-            <aside className="w-[262px] shrink-0 border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex flex-col min-h-0">
+            <aside className="w-[262px] shrink-0 border-r-[3px] border-[#365B43] bg-[#D3E3D0] dark:bg-[#111F16] flex flex-col min-h-0">
               <div className="p-3 border-b border-slate-200/80 dark:border-white/[0.08] space-y-2 shrink-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#EC4899]">
@@ -3421,7 +3423,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
           {/* LEFT DOCK: BUSH MAKER PREMADE BUSHES & SAVED BUSHES */}
           {showLeftDock && studioSection === 'bush' && (
-            <aside className="w-[262px] shrink-0 border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex flex-col min-h-0">
+            <aside className="w-[262px] shrink-0 border-r-[3px] border-[#365B43] bg-[#D3E3D0] dark:bg-[#111F16] flex flex-col min-h-0">
               <div className="p-3 border-b border-slate-200/80 dark:border-white/[0.08] space-y-2 shrink-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#16A34A]">
@@ -3850,7 +3852,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
           {/* RIGHT CONTEXTUAL INSPECTOR */}
           {studioSection === 'flower' ? (
-            <aside className="w-[332px] xl:w-[360px] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#171A23] flex flex-col min-h-0">
+            <aside className="w-[332px] xl:w-[360px] shrink-0 border-l-[3px] border-[#365B43] bg-[#E6F0E4] dark:bg-[#15251B] flex flex-col min-h-0">
               <div className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Flower2 size={14} className="text-[#EC4899]" />
@@ -4293,7 +4295,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               </div>
             </aside>
           ) : studioSection === 'bush' ? (
-            <aside className="w-[342px] xl:w-[372px] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#171A23] flex flex-col min-h-0">
+            <aside className="w-[342px] xl:w-[372px] shrink-0 border-l-[3px] border-[#365B43] bg-[#E6F0E4] dark:bg-[#15251B] flex flex-col min-h-0">
               <div className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Trees size={14} className="text-[#16A34A]" />
@@ -4995,7 +4997,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               </div>
             </aside>
           ) : studioSection === 'grass' ? (
-            <aside className="w-[332px] xl:w-[360px] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#171A23] flex flex-col min-h-0">
+            <aside className="w-[332px] xl:w-[360px] shrink-0 border-l-[3px] border-[#365B43] bg-[#E6F0E4] dark:bg-[#15251B] flex flex-col min-h-0">
               <div className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Sprout size={14} className="text-[#20B46A]" />
@@ -5238,15 +5240,15 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               </div>
             </aside>
           ) : (
-            <aside className="w-[332px] xl:w-[360px] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#171A23] flex flex-col min-h-0">
-            <div className="shrink-0 p-2 border-b border-slate-200/80 dark:border-white/[0.08] grid grid-cols-4 gap-1 bg-slate-50 dark:bg-[#131720]">
+            <aside className="w-[332px] xl:w-[360px] shrink-0 border-l-[3px] border-[#365B43] bg-[#E6F0E4] dark:bg-[#15251B] flex flex-col min-h-0">
+            <div className="shrink-0 p-2 border-b-[3px] border-[#365B43] grid grid-cols-4 gap-1 bg-[#D3E3D0] dark:bg-[#111F16]">
               <button
                 type="button"
                 onClick={() => setInspectorTab('cluster')}
-                className={`py-1.5 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
+                className={`py-1.5 px-1.5 rounded-xl text-[10px] font-black inline-flex items-center justify-center gap-1 border-2 transition-colors whitespace-nowrap ${
                   inspectorTab === 'cluster'
-                    ? 'bg-[#20B46A] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? `${EMBOSSED_TAB_YELLOW}`
+                    : `border-transparent ${EMBOSSED_TAB_DARKER} !border-transparent !shadow-none text-[#3C5C47] dark:text-[#9CB0A3]`
                 }`}
               >
                 <Flower2 size={12} />
@@ -5255,10 +5257,10 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setInspectorTab('shape')}
-                className={`py-1.5 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
+                className={`py-1.5 px-1.5 rounded-xl text-[10px] font-black inline-flex items-center justify-center gap-1 border-2 transition-colors whitespace-nowrap ${
                   inspectorTab === 'shape'
-                    ? 'bg-[#20B46A] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? `${EMBOSSED_TAB_YELLOW}`
+                    : `border-transparent ${EMBOSSED_TAB_DARKER} !border-transparent !shadow-none text-[#3C5C47] dark:text-[#9CB0A3]`
                 }`}
               >
                 <Leaf size={12} />
@@ -5267,10 +5269,10 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setInspectorTab('pattern')}
-                className={`py-1.5 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
+                className={`py-1.5 px-1.5 rounded-xl text-[10px] font-black inline-flex items-center justify-center gap-1 border-2 transition-colors whitespace-nowrap ${
                   inspectorTab === 'pattern'
-                    ? 'bg-[#20B46A] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? `${EMBOSSED_TAB_YELLOW}`
+                    : `border-transparent ${EMBOSSED_TAB_DARKER} !border-transparent !shadow-none text-[#3C5C47] dark:text-[#9CB0A3]`
                 }`}
               >
                 <Sparkles size={12} />
@@ -5279,10 +5281,10 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setInspectorTab('paint')}
-                className={`py-1.5 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
+                className={`py-1.5 px-1.5 rounded-xl text-[10px] font-black inline-flex items-center justify-center gap-1 border-2 transition-colors whitespace-nowrap ${
                   inspectorTab === 'paint'
-                    ? 'bg-[#EC4899] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? `${EMBOSSED_TAB_YELLOW}`
+                    : `border-transparent ${EMBOSSED_TAB_DARKER} !border-transparent !shadow-none text-[#3C5C47] dark:text-[#9CB0A3]`
                 }`}
               >
                 <Paintbrush size={12} />

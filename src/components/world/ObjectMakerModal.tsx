@@ -131,6 +131,14 @@ import {
   MakerVertexPaintSession,
   shiftVertexPaintStrokes,
 } from '../../three/vertexPaintViewportHelper';
+import {
+  EMBOSSED_PANEL_CLASS,
+  EMBOSSED_TAB_BASE,
+  EMBOSSED_TAB_DARK,
+  EMBOSSED_TAB_DARKER,
+  EMBOSSED_TAB_GREEN,
+  EMBOSSED_TAB_YELLOW,
+} from './DrawnWorldIcons';
 import { VertexPaintInspector } from './VertexPaintInspector';
 import type {
   AssetCategory,
@@ -3653,16 +3661,16 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
   }, [customPresets, presetFilter, presetSearch]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-1 sm:p-2">
-      <div className="w-full max-w-[1760px] h-[95dvh] rounded-2xl bg-white dark:bg-[#171A23] text-slate-900 dark:text-[#F3F5FA] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-1 sm:p-2">
+      <div className="w-full max-w-[1760px] h-[95dvh] rounded-2xl bg-[#D7E6D5] dark:bg-[#0D1A12] text-slate-900 dark:text-[#EFE9DB] border-[3px] border-[#365B43] shadow-2xl flex flex-col overflow-hidden">
         {/* TOP HEADER */}
-        <header className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#171A23]">
+        <header className="shrink-0 px-3.5 py-2.5 border-b-[3px] border-[#365B43] flex flex-wrap items-center justify-between gap-2 bg-[#E3EFE1] dark:bg-[#15281C]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-[#F3C454] text-[#171C18] border border-[#2F503B] flex items-center justify-center shrink-0">
               <Shapes size={17} />
             </div>
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#7C5CFF] hidden sm:inline">
+              <span className="text-xs font-black uppercase tracking-wider text-[#26734D] dark:text-[#F3C454] hidden sm:inline">
                 Object Maker
               </span>
               <input
@@ -3671,19 +3679,19 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                 onChange={(e) => setObjectName(e.target.value)}
                 maxLength={40}
                 placeholder="Object name…"
-                className="w-40 sm:w-52 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-extrabold focus:outline-none focus:border-[#7C5CFF]"
+                className="w-40 sm:w-52 px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-extrabold focus:outline-none focus:border-[#F3C454]"
               />
               <select
                 value={assetCategory}
                 onChange={(e) => setAssetCategory(e.target.value as AssetCategory)}
-                className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                className="px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-bold focus:outline-none focus:border-[#F3C454]"
               >
-                <option value="prop">Object / Prop</option>
-                <option value="building">Building</option>
-                <option value="scenery">Scenery</option>
-                <option value="plant">Plant</option>
-                <option value="tree">Tree</option>
-                <option value="character">Character</option>
+                <option value="prop" className="bg-[#E6F0E4] dark:bg-[#1B2F23]">Object / Prop</option>
+                <option value="building" className="bg-[#E6F0E4] dark:bg-[#1B2F23]">Building</option>
+                <option value="scenery" className="bg-[#E6F0E4] dark:bg-[#1B2F23]">Scenery</option>
+                <option value="plant" className="bg-[#E6F0E4] dark:bg-[#1B2F23]">Plant</option>
+                <option value="tree" className="bg-[#E6F0E4] dark:bg-[#1B2F23]">Tree</option>
+                <option value="character" className="bg-[#E6F0E4] dark:bg-[#1B2F23]">Character</option>
               </select>
             </div>
           </div>
@@ -3694,9 +3702,9 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowLoadMenu((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#282F3F] text-xs font-bold"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] hover:border-[#F3C454] text-slate-900 dark:text-[#EFE9DB] text-xs font-extrabold"
               >
-                <FolderOpen size={13} className="text-[#38BDF8]" />
+                <FolderOpen size={13} className="text-[#D99B26] dark:text-[#F3C454]" />
                 <span>Load / Edit Existing</span>
                 <ChevronDown size={12} />
               </button>
@@ -3833,10 +3841,10 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               type="button"
               onClick={() => requestOpenContextualAiModal('object')}
               title="AI Object Creator"
-              className="px-2.5 py-1.5 rounded-xl bg-[#7C5CFF]/15 hover:bg-[#7C5CFF]/25 text-[#7C5CFF] dark:text-[#C4B5FD] border border-[#7C5CFF]/30 text-xs font-extrabold inline-flex items-center gap-1 whitespace-nowrap"
+              className={`h-8 px-2.5 rounded-xl text-xs inline-flex items-center gap-1 whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
             >
               <Wand2 size={13} />
-              <Sparkles size={11} className="text-[#F59E0B]" />
+              <Sparkles size={11} />
               <span>AI</span>
             </button>
 
@@ -3846,7 +3854,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               disabled={undoStack.length === 0}
               onClick={handleUndo}
               title="Undo (Ctrl+Z)"
-              className="p-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] disabled:opacity-35 hover:bg-slate-200 dark:hover:bg-[#282F3F]"
+              className="h-8 w-8 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] flex items-center justify-center disabled:opacity-35 hover:border-[#F3C454]"
             >
               <Undo2 size={14} />
             </button>
@@ -3855,7 +3863,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               disabled={redoStack.length === 0}
               onClick={handleRedo}
               title="Redo (Ctrl+Shift+Z)"
-              className="p-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] disabled:opacity-35 hover:bg-slate-200 dark:hover:bg-[#282F3F]"
+              className="h-8 w-8 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] flex items-center justify-center disabled:opacity-35 hover:border-[#F3C454]"
             >
               <Redo2 size={14} />
             </button>
@@ -3865,18 +3873,18 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               disabled={saving}
               onClick={() => void handleOpenAttributesModal()}
               title="Configure Role, Pickup & Dialogue defaults"
-              className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#282F3F] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
+              className="h-8 px-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-extrabold text-slate-900 dark:text-[#EFE9DB] inline-flex items-center gap-1.5 hover:border-[#F3C454] whitespace-nowrap disabled:opacity-50"
             >
-              <SlidersHorizontal size={13} className="text-[#7C5CFF]" />
+              <SlidersHorizontal size={13} className="text-[#D99B26] dark:text-[#F3C454]" />
               <span className="hidden lg:inline">Attributes &amp; Role</span>
             </button>
 
-            <label className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-[11px] font-bold cursor-pointer">
+            <label className="hidden xl:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[11px] font-bold text-slate-900 dark:text-[#EFE9DB] cursor-pointer">
               <input
                 type="checkbox"
                 checked={placeOnSave}
                 onChange={(e) => setPlaceOnSave(e.target.checked)}
-                className="accent-[#20B46A]"
+                className="accent-[#2BB673]"
               />
               <span>Drop in Level</span>
             </label>
@@ -3886,7 +3894,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSaveAsset({ asCopy: true, placeNow: false })}
-                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#282F3F] text-xs font-bold disabled:opacity-50"
+                className="h-8 px-3 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] hover:border-[#F3C454] text-xs font-bold text-slate-900 dark:text-[#EFE9DB] disabled:opacity-50"
               >
                 Save Copy
               </button>
@@ -3896,7 +3904,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               type="button"
               disabled={saving}
               onClick={() => void handleSaveAsset({ placeNow: placeOnSave })}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#20B46A] hover:opacity-95 text-white text-xs font-extrabold shadow-sm disabled:opacity-50"
+              className={`h-8 px-3.5 rounded-xl text-xs inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
             >
               <Save size={13} />
               <span>{saving ? 'Exporting GLB…' : editingAssetId ? 'Save Changes' : 'Save to Assets'}</span>
@@ -3906,9 +3914,9 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close Object Maker"
-              className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-500"
+              className="h-8 w-8 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] flex items-center justify-center hover:bg-rose-500 hover:border-rose-600 hover:text-white transition-colors"
             >
-              <X size={16} />
+              <X size={15} />
             </button>
           </div>
         </header>
@@ -3917,7 +3925,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
         <div className="flex-1 min-h-0 flex overflow-hidden">
           {/* LEFT DOCK: Shape Spawner & Parts/Groups Tree */}
           {showLeftDock && (
-            <aside className="w-[232px] shrink-0 border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex flex-col min-h-0">
+            <aside className="w-[232px] shrink-0 border-r-[3px] border-[#365B43] bg-[#D3E3D0] dark:bg-[#111F16] flex flex-col min-h-0">
               {!externalGlbMode ? (
                 <>
                   {/* Primitives & Architectural Shapes */}
@@ -4416,16 +4424,16 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
           </div>
 
           {/* RIGHT CONTEXTUAL INSPECTOR */}
-          <aside className="w-[320px] xl:w-[348px] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#171A23] flex flex-col min-h-0">
+          <aside className="w-[320px] xl:w-[348px] shrink-0 border-l-[3px] border-[#365B43] bg-[#E6F0E4] dark:bg-[#15251B] flex flex-col min-h-0">
             {/* 5 Tabs: Shape | Material | Paint | Joints | Actions */}
-            <div className="shrink-0 p-2 border-b border-slate-200/80 dark:border-white/[0.08] grid grid-cols-5 gap-1 bg-slate-50 dark:bg-[#131720]">
+            <div className="shrink-0 p-2 border-b-[3px] border-[#365B43] grid grid-cols-5 gap-1 bg-[#D3E3D0] dark:bg-[#111F16]">
               <button
                 type="button"
                 onClick={() => setInspectorTab('shape')}
-                className={`py-1.5 px-1 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
+                className={`py-1.5 px-1 rounded-xl text-[10px] font-black inline-flex items-center justify-center gap-1 border-2 transition-colors whitespace-nowrap ${
                   inspectorTab === 'shape'
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? `${EMBOSSED_TAB_YELLOW}`
+                    : `border-transparent ${EMBOSSED_TAB_DARKER} !border-transparent !shadow-none text-[#3C5C47] dark:text-[#9CB0A3]`
                 }`}
               >
                 <Box size={11} />
@@ -4434,10 +4442,10 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setInspectorTab('material')}
-                className={`py-1.5 px-1 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
+                className={`py-1.5 px-1 rounded-xl text-[10px] font-black inline-flex items-center justify-center gap-1 border-2 transition-colors whitespace-nowrap ${
                   inspectorTab === 'material'
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? `${EMBOSSED_TAB_YELLOW}`
+                    : `border-transparent ${EMBOSSED_TAB_DARKER} !border-transparent !shadow-none text-[#3C5C47] dark:text-[#9CB0A3]`
                 }`}
               >
                 <Layers size={11} />
@@ -4446,10 +4454,10 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setInspectorTab('paint')}
-                className={`py-1.5 px-1 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
+                className={`py-1.5 px-1 rounded-xl text-[10px] font-black inline-flex items-center justify-center gap-1 border-2 transition-colors whitespace-nowrap ${
                   inspectorTab === 'paint'
-                    ? 'bg-[#EC4899] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? `${EMBOSSED_TAB_YELLOW}`
+                    : `border-transparent ${EMBOSSED_TAB_DARKER} !border-transparent !shadow-none text-[#3C5C47] dark:text-[#9CB0A3]`
                 }`}
               >
                 <Paintbrush size={11} />
@@ -4458,10 +4466,10 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setInspectorTab('mechanics')}
-                className={`py-1.5 px-1 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
+                className={`py-1.5 px-1 rounded-xl text-[10px] font-black inline-flex items-center justify-center gap-1 border-2 transition-colors whitespace-nowrap ${
                   inspectorTab === 'mechanics'
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? `${EMBOSSED_TAB_YELLOW}`
+                    : `border-transparent ${EMBOSSED_TAB_DARKER} !border-transparent !shadow-none text-[#3C5C47] dark:text-[#9CB0A3]`
                 }`}
               >
                 <Wrench size={11} />
@@ -4470,10 +4478,10 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setInspectorTab('actions')}
-                className={`py-1.5 px-1 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
+                className={`py-1.5 px-1 rounded-xl text-[10px] font-black inline-flex items-center justify-center gap-1 border-2 transition-colors whitespace-nowrap ${
                   inspectorTab === 'actions'
-                    ? 'bg-[#10B981] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? `${EMBOSSED_TAB_YELLOW}`
+                    : `border-transparent ${EMBOSSED_TAB_DARKER} !border-transparent !shadow-none text-[#3C5C47] dark:text-[#9CB0A3]`
                 }`}
               >
                 <Sparkles size={11} />

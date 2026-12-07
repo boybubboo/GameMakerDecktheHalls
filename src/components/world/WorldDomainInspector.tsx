@@ -160,6 +160,16 @@ import {
 } from '../../data/fxEffectLibrary';
 import { FX_DRAG_MIME } from './FxLibraryPanel';
 import { AtmosphereInspectorPanel } from './AtmosphereInspectorPanel';
+import {
+  DrawnFlagLandIcon,
+  DrawnFogCloudIcon,
+  DrawnSavePlinthIcon,
+  EMBOSSED_PANEL_CLASS,
+  EMBOSSED_TAB_BASE,
+  EMBOSSED_TAB_DARK,
+  EMBOSSED_TAB_GREEN,
+  EMBOSSED_TAB_YELLOW,
+} from './DrawnWorldIcons';
 
 export interface ActiveBlockToolAdjustments {
   scaleX: number;
@@ -325,7 +335,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
         onFocusCapture={(e) =>
           publishGuidanceFromControlEvent(e, controlHintBadge)
         }
-        className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4"
+        className={`w-full lg:w-76 shrink-0 lg:my-3 lg:mr-3 lg:h-[calc(100%-1.5rem)] lg:min-h-0 rounded-none lg:rounded-2xl lg:overflow-y-auto maker-scroll p-4 space-y-4 ${EMBOSSED_PANEL_CLASS}`}
       >
         <AtmosphereInspectorPanel
           store={store}
@@ -342,19 +352,8 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
   if (envType === 'openWorld' && store.worldEditorScope === 'worldMap') {
     const wm = store.resolvedWorldMap;
     const regions = wm?.regions ?? [];
-    const selectedRegion = regions.find((r) => r.code === store.selectedWorldLandCode) ?? null;
-
-    const wmBrushes: { id: WorldMapBrushMode; label: string; accent: string; note: string }[] = [
-      { id: 'terrain', label: 'Terrain', accent: WORLD_TERRAIN_YELLOW, note: 'Paint landmass' },
-      {
-        id: 'paintLand',
-        label: 'Land Color',
-        accent: selectedRegion?.colorHex ?? '#20B46A',
-        note: selectedRegion ? selectedRegion.name : 'Pick a Land below',
-      },
-      { id: 'eraseTerrain', label: 'Erase Land', accent: '#F2545B', note: 'Carve to ocean' },
-      { id: 'clearLand', label: 'Unassign', accent: '#94A3B8', note: 'Keep yellow land' },
-    ];
+    const selectedRegion =
+      regions.find((r) => r.code === store.selectedWorldLandCode) ?? regions[0] ?? null;
 
     const handleCreateLand = () => {
       const created = store.addWorldLandRegion(newLandName.trim() || undefined);
@@ -401,266 +400,253 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
 
     return (
       <aside
-      onPointerDownCapture={(e) =>
-        publishGuidanceFromControlEvent(e, controlHintBadge)
-      }
-      onFocusCapture={(e) =>
-        publishGuidanceFromControlEvent(e, controlHintBadge)
-      }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Globe size={16} style={{ color: WORLD_TERRAIN_YELLOW }} />
-            <h2 className="text-sm font-extrabold">World Map Planner</h2>
+        onPointerDownCapture={(e) =>
+          publishGuidanceFromControlEvent(e, controlHintBadge)
+        }
+        onFocusCapture={(e) =>
+          publishGuidanceFromControlEvent(e, controlHintBadge)
+        }
+        className={`w-full lg:w-[236px] xl:w-[248px] shrink-0 lg:my-3 lg:mr-3 lg:h-[calc(100%-1.5rem)] lg:min-h-0 rounded-none lg:rounded-2xl flex flex-col min-h-0 overflow-hidden ${EMBOSSED_PANEL_CLASS}`}
+      >
+        {/* Panel Header */}
+        <div className="shrink-0 px-3.5 py-3 border-b-2 border-[#365B43] flex items-center justify-between gap-2 bg-[#D3E3D0] dark:bg-[#111F16]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#E6F0E4] dark:bg-[#0F1C14] border-2 border-[#365B43] flex items-center justify-center shrink-0">
+              <DrawnFlagLandIcon
+                size={22}
+                accent={selectedRegion?.colorHex ?? WORLD_TERRAIN_YELLOW}
+              />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm font-display font-extrabold text-slate-900 dark:text-[#F7F3E9] truncate">
+                Land Inspector
+              </h2>
+              <div className="text-[11px] font-semibold text-slate-600 dark:text-[#9CB0A3] truncate">
+                {regions.length} {regions.length === 1 ? 'Land' : 'Lands'} in world
+              </div>
+            </div>
           </div>
-          <span className="text-[10px] font-bold text-slate-400 tabular-nums">
-            {regions.length} {regions.length === 1 ? 'Land' : 'Lands'}
-          </span>
         </div>
 
-        <p className="text-[11px] text-slate-500 dark:text-[#949BB0] leading-relaxed">
-          Block out continents and islands across the <strong className="text-slate-700 dark:text-slate-200">1280m × 1280m</strong> world (4× Land size) in yellow <strong className="text-slate-700 dark:text-slate-200">Terrain</strong>, assign a color to each <strong className="text-slate-700 dark:text-slate-200">312m</strong> Land, then select any Land to terraform it.
-        </p>
-
-        {/* World Map Brushes */}
-        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
-          <FieldLabel text="Geography Brushes" />
-          <div className="grid grid-cols-2 gap-1.5">
-            {wmBrushes.map((b) => {
-              const active = activeTool === 'terrain' && store.worldMapBrushMode === b.id;
-              return (
+        <div className="flex-1 min-h-0 overflow-y-auto maker-scroll p-2.5 space-y-3">
+          {/* Selected Land Editor Card */}
+          {selectedRegion ? (
+            <div className="p-2.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="w-6 h-6 rounded-lg border-2 border-black/25 shrink-0"
+                  style={{ backgroundColor: selectedRegion.colorHex }}
+                />
+                <input
+                  type="text"
+                  value={selectedRegion.name}
+                  onChange={(e) =>
+                    store.updateWorldLandRegion(selectedRegion.id, { name: e.target.value })
+                  }
+                  onFocus={() => store.setSelectedWorldLandCode(selectedRegion.code)}
+                  aria-label="Land name"
+                  className="flex-1 min-w-0 px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-extrabold text-slate-900 dark:text-[#F7F3E9] outline-none focus:border-[#467355]"
+                />
                 <button
-                  key={b.id}
+                  type="button"
+                  onClick={() => store.deleteWorldLandRegion(selectedRegion.id)}
+                  title="Remove Land"
+                  aria-label="Remove Land"
+                  className={`p-1.5 rounded-xl shrink-0 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK} hover:text-rose-500`}
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+
+              {/* Pick Land Color */}
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-extrabold text-slate-700 dark:text-[#CBE0D2]">
+                  Land Color
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {LAND_REGION_PALETTE.map((hex) => {
+                    const chosen =
+                      selectedRegion.colorHex.toUpperCase() === hex.toUpperCase();
+                    return (
+                      <button
+                        key={hex}
+                        type="button"
+                        onClick={() =>
+                          store.updateWorldLandRegion(selectedRegion.id, { colorHex: hex })
+                        }
+                        className={`w-6 h-6 rounded-lg border-2 transition-transform ${
+                          chosen
+                            ? 'border-slate-950 dark:border-white scale-110 shadow-xs'
+                            : 'border-black/25 opacity-85 hover:opacity-100'
+                        }`}
+                        style={{ backgroundColor: hex }}
+                        title={`Color ${hex}`}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Land Size Scope */}
+              <div className="flex items-center justify-between gap-2 pt-2 border-t-2 border-[#2E4D39]">
+                <span className="text-[11px] font-bold text-slate-700 dark:text-[#CBE0D2]">
+                  Land Size
+                </span>
+                <button
                   type="button"
                   onClick={() => {
-                    setTool('terrain');
-                    store.setWorldMapBrushMode(b.id);
-                    if (b.id === 'paintLand' && !selectedRegion && regions.length > 0) {
-                      store.setSelectedWorldLandCode(regions[0].code);
-                    }
+                    const nextR = selectedRegion.worldRadius === 640 ? undefined : 640;
+                    store.updateWorldLandRegion(selectedRegion.id, { worldRadius: nextR });
                   }}
-                  className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-left border transition-colors ${
-                    active
-                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-transparent shadow-xs'
-                      : 'bg-white dark:bg-[#171A23] border-transparent text-slate-700 dark:text-[#C8D0E4] hover:border-slate-300 dark:hover:border-white/15'
+                  className={`px-2 py-1 rounded-xl text-[11px] ${EMBOSSED_TAB_BASE} ${
+                    selectedRegion.worldRadius === 640 ? EMBOSSED_TAB_GREEN : EMBOSSED_TAB_DARK
                   }`}
+                  title="Switch between normal Land size or the whole world map"
                 >
-                  <span
-                    className="w-3 h-3 rounded-sm border border-black/20 shrink-0"
-                    style={{ backgroundColor: b.accent }}
-                  />
-                  <span className="min-w-0">
-                    <span className="block text-[11px] font-extrabold leading-tight truncate">
-                      {b.label}
-                    </span>
-                    <span className="block text-[9px] opacity-70 truncate">{b.note}</span>
-                  </span>
+                  {selectedRegion.worldRadius === 640 ? 'Whole World' : 'Standard'}
                 </button>
-              );
-            })}
-          </div>
+              </div>
 
-          <label className="flex items-center justify-between gap-2 text-[11px] font-semibold cursor-pointer pt-1">
-            <span>Auto-create land on ocean</span>
-            <input
-              type="checkbox"
-              checked={store.worldMapAutoLand}
-              onChange={(e) => store.setWorldMapAutoLand(e.target.checked)}
-              className="accent-[#20B46A] w-3.5 h-3.5"
-            />
-          </label>
-
-          <div className="pt-1">
-            <div className="flex justify-between text-[11px] font-bold mb-1">
-              <span>Brush Size</span>
-              <span className="tabular-nums text-[#7C5CFF]">{brushRadius}m</span>
-            </div>
-            <input
-              type="range"
-              min={6}
-              max={120}
-              step={2}
-              value={brushRadius}
-              onChange={(e) => setBrushRadius(Number(e.target.value))}
-              className="w-full accent-[#7C5CFF]"
-            />
-          </div>
-        </div>
-
-        {/* In-Game World Map & Save Plinth Options */}
-        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
-          <FieldLabel text="In-Game Map &amp; Fast Travel" />
-          <label className="flex items-start justify-between gap-2.5 text-[11px] font-semibold cursor-pointer">
-            <span className="min-w-0">
-              <span className="block font-bold text-slate-800 dark:text-slate-100">
-                Fog of War (Hide Untravelled Areas)
-              </span>
-              <span className="block text-[10px] text-slate-500 dark:text-[#949BB0] mt-0.5">
-                When ON, only visited areas show in color on both minimap and M World Map.
-              </span>
-            </span>
-            <input
-              type="checkbox"
-              checked={Boolean(currentProject.worldMapFogOfWar)}
-              onChange={(e) =>
-                store.updateProject('toggle map fog of war', (proj) => ({
-                  ...proj,
-                  worldMapFogOfWar: e.target.checked,
-                }))
-              }
-              className="accent-[#38BDF8] w-4 h-4 mt-0.5 shrink-0"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={() => void handleCustomizePlinthInEditor()}
-            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#0EA5E9]/15 hover:bg-[#0EA5E9]/25 text-[#0284C7] dark:text-[#38BDF8] text-[11px] font-extrabold transition-colors"
-          >
-            <Shapes size={13} />
-            <span>Customize Save Plinth Look</span>
-          </button>
-        </div>
-
-        {/* Named Lands / Levels */}
-        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
-          <div className="flex items-center justify-between">
-            <FieldLabel text="Lands &amp; Levels" />
-            <span
-              className="w-2.5 h-2.5 rounded-full"
-              style={{ backgroundColor: WORLD_BORDER_GRAY }}
-              title="Bordering lands appear gray when editing one land"
-            />
-          </div>
-
-          <div className="flex gap-1.5">
-            <input
-              type="text"
-              value={newLandName}
-              onChange={(e) => setNewLandName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleCreateLand();
-              }}
-              placeholder={`Land ${regions.length + 1} name…`}
-              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold border border-slate-200/80 dark:border-white/[0.08] outline-none focus:border-[#7C5CFF]"
-            />
-            <button
-              type="button"
-              onClick={handleCreateLand}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#7C5CFF] hover:bg-[#6D4CFF] text-white text-[11px] font-extrabold shrink-0"
-            >
-              <Plus size={12} />
-              <span>New</span>
-            </button>
-          </div>
-
-          {regions.length === 0 ? (
-            <div className="p-3 rounded-xl bg-white/80 dark:bg-[#171A23]/80 text-[11px] text-slate-500 dark:text-[#949BB0] space-y-1">
-              <p className="font-semibold text-slate-700 dark:text-slate-200">
-                No named Lands yet
-              </p>
-              <p>
-                Paint yellow <strong>Terrain</strong> first, then click <strong>+ New</strong> to
-                color-code and name your first Land or Level.
-              </p>
+              {/* Primary Land Actions */}
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    store.setSelectedWorldLandCode(selectedRegion.code);
+                    store.setWorldMapBrushMode('paintLand');
+                    setTool('terrain');
+                  }}
+                  className={`px-2 py-2 rounded-xl text-[11px] inline-flex items-center justify-center gap-1 whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
+                >
+                  <Paintbrush size={12} />
+                  <span>Paint</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => store.enterWorldEditorScope(selectedRegion.levelId)}
+                  className={`px-2 py-2 rounded-xl text-[11px] inline-flex items-center justify-center gap-1 whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
+                >
+                  <span>Build Inside</span>
+                  <ArrowRight size={12} />
+                </button>
+              </div>
             </div>
           ) : (
-            <div className="space-y-2">
-              {regions.map((reg) => {
-                const isSelected = store.selectedWorldLandCode === reg.code;
-                return (
-                  <div
-                    key={reg.id}
-                    className={`p-2.5 rounded-xl border transition-colors space-y-2 ${
-                      isSelected
-                        ? 'bg-white dark:bg-[#171A23] border-[#7C5CFF]'
-                        : 'bg-white/75 dark:bg-[#171A23]/75 border-transparent hover:border-slate-300 dark:hover:border-white/15'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          store.setSelectedWorldLandCode(reg.code);
-                          store.setWorldMapBrushMode('paintLand');
-                          setTool('terrain');
-                        }}
-                        title={`Paint ${reg.name} on the world map`}
-                        className="w-5 h-5 rounded-lg shrink-0 border border-black/20 flex items-center justify-center"
-                        style={{ backgroundColor: reg.colorHex }}
-                      />
-                      <input
-                        type="text"
-                        value={reg.name}
-                        onChange={(e) =>
-                          store.updateWorldLandRegion(reg.id, { name: e.target.value })
-                        }
-                        onFocus={() => store.setSelectedWorldLandCode(reg.code)}
-                        className="flex-1 min-w-0 px-1.5 py-0.5 rounded-lg bg-transparent hover:bg-slate-100 dark:hover:bg-[#1F2430] focus:bg-slate-100 dark:focus:bg-[#1F2430] text-xs font-bold outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => store.enterWorldEditorScope(reg.levelId)}
-                        title={`Terraform & populate ${reg.name}`}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#7C5CFF]/12 hover:bg-[#7C5CFF] text-[#7C5CFF] hover:text-white text-[10px] font-extrabold shrink-0 transition-colors"
-                      >
-                        <span>Edit</span>
-                        <ArrowRight size={10} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => store.deleteWorldLandRegion(reg.id)}
-                        title="Remove Land assignment"
-                        className="p-1 rounded-lg text-slate-400 hover:text-[#F2545B] shrink-0"
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
-
-                    {isSelected && (
-                      <div className="space-y-1.5 pt-0.5">
-                        <div className="flex flex-wrap items-center gap-1">
-                          {LAND_REGION_PALETTE.map((hex) => (
-                            <button
-                              key={hex}
-                              type="button"
-                              onClick={() => store.updateWorldLandRegion(reg.id, { colorHex: hex })}
-                              className={`w-4 h-4 rounded-md border ${
-                                reg.colorHex.toUpperCase() === hex.toUpperCase()
-                                  ? 'border-slate-900 dark:border-white scale-110'
-                                  : 'border-black/20 opacity-80 hover:opacity-100'
-                              }`}
-                              style={{ backgroundColor: hex }}
-                              title={`Color ${hex}`}
-                            />
-                          ))}
-                        </div>
-                        <div className="flex items-center justify-between pt-1 border-t border-slate-200/60 dark:border-white/[0.06] text-[10px]">
-                          <span className="font-semibold text-slate-500 dark:text-[#949BB0]">
-                            Playable Area Scope
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const nextR = reg.worldRadius === 640 ? undefined : 640;
-                              store.updateWorldLandRegion(reg.id, { worldRadius: nextR });
-                            }}
-                            className={`px-2 py-0.5 rounded-md font-extrabold text-[10px] transition-colors ${
-                              reg.worldRadius === 640
-                                ? 'bg-[#20B46A] text-white shadow-xs'
-                                : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-white/15'
-                            }`}
-                            title="Toggle between standard land and full 1280m x 1280m world map area"
-                          >
-                            {reg.worldRadius === 640 ? 'Full World (1280m)' : 'Auto / Standard'}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+            <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-dashed border-[#365B43] space-y-2 text-center">
+              <div className="w-10 h-10 mx-auto rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] flex items-center justify-center">
+                <DrawnFlagLandIcon size={24} accent="#2BB673" />
+              </div>
+              <div className="text-xs font-extrabold text-slate-900 dark:text-[#F7F3E9]">
+                No Lands Yet
+              </div>
+              <p className="text-[11px] font-medium text-slate-600 dark:text-[#CBE0D2] leading-snug">
+                Paint golden terrain on the ocean, then create your first Land!
+              </p>
+              <div className="flex gap-1.5 pt-1">
+                <input
+                  type="text"
+                  value={newLandName}
+                  onChange={(e) => setNewLandName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleCreateLand();
+                  }}
+                  placeholder="Land 1…"
+                  className="flex-1 min-w-0 px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-bold outline-none focus:border-[#467355]"
+                />
+                <button
+                  type="button"
+                  onClick={handleCreateLand}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs shrink-0 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
+                >
+                  <Plus size={12} />
+                  <span>Add</span>
+                </button>
+              </div>
             </div>
           )}
+
+          {/* Switch Between Lands Quick Chips (when multiple exist) */}
+          {regions.length > 1 && (
+            <div className="p-2.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
+              <div className="text-[11px] font-extrabold text-slate-700 dark:text-[#CBE0D2]">
+                Switch Land
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {regions.map((reg) => {
+                  const active = selectedRegion?.id === reg.id;
+                  return (
+                    <button
+                      key={reg.id}
+                      type="button"
+                      onClick={() => store.setSelectedWorldLandCode(reg.code)}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] ${EMBOSSED_TAB_BASE} ${
+                        active ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARK
+                      }`}
+                    >
+                      <span
+                        className="w-3 h-3 rounded-full border border-black/25 shrink-0"
+                        style={{ backgroundColor: reg.colorHex }}
+                      />
+                      <span className="max-w-[90px] truncate">{reg.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Map Fog & Save Stone */}
+          <div className="p-2.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
+            <div className="text-[11px] font-extrabold text-slate-700 dark:text-[#CBE0D2]">
+              Adventure Map Rules
+            </div>
+
+            <label className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] cursor-pointer">
+              <span className="flex items-center gap-2 min-w-0">
+                <span className="w-7 h-7 rounded-lg bg-[#38BDF8]/18 text-[#0284C7] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
+                  <DrawnFogCloudIcon size={16} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-xs font-extrabold text-slate-900 dark:text-[#F7F3E9]">
+                    Fog of War
+                  </span>
+                  <span className="block text-[10px] font-medium text-slate-500 dark:text-[#9CB0A3] truncate">
+                    Hide unseen areas
+                  </span>
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                checked={Boolean(currentProject.worldMapFogOfWar)}
+                onChange={(e) =>
+                  store.updateProject('toggle map fog of war', (proj) => ({
+                    ...proj,
+                    worldMapFogOfWar: e.target.checked,
+                  }))
+                }
+                className="accent-[#38BDF8] w-4 h-4 shrink-0"
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={() => void handleCustomizePlinthInEditor()}
+              className="w-full flex items-center gap-2 p-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] hover:border-[#467355] text-left transition-colors"
+            >
+              <span className="w-7 h-7 rounded-lg bg-[#F3C454]/20 text-amber-700 dark:text-[#F3C454] flex items-center justify-center shrink-0">
+                <DrawnSavePlinthIcon size={16} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-extrabold text-slate-900 dark:text-[#F7F3E9]">
+                  Save Stone
+                </span>
+                <span className="block text-[10px] font-medium text-slate-500 dark:text-[#9CB0A3] truncate">
+                  Edit stone look
+                </span>
+              </span>
+              <ArrowRight size={13} className="text-slate-400 shrink-0" />
+            </button>
+          </div>
         </div>
       </aside>
     );
@@ -752,23 +738,23 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-[#D3E3D0] dark:bg-[#111F16] border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Mountain size={16} className="text-[#F59E0B]" />
-            <h2 className="text-sm font-extrabold">Mountains &amp; Cliffs</h2>
+            <Mountain size={16} className="text-[#D99B26] dark:text-[#F3C454]" />
+            <h2 className="text-sm font-black text-slate-900 dark:text-[#F7F3E9]">Mountains &amp; Cliffs</h2>
           </div>
           <button
             type="button"
             onClick={() => store.setShowingTerrainEditor(true)}
-            className="text-[11px] font-bold text-[#7C5CFF] hover:underline"
+            className="text-[11px] font-black text-[#26734D] dark:text-[#F3C454] hover:underline"
           >
             Heightmap Studio
           </button>
         </div>
 
         {/* Sculpt & Paint Brushes */}
-        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
           <FieldLabel text="Sculpt & Slope Brushes" />
           <div className="grid grid-cols-3 gap-1">
             {shapeBrushes.map((b) => {
@@ -781,10 +767,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     setTool('terrain');
                     setBrush(b.id);
                   }}
-                  className={`py-1.5 px-1.5 rounded-xl text-[10px] font-bold border transition-colors ${
+                  className={`py-1.5 px-1.5 rounded-xl text-[10px] font-extrabold border-2 transition-colors ${
                     active
-                      ? 'bg-[#F59E0B] border-[#F59E0B] text-white'
-                      : 'bg-white dark:bg-[#171A23] border-transparent text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]'
+                      : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-800 dark:text-[#CBE0D2] hover:border-[#F3C454]/70'
                   }`}
                 >
                   {b.label}
@@ -795,7 +781,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           <button
             type="button"
             onClick={() => store.erodeAllMountains(0.95)}
-            className="w-full py-1.5 px-2.5 rounded-xl text-[11px] font-bold bg-sky-500/12 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/25 transition-colors"
+            className={`w-full py-1.5 px-2.5 rounded-xl text-[11px] font-black ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
           >
             Erode Mountains (Hydraulic + Scree)
           </button>
@@ -806,10 +792,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 key={f}
                 type="button"
                 onClick={() => store.setTerrainBrushFalloff(f)}
-                className={`py-1 rounded-lg text-[10px] font-bold capitalize ${
+                className={`py-1 rounded-lg text-[10px] font-extrabold capitalize border-2 transition-colors ${
                   store.terrainBrushFalloff === f
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'bg-white dark:bg-[#171A23] text-slate-500 dark:text-[#949BB0]'
+                    ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                    : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-700 dark:text-[#9CB0A3]'
                 }`}
               >
                 {f}
@@ -819,9 +805,9 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
 
           <div className="space-y-1.5">
             <label className="block space-y-0.5">
-              <div className="flex justify-between text-[11px] font-semibold">
+              <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                 <span>Brush Radius</span>
-                <span className="tabular-nums">{brushRadius.toFixed(0)}m</span>
+                <span className="tabular-nums text-[#3C5C47] dark:text-[#F3C454]">{brushRadius.toFixed(0)}m</span>
               </div>
               <input
                 type="range"
@@ -830,13 +816,13 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 step={0.5}
                 value={brushRadius}
                 onChange={(e) => setBrushRadius(Number(e.target.value))}
-                className="w-full accent-[#F59E0B]"
+                className="w-full accent-[#F3C454]"
               />
             </label>
             <label className="block space-y-0.5">
-              <div className="flex justify-between text-[11px] font-semibold">
+              <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                 <span>Strength</span>
-                <span className="tabular-nums">{Math.round(store.terrainBrushStrength * 100)}%</span>
+                <span className="tabular-nums text-[#3C5C47] dark:text-[#F3C454]">{Math.round(store.terrainBrushStrength * 100)}%</span>
               </div>
               <input
                 type="range"
@@ -845,19 +831,19 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 step={0.05}
                 value={store.terrainBrushStrength}
                 onChange={(e) => store.setTerrainBrushStrength(Number(e.target.value))}
-                className="w-full accent-[#F59E0B]"
+                className="w-full accent-[#F3C454]"
               />
             </label>
           </div>
 
           {/* Minimal Sculpt Mode / Hide Scenery While Terraforming */}
-          <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.06] space-y-1.5">
+          <div className="pt-2 border-t-2 border-[#365B43]/60 space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+              <span className="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-[#F3C454]">
                 Fast Sculpt Performance
               </span>
             </div>
-            <label className="flex items-center justify-between text-[11px] font-semibold cursor-pointer">
+            <label className="flex items-center justify-between text-[11px] font-semibold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
               <span>Auto-hide scenery while painting</span>
               <input
                 type="checkbox"
@@ -867,10 +853,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     e.target.checked;
                   store.updateLevel('toggle auto-hide scenery on sculpt', (l) => ({ ...l }), false);
                 }}
-                className="accent-[#F59E0B] w-3.5 h-3.5"
+                className="accent-[#F3C454] w-3.5 h-3.5"
               />
             </label>
-            <label className="flex items-center justify-between text-[11px] font-semibold cursor-pointer">
+            <label className="flex items-center justify-between text-[11px] font-semibold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
               <span>Hide all scenery now (Clay View)</span>
               <input
                 type="checkbox"
@@ -880,19 +866,19 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     e.target.checked;
                   store.updateLevel('toggle minimal sculpt clay view', (l) => ({ ...l }), false);
                 }}
-                className="accent-[#F59E0B] w-3.5 h-3.5"
+                className="accent-[#F3C454] w-3.5 h-3.5"
               />
             </label>
           </div>
         </div>
 
         {/* Elevation Band & Layer Transition Controls */}
-        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
           <FieldLabel text="Elevation Layers & Blending" />
           <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-semibold">
+            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
               <span>Rock Band Start</span>
-              <span className="tabular-nums text-slate-500">{mc.rockStartHeight.toFixed(1)}m</span>
+              <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{mc.rockStartHeight.toFixed(1)}m</span>
             </div>
             <input
               type="range"
@@ -901,13 +887,13 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               step={0.2}
               value={mc.rockStartHeight}
               onChange={(e) => patchMountain('adjust rock height', { rockStartHeight: Number(e.target.value) })}
-              className="w-full accent-[#7C5CFF]"
+              className="w-full accent-[#2BB673]"
             />
           </label>
           <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-semibold">
+            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
               <span>Snow Cap Height</span>
-              <span className="tabular-nums text-slate-500">{mc.snowStartHeight.toFixed(1)}m</span>
+              <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{mc.snowStartHeight.toFixed(1)}m</span>
             </div>
             <input
               type="range"
@@ -920,9 +906,9 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             />
           </label>
           <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-semibold">
+            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
               <span>Layer Transition (Sharp ↔ Gradual)</span>
-              <span className="tabular-nums text-slate-500">{Math.round(mc.bandTransition * 100)}%</span>
+              <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{Math.round(mc.bandTransition * 100)}%</span>
             </div>
             <input
               type="range"
@@ -931,13 +917,13 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               step={0.02}
               value={mc.bandTransition}
               onChange={(e) => patchMountain('adjust band transition', { bandTransition: Number(e.target.value) })}
-              className="w-full accent-[#20B46A]"
+              className="w-full accent-[#2BB673]"
             />
           </label>
           <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-semibold">
+            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
               <span>Cliff Roughness</span>
-              <span className="tabular-nums text-slate-500">{Math.round(mc.roughness * 100)}%</span>
+              <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{Math.round(mc.roughness * 100)}%</span>
             </div>
             <input
               type="range"
@@ -946,16 +932,16 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               step={0.02}
               value={mc.roughness}
               onChange={(e) => patchMountain('adjust cliff roughness', { roughness: Number(e.target.value) })}
-              className="w-full accent-[#F59E0B]"
+              className="w-full accent-[#F3C454]"
             />
           </label>
         </div>
 
         {/* Organic Noise & Weathering */}
-        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
           <FieldLabel text="Organic Noise & Degrade" />
           <label className="block space-y-1">
-            <span className="text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+            <span className="text-[10px] font-bold text-[#3C5C47] dark:text-[#9CB0A3]">
               Noise Algorithm
             </span>
             <select
@@ -963,7 +949,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               onChange={(e) =>
                 patchMountain('change mountain noise', { noiseType: e.target.value as MountainNoiseType }, true)
               }
-              className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold"
+              className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-bold text-slate-900 dark:text-[#F7F3E9]"
             >
               <option value="fbm">Fractal FBM (Rolling Alpine)</option>
               <option value="ridged">Ridged Crest (Sharp Peaks)</option>
@@ -973,7 +959,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-0.5">
-              <div className="flex justify-between text-[10px] font-semibold">
+              <div className="flex justify-between text-[10px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                 <span>Noise Scale</span>
                 <span className="tabular-nums">{mc.noiseScale.toFixed(1)}×</span>
               </div>
@@ -984,11 +970,11 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 step={0.1}
                 value={mc.noiseScale}
                 onChange={(e) => patchMountain('adjust noise scale', { noiseScale: Number(e.target.value) })}
-                className="w-full accent-[#7C5CFF]"
+                className="w-full accent-[#2BB673]"
               />
             </label>
             <label className="space-y-0.5">
-              <div className="flex justify-between text-[10px] font-semibold">
+              <div className="flex justify-between text-[10px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                 <span>Randomness</span>
                 <span className="tabular-nums">{Math.round(mc.randomness * 100)}%</span>
               </div>
@@ -999,7 +985,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 step={0.05}
                 value={mc.randomness}
                 onChange={(e) => patchMountain('adjust randomness', { randomness: Number(e.target.value) })}
-                className="w-full accent-[#F59E0B]"
+                className="w-full accent-[#F3C454]"
               />
             </label>
           </div>
@@ -1014,19 +1000,19 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 ),
               }))
             }
-            className="w-full py-2 rounded-xl bg-[#20B46A]/15 hover:bg-[#20B46A]/25 text-[#20B46A] text-xs font-extrabold"
+            className={`w-full py-2 rounded-xl text-xs font-black ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
           >
             Auto-Weather Steep Slopes
           </button>
         </div>
 
         {/* Triplanar Cliff Shader & Procedural Generator */}
-        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
           <FieldLabel text="Triplanar & Micro-Detail Shader" />
           <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-semibold">
+            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
               <span>Triplanar Cliff Strata</span>
-              <span className="tabular-nums text-[#EA580C]">{Math.round(pCfg.triplanarStrength * 100)}%</span>
+              <span className="tabular-nums text-[#D97706] dark:text-[#F3C454]">{Math.round(pCfg.triplanarStrength * 100)}%</span>
             </div>
             <input
               type="range"
@@ -1035,13 +1021,13 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               step={0.05}
               value={pCfg.triplanarStrength}
               onChange={(e) => patchProcedural('adjust triplanar strength', { triplanarStrength: Number(e.target.value) })}
-              className="w-full accent-[#EA580C]"
+              className="w-full accent-[#F3C454]"
             />
           </label>
           <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-semibold">
+            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
               <span>Micro-Normal Relief</span>
-              <span className="tabular-nums text-[#7C5CFF]">{Math.round(pCfg.microNormalStrength * 100)}%</span>
+              <span className="tabular-nums text-[#2BB673]">{Math.round(pCfg.microNormalStrength * 100)}%</span>
             </div>
             <input
               type="range"
@@ -1050,13 +1036,13 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               step={0.05}
               value={pCfg.microNormalStrength}
               onChange={(e) => patchProcedural('adjust micro normal strength', { microNormalStrength: Number(e.target.value) })}
-              className="w-full accent-[#7C5CFF]"
+              className="w-full accent-[#2BB673]"
             />
           </label>
           <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-semibold">
+            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
               <span>Cliff Slope Threshold</span>
-              <span className="tabular-nums text-[#F59E0B]">{Math.round(pCfg.cliffSlopeThreshold * 100)}%</span>
+              <span className="tabular-nums text-[#D97706] dark:text-[#F3C454]">{Math.round(pCfg.cliffSlopeThreshold * 100)}%</span>
             </div>
             <input
               type="range"
@@ -1065,7 +1051,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               step={0.02}
               value={pCfg.cliffSlopeThreshold}
               onChange={(e) => patchProcedural('adjust cliff threshold', { cliffSlopeThreshold: Number(e.target.value) })}
-              className="w-full accent-[#F59E0B]"
+              className="w-full accent-[#F3C454]"
             />
           </label>
           <div className="flex items-center gap-1.5 pt-0.5">
@@ -1075,7 +1061,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 const chosen = PROCEDURAL_TERRAIN_PRESETS.find((p) => p.id === e.target.value);
                 if (chosen) patchProcedural('select procedural preset', chosen.config, true);
               }}
-              className="flex-1 min-w-0 px-2 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-[11px] font-bold"
+              className="flex-1 min-w-0 px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[11px] font-bold text-slate-900 dark:text-[#F7F3E9]"
             >
               {PROCEDURAL_TERRAIN_PRESETS.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -1095,7 +1081,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   ),
                 }))
               }
-              className="px-2.5 py-1.5 rounded-xl bg-[#EA580C] text-white text-[11px] font-extrabold shrink-0"
+              className={`px-2.5 py-1.5 rounded-xl text-[11px] shrink-0 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
             >
               Generate
             </button>
@@ -1135,24 +1121,24 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-[#D3E3D0] dark:bg-[#111F16] border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Waves size={16} className="text-[#0EA5E9]" />
-            <h2 className="text-sm font-extrabold">Water &amp; Shores</h2>
+            <Waves size={16} className="text-[#38BDF8]" />
+            <h2 className="text-sm font-black text-slate-900 dark:text-[#F7F3E9]">Water &amp; Shores</h2>
           </div>
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => addNewWater('lake')}
-              className="px-2 py-1 rounded-lg bg-[#0EA5E9]/15 text-[#0EA5E9] text-[10px] font-extrabold hover:bg-[#0EA5E9]/25"
+              className="px-2 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[#0284C7] dark:text-[#38BDF8] text-[10px] font-black hover:border-[#F3C454]"
             >
               + Lake
             </button>
             <button
               type="button"
               onClick={() => addNewWater('river')}
-              className="px-2 py-1 rounded-lg bg-[#2A9D8F]/15 text-[#2A9D8F] text-[10px] font-extrabold hover:bg-[#2A9D8F]/25"
+              className="px-2 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[#26734D] dark:text-[#2BB673] text-[10px] font-black hover:border-[#F3C454]"
             >
               + River
             </button>
@@ -1177,18 +1163,18 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     distance: 32,
                   });
                 }}
-                className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs font-bold border transition-colors ${
+                className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs font-extrabold border-2 transition-colors ${
                   active
-                    ? 'bg-[#0EA5E9]/15 border-[#0EA5E9]/50 text-[#0284C7] dark:text-[#38BDF8]'
-                    : 'bg-slate-50 dark:bg-[#1F2430] border-transparent text-slate-700 dark:text-[#C8D0E4]'
+                    ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                    : 'bg-[#D1E2CE] dark:bg-[#0F1C14] border-[#365B43] text-slate-800 dark:text-[#CBE0D2] hover:border-[#F3C454]/70'
                 }`}
               >
                 <span
-                  className="w-3 h-3 rounded-full shrink-0 border border-white/30"
+                  className="w-3 h-3 rounded-full shrink-0 border border-black/25"
                   style={{ backgroundColor: wb.waterColor }}
                 />
                 <span className="truncate flex-1">{wb.name}</span>
-                <span className="text-[10px] uppercase opacity-70">{wb.kind}</span>
+                <span className="text-[10px] uppercase opacity-75">{wb.kind}</span>
               </button>
             );
           })}
@@ -1202,10 +1188,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               setTool('terrain');
               setBrush('paintWaterLake');
             }}
-            className={`py-1.5 rounded-xl text-[11px] font-bold border ${
+            className={`py-1.5 rounded-xl text-[11px] font-black border-2 transition-colors ${
               activeTool === 'terrain' && brush === 'paintWaterLake'
-                ? 'bg-[#0EA5E9] border-[#0EA5E9] text-white'
-                : 'bg-slate-100 dark:bg-[#1F2430] border-transparent'
+                ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                : 'bg-[#D1E2CE] dark:bg-[#0F1C14] border-[#365B43] text-slate-800 dark:text-[#CBE0D2]'
             }`}
           >
             Carve Lake Basin
@@ -1216,10 +1202,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               setTool('terrain');
               setBrush('carveRiver');
             }}
-            className={`py-1.5 rounded-xl text-[11px] font-bold border ${
+            className={`py-1.5 rounded-xl text-[11px] font-black border-2 transition-colors ${
               activeTool === 'terrain' && brush === 'carveRiver'
-                ? 'bg-[#0EA5E9] border-[#0EA5E9] text-white'
-                : 'bg-slate-100 dark:bg-[#1F2430] border-transparent'
+                ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                : 'bg-[#D1E2CE] dark:bg-[#0F1C14] border-[#365B43] text-slate-800 dark:text-[#CBE0D2]'
             }`}
           >
             Carve River Bed
@@ -1227,11 +1213,11 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
         </div>
 
         {/* River & Lake Brush Size + Minimal Sculpt Scenery Toggle */}
-        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
+        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
           <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-semibold">
+            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
               <span>Water Carve Brush Size</span>
-              <span className="tabular-nums">{brushRadius.toFixed(1)}m</span>
+              <span className="tabular-nums text-[#3C5C47] dark:text-[#F3C454]">{brushRadius.toFixed(1)}m</span>
             </div>
             <input
               type="range"
@@ -1240,10 +1226,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               step={0.5}
               value={brushRadius}
               onChange={(e) => setBrushRadius(Number(e.target.value))}
-              className="w-full accent-[#0EA5E9]"
+              className="w-full accent-[#F3C454]"
             />
           </label>
-          <label className="flex items-center justify-between text-[11px] font-semibold cursor-pointer">
+          <label className="flex items-center justify-between text-[11px] font-semibold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
             <span>Hide all scenery now (Clay View)</span>
             <input
               type="checkbox"
@@ -1253,22 +1239,22 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   e.target.checked;
                 store.updateLevel('toggle minimal sculpt clay view', (l) => ({ ...l }), false);
               }}
-              className="accent-[#0EA5E9] w-3.5 h-3.5"
+              className="accent-[#F3C454] w-3.5 h-3.5"
             />
           </label>
         </div>
 
         {selectedWb && (
-          <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+          <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
             <input
               type="text"
               value={selectedWb.name}
               onChange={(e) => patchSelectedWb('rename water body', { name: e.target.value })}
-              className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-extrabold"
+              className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-extrabold text-slate-900 dark:text-[#F7F3E9]"
             />
 
             <div className="grid grid-cols-2 gap-2">
-              <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-[11px] font-semibold">
+              <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                 <span>Surface</span>
                 <input
                   type="color"
@@ -1277,7 +1263,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   className="w-6 h-5 rounded border-0 bg-transparent cursor-pointer"
                 />
               </label>
-              <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-[11px] font-semibold">
+              <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                 <span>Deep Murk</span>
                 <input
                   type="color"
@@ -1303,9 +1289,9 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               const val = typeof rawVal === 'number' && Number.isFinite(rawVal) ? rawVal : s.def;
               return (
                 <label key={s.key} className="block space-y-0.5">
-                  <div className="flex justify-between text-[11px] font-semibold">
+                  <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                     <span>{s.label}</span>
-                    <span className="tabular-nums text-slate-500">{s.fmt(val)}</span>
+                    <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{s.fmt(val)}</span>
                   </div>
                   <input
                     type="range"
@@ -1316,18 +1302,18 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     onChange={(e) =>
                       patchSelectedWb(`adjust ${s.label}`, { [s.key]: Number(e.target.value) })
                     }
-                    className="w-full accent-[#0EA5E9]"
+                    className="w-full accent-[#2BB673]"
                   />
                 </label>
               );
             })}
 
-            <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.06] space-y-2">
+            <div className="pt-2 border-t-2 border-[#365B43]/60 space-y-2">
               <FieldLabel text="Bank & Shoreline Sculpt" />
               <label className="block space-y-0.5">
-                <div className="flex justify-between text-[10px] font-semibold">
+                <div className="flex justify-between text-[10px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                   <span>Slope (Steep ↔ Gradual)</span>
-                  <span className="tabular-nums">{Math.round(selectedWb.bankSlope * 100)}%</span>
+                  <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{Math.round(selectedWb.bankSlope * 100)}%</span>
                 </div>
                 <input
                   type="range"
@@ -1336,13 +1322,13 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   step={0.05}
                   value={selectedWb.bankSlope}
                   onChange={(e) => patchSelectedWb('bank slope', { bankSlope: Number(e.target.value) })}
-                  className="w-full accent-[#20B46A]"
+                  className="w-full accent-[#2BB673]"
                 />
               </label>
               <label className="block space-y-0.5">
-                <div className="flex justify-between text-[10px] font-semibold">
+                <div className="flex justify-between text-[10px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                   <span>Shoreline Noise</span>
-                  <span className="tabular-nums">{Math.round(selectedWb.shoreNoise * 100)}%</span>
+                  <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{Math.round(selectedWb.shoreNoise * 100)}%</span>
                 </div>
                 <input
                   type="range"
@@ -1351,7 +1337,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   step={0.05}
                   value={selectedWb.shoreNoise}
                   onChange={(e) => patchSelectedWb('shore noise', { shoreNoise: Number(e.target.value) })}
-                  className="w-full accent-[#20B46A]"
+                  className="w-full accent-[#2BB673]"
                 />
               </label>
               <div className="flex gap-1.5">
@@ -1366,7 +1352,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       ),
                     }))
                   }
-                  className="flex-1 py-1.5 rounded-xl bg-[#0EA5E9] text-white text-[11px] font-extrabold"
+                  className={`flex-1 py-1.5 rounded-xl text-[11px] font-black ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
                 >
                   Apply Banks to Terrain
                 </button>
@@ -1374,7 +1360,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   <button
                     type="button"
                     onClick={() => store.deleteWaterBody(selectedWb.id)}
-                    className="p-2 rounded-xl bg-[#F2545B]/15 text-[#F2545B] hover:bg-[#F2545B]/25"
+                    className="p-2 rounded-xl bg-[#F2545B]/15 border-2 border-[#365B43] text-[#F2545B] hover:bg-[#F2545B]/25"
                     title="Delete water body"
                   >
                     <Trash2 size={13} />
@@ -1432,11 +1418,11 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-[#D3E3D0] dark:bg-[#111F16] border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Mountain size={16} className="text-[#A855F7]" />
-            <h2 className="text-sm font-extrabold">Caves &amp; Grottos</h2>
+            <Mountain size={16} className="text-[#D99B26] dark:text-[#F3C454]" />
+            <h2 className="text-sm font-black text-slate-900 dark:text-[#F7F3E9]">Caves &amp; Grottos</h2>
           </div>
           <button
             type="button"
@@ -1444,10 +1430,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               setTool('terrain');
               setBrush('carveCave');
             }}
-            className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold ${
+            className={`px-2.5 py-1 rounded-xl text-[11px] font-black border-2 transition-colors ${
               activeTool === 'terrain' && brush === 'carveCave'
-                ? 'bg-[#38BDF8] text-slate-950'
-                : 'bg-[#38BDF8]/15 text-[#38BDF8]'
+                ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#26734D] dark:text-[#F3C454]'
             }`}
           >
             Carve Tunnel
@@ -1455,9 +1441,9 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
         </div>
 
         {/* Live X-Ray Mountain Cave Carver & Fast Sculpt Performance */}
-        <div className="p-2.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 space-y-2">
+        <div className="p-2.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-extrabold text-cyan-600 dark:text-cyan-300">
+            <span className="text-[11px] font-black text-[#0284C7] dark:text-[#38BDF8]">
               X-Ray Mountain Carver View
             </span>
             <button
@@ -1466,20 +1452,20 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 winFlags.__makerDisableCaveXRay = isXRayOn;
                 store.updateLevel('toggle cave x-ray view', (l) => ({ ...l }), false);
               }}
-              className={`px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold ${
+              className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black border-2 transition-colors ${
                 isXRayOn
-                  ? 'bg-cyan-400 text-slate-950'
-                  : 'bg-slate-200 dark:bg-[#272D3D] text-slate-600 dark:text-slate-300'
+                  ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                  : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-700 dark:text-[#CBE0D2]'
               }`}
             >
               {isXRayOn ? 'X-Ray ON' : 'X-Ray OFF'}
             </button>
           </div>
-          <p className="text-[10px] text-slate-600 dark:text-slate-400 leading-snug">
-            Click a mountain and drag smoothly to sketch a live 3D tunnel curve (<span className="text-cyan-500 font-bold">cyan</span> = deep inside, <span className="text-amber-500 font-bold">amber</span> = thin wall, <span className="text-emerald-500 font-bold">green</span> = open exit). Release to build the full cavern; press <span className="font-bold">Esc</span> to cancel mid-drag.
+          <p className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] leading-snug">
+            Click a mountain and drag smoothly to sketch a live 3D tunnel curve (<span className="text-cyan-600 dark:text-cyan-400 font-bold">cyan</span> = deep inside, <span className="text-amber-600 dark:text-[#F3C454] font-bold">amber</span> = thin wall, <span className="text-emerald-600 dark:text-[#2BB673] font-bold">green</span> = open exit). Release to build the full cavern; press <span className="font-bold">Esc</span> to cancel mid-drag.
           </p>
-          <div className="pt-1.5 border-t border-cyan-500/20 space-y-1">
-            <label className="flex items-center justify-between text-[11px] font-bold cursor-pointer">
+          <div className="pt-1.5 border-t-2 border-[#365B43]/60 space-y-1">
+            <label className="flex items-center justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
               <span>Auto-hide scenery while sculpting</span>
               <input
                 type="checkbox"
@@ -1489,10 +1475,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     e.target.checked;
                   store.updateLevel('toggle auto-hide scenery on sculpt', (l) => ({ ...l }), false);
                 }}
-                className="accent-cyan-400 w-3.5 h-3.5"
+                className="accent-[#F3C454] w-3.5 h-3.5"
               />
             </label>
-            <label className="flex items-center justify-between text-[11px] font-bold cursor-pointer">
+            <label className="flex items-center justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
               <span>Hide all scenery now (Clay View)</span>
               <input
                 type="checkbox"
@@ -1502,14 +1488,14 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     e.target.checked;
                   store.updateLevel('toggle minimal sculpt clay view', (l) => ({ ...l }), false);
                 }}
-                className="accent-cyan-400 w-3.5 h-3.5"
+                className="accent-[#F3C454] w-3.5 h-3.5"
               />
             </label>
           </div>
         </div>
 
         {/* Cave Carver & Multi-Surface Hand-Paint Brush Palette + Brush Size Settings */}
-        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
           <FieldLabel text="Cave Carving & Hand-Paint Brushes" />
           <div className="grid grid-cols-3 gap-1.5">
             {caveBrushes.map((b) => {
@@ -1522,10 +1508,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     setTool('terrain');
                     setBrush(b.id);
                   }}
-                  className={`px-2 py-1.5 rounded-xl text-[10px] font-bold border transition ${
+                  className={`px-2 py-1.5 rounded-xl text-[10px] font-extrabold border-2 transition ${
                     active
-                      ? 'bg-[#A855F7] border-[#A855F7] text-white shadow-sm'
-                      : 'bg-white dark:bg-[#171A23] border-transparent text-slate-700 dark:text-[#C8D0E4] hover:border-slate-300'
+                      ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                      : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-800 dark:text-[#CBE0D2] hover:border-[#F3C454]/70'
                   }`}
                 >
                   {b.label}
@@ -1535,7 +1521,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           </div>
 
           {/* Direct Brush Size, Quick Tunnel Presets, Falloff & Strength inside Caves Panel */}
-          <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.06] space-y-2">
+          <div className="pt-2 border-t-2 border-[#365B43]/60 space-y-2">
             <FieldLabel text="Cave Brush Size & Tunnel Width" />
             <div className="grid grid-cols-4 gap-1">
               {[
@@ -1551,10 +1537,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     setTool('terrain');
                     setBrushRadius(preset.r);
                   }}
-                  className={`py-1 rounded-lg text-[10px] font-bold border ${
+                  className={`py-1 rounded-lg text-[10px] font-extrabold border-2 transition-colors ${
                     Math.abs(brushRadius - preset.r) < 0.4
-                      ? 'bg-[#38BDF8]/20 border-[#38BDF8] text-[#0284C7] dark:text-[#38BDF8]'
-                      : 'bg-white dark:bg-[#171A23] border-transparent text-slate-600 dark:text-[#949BB0]'
+                      ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                      : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-700 dark:text-[#9CB0A3]'
                   }`}
                 >
                   {preset.label}
@@ -1563,9 +1549,9 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             </div>
 
             <label className="block space-y-0.5">
-              <div className="flex justify-between text-[11px] font-semibold">
+              <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                 <span>Brush Radius (Tunnel Size)</span>
-                <span className="tabular-nums text-[#38BDF8] font-bold">{brushRadius.toFixed(1)}m</span>
+                <span className="tabular-nums text-[#3C5C47] dark:text-[#F3C454] font-bold">{brushRadius.toFixed(1)}m</span>
               </div>
               <input
                 type="range"
@@ -1574,14 +1560,14 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 step={0.5}
                 value={brushRadius}
                 onChange={(e) => setBrushRadius(Number(e.target.value))}
-                className="w-full accent-[#38BDF8]"
+                className="w-full accent-[#F3C454]"
               />
             </label>
 
             <label className="block space-y-0.5">
-              <div className="flex justify-between text-[11px] font-semibold">
+              <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                 <span>Brush Strength</span>
-                <span className="tabular-nums text-slate-500">
+                <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">
                   {Math.round(store.terrainBrushStrength * 100)}%
                 </span>
               </div>
@@ -1592,7 +1578,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 step={0.05}
                 value={store.terrainBrushStrength}
                 onChange={(e) => store.setTerrainBrushStrength(Number(e.target.value))}
-                className="w-full accent-[#A855F7]"
+                className="w-full accent-[#2BB673]"
               />
             </label>
 
@@ -1602,10 +1588,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   key={f}
                   type="button"
                   onClick={() => store.setTerrainBrushFalloff(f)}
-                  className={`py-1 rounded-lg text-[10px] font-bold capitalize ${
+                  className={`py-1 rounded-lg text-[10px] font-extrabold capitalize border-2 transition-colors ${
                     store.terrainBrushFalloff === f
-                      ? 'bg-[#A855F7] text-white'
-                      : 'bg-white dark:bg-[#171A23] text-slate-500 dark:text-[#949BB0]'
+                      ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                      : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-700 dark:text-[#9CB0A3]'
                   }`}
                 >
                   {f}
@@ -1617,7 +1603,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
 
         <div className="space-y-1 max-h-36 overflow-y-auto maker-scroll">
           {caves.length === 0 ? (
-            <div className="text-xs text-slate-500 p-3 rounded-xl bg-slate-100 dark:bg-[#1F2430]">
+            <div className="text-xs text-[#3C5C47] dark:text-[#9CB0A3] p-3 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43]">
               No caves yet — select <strong>Carve Tunnel</strong> and drag inside any mountain or hillside.
             </div>
           ) : (
@@ -1638,14 +1624,14 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       distance: 22,
                     });
                   }}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-left text-xs font-bold border ${
+                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-left text-xs font-extrabold border-2 transition-colors ${
                     active
-                      ? 'bg-[#A855F7]/15 border-[#A855F7]/50 text-[#A855F7]'
-                      : 'bg-slate-50 dark:bg-[#1F2430] border-transparent text-slate-700 dark:text-[#C8D0E4]'
+                      ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                      : 'bg-[#D1E2CE] dark:bg-[#0F1C14] border-[#365B43] text-slate-800 dark:text-[#CBE0D2] hover:border-[#F3C454]/70'
                   }`}
                 >
                   <span className="truncate">{c.name || `Cave Grotto ${idx + 1}`}</span>
-                  <span className="text-[10px] tabular-nums opacity-70">
+                  <span className="text-[10px] tabular-nums opacity-75">
                     {nodeCount > 0 ? `${nodeCount} segs · ` : ''}
                     {Math.round(c.x)}, {Math.round(c.z)}
                   </span>
@@ -1656,13 +1642,13 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
         </div>
 
         {selectedCave && (
-          <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-3">
+          <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
             <div className="flex items-center gap-1.5">
               <input
                 type="text"
                 value={selectedCave.name ?? 'Cave Grotto'}
                 onChange={(e) => patchCave('rename cave', { name: e.target.value })}
-                className="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-extrabold"
+                className="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-extrabold text-slate-900 dark:text-[#F7F3E9]"
               />
               {(selectedCave.tunnelNodes?.length ?? 0) > 1 && (
                 <button
@@ -1671,7 +1657,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     const trimmed = (selectedCave.tunnelNodes ?? []).slice(0, -1);
                     patchCave('undo last cave segment', { tunnelNodes: trimmed }, true);
                   }}
-                  className="px-2 py-1.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[10px] font-extrabold hover:bg-amber-500/25 shrink-0"
+                  className="px-2 py-1.5 rounded-xl bg-[#F3C454]/20 border-2 border-[#365B43] text-amber-800 dark:text-[#F3C454] text-[10px] font-black hover:bg-[#F3C454]/30 shrink-0"
                   title="Remove last carved tunnel segment"
                 >
                   Undo Seg
@@ -1692,7 +1678,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     true
                   );
                 }}
-                className="p-1.5 rounded-xl bg-[#F2545B]/15 text-[#F2545B] hover:bg-[#F2545B]/25 shrink-0"
+                className="p-1.5 rounded-xl bg-[#F2545B]/15 border-2 border-[#365B43] text-[#F2545B] hover:bg-[#F2545B]/25 shrink-0"
                 title="Delete cave"
               >
                 <Trash2 size={13} />
@@ -1700,7 +1686,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             </div>
 
             {/* Cave Elevation & Position Relative to Mountain */}
-            <div className="p-2.5 rounded-xl bg-white dark:bg-[#171A23] space-y-2 border border-slate-200/70 dark:border-white/[0.06]">
+            <div className="p-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] space-y-2 border-2 border-[#365B43]">
               <FieldLabel text="Cave Elevation & Mountain Position" />
               {(() => {
                 const curFloorY =
@@ -1747,11 +1733,11 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 return (
                   <div className="space-y-2">
                     <label className="block space-y-0.5">
-                      <div className="flex justify-between text-[11px] font-semibold">
+                      <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                         <span>Floor Elevation (Y)</span>
-                        <span className="tabular-nums text-[#38BDF8] font-bold">
+                        <span className="tabular-nums text-[#0284C7] dark:text-[#38BDF8] font-bold">
                           {curFloorY.toFixed(1)}m{' '}
-                          <span className="text-[10px] text-slate-400 font-normal">
+                          <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-normal">
                             ({curFloorY < 0 ? 'Underground · ' : ''}Roof {mountainPeakH.toFixed(1)}m)
                           </span>
                         </span>
@@ -1769,9 +1755,9 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
 
                     <div className="grid grid-cols-2 gap-2">
                       <label className="block space-y-0.5">
-                        <div className="flex justify-between text-[10px] font-semibold">
+                        <div className="flex justify-between text-[10px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                           <span>West / East (X)</span>
-                          <span className="tabular-nums text-slate-500">{selectedCave.x.toFixed(1)}m</span>
+                          <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{selectedCave.x.toFixed(1)}m</span>
                         </div>
                         <input
                           type="range"
@@ -1780,13 +1766,13 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                           step={0.5}
                           value={selectedCave.x}
                           onChange={(e) => shiftCavePosition(Number(e.target.value) - selectedCave.x, 0, false)}
-                          className="w-full accent-[#A855F7]"
+                          className="w-full accent-[#2BB673]"
                         />
                       </label>
                       <label className="block space-y-0.5">
-                        <div className="flex justify-between text-[10px] font-semibold">
+                        <div className="flex justify-between text-[10px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                           <span>North / South (Z)</span>
-                          <span className="tabular-nums text-slate-500">{selectedCave.z.toFixed(1)}m</span>
+                          <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{selectedCave.z.toFixed(1)}m</span>
                         </div>
                         <input
                           type="range"
@@ -1795,7 +1781,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                           step={0.5}
                           value={selectedCave.z}
                           onChange={(e) => shiftCavePosition(0, Number(e.target.value) - selectedCave.z, false)}
-                          className="w-full accent-[#A855F7]"
+                          className="w-full accent-[#2BB673]"
                         />
                       </label>
                     </div>
@@ -1804,35 +1790,35 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       <button
                         type="button"
                         onClick={() => shiftCavePosition(-1.5, 0, true)}
-                        className="py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-bold hover:bg-slate-200 dark:hover:bg-[#2A3040]"
+                        className="py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[10px] font-bold text-slate-800 dark:text-[#CBE0D2] hover:border-[#F3C454]"
                       >
                         ← West
                       </button>
                       <button
                         type="button"
                         onClick={() => shiftCavePosition(1.5, 0, true)}
-                        className="py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-bold hover:bg-slate-200 dark:hover:bg-[#2A3040]"
+                        className="py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[10px] font-bold text-slate-800 dark:text-[#CBE0D2] hover:border-[#F3C454]"
                       >
                         East →
                       </button>
                       <button
                         type="button"
                         onClick={() => shiftCavePosition(0, -1.5, true)}
-                        className="py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-bold hover:bg-slate-200 dark:hover:bg-[#2A3040]"
+                        className="py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[10px] font-bold text-slate-800 dark:text-[#CBE0D2] hover:border-[#F3C454]"
                       >
                         ↑ North
                       </button>
                       <button
                         type="button"
                         onClick={() => shiftCavePosition(0, 1.5, true)}
-                        className="py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-bold hover:bg-slate-200 dark:hover:bg-[#2A3040]"
+                        className="py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[10px] font-bold text-slate-800 dark:text-[#CBE0D2] hover:border-[#F3C454]"
                       >
                         South ↓
                       </button>
                       <button
                         type="button"
                         onClick={() => applyCaveElevation(1.55, true)}
-                        className="py-1 rounded-lg bg-[#38BDF8]/15 text-[#0284C7] dark:text-[#38BDF8] text-[10px] font-bold hover:bg-[#38BDF8]/25"
+                        className="py-1 rounded-lg bg-[#F3C454]/20 border border-[#2F503B] text-amber-800 dark:text-[#F3C454] text-[10px] font-black hover:bg-[#F3C454]/30"
                         title="Reset floor elevation to mountain base (1.55m)"
                       >
                         Base Y
@@ -1860,10 +1846,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                           true
                         )
                       }
-                      className={`px-2 py-1.5 rounded-xl text-[10px] font-bold text-left border ${
+                      className={`px-2 py-1.5 rounded-xl text-[10px] font-extrabold text-left border-2 transition-colors ${
                         isActive
-                          ? 'border-[#A855F7] bg-[#A855F7]/15 text-[#A855F7]'
-                          : 'border-transparent bg-white dark:bg-[#171A23] text-slate-700 dark:text-[#C8D0E4]'
+                          ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                          : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-800 dark:text-[#CBE0D2]'
                       }`}
                     >
                       {p.label}
@@ -1874,7 +1860,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             </div>
 
             {/* Ground, Ceiling & Formation Mix */}
-            <div className="space-y-1.5 pt-1 border-t border-slate-200/70 dark:border-white/[0.06]">
+            <div className="space-y-1.5 pt-1 border-t-2 border-[#365B43]/60">
               <FieldLabel text="Ground Surfaces & Formations" />
               {[
                 { key: 'mossDensity', label: 'Moss Carpet', min: 0, max: 1.5, step: 0.05, fallback: 0.65 },
@@ -1888,9 +1874,9 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 const val = typeof rawVal === 'number' ? rawVal : s.fallback;
                 return (
                   <label key={s.key} className="block space-y-0.5">
-                    <div className="flex justify-between text-[11px] font-semibold">
+                    <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                       <span>{s.label}</span>
-                      <span className="tabular-nums text-slate-500">{Math.round(val * 100)}%</span>
+                      <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{Math.round(val * 100)}%</span>
                     </div>
                     <input
                       type="range"
@@ -1904,7 +1890,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                           [s.key]: Number(e.target.value),
                         })
                       }
-                      className="w-full accent-[#A855F7]"
+                      className="w-full accent-[#2BB673]"
                     />
                   </label>
                 );
@@ -1912,8 +1898,8 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             </div>
 
             {/* Ceiling Water Drips to Puddles FX */}
-            <div className="space-y-1.5 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
-              <label className="flex items-center justify-between text-xs font-bold cursor-pointer">
+            <div className="space-y-1.5 pt-2 border-t-2 border-[#365B43]/60">
+              <label className="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
                 <span>Ceiling Drips → Puddles FX</span>
                 <input
                   type="checkbox"
@@ -1926,9 +1912,9 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               </label>
               {selectedCave.hasCeilingDrips !== false && (
                 <label className="block space-y-0.5">
-                  <div className="flex justify-between text-[11px] font-semibold">
+                  <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                     <span>Drip Frequency &amp; Ripples</span>
-                    <span className="tabular-nums text-slate-500">
+                    <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">
                       {Math.round((selectedCave.dripRate ?? 0.6) * 100)}%
                     </span>
                   </div>
@@ -1946,16 +1932,16 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             </div>
 
             {/* Hanging Upside-Down Bats + Proximity Scare Rule */}
-            <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+            <div className="space-y-2 pt-2 border-t-2 border-[#365B43]/60">
               <div className="flex items-center justify-between">
-                <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={selectedCave.hasHangingBats !== false}
                     onChange={(e) =>
                       patchCave('toggle hanging bats', { hasHangingBats: e.target.checked }, true)
                     }
-                    className="accent-[#A855F7] w-4 h-4"
+                    className="accent-[#F3C454] w-4 h-4"
                   />
                   <span>Upside-Down Hanging Bats</span>
                 </label>
@@ -1970,7 +1956,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         }
                       }, 4600);
                     }}
-                    className="px-2 py-0.5 rounded-lg bg-[#A855F7] text-white text-[10px] font-extrabold hover:opacity-90"
+                    className={`px-2 py-0.5 rounded-lg text-[10px] ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
                   >
                     Test Scare Bats!
                   </button>
@@ -1980,9 +1966,9 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               {selectedCave.hasHangingBats !== false && (
                 <>
                   <label className="block space-y-0.5">
-                    <div className="flex justify-between text-[11px] font-semibold">
+                    <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                       <span>Roosting Bat Count</span>
-                      <span className="tabular-nums text-slate-500">{selectedCave.batCount ?? 5}</span>
+                      <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{selectedCave.batCount ?? 5}</span>
                     </div>
                     <input
                       type="range"
@@ -1991,13 +1977,13 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       step={1}
                       value={selectedCave.batCount ?? 5}
                       onChange={(e) => patchCave('bat count', { batCount: Number(e.target.value) })}
-                      className="w-full accent-[#A855F7]"
+                      className="w-full accent-[#F3C454]"
                     />
                   </label>
                   <label className="block space-y-0.5">
-                    <div className="flex justify-between text-[11px] font-semibold">
+                    <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                       <span>Rule: Scare &amp; Fly-Away Distance</span>
-                      <span className="tabular-nums text-slate-500">
+                      <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">
                         {(selectedCave.batScareRadius ?? 6.5).toFixed(1)}m
                       </span>
                     </div>
@@ -2010,7 +1996,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       onChange={(e) =>
                         patchCave('bat scare radius', { batScareRadius: Number(e.target.value) })
                       }
-                      className="w-full accent-[#A855F7]"
+                      className="w-full accent-[#F3C454]"
                     />
                   </label>
                 </>
@@ -2018,12 +2004,12 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             </div>
 
             {/* Wall Torches & Entrance Dimensions */}
-            <div className="space-y-1.5 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
+            <div className="space-y-1.5 pt-2 border-t-2 border-[#365B43]/60">
               <FieldLabel text="Torches & Chamber Dimensions" />
               <label className="block space-y-0.5">
-                <div className="flex justify-between text-[11px] font-semibold">
+                <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                   <span>Flickering Wall Torches</span>
-                  <span className="tabular-nums text-slate-500">{selectedCave.torchCount ?? 2}</span>
+                  <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{selectedCave.torchCount ?? 2}</span>
                 </div>
                 <input
                   type="range"
@@ -2032,7 +2018,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   step={1}
                   value={selectedCave.torchCount ?? 2}
                   onChange={(e) => patchCave('torch count', { torchCount: Number(e.target.value) })}
-                  className="w-full accent-[#F97316]"
+                  className="w-full accent-[#F3C454]"
                 />
               </label>
 
@@ -2046,9 +2032,9 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 const val = Number((selectedCave as unknown as Record<string, number>)[s.key] ?? 1);
                 return (
                   <label key={s.key} className="block space-y-0.5">
-                    <div className="flex justify-between text-[11px] font-semibold">
+                    <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                       <span>{s.label}</span>
-                      <span className="tabular-nums text-slate-500">{Math.round(val * 100)}%</span>
+                      <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{Math.round(val * 100)}%</span>
                     </div>
                     <input
                       type="range"
@@ -2059,7 +2045,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       onChange={(e) =>
                         patchCave(`adjust ${s.label}`, { [s.key]: Number(e.target.value) })
                       }
-                      className="w-full accent-[#A855F7]"
+                      className="w-full accent-[#2BB673]"
                     />
                   </label>
                 );
@@ -2067,7 +2053,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             </div>
 
             <div className="flex items-center justify-between pt-1">
-              <span className="text-[11px] font-semibold">Crystal Color</span>
+              <span className="text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">Crystal Color</span>
               <input
                 type="color"
                 value={selectedCave.crystalColor ?? '#67E8F9'}
@@ -2076,13 +2062,13 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               />
             </div>
 
-            <label className="flex items-center justify-between text-xs font-bold cursor-pointer pt-1 border-t border-slate-200/70 dark:border-white/[0.06]">
+            <label className="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer pt-1 border-t-2 border-[#365B43]/60">
               <span>Interior Spring Pool</span>
               <input
                 type="checkbox"
                 checked={Boolean(selectedCave.hasSpring)}
                 onChange={(e) => patchCave('toggle interior spring', { hasSpring: e.target.checked }, true)}
-                className="accent-[#0EA5E9] w-4 h-4"
+                className="accent-[#38BDF8] w-4 h-4"
               />
             </label>
           </div>
@@ -2124,7 +2110,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-[#D3E3D0] dark:bg-[#111F16] border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Sprout size={16} className="text-[#20B46A]" />
@@ -2351,7 +2337,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-[#D3E3D0] dark:bg-[#111F16] border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Route size={16} className="text-[#C2854E]" />
@@ -2706,13 +2692,13 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-[#D3E3D0] dark:bg-[#111F16] border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4">
         <div className="flex items-center gap-2">
           <Trees size={16} className="text-[#20B46A]" />
           <h2 className="text-sm font-extrabold">Flora &amp; Scatter</h2>
         </div>
 
-        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
           <FieldLabel text="3D Scatter Brush" />
           <div className="grid grid-cols-6 gap-1.5">
             {floraBrushes.map((b) => (
@@ -2727,10 +2713,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   setTool('terrain');
                   setBrush(b.id);
                 }}
-                className={`${b.spanClass} py-2 px-1 rounded-xl text-xs font-bold border whitespace-nowrap truncate ${
+                className={`${b.spanClass} py-2 px-1 rounded-xl text-xs font-extrabold border-2 whitespace-nowrap truncate ${
                   activeTool === 'terrain' && brush === b.id
-                    ? 'bg-[#20B46A] border-[#20B46A] text-white'
-                    : 'bg-white dark:bg-[#171A23] border-transparent text-slate-700 dark:text-slate-200'
+                    ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                    : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB] hover:border-[#F3C454]'
                 }`}
               >
                 {b.label}
@@ -2742,7 +2728,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             <select
               value={activeScatterAssetId}
               onChange={(e) => setScatterAssetId(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-bold"
+              className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-bold focus:outline-none focus:border-[#F3C454]"
             >
               {store.customAssets.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -2764,7 +2750,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               step={0.5}
               value={brushRadius}
               onChange={(e) => setBrushRadius(Number(e.target.value))}
-              className="w-full accent-[#20B46A]"
+              className="w-full accent-[#2BB673]"
             />
           </label>
         </div>
@@ -2798,10 +2784,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
 
         {/* ROCKS SUB-CONTROLS: 4 Interactive Tiers + Size Ranges + Color/Pattern/Shape */}
         {brush === 'scatterRock' && (
-          <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-3">
+          <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
             <div className="flex items-center justify-between gap-2">
               <FieldLabel text="Rock Tiers to Paint" />
-              <span className="text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+              <span className="text-[10px] font-bold text-[#3C5C47] dark:text-[#9CB0A3]">
                 Tick any mix
               </span>
             </div>
@@ -2812,10 +2798,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 return (
                   <label
                     key={tier.id}
-                    className={`flex items-start gap-2 p-2 rounded-xl border cursor-pointer transition-colors ${
+                    className={`flex items-start gap-2 p-2 rounded-xl border-2 cursor-pointer transition-colors ${
                       enabled
-                        ? 'bg-white dark:bg-[#171A23] border-[#20B46A]/60'
-                        : 'bg-white/50 dark:bg-[#171A23]/40 border-transparent opacity-70'
+                        ? 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#2BB673]'
+                        : 'bg-[#E6F0E4]/50 dark:bg-[#1B2F23]/40 border-[#365B43]/60 opacity-70'
                     }`}
                   >
                     <input
@@ -2833,16 +2819,16 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                           },
                         }))
                       }
-                      className="mt-0.5 w-3.5 h-3.5 accent-[#20B46A] shrink-0"
+                      className="mt-0.5 w-3.5 h-3.5 accent-[#2BB673] shrink-0"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
                         <span className="text-xs font-extrabold leading-tight">{tier.label}</span>
-                        <span className="text-[10px] font-bold text-[#20B46A] shrink-0">
+                        <span className="text-[10px] font-bold text-[#1D8A52] dark:text-[#6EE7B7] shrink-0">
                           {tier.interactionLabel}
                         </span>
                       </div>
-                      <p className="text-[10px] text-slate-500 dark:text-[#949BB0] leading-snug mt-0.5">
+                      <p className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] leading-snug mt-0.5">
                         {tier.description}
                       </p>
                     </div>
@@ -2853,23 +2839,23 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
 
             {/* Min / Max Size for Each Ticked Tier */}
             {ROCK_CLASS_META.some((t) => rockCfg.enabledTiers[t.id]) && (
-              <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
+              <div className="space-y-2 pt-2 border-t border-[#365B43]/60">
                 <FieldLabel text="Size Range (Selected Tiers)" />
                 {ROCK_CLASS_META.filter((t) => rockCfg.enabledTiers[t.id]).map((tier) => {
                   const range = rockCfg.tierScales[tier.id];
                   return (
                     <div
                       key={tier.id}
-                      className="p-2 rounded-xl bg-white dark:bg-[#171A23] space-y-1.5"
+                      className="p-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] space-y-1.5"
                     >
                       <div className="flex items-center justify-between text-[11px] font-bold">
                         <span>{tier.label}</span>
-                        <span className="tabular-nums text-[#20B46A]">
+                        <span className="tabular-nums text-[#1D8A52] dark:text-[#F3C454]">
                           {range.minSize.toFixed(2)} – {range.maxSize.toFixed(2)}
                         </span>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
-                        <label className="block text-[10px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                        <label className="block text-[10px] font-semibold text-[#3C5C47] dark:text-[#9CB0A3]">
                           <span>Min</span>
                           <input
                             type="range"
@@ -2893,10 +2879,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                                 },
                               }));
                             }}
-                            className="w-full accent-[#20B46A]"
+                            className="w-full accent-[#2BB673]"
                           />
                         </label>
-                        <label className="block text-[10px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                        <label className="block text-[10px] font-semibold text-[#3C5C47] dark:text-[#9CB0A3]">
                           <span>Max</span>
                           <input
                             type="range"
@@ -2920,7 +2906,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                                 },
                               }));
                             }}
-                            className="w-full accent-[#20B46A]"
+                            className="w-full accent-[#2BB673]"
                           />
                         </label>
                       </div>
@@ -2931,7 +2917,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             )}
 
             {/* Color, Pattern, Noise & Shape Controls */}
-            <div className="space-y-2.5 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
+            <div className="space-y-2.5 pt-2 border-t border-[#365B43]/60">
               <FieldLabel text="Color, Pattern & Shape" />
               <div className="grid grid-cols-2 gap-1.5">
                 {(
@@ -2951,8 +2937,8 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     }
                     className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border whitespace-nowrap ${
                       rockCfg.colorMode === mode.id
-                        ? 'bg-[#20B46A] border-[#20B46A] text-white'
-                        : 'bg-white dark:bg-[#171A23] border-transparent text-slate-600 dark:text-slate-200'
+                        ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                     }`}
                   >
                     {mode.label}
@@ -2961,7 +2947,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               </div>
 
               <div className="flex items-center gap-2">
-                <label className="flex-1 flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-[11px] font-bold">
+                <label className="flex-1 flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[11px] font-bold">
                   <span>Color A</span>
                   <input
                     type="color"
@@ -2976,7 +2962,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   />
                 </label>
                 {rockCfg.colorMode === 'gradient' && (
-                  <label className="flex-1 flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-[11px] font-bold">
+                  <label className="flex-1 flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[11px] font-bold">
                     <span>Color B</span>
                     <input
                       type="color"
@@ -3010,7 +2996,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       rocks: { ...cur.rocks, colorVariation: Number(e.target.value) },
                     }))
                   }
-                  className="w-full accent-[#20B46A]"
+                  className="w-full accent-[#2BB673]"
                 />
               </label>
 
@@ -3024,7 +3010,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       rocks: { ...cur.rocks, pattern: e.target.value as RockPatternKind },
                     }))
                   }
-                  className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                  className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-bold focus:outline-none focus:border-[#F3C454]"
                 >
                   {ROCK_PATTERN_OPTIONS.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -3051,7 +3037,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       rocks: { ...cur.rocks, patternNoise: Number(e.target.value) },
                     }))
                   }
-                  className="w-full accent-[#20B46A]"
+                  className="w-full accent-[#2BB673]"
                 />
               </label>
 
@@ -3065,7 +3051,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       rocks: { ...cur.rocks, shape: e.target.value as RockShapeKind },
                     }))
                   }
-                  className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                  className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-bold focus:outline-none focus:border-[#F3C454]"
                 >
                   {ROCK_SHAPE_OPTIONS.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -3104,7 +3090,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           const enabledFlowers = floraCfg.flowerEnabledSlots ?? [true, true, true, true];
           const enabledCount = enabledFlowers.filter(Boolean).length;
           return (
-            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+            <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <FieldLabel text="Flower Brush Slots" />
                 <div className="flex items-center gap-1">
@@ -3119,10 +3105,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         flowerEnabledSlots: [true, true, true, true],
                       }));
                     }}
-                    className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold whitespace-nowrap ${
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold whitespace-nowrap border ${
                       enabledCount === 4
-                        ? 'bg-[#EC4899] text-white'
-                        : 'bg-white dark:bg-[#171A23] text-slate-500'
+                        ? 'bg-[#EC4899] border-[#2F503B] text-white'
+                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#3C5C47] dark:text-[#9CB0A3]'
                     }`}
                   >
                     All 4
@@ -3146,17 +3132,17 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         };
                       });
                     }}
-                    className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold whitespace-nowrap ${
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold whitespace-nowrap border ${
                       enabledCount === 1
-                        ? 'bg-[#EC4899] text-white'
-                        : 'bg-white dark:bg-[#171A23] text-slate-500'
+                        ? 'bg-[#EC4899] border-[#2F503B] text-white'
+                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#3C5C47] dark:text-[#9CB0A3]'
                     }`}
                   >
                     Single
                   </button>
                 </div>
               </div>
-              <p className="text-[10.5px] text-slate-500 dark:text-[#949BB0] leading-snug">
+              <p className="text-[10.5px] text-[#3C5C47] dark:text-[#9CB0A3] leading-snug">
                 Tick one flower or any group below, then paint directly on the land map.
               </p>
 
@@ -3169,7 +3155,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       className={`flex items-center gap-1.5 p-1.5 rounded-xl border transition-colors ${
                         isChecked
                           ? 'bg-[#EC4899]/10 border-[#EC4899]/60'
-                          : 'bg-white dark:bg-[#171A23] border-transparent opacity-70'
+                          : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43]/60 opacity-70'
                       }`}
                     >
                       <input
@@ -3218,7 +3204,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         className={`w-5 h-5 rounded-md text-[10px] font-extrabold shrink-0 ${
                           isChecked
                             ? 'bg-[#EC4899] text-white'
-                            : 'bg-slate-100 dark:bg-[#1F2430] text-slate-500'
+                            : 'bg-[#D1E2CE] dark:bg-[#0F1C14] text-[#3C5C47] dark:text-[#9CB0A3]'
                         }`}
                       >
                         {idx + 1}
@@ -3235,7 +3221,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                             return { ...cur, flowerSlots: nextSlots };
                           });
                         }}
-                        className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-50 dark:bg-[#11141D] text-xs font-semibold truncate"
+                        className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-semibold truncate"
                       >
                         <optgroup label="Premade Flowers">
                           {FLOWER_STARTER_RECIPES.map((f) => (
@@ -3276,7 +3262,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           const enabledPlants = floraCfg.plantEnabledSlots ?? [true, true, true, true];
           const enabledCount = enabledPlants.filter(Boolean).length;
           return (
-            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+            <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <FieldLabel text="Plant Brush Slots" />
                 <div className="flex items-center gap-1">
@@ -3291,10 +3277,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         plantEnabledSlots: [true, true, true, true],
                       }));
                     }}
-                    className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold whitespace-nowrap ${
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold whitespace-nowrap border ${
                       enabledCount === 4
-                        ? 'bg-[#16A34A] text-white'
-                        : 'bg-white dark:bg-[#171A23] text-slate-500'
+                        ? 'bg-[#2BB673] border-[#2F503B] text-[#0D1A12]'
+                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#3C5C47] dark:text-[#9CB0A3]'
                     }`}
                   >
                     All 4
@@ -3318,17 +3304,17 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         };
                       });
                     }}
-                    className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold whitespace-nowrap ${
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold whitespace-nowrap border ${
                       enabledCount === 1
-                        ? 'bg-[#16A34A] text-white'
-                        : 'bg-white dark:bg-[#171A23] text-slate-500'
+                        ? 'bg-[#2BB673] border-[#2F503B] text-[#0D1A12]'
+                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#3C5C47] dark:text-[#9CB0A3]'
                     }`}
                   >
                     Single
                   </button>
                 </div>
               </div>
-              <p className="text-[10.5px] text-slate-500 dark:text-[#949BB0] leading-snug">
+              <p className="text-[10.5px] text-[#3C5C47] dark:text-[#9CB0A3] leading-snug">
                 Tick one plant or any group below (or click a number to solo it), then paint on the land map.
               </p>
 
@@ -3340,8 +3326,8 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       key={idx}
                       className={`flex items-center gap-1.5 p-1.5 rounded-xl border transition-colors ${
                         isChecked
-                          ? 'bg-[#16A34A]/10 border-[#16A34A]/60'
-                          : 'bg-white dark:bg-[#171A23] border-transparent opacity-70'
+                          ? 'bg-[#2BB673]/12 border-[#2BB673]/60'
+                          : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43]/60 opacity-70'
                       }`}
                     >
                       <input
@@ -3389,8 +3375,8 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         title={`Paint only Plant ${idx + 1}`}
                         className={`w-5 h-5 rounded-md text-[10px] font-extrabold shrink-0 ${
                           isChecked
-                            ? 'bg-[#16A34A] text-white'
-                            : 'bg-slate-100 dark:bg-[#1F2430] text-slate-500'
+                            ? 'bg-[#2BB673] text-[#0D1A12]'
+                            : 'bg-[#D1E2CE] dark:bg-[#0F1C14] text-[#3C5C47] dark:text-[#9CB0A3]'
                         }`}
                       >
                         {idx + 1}
@@ -3407,7 +3393,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                             return { ...cur, plantSlots: nextSlots };
                           });
                         }}
-                        className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-50 dark:bg-[#11141D] text-xs font-semibold truncate"
+                        className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-semibold truncate"
                       >
                         <optgroup label="Premade Plants">
                           {PLANT_STARTER_PRESETS.map((p) => (
@@ -3461,20 +3447,20 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
         })()}
 
         {/* Persistent Default Spawn Tree Styles */}
-        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <FieldLabel text="Default Spawn Trees" />
-            <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-[#949BB0] cursor-pointer select-none">
+            <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#3C5C47] dark:text-[#CBE0D2] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={defaultTreePrefs.autoApplyOnNewMaps}
                 onChange={(e) => setAutoApplyDefaultTreeStyles(e.target.checked)}
-                className="accent-[#20B46A]"
+                className="accent-[#2BB673]"
               />
               <span>Auto on new maps</span>
             </label>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-[#949BB0] leading-snug">
+          <p className="text-[11px] text-[#3C5C47] dark:text-[#9CB0A3] leading-snug">
             Pick your default styles so newly spawned trees &amp; lands always use them.
           </p>
 
@@ -3499,13 +3485,13 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             return (
               <div key={slot} className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                  <span className="text-xs font-bold text-slate-900 dark:text-[#EFE9DB]">
                     {title}
                   </span>
                   <button
                     type="button"
                     onClick={() => store.openTreeMaker(undefined, slot)}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#20B46A] hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1D8A52] dark:text-[#F3C454] hover:underline"
                     title={`Customize ${title} in Tree Maker`}
                   >
                     <Pencil size={10} />
@@ -3526,7 +3512,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     saveDefaultTreeStyle(slot, picked.buildConfig(), picked.label, picked.id);
                     store.applyDefaultTreeStylesToLevels('current');
                   }}
-                  className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold focus:outline-none focus:border-[#20B46A]"
+                  className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-semibold focus:outline-none focus:border-[#F3C454]"
                 >
                   <option value="">Built-in Default</option>
                   {savedEntry && currentSelectValue === '__custom__' && (
@@ -3573,7 +3559,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   setAppliedTreeDefaultsNote('current');
                   window.setTimeout(() => setAppliedTreeDefaultsNote(null), 2000);
                 }}
-                className="py-1.5 px-2 rounded-xl bg-white dark:bg-[#171A23] hover:border-[#20B46A] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold transition-colors"
+                className="py-1.5 px-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] hover:border-[#F3C454] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-[11px] font-bold transition-colors"
               >
                 {appliedTreeDefaultsNote === 'current' ? 'Applied Here' : 'Apply to Land'}
               </button>
@@ -3584,7 +3570,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   setAppliedTreeDefaultsNote('all');
                   window.setTimeout(() => setAppliedTreeDefaultsNote(null), 2000);
                 }}
-                className="py-1.5 px-2 rounded-xl bg-[#20B46A] hover:bg-[#1A9A59] text-white text-[11px] font-bold transition-colors"
+                className="py-1.5 px-2 rounded-xl bg-[#2BB673] hover:bg-[#32C880] border-2 border-[#2F503B] text-[#0D1A12] text-[11px] font-extrabold transition-colors"
               >
                 {appliedTreeDefaultsNote === 'all' ? 'Applied to All' : 'Apply to All Lands'}
               </button>
@@ -3622,7 +3608,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-[#D3E3D0] dark:bg-[#111F16] border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4">
       {isHeroSelected ? (
         <>
           <div className="flex items-center gap-3">
@@ -3643,9 +3629,9 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 onChange={(e) =>
                   store.updateProject('rename hero', (p) => ({ ...p, heroName: e.target.value }), false)
                 }
-                className="w-full text-sm font-extrabold bg-transparent focus:outline-none border-b border-transparent focus:border-[#7C5CFF]"
+                className="w-full text-sm font-extrabold bg-transparent focus:outline-none border-b border-transparent focus:border-[#F3C454]"
               />
-              <div className="text-[11px] text-[#7C5CFF] font-bold truncate">
+              <div className="text-[11px] text-[#1D8A52] dark:text-[#F3C454] font-bold truncate">
                 Playable Hero · World Start
               </div>
             </div>
@@ -3662,7 +3648,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 });
               }}
               title="Focus camera on Hero"
-              className="p-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-[#7C5CFF]/20 text-[#7C5CFF] shrink-0"
+              className="p-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] hover:border-[#F3C454] text-[#1D8A52] dark:text-[#F3C454] shrink-0"
             >
               <Crosshair size={14} />
             </button>
@@ -3671,21 +3657,21 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           <button
             type="button"
             onClick={() => onStartPlaceHero?.()}
-            className={`w-full py-2.5 px-3 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-xs transition-colors ${
+            className={`w-full py-2.5 px-3 rounded-xl text-xs font-extrabold border-2 border-[#2F503B] inline-flex items-center justify-center gap-1.5 shadow-xs transition-colors ${
               isPlacingHero
-                ? 'bg-[#20B46A] text-white'
-                : 'bg-[#7C5CFF] hover:bg-[#6A48F5] text-white'
+                ? 'bg-[#2BB673] text-[#0D1A12]'
+                : 'bg-[#F3C454] hover:bg-[#F7D174] text-[#171C18]'
             }`}
           >
             <MapPin size={13} />
             <span>{isPlacingHero ? 'Click Anywhere on Map to Place…' : 'Place Hero on Map'}</span>
           </button>
 
-          <p className="text-[11px] text-slate-500 dark:text-[#949BB0] leading-relaxed">
-            Drag your Hero directly in the 3D viewport (Move tool) or click <strong className="text-slate-700 dark:text-slate-200">Place Hero on Map</strong> to drop them anywhere on the terrain.
+          <p className="text-[11px] text-[#3C5C47] dark:text-[#9CB0A3] leading-relaxed">
+            Drag your Hero directly in the 3D viewport (Move tool) or click <strong className="text-slate-900 dark:text-[#EFE9DB]">Place Hero on Map</strong> to drop them anywhere on the terrain.
           </p>
 
-          <div className="space-y-3 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
+          <div className="space-y-3 pt-2 border-t border-[#365B43]/60">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs font-semibold">
                 <span>Facing / Turn</span>
@@ -3697,12 +3683,12 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       onClick={() =>
                         store.rotateHeroStart((Math.round((heroRotationDeg + d) / 45) * 45 + 360) % 360, true)
                       }
-                      className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#1F2430] hover:bg-[#7C5CFF]/20 text-[10px] font-bold"
+                      className="px-1.5 py-0.5 rounded bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] hover:border-[#F3C454] text-[10px] font-bold"
                     >
                       {d > 0 ? `+${d}°` : `${d}°`}
                     </button>
                   ))}
-                  <span className="tabular-nums text-slate-500 ml-1">
+                  <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3] ml-1">
                     {Math.round(heroRotationDeg)}°
                   </span>
                 </div>
@@ -3713,12 +3699,12 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 max={360}
                 value={((heroRotationDeg % 360) + 360) % 360}
                 onChange={(e) => store.rotateHeroStart(Number(e.target.value), false)}
-                className="w-full accent-[#7C5CFF]"
+                className="w-full accent-[#F3C454]"
               />
             </div>
 
-            <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] flex items-center justify-between text-[11px] font-semibold">
-              <span className="text-slate-500 dark:text-[#949BB0]">Position</span>
+            <div className="p-2.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] flex items-center justify-between text-[11px] font-semibold">
+              <span className="text-[#3C5C47] dark:text-[#9CB0A3]">Position</span>
               <span className="tabular-nums">
                 X {heroWorldX.toFixed(1)}m · Z {heroWorldZ.toFixed(1)}m
               </span>
@@ -3728,7 +3714,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               <button
                 type="button"
                 onClick={() => store.moveEntity(HERO_START_ENTITY_ID, { x: 0.5, y: 0.5 }, true)}
-                className="py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-[#7C5CFF]/15 text-[11px] font-bold"
+                className="py-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] hover:border-[#F3C454] text-[11px] font-bold"
               >
                 Center on Land
               </button>
@@ -3739,7 +3725,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   store.setSelectedSection('cast');
                   store.setSelectedTab('cast');
                 }}
-                className="py-2 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] hover:bg-[#7C5CFF]/25 text-[11px] font-bold inline-flex items-center justify-center gap-1"
+                className="py-2 rounded-xl bg-[#F3C454] hover:bg-[#F7D174] border-2 border-[#2F503B] text-[#171C18] text-[11px] font-extrabold inline-flex items-center justify-center gap-1"
               >
                 <User size={12} />
                 <span>Edit in Cast</span>
@@ -3757,7 +3743,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     hasStart: e.target.checked,
                   }))
                 }
-                className="w-4 h-4 accent-[#7C5CFF]"
+                className="w-4 h-4 accent-[#2BB673]"
               />
             </label>
           </div>
@@ -3833,7 +3819,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
         <>
           <div className="flex items-center gap-3">
             {isChar ? (
-              <div className="w-[46px] h-[46px] rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] flex items-center justify-center shrink-0">
+              <div className="w-[46px] h-[46px] rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] flex items-center justify-center shrink-0">
                 <CharacterShapeIcon
                   seedId={getEntityMarkerKey(currentEntity)}
                   orderedIds={orderedCharacterIds}
@@ -3841,13 +3827,13 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 />
               </div>
             ) : isBuilding ? (
-              <div className="w-[46px] h-[46px] rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] flex items-center justify-center shrink-0">
+              <div className="w-[46px] h-[46px] rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] flex items-center justify-center shrink-0">
                 <BuildingHouseIcon size={34} />
               </div>
             ) : currentEntity.kind !== 'fxEmitter' &&
               currentEntity.kind !== 'light' &&
               !currentEntity.canopyTree ? (
-              <div className="w-[46px] h-[46px] rounded-xl bg-amber-900/10 dark:bg-amber-950/30 border border-amber-800/25 flex items-center justify-center shrink-0">
+              <div className="w-[46px] h-[46px] rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] flex items-center justify-center shrink-0">
                 <PropChairIcon size={34} />
               </div>
             ) : (
@@ -3868,9 +3854,9 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     name: e.target.value,
                   }))
                 }
-                className="w-full text-sm font-extrabold bg-transparent focus:outline-none border-b border-transparent focus:border-[#7C5CFF]"
+                className="w-full text-sm font-extrabold bg-transparent focus:outline-none border-b border-transparent focus:border-[#F3C454]"
               />
-              <div className="text-[11px] text-slate-500 dark:text-[#949BB0] truncate">
+              <div className="text-[11px] text-[#3C5C47] dark:text-[#9CB0A3] truncate">
                 {EntityKindMeta[currentEntity.kind].title}
                 {selectedEntityCustom ? ` · ${selectedEntityCustom.name}` : ''}
               </div>
@@ -3879,7 +3865,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               type="button"
               onClick={() => focusEntityCamera(currentEntity)}
               title="Magnify map onto selected item"
-              className="p-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-[#7C5CFF]/20 text-[#7C5CFF] shrink-0"
+              className="p-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] hover:border-[#F3C454] text-[#1D8A52] dark:text-[#F3C454] shrink-0"
             >
               <Crosshair size={14} />
             </button>
@@ -3894,7 +3880,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 entityId: currentEntity.id,
               })
             }
-            className="w-full py-2.5 px-3 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-xs"
+            className="w-full py-2.5 px-3 rounded-xl bg-[#F3C454] hover:bg-[#F7D174] border-2 border-[#2F503B] text-[#171C18] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-xs"
           >
             <SlidersHorizontal size={13} />
             <span>Edit Attributes, Role &amp; Dialogue</span>
@@ -3902,25 +3888,25 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
 
           {/* Character Dialogue List OR Prop/Building Spatial Sliders */}
           {isChar ? (
-            <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] space-y-2 border border-slate-200/60 dark:border-white/[0.06]">
+            <div className="p-2.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] space-y-2 border-2 border-[#365B43]">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#949BB0]">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3]">
                   Dialogue Lines
                 </span>
-                <span className="text-[10px] font-semibold text-slate-500 dark:text-[#949BB0] tabular-nums">
+                <span className="text-[10px] font-semibold text-[#3C5C47] dark:text-[#9CB0A3] tabular-nums">
                   {dialogueLines.length} {dialogueLines.length === 1 ? 'line' : 'lines'}
                 </span>
               </div>
 
               {dialogueLines.length === 0 ? (
-                <div className="px-2.5 py-2 rounded-lg bg-white/70 dark:bg-[#171A23] text-[11px] text-slate-500 dark:text-[#8E96AB]">
+                <div className="px-2.5 py-2 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[11px] text-[#3C5C47] dark:text-[#9CB0A3]">
                   No dialogue lines yet. Add a line below for this character to say.
                 </div>
               ) : (
                 <div className="space-y-1.5 max-h-40 overflow-y-auto maker-scroll pr-0.5">
                   {dialogueLines.map((line, idx) => (
                     <div key={idx} className="flex items-center gap-1.5">
-                      <span className="text-[10px] font-bold text-slate-400 w-4 text-right tabular-nums shrink-0">
+                      <span className="text-[10px] font-bold text-[#3C5C47] dark:text-[#9CB0A3] w-4 text-right tabular-nums shrink-0">
                         {idx + 1}.
                       </span>
                       <input
@@ -3937,7 +3923,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                           );
                         }}
                         placeholder="Say something…"
-                        className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-medium focus:outline-none focus:border-[#7C5CFF]"
+                        className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-[11px] font-medium focus:outline-none focus:border-[#F3C454]"
                       />
                       <button
                         type="button"
@@ -3946,7 +3932,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                           commitDialogueLines(next, 'remove dialogue line');
                         }}
                         title="Remove dialogue line"
-                        className="p-1 rounded-lg text-slate-400 hover:text-[#F2545B] hover:bg-[#F2545B]/10 shrink-0"
+                        className="p-1 rounded-lg text-[#3C5C47] dark:text-[#9CB0A3] hover:text-[#F2545B] hover:bg-[#F2545B]/10 shrink-0"
                       >
                         <Trash2 size={12} />
                       </button>
@@ -3969,7 +3955,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     }
                   }}
                   placeholder="Add dialogue line…"
-                  className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-medium focus:outline-none focus:border-[#7C5CFF]"
+                  className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-[11px] font-medium focus:outline-none focus:border-[#F3C454]"
                 />
                 <button
                   type="button"
@@ -3979,7 +3965,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     commitDialogueLines([...dialogueLines, trimmed], 'add dialogue line');
                     setNewDialogueLine('');
                   }}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#F3C454] hover:bg-[#F7D174] border border-[#2F503B] text-[#171C18] text-[11px] font-extrabold inline-flex items-center gap-1 shrink-0"
                 >
                   <Plus size={12} />
                   <span>Add</span>
@@ -3988,7 +3974,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             </div>
           ) : (
             /* Spatial Turn / Elevation / Scale (kept for props & buildings) */
-            <div className="space-y-3 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
+            <div className="space-y-3 pt-2 border-t border-[#365B43]/60">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-semibold">
                   <span>Turn</span>
@@ -4007,12 +3993,12 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                             setActiveBlockAdjustments((prev) => ({ ...prev, rotation: nextRot }));
                           }
                         }}
-                        className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#1F2430] hover:bg-[#7C5CFF]/20 text-[10px] font-bold"
+                        className="px-1.5 py-0.5 rounded bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] hover:border-[#F3C454] text-[10px] font-bold"
                       >
                         {d > 0 ? `+${d}°` : `${d}°`}
                       </button>
                     ))}
-                    <span className="tabular-nums text-slate-500 ml-1">
+                    <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3] ml-1">
                       {Math.round(currentEntity.rotation)}°
                     </span>
                   </div>
@@ -4029,14 +4015,14 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       setActiveBlockAdjustments((prev) => ({ ...prev, rotation: nextRot }));
                     }
                   }}
-                  className="w-full accent-[#7C5CFF]"
+                  className="w-full accent-[#F3C454]"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-semibold">
                   <span>Elevation (Stack Y)</span>
-                  <span className="tabular-nums text-slate-500">
+                  <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">
                     {(currentEntity.elevationY ?? 0).toFixed(2)}m
                   </span>
                 </div>
@@ -4060,7 +4046,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                               : Number(Math.max(-4, (ent.elevationY ?? 0) + btn.delta).toFixed(2)),
                         }))
                       }
-                      className="py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-[#7C5CFF]/20 text-[10px] font-bold"
+                      className="py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] hover:border-[#F3C454] text-[10px] font-bold"
                     >
                       {btn.label}
                     </button>
@@ -4080,14 +4066,14 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       false
                     )
                   }
-                  className="w-full accent-[#F59E0B]"
+                  className="w-full accent-[#F3C454]"
                 />
               </div>
 
               <div className="space-y-1">
                 <div className="flex justify-between text-xs font-semibold">
                   <span>Size</span>
-                  <span className="tabular-nums text-slate-500">{currentEntity.scale.toFixed(1)}×</span>
+                  <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{currentEntity.scale.toFixed(1)}×</span>
                 </div>
                 <input
                   type="range"
@@ -4102,7 +4088,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       setActiveBlockAdjustments((prev) => ({ ...prev, scale: nextScale }));
                     }
                   }}
-                  className="w-full accent-[#7C5CFF]"
+                  className="w-full accent-[#2BB673]"
                 />
               </div>
             </div>
@@ -4146,9 +4132,9 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             const isWallLike =
               bb.shape === 'wallCube' || bb.shape === 'wallCubeHalf' || bb.shape === 'halfWall';
             return (
-              <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+              <div className="p-2.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3]">
                     Building Block
                   </span>
                   <div className="flex items-center gap-1">
@@ -4158,17 +4144,17 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         if (!keepToolAdjustments) toggleKeepToolAdjustments();
                         captureEntityIntoActiveTool(currentEntity);
                       }}
-                      className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#F59E0B]/15 text-[#D97706] dark:text-[#FBBF24]"
+                      className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#F3C454]/20 border border-[#F3C454]/60 text-[#8A5B00] dark:text-[#F3C454]"
                     >
                       Use on Tool
                     </button>
                     <button
                       type="button"
                       onClick={() => toggleKeepToolAdjustments()}
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold border ${
                         keepToolAdjustments
-                          ? 'bg-[#7C5CFF] text-white'
-                          : 'bg-white dark:bg-[#171A23] text-slate-500'
+                          ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                          : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#3C5C47] dark:text-[#9CB0A3]'
                       }`}
                     >
                       Keep: {keepToolAdjustments ? 'ON' : 'OFF'}
@@ -4182,7 +4168,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     const nextShape = e.target.value as BuildingShapeId;
                     patchBb('change block shape', { shape: nextShape });
                   }}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#171A23] text-xs font-semibold"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-semibold"
                 >
                   {BUILDING_SHAPES.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -4191,10 +4177,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   ))}
                 </select>
 
-                <div className="p-2 rounded-lg bg-white/80 dark:bg-[#171A23]/80 space-y-1.5">
+                <div className="p-2 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] space-y-1.5">
                   <div className="flex items-center justify-between text-[10px] font-bold">
                     <span>Dimensions</span>
-                    <span className="tabular-nums text-[#F59E0B]">
+                    <span className="tabular-nums text-[#8A5B00] dark:text-[#F3C454]">
                       {curW.toFixed(2)}×{curH.toFixed(2)}×{curD.toFixed(2)}m
                     </span>
                   </div>
@@ -4214,7 +4200,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       onChange={(e) =>
                         patchBb(`resize ${d.label}`, { [d.key]: Number((Number(e.target.value) / d.base).toFixed(3)) }, false)
                       }
-                      className="w-full accent-[#7C5CFF]"
+                      className="w-full accent-[#F3C454]"
                     />
                   ))}
                 </div>
@@ -4227,8 +4213,8 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       onClick={() => patchBb('change block material', { material: mat.id })}
                       className={`flex items-center gap-1 px-1.5 py-1 rounded-lg text-[10px] font-bold border ${
                         bb.material === mat.id
-                          ? 'border-[#F59E0B] bg-[#F59E0B]/15 text-[#D97706] dark:text-[#FBBF24]'
-                          : 'border-transparent bg-white dark:bg-[#171A23] text-slate-600 dark:text-[#949BB0]'
+                          ? 'border-[#2F503B] bg-[#F3C454] text-[#171C18]'
+                          : 'border-[#365B43] bg-[#E6F0E4] dark:bg-[#1B2F23] text-slate-900 dark:text-[#EFE9DB]'
                       }`}
                     >
                       <span
@@ -4255,7 +4241,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       step={0.01}
                       value={bb.edgeWear ?? (bb.material === 'sandstone' ? 0.35 : 0)}
                       onChange={(e) => patchBb('edge wear', { edgeWear: Number(e.target.value) }, false)}
-                      className="w-full accent-[#D97706]"
+                      className="w-full accent-[#F3C454]"
                     />
                   </label>
                 )}
@@ -4267,10 +4253,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         key={st}
                         type="button"
                         onClick={() => patchBb('archway style', { archStyle: st })}
-                        className={`py-1 rounded-lg text-[10px] font-bold capitalize ${
+                        className={`py-1 rounded-lg text-[10px] font-bold capitalize border ${
                           (bb.archStyle ?? 'arched') === st
-                            ? 'bg-[#7C5CFF] text-white'
-                            : 'bg-white dark:bg-[#171A23]'
+                            ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                            : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                         }`}
                       >
                         {st}
@@ -4286,10 +4272,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         key={wId}
                         type="button"
                         onClick={() => patchBb('window style', { windowStyle: wId })}
-                        className={`py-1 rounded-lg text-[10px] font-bold capitalize ${
+                        className={`py-1 rounded-lg text-[10px] font-bold capitalize border ${
                           (bb.windowStyle ?? 'barred') === wId
-                            ? 'bg-[#7C5CFF] text-white'
-                            : 'bg-white dark:bg-[#171A23]'
+                            ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                            : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                         }`}
                       >
                         {wId}
@@ -4318,10 +4304,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                               material: roofStyleToMaterial(opt.id),
                             })
                           }
-                          className={`py-1 rounded-lg text-[10px] font-bold ${
+                          className={`py-1 rounded-lg text-[10px] font-bold border ${
                             (bb.roofStyle ?? inferRoofStyleFromMaterial(bb.material)) === opt.id
-                              ? 'bg-[#F59E0B] text-white'
-                              : 'bg-white dark:bg-[#171A23]'
+                              ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                              : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                           }`}
                         >
                           {opt.label}
@@ -4334,7 +4320,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         type="checkbox"
                         checked={bb.roofMedievalTruss !== false}
                         onChange={(e) => patchBb('roof truss', { roofMedievalTruss: e.target.checked })}
-                        className="accent-[#F59E0B]"
+                        className="accent-[#2BB673]"
                       />
                     </label>
                   </div>
@@ -4353,10 +4339,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         key={opt.id}
                         type="button"
                         onClick={() => patchBb('fence style', { fenceStyle: opt.id })}
-                        className={`py-1 rounded-lg text-[10px] font-bold ${
+                        className={`py-1 rounded-lg text-[10px] font-bold border ${
                           (bb.fenceStyle ?? 'rail') === opt.id
-                            ? 'bg-[#7C5CFF] text-white'
-                            : 'bg-white dark:bg-[#171A23]'
+                            ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                            : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                         }`}
                       >
                         {opt.label}
@@ -4379,10 +4365,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         key={opt.id}
                         type="button"
                         onClick={() => patchBb('beam pose', { beamOrientation: opt.id })}
-                        className={`py-1 rounded-lg text-[10px] font-bold ${
+                        className={`py-1 rounded-lg text-[10px] font-bold border ${
                           (bb.beamOrientation ?? 'horizontal') === opt.id
-                            ? 'bg-[#F59E0B] text-white'
-                            : 'bg-white dark:bg-[#171A23]'
+                            ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                            : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                         }`}
                       >
                         {opt.label}
@@ -4404,16 +4390,16 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               }));
             };
             return (
-              <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
+              <div className="p-2.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3]">
                     Door Customizer
                   </span>
                   {!dc && (
                     <button
                       type="button"
                       onClick={() => patchDoor('enable modular door', {})}
-                      className="px-2 py-0.5 rounded-lg bg-[#7C5CFF] text-white text-[10px] font-bold"
+                      className="px-2 py-0.5 rounded-lg bg-[#F3C454] border border-[#2F503B] text-[#171C18] text-[10px] font-extrabold"
                     >
                       Customize
                     </button>
@@ -4424,7 +4410,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     <select
                       value={dc.frameShape}
                       onChange={(e) => patchDoor('door frame', { frameShape: e.target.value as DoorFrameShape })}
-                      className="px-2 py-1 rounded-lg bg-white dark:bg-[#171A23] text-[11px] font-semibold"
+                      className="px-2 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-[11px] font-semibold"
                     >
                       <option value="arched">Arched Frame</option>
                       <option value="rectangular">Rect Frame</option>
@@ -4432,7 +4418,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     <select
                       value={dc.openMode}
                       onChange={(e) => patchDoor('door mode', { openMode: e.target.value as DoorOpenMode })}
-                      className="px-2 py-1 rounded-lg bg-white dark:bg-[#171A23] text-[11px] font-semibold"
+                      className="px-2 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-[11px] font-semibold"
                     >
                       <option value="hingedSide">Side Swing</option>
                       <option value="doubleSplit">Middle Split</option>
@@ -4441,7 +4427,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     <select
                       value={dc.leafStyle}
                       onChange={(e) => patchDoor('door leaf', { leafStyle: e.target.value as DoorLeafStyle })}
-                      className="px-2 py-1 rounded-lg bg-white dark:bg-[#171A23] text-[11px] font-semibold"
+                      className="px-2 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-[11px] font-semibold"
                     >
                       <option value="rusticWood">Rustic Wood</option>
                       <option value="woodPlank">Wooden Plank</option>
@@ -4452,7 +4438,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     <select
                       value={dc.slotStyle}
                       onChange={(e) => patchDoor('door slot', { slotStyle: e.target.value as DoorSlotStyle })}
-                      className="px-2 py-1 rounded-lg bg-white dark:bg-[#171A23] text-[11px] font-semibold"
+                      className="px-2 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-[11px] font-semibold"
                     >
                       <option value="none">Solid Leaf</option>
                       <option value="peepSlot">Peep Slot</option>
@@ -4465,7 +4451,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           })()}
 
           {(currentEntity.kind === 'prop' || currentEntity.kind === 'checkpoint') && (
-            <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
+            <div className="p-2.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
               <select
                 value={currentEntity.propPreset ?? ''}
                 onChange={(e) =>
@@ -4474,7 +4460,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     propPreset: (e.target.value || undefined) as PropPresetId | undefined,
                   }))
                 }
-                className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#171A23] text-xs font-semibold"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-semibold"
               >
                 <option value="">Standard Prop</option>
                 <option value="savePlinth">Save / Spawn Plinth (Blue Glow)</option>
@@ -4593,12 +4579,12 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
 
           {/* Roles & Logic (for characters) OR Material & Weathering (for props & buildings) */}
           {isChar ? (
-            <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5 border border-slate-200/60 dark:border-white/[0.06]">
+            <div className="p-2.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] space-y-2.5 border-2 border-[#365B43]">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#949BB0]">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3]">
                   Roles &amp; Logic
                 </span>
-                <span className="text-[10px] font-semibold text-slate-500 dark:text-[#949BB0] tabular-nums">
+                <span className="text-[10px] font-semibold text-[#3C5C47] dark:text-[#9CB0A3] tabular-nums">
                   {currentEntity.cards.length} {currentEntity.cards.length === 1 ? 'rule' : 'rules'}
                 </span>
               </div>
@@ -4607,14 +4593,15 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               <div className="grid grid-cols-2 gap-1">
                 {(
                   [
-                    { id: 'buddy', label: 'Buddy', accent: '#20B46A', Icon: Shield },
+                    { id: 'buddy', label: 'Buddy', accent: '#2BB673', Icon: Shield },
                     { id: 'enemy', label: 'Enemy', accent: '#F2545B', Icon: Skull },
-                    { id: 'neutralSpeaker', label: 'Speaker', accent: '#7C5CFF', Icon: Users },
+                    { id: 'neutralSpeaker', label: 'Speaker', accent: '#F3C454', Icon: Users, darkText: true },
                     { id: 'neutralSilent', label: 'Silent', accent: '#64748B', Icon: UserX },
                   ] as const
                 ).map((role) => {
                   const active = activeRole === role.id;
                   const RIcon = role.Icon;
+                  const darkText = 'darkText' in role && role.darkText;
                   return (
                     <button
                       key={role.id}
@@ -4622,8 +4609,8 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       onClick={() => applyCharacterRole(role.id)}
                       className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
                         active
-                          ? 'text-white border-transparent'
-                          : 'bg-white dark:bg-[#171A23] border-slate-200/70 dark:border-white/[0.06] text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-white/20'
+                          ? `${darkText ? 'text-[#171C18]' : 'text-white'} border-[#2F503B]`
+                          : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB] hover:border-[#F3C454]'
                       }`}
                       style={active ? { backgroundColor: role.accent } : undefined}
                     >
@@ -4636,7 +4623,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
 
               {/* Active Logic Rules List */}
               {currentEntity.cards.length === 0 ? (
-                <div className="px-2.5 py-2 rounded-lg bg-white/70 dark:bg-[#171A23] text-[11px] text-slate-500 dark:text-[#8E96AB]">
+                <div className="px-2.5 py-2 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[11px] text-[#3C5C47] dark:text-[#9CB0A3]">
                   No logic rules yet. Add a rule or open Logic Studio to customize behavior.
                 </div>
               ) : (
@@ -4648,11 +4635,11 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         key={card.id}
                         className={`flex items-start gap-1.5 px-2 py-1.5 rounded-lg border text-[11px] ${
                           enabled
-                            ? 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-slate-100'
-                            : 'bg-white/40 dark:bg-[#171A23]/40 border-slate-200/40 dark:border-white/[0.04] text-slate-400 line-through'
+                            ? 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
+                            : 'bg-[#E6F0E4]/40 dark:bg-[#1B2F23]/40 border-[#365B43]/40 text-[#3C5C47] dark:text-[#9CB0A3] line-through opacity-70'
                         }`}
                       >
-                        <span className="text-[10px] font-bold text-[#7C5CFF] tabular-nums mt-0.5 shrink-0">
+                        <span className="text-[10px] font-bold text-[#1D8A52] dark:text-[#F3C454] tabular-nums mt-0.5 shrink-0">
                           {idx + 1}.
                         </span>
                         <span className="flex-1 min-w-0 leading-snug break-words">
@@ -4671,8 +4658,8 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                           title={enabled ? 'Pause rule' : 'Enable rule'}
                           className={`p-1 rounded shrink-0 ${
                             enabled
-                              ? 'text-emerald-600 hover:bg-emerald-500/12'
-                              : 'text-slate-400 hover:bg-slate-500/12'
+                              ? 'text-[#2BB673] hover:bg-[#2BB673]/15'
+                              : 'text-[#3C5C47] dark:text-[#9CB0A3] hover:bg-black/10'
                           }`}
                         >
                           <Power size={11} />
@@ -4686,7 +4673,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                             }))
                           }
                           title="Delete rule"
-                          className="p-1 rounded text-slate-400 hover:text-[#F2545B] hover:bg-[#F2545B]/10 shrink-0"
+                          className="p-1 rounded text-[#3C5C47] dark:text-[#9CB0A3] hover:text-[#F2545B] hover:bg-[#F2545B]/10 shrink-0"
                         >
                           <Trash2 size={11} />
                         </button>
@@ -4700,7 +4687,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 <button
                   type="button"
                   onClick={() => store.addEmptyCard(currentEntity.id)}
-                  className="py-1.5 px-2 rounded-lg bg-[#7C5CFF]/15 hover:bg-[#7C5CFF]/25 text-[#7C5CFF] text-[11px] font-bold inline-flex items-center justify-center gap-1"
+                  className="py-1.5 px-2 rounded-lg bg-[#2BB673]/20 hover:bg-[#2BB673]/30 border border-[#2BB673]/60 text-[#146C43] dark:text-[#6EE7B7] text-[11px] font-bold inline-flex items-center justify-center gap-1"
                 >
                   <Plus size={12} />
                   <span>Add Rule</span>
@@ -4708,7 +4695,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 <button
                   type="button"
                   onClick={() => store.setSelectedTab('logic')}
-                  className="py-1.5 px-2 rounded-lg bg-[#A855F7]/15 hover:bg-[#A855F7]/25 text-[#A855F7] text-[11px] font-bold inline-flex items-center justify-center gap-1"
+                  className="py-1.5 px-2 rounded-lg bg-[#F3C454] hover:bg-[#F7D174] border border-[#2F503B] text-[#171C18] text-[11px] font-extrabold inline-flex items-center justify-center gap-1"
                 >
                   <SlidersHorizontal size={11} />
                   <span>Logic Studio</span>
@@ -4717,9 +4704,9 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             </div>
           ) : (
             currentEntity.kind !== 'fxEmitter' && currentEntity.kind !== 'light' && (
-              <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
+              <div className="p-2.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3]">
                     Material &amp; Weathering
                   </span>
                   {currentEntity.materialVariant && (
@@ -4731,7 +4718,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                           materialVariant: undefined,
                         }))
                       }
-                      className="text-[10px] font-bold text-[#7C5CFF] hover:underline"
+                      className="text-[10px] font-bold text-[#1D8A52] dark:text-[#F3C454] hover:underline"
                     >
                       Reset
                     </button>
@@ -4753,7 +4740,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         false
                       )
                     }
-                    className="w-7 h-6 rounded border border-slate-300 dark:border-white/15 bg-transparent cursor-pointer"
+                    className="w-7 h-6 rounded border border-[#365B43] bg-transparent cursor-pointer"
                   />
                 </div>
                 <label className="block space-y-0.5">
@@ -4780,7 +4767,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         false
                       )
                     }
-                    className="w-full accent-[#D97706]"
+                    className="w-full accent-[#F3C454]"
                   />
                 </label>
                 <div className="grid grid-cols-5 gap-1">
@@ -4798,10 +4785,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                           },
                         }))
                       }
-                      className={`py-1 px-1 rounded-lg text-[9px] font-bold truncate ${
+                      className={`py-1 px-1 rounded-lg text-[9px] font-bold truncate border ${
                         (currentEntity.materialVariant?.weathering ?? 'none') === preset.id
-                          ? 'bg-[#7C5CFF] text-white'
-                          : 'bg-white dark:bg-[#171A23] text-slate-600 dark:text-[#949BB0]'
+                          ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                          : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#3C5C47] dark:text-[#9CB0A3]'
                       }`}
                     >
                       {preset.label}
@@ -4813,12 +4800,12 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           )}
 
           {/* Contextual Actions */}
-          <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.08] space-y-1.5">
+          <div className="pt-2 border-t border-[#365B43]/60 space-y-1.5">
             {(currentEntity.kind === 'npc' || currentEntity.kind === 'baddie' || currentEntity.kind === 'sign') && (
               <button
                 type="button"
                 onClick={() => onOpenChatBubbleForEntity(currentEntity.id)}
-                className="w-full py-2 rounded-xl bg-[#38BDF8]/15 text-xs font-bold text-[#0EA5E9] dark:text-[#38BDF8] hover:bg-[#38BDF8]/25 inline-flex items-center justify-center gap-1.5"
+                className="w-full py-2 rounded-xl bg-[#38BDF8]/15 border border-[#38BDF8]/40 text-xs font-bold text-[#0EA5E9] dark:text-[#38BDF8] hover:bg-[#38BDF8]/25 inline-flex items-center justify-center gap-1.5"
               >
                 <MessageCircle size={13} />
                 <span>Customize Chat Bubble</span>
@@ -4829,7 +4816,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               <button
                 type="button"
                 onClick={() => store.setVertexPaintTarget(currentEntity.id)}
-                className="w-full py-2 rounded-xl bg-[#EC4899]/15 text-xs font-bold text-[#EC4899] hover:bg-[#EC4899]/25 inline-flex items-center justify-center gap-1.5"
+                className="w-full py-2 rounded-xl bg-[#EC4899]/15 border border-[#EC4899]/40 text-xs font-bold text-[#EC4899] hover:bg-[#EC4899]/25 inline-flex items-center justify-center gap-1.5"
               >
                 <Paintbrush size={13} />
                 <span>Vertex Paint &amp; Degrade</span>
@@ -4870,7 +4857,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     setSavingBuildingAsset(false);
                   }
                 }}
-                className="w-full py-2 rounded-xl bg-[#F59E0B]/15 text-xs font-extrabold text-[#D97706] dark:text-[#FBBF24] hover:bg-[#F59E0B]/25 inline-flex items-center justify-center gap-1.5"
+                className="w-full py-2 rounded-xl bg-[#F3C454]/20 border border-[#F3C454]/60 text-xs font-extrabold text-[#8A5B00] dark:text-[#F3C454] hover:bg-[#F3C454]/30 inline-flex items-center justify-center gap-1.5"
               >
                 <Save size={13} />
                 <span>
@@ -4888,7 +4875,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   else if (selectedEntityCustom.category === 'tree') store.openTreeMaker(selectedEntityCustom.id);
                   else store.openObjectMaker(selectedEntityCustom.id);
                 }}
-                className="w-full py-2 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] hover:bg-[#7C5CFF]/25 text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
+                className="w-full py-2 rounded-xl bg-[#F3C454] hover:bg-[#F7D174] border-2 border-[#2F503B] text-[#171C18] text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
               >
                 {selectedEntityCustom.category === 'character' ? <User size={13} /> : <Shapes size={13} />}
                 <span>Edit Source in Maker</span>
@@ -4905,7 +4892,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     blueprint: currentEntity.monsterConfig ?? undefined,
                   })
                 }
-                className="w-full py-2 rounded-xl bg-[#EC4899]/15 text-[#EC4899] hover:bg-[#EC4899]/25 text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
+                className="w-full py-2 rounded-xl bg-[#EC4899]/15 border border-[#EC4899]/40 text-[#EC4899] hover:bg-[#EC4899]/25 text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
               >
                 <Sparkles size={13} />
                 <span>
@@ -4938,7 +4925,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     : 'boulderRidge';
                   onAddVistaItem(mappedKind, undefined, currentEntity.name);
                 }}
-                className="w-full py-2 rounded-xl bg-[#20B46A]/15 text-xs font-bold text-[#20B46A] hover:bg-[#20B46A]/25 inline-flex items-center justify-center gap-1.5"
+                className="w-full py-2 rounded-xl bg-[#2BB673]/20 border border-[#2BB673]/50 text-xs font-bold text-[#146C43] dark:text-[#6EE7B7] hover:bg-[#2BB673]/30 inline-flex items-center justify-center gap-1.5"
               >
                 <Mountain size={13} />
                 <span>Place Copy on Distant Horizon</span>
@@ -4949,14 +4936,14 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               <button
                 type="button"
                 onClick={() => store.setSelectedTab('logic')}
-                className="py-2 rounded-xl bg-[#A855F7]/15 text-[11px] font-bold text-[#A855F7] hover:bg-[#A855F7]/25"
+                className="py-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] hover:border-[#F3C454] text-[11px] font-bold text-slate-900 dark:text-[#EFE9DB]"
               >
                 Rules ({currentEntity.cards.length})
               </button>
               <button
                 type="button"
                 onClick={() => store.deleteEntity(currentEntity.id)}
-                className="py-2 rounded-xl bg-[#F2545B]/12 text-[11px] font-bold text-[#F2545B] hover:bg-[#F2545B]/20 inline-flex items-center justify-center gap-1"
+                className="py-2 rounded-xl bg-[#F2545B]/15 border border-[#F2545B]/40 text-[11px] font-bold text-[#F2545B] hover:bg-[#F2545B]/25 inline-flex items-center justify-center gap-1"
               >
                 <Trash2 size={12} />
                 <span>Delete</span>
@@ -4978,23 +4965,23 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Box size={15} className="text-[#F59E0B]" />
+                  <Box size={15} className="text-[#F3C454]" />
                   <h2 className="text-sm font-extrabold">Building Placement</h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => toggleKeepToolAdjustments()}
-                  className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${
+                  className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold border ${
                     keepToolAdjustments
-                      ? 'bg-[#7C5CFF] text-white'
-                      : 'bg-slate-100 dark:bg-[#1F2430] text-slate-500'
+                      ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                      : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#3C5C47] dark:text-[#9CB0A3]'
                   }`}
                 >
                   Keep: {keepToolAdjustments ? 'ON' : 'OFF'}
                 </button>
               </div>
-              <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
-                <div className="text-[11px] font-bold text-[#F59E0B] tabular-nums">
+              <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
+                <div className="text-[11px] font-bold text-[#8A5B00] dark:text-[#F3C454] tabular-nums">
                   Preview: {curW.toFixed(2)}×{curH.toFixed(2)}×{curD.toFixed(2)}m @{' '}
                   {Math.round(activeBlockAdjustments.rotation)}°
                 </div>
@@ -5021,7 +5008,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                           [d.key]: Number((Number(e.target.value) / d.base).toFixed(3)),
                         }));
                       }}
-                      className="w-full accent-[#7C5CFF]"
+                      className="w-full accent-[#F3C454]"
                     />
                   </label>
                 ))}
@@ -5037,7 +5024,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                           rotation: (Math.round((prev.rotation + delta) / 45) * 45 + 360) % 360,
                         }));
                       }}
-                      className="py-1 rounded-lg bg-white dark:bg-[#171A23] text-[10px] font-bold"
+                      className="py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] hover:border-[#F3C454] text-[10px] font-bold"
                     >
                       {delta > 0 ? `+${delta}°` : `${delta}°`}
                     </button>
@@ -5045,14 +5032,16 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 </div>
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
+              <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
                 <div className="flex items-center justify-between">
                   <FieldLabel text="Curve Placement" />
                   <button
                     type="button"
                     onClick={() => setCurveGuideEnabled((v) => !v)}
-                    className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${
-                      curveGuideEnabled ? 'bg-[#0EA5E9] text-white' : 'bg-white dark:bg-[#171A23]'
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold border ${
+                      curveGuideEnabled
+                        ? 'bg-[#2BB673] border-[#2F503B] text-[#0D1A12]'
+                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                     }`}
                   >
                     {curveGuideEnabled ? 'Active' : 'Enable'}
@@ -5067,10 +5056,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                             key={p}
                             type="button"
                             onClick={() => applyBuildingCurvePreset(p)}
-                            className={`py-1 rounded-lg text-[10px] font-bold ${
+                            className={`py-1 rounded-lg text-[10px] font-bold border ${
                               buildingCurve.preset === p
-                                ? 'bg-[#0EA5E9] text-white'
-                                : 'bg-white dark:bg-[#171A23]'
+                                ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                                : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                             }`}
                           >
                             {p}
@@ -5092,7 +5081,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                               setCurveSpan(v);
                               applyBuildingCurvePreset(buildingCurve.preset, v, curveBend);
                             }}
-                            className="w-full accent-[#0EA5E9]"
+                            className="w-full accent-[#2BB673]"
                           />
                         </label>
                         <label className="block space-y-0.5 text-[10px] font-semibold">
@@ -5108,7 +5097,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                               setCurveBend(v);
                               applyBuildingCurvePreset(buildingCurve.preset, curveSpan, v);
                             }}
-                            className="w-full accent-[#0EA5E9]"
+                            className="w-full accent-[#2BB673]"
                           />
                         </label>
                       </>
@@ -5117,8 +5106,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         <button
                           type="button"
                           onClick={() => setCurvePickMode((v) => !v)}
-                          className={`flex-1 py-1 rounded-lg text-[10px] font-extrabold ${
-                            curvePickMode ? 'bg-[#F59E0B] text-white' : 'bg-white dark:bg-[#171A23]'
+                          className={`flex-1 py-1 rounded-lg text-[10px] font-extrabold border ${
+                            curvePickMode
+                              ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                              : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                           }`}
                         >
                           {curvePickMode ? 'Clicking Terrain…' : 'Pick Points'}
@@ -5126,7 +5117,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         <button
                           type="button"
                           onClick={() => setBuildingCurve((p) => ({ ...p, points: [] }))}
-                          className="px-2 py-1 rounded-lg bg-white dark:bg-[#171A23] text-[10px] font-bold"
+                          className="px-2 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[10px] font-bold"
                         >
                           Clear
                         </button>
@@ -5141,7 +5132,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         onChange={(e) =>
                           setCurveBlockCount(Math.max(2, Math.min(36, Number(e.target.value) || 2)))
                         }
-                        className="w-14 px-2 py-1 rounded-lg bg-white dark:bg-[#171A23] text-xs font-bold tabular-nums"
+                        className="w-14 px-2 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-xs font-bold tabular-nums"
                       />
                       <button
                         type="button"
@@ -5152,7 +5143,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                             Math.max(2, Math.min(36, Math.round(len / Math.max(0.4, placementGhostSize[0]))))
                           );
                         }}
-                        className="px-2 py-1 rounded-lg bg-white dark:bg-[#171A23] text-[10px] font-bold"
+                        className="px-2 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[10px] font-bold"
                       >
                         Auto-Fit
                       </button>
@@ -5160,7 +5151,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         type="button"
                         disabled={buildingCurve.points.length < 2}
                         onClick={handleStampBuildingCurveBlocks}
-                        className="flex-1 py-1 rounded-lg bg-[#20B46A] disabled:opacity-40 text-white text-[10px] font-extrabold"
+                        className="flex-1 py-1 rounded-lg bg-[#2BB673] border border-[#2F503B] disabled:opacity-40 text-[#0D1A12] text-[10px] font-extrabold"
                       >
                         Stamp {curveBlockCount}
                       </button>
@@ -5192,7 +5183,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Sparkles size={16} className="text-[#F59E0B]" />
+                  <Sparkles size={16} className="text-[#F3C454]" />
                   <h2 className="text-sm font-extrabold">Particle FX</h2>
                 </div>
                 <button
@@ -5200,8 +5191,8 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   onClick={() => store.setShowingFxLibrary(!store.showingFxLibrary)}
                   className={`px-2 py-1 rounded-lg text-[10px] font-extrabold border ${
                     store.showingFxLibrary
-                      ? 'bg-[#F59E0B] border-[#F59E0B] text-white'
-                      : 'bg-slate-100 dark:bg-[#1F2430] border-transparent text-slate-600 dark:text-slate-200'
+                      ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                      : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                   }`}
                 >
                   {store.showingFxLibrary ? 'Hide Bottom Dock' : 'Open Dock'}
@@ -5214,10 +5205,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     key={cat}
                     type="button"
                     onClick={() => setFxCategoryFilter(cat)}
-                    className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-colors ${
+                    className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
                       fxCategoryFilter === cat
-                        ? 'bg-[#F59E0B] text-white'
-                        : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                        ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#3C5C47] dark:text-[#9CB0A3]'
                     }`}
                   >
                     {FX_LIBRARY_CATEGORY_LABELS[cat]}
@@ -5239,10 +5230,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                         onDragStartFxTemplate?.(tpl);
                       }}
                       onDragEnd={() => onDragEndFxTemplate?.()}
-                      className={`p-2 rounded-xl border transition-all cursor-grab active:cursor-grabbing ${
+                      className={`p-2 rounded-xl border-2 transition-all cursor-grab active:cursor-grabbing ${
                         armed
-                          ? 'bg-[#F59E0B]/12 border-[#F59E0B]'
-                          : 'bg-slate-100 dark:bg-[#1F2430] border-transparent hover:border-[#F59E0B]/50'
+                          ? 'bg-[#F3C454]/15 border-[#F3C454]'
+                          : 'bg-[#D1E2CE] dark:bg-[#0F1C14] border-[#365B43] hover:border-[#F3C454]/70'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -5261,7 +5252,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                           </span>
                           <div className="min-w-0">
                             <div className="text-xs font-extrabold truncate">{tpl.name}</div>
-                            <div className="text-[10px] text-slate-500 dark:text-[#949BB0] truncate">
+                            <div className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] truncate">
                               {armed ? 'Click ground in 3D to drop' : tpl.summary}
                             </div>
                           </div>
@@ -5270,7 +5261,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                           type="button"
                           onClick={() => onQuickPlaceFxCenter?.(tpl)}
                           title={`Drop ${tpl.name} into center of scene`}
-                          className="px-2 py-1 rounded-lg bg-white dark:bg-[#171A23] hover:bg-[#F59E0B] hover:text-white text-[10px] font-extrabold shrink-0"
+                          className="px-2 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] hover:bg-[#F3C454] hover:border-[#2F503B] hover:text-[#171C18] text-[10px] font-extrabold shrink-0"
                         >
                           + Add
                         </button>
@@ -5283,20 +5274,20 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           );
         })()
       ) : (
-        <MakerCard padding="p-4" className="!bg-slate-100 dark:!bg-[#1F2430] border-none space-y-2.5">
+        <MakerCard padding="p-4" className="!bg-[#D1E2CE] dark:!bg-[#0F1C14] !border-2 !border-[#365B43] space-y-2.5">
           <div className="flex items-center gap-2">
-            <Sparkles size={15} className="text-[#7C5CFF]" />
+            <Sparkles size={15} className="text-[#F3C454]" />
             <h3 className="text-sm font-extrabold">World Job Inspector</h3>
           </div>
-          <p className="text-xs text-slate-500 dark:text-[#949BB0] leading-relaxed">
+          <p className="text-xs text-[#3C5C47] dark:text-[#9CB0A3] leading-relaxed">
             Click any character, chest, door, lake, cave, or trail in the scene (or pick a job from the left panel) to inspect its contextual tools here.
           </p>
-          <div className="text-[11px] font-semibold text-slate-500 dark:text-[#8E96AB] pt-1 tabular-nums">
-            <span className="text-[#7C5CFF]">{currentLevel.entities.length} objects</span>
+          <div className="text-[11px] font-semibold text-[#3C5C47] dark:text-[#9CB0A3] pt-1 tabular-nums">
+            <span className="text-[#1D8A52] dark:text-[#F3C454]">{currentLevel.entities.length} objects</span>
             <span> · </span>
-            <span className="text-[#0EA5E9]">{(terrain.waterBodies ?? []).length} water</span>
+            <span className="text-[#2BB673]">{(terrain.waterBodies ?? []).length} water</span>
             <span> · </span>
-            <span className="text-[#A855F7]">{(terrain.caves ?? []).length} caves</span>
+            <span className="text-[#F3C454]">{(terrain.caves ?? []).length} caves</span>
           </div>
         </MakerCard>
       )}

@@ -5,6 +5,14 @@ import type { MakerStore } from '../../store/useMakerStore';
 import type { ActionGroup } from '../../types/maker';
 import { MakerIcon } from '../shared/IconMap';
 import { IconBadge, MakerCard, Pill } from '../shared/MakerUI';
+import {
+  EMBOSSED_PANEL_CLASS,
+  EMBOSSED_TAB_BASE,
+  EMBOSSED_TAB_DARK,
+  EMBOSSED_TAB_DARKER,
+  EMBOSSED_TAB_GREEN,
+  EMBOSSED_TAB_YELLOW,
+} from '../world/DrawnWorldIcons';
 
 export const ActionsStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const { currentProject } = store;
@@ -18,10 +26,12 @@ export const ActionsStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   return (
     <div className="h-full min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden maker-scroll">
       {/* Left Sidebar */}
-      <aside className="w-full lg:w-68 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      <aside
+        className={`w-full lg:w-68 shrink-0 lg:my-3 lg:ml-3 lg:h-[calc(100%-1.5rem)] lg:min-h-0 rounded-2xl ${EMBOSSED_PANEL_CLASS} lg:overflow-y-auto maker-scroll p-4 space-y-4`}
+      >
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-extrabold">Move groups</h2>
-          <span className="text-xs font-bold text-slate-500 dark:text-[#949BB0] tabular-nums">
+          <h2 className="text-base font-black tracking-tight">Move groups</h2>
+          <span className="text-xs font-extrabold text-emerald-900 dark:text-[#F3C454] tabular-nums">
             {enabled.size} on
           </span>
         </div>
@@ -30,10 +40,8 @@ export const ActionsStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           <button
             type="button"
             onClick={() => setFilter(null)}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold ${
-              filter === null
-                ? 'bg-[#7C5CFF]/15 text-[#7C5CFF]'
-                : 'text-slate-600 dark:text-[#949BB0] hover:bg-slate-100 dark:hover:bg-[#1F2430]'
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${
+              filter === null ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
             }`}
           >
             <span>All moves</span>
@@ -49,15 +57,17 @@ export const ActionsStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 key={g.id}
                 type="button"
                 onClick={() => setFilter(g.id)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
-                  active
-                    ? 'bg-slate-100 dark:bg-[#1F2430] text-slate-900 dark:text-white'
-                    : 'text-slate-600 dark:text-[#949BB0] hover:bg-slate-100/70 dark:hover:bg-[#1F2430]/70'
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${
+                  active ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
                 }`}
               >
-                <MakerIcon symbol={g.symbol} size={14} color={g.tint} />
+                <MakerIcon symbol={g.symbol} size={14} color={active ? '#171C18' : g.tint} />
                 <span className="flex-1 text-left">{g.title}</span>
-                <span className="tabular-nums text-[11px] text-slate-400 dark:text-[#6B7285]">
+                <span
+                  className={`tabular-nums text-[11px] ${
+                    active ? 'text-[#171C18]/80' : 'text-slate-500 dark:text-[#AFC3B4]'
+                  }`}
+                >
                   {count}/{total}
                 </span>
               </button>
@@ -65,19 +75,19 @@ export const ActionsStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           })}
         </div>
 
-        <div className="pt-3 border-t border-slate-200/70 dark:border-white/[0.08] space-y-2">
+        <div className="pt-3 border-t-2 border-[#365B43] space-y-2">
           <button
             type="button"
             onClick={() => store.enableAllActions()}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold hover:bg-slate-200 dark:hover:bg-[#272D3C]"
+            className={`w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
           >
-            <CheckCircle size={14} className="text-[#20B46A]" />
+            <CheckCircle size={14} />
             <span>Turn everything on</span>
           </button>
           <button
             type="button"
             onClick={() => store.resetActions()}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white"
+            className={`w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
           >
             <RotateCcw size={14} />
             <span>Back to starter set</span>
@@ -88,14 +98,14 @@ export const ActionsStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       {/* Center Content */}
       <main className="shrink-0 lg:shrink lg:flex-1 lg:h-full lg:min-h-0 lg:min-w-0 lg:overflow-y-auto maker-scroll p-4 sm:p-6 space-y-6">
         <MakerCard className="flex flex-wrap items-center gap-4">
-          <IconBadge symbol="figure.run" tint="#F59E0B" size={50} />
+          <IconBadge symbol="figure.run" tint="#F3C454" size={50} />
           <div className="flex-1 min-w-[200px]">
             <h2 className="text-lg font-extrabold">What can the hero do?</h2>
-            <p className="text-xs text-slate-500 dark:text-[#949BB0]">
+            <p className="text-xs text-slate-600 dark:text-[#AFC3B4]">
               Turn a move on and it gets an on-screen button, animation and sound in Play.
             </p>
           </div>
-          <Pill text={currentProject.heroBody} symbol="person.fill" tint="#7C5CFF" />
+          <Pill text={currentProject.heroBody} symbol="person.fill" tint="#F3C454" />
         </MakerCard>
 
         {groups.map((group) => {
@@ -108,11 +118,11 @@ export const ActionsStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   <MakerIcon symbol={group.symbol} size={15} color={group.tint} />
                   <h3 className="text-base font-extrabold">{group.title}</h3>
                 </div>
-                <span className="text-xs font-bold text-slate-400 dark:text-[#6B7285] tabular-nums">
+                <span className="text-xs font-bold text-slate-600 dark:text-[#AFC3B4] tabular-nums">
                   {onCount}/{actions.length}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-[#949BB0]">{group.blurb}</p>
+              <p className="text-xs text-slate-600 dark:text-[#AFC3B4]">{group.blurb}</p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
                 {actions.map((action) => {
@@ -122,26 +132,25 @@ export const ActionsStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       key={action.id}
                       type="button"
                       onClick={() => store.toggleAction(action.id)}
-                      className={`flex items-center gap-3 p-3 rounded-2xl bg-white dark:bg-[#171A23] border text-left transition-all ${
-                        isOn ? 'shadow-xs' : 'opacity-75'
+                      className={`flex items-center gap-3 p-3 rounded-2xl bg-[#E6F0E4] dark:bg-[#15251B] border-[3px] text-left transition-all shadow-[0_4px_0_rgba(10,20,14,0.35)] ${
+                        isOn
+                          ? 'border-[#E0A82C] dark:border-[#F3C454]'
+                          : 'border-[#365B43] opacity-80 hover:opacity-100'
                       }`}
-                      style={{
-                        borderColor: isOn ? `${group.tint}88` : undefined,
-                      }}
                     >
                       <IconBadge symbol={action.symbol} tint={group.tint} size={38} />
                       <div className="min-w-0 flex-1">
                         <div className="text-sm font-bold">{action.title}</div>
-                        <div className="text-[11px] text-slate-500 dark:text-[#949BB0] line-clamp-1">
+                        <div className="text-[11px] text-slate-600 dark:text-[#AFC3B4] line-clamp-1">
                           {action.blurb}
                         </div>
-                        <div className="text-[10px] font-bold text-slate-400 dark:text-[#6B7285] mt-0.5">
+                        <div className="text-[10px] font-bold text-slate-500 dark:text-[#90A996] mt-0.5">
                           Control: {action.button}
                         </div>
                       </div>
                       <div
-                        className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
-                          isOn ? '' : 'bg-slate-300 dark:bg-[#2A3040]'
+                        className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 border border-[#2F503B] ${
+                          isOn ? '' : 'bg-[#D1E2CE] dark:bg-[#0F1C14]'
                         }`}
                         style={{ backgroundColor: isOn ? group.tint : undefined }}
                       >
@@ -161,10 +170,12 @@ export const ActionsStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       </main>
 
       {/* Right Inspector: Quick Sets */}
-      <aside className="w-full lg:w-72 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      <aside
+        className={`w-full lg:w-72 shrink-0 lg:my-3 lg:mr-3 lg:h-[calc(100%-1.5rem)] lg:min-h-0 rounded-2xl ${EMBOSSED_PANEL_CLASS} lg:overflow-y-auto maker-scroll p-4 space-y-4`}
+      >
         <div>
-          <h3 className="text-base font-extrabold">Quick sets</h3>
-          <p className="text-xs text-slate-500 dark:text-[#949BB0] mt-0.5">
+          <h3 className="text-base font-black tracking-tight">Quick sets</h3>
+          <p className="text-xs text-slate-600 dark:text-[#AFC3B4] mt-0.5">
             Start from a hero that already feels right, then change what you like.
           </p>
         </div>
@@ -180,23 +191,23 @@ export const ActionsStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   enabledActions: [...preset.ids],
                 }))
               }
-              className="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#272D3C] text-left transition-colors"
+              className="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] hover:border-[#F3C454] text-left transition-colors"
             >
-              <IconBadge symbol={preset.symbol} tint="#F59E0B" size={34} />
+              <IconBadge symbol={preset.symbol} tint="#F3C454" size={34} />
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-bold">{preset.name}</div>
-                <div className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                <div className="text-[11px] text-slate-600 dark:text-[#AFC3B4]">
                   {preset.ids.length} moves
                 </div>
               </div>
-              <ArrowDownCircle size={16} className="text-[#F59E0B]" />
+              <ArrowDownCircle size={16} className="text-[#F3C454]" />
             </button>
           ))}
         </div>
 
-        <div className="pt-3 border-t border-slate-200/70 dark:border-white/[0.08] space-y-1">
-          <div className="text-xs font-bold">Good to know</div>
-          <p className="text-[11px] text-slate-500 dark:text-[#949BB0] leading-relaxed">
+        <div className="pt-3 border-t-2 border-[#365B43] space-y-1">
+          <div className="text-xs font-extrabold">Good to know</div>
+          <p className="text-[11px] text-slate-600 dark:text-[#AFC3B4] leading-relaxed">
             Walk and Jump are the two moves a game really needs. Without them a player cannot get anywhere.
           </p>
         </div>

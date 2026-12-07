@@ -123,6 +123,13 @@ import { LimbsTab } from './characterMaker/tabs/LimbsTab';
 import { ExtrasTab } from './characterMaker/tabs/ExtrasTab';
 import { CoatTab } from './characterMaker/tabs/CoatTab';
 import { EyesFaceTab } from './characterMaker/tabs/EyesFaceTab';
+import {
+  EMBOSSED_PANEL_CLASS,
+  EMBOSSED_TAB_BASE,
+  EMBOSSED_TAB_DARKER,
+  EMBOSSED_TAB_GREEN,
+  EMBOSSED_TAB_YELLOW,
+} from './DrawnWorldIcons';
 
 export interface CharacterMakerModalProps {
   store: MakerStore;
@@ -1623,10 +1630,10 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
   );
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-3">
-      <div className="w-full h-full max-w-[1680px] rounded-2xl bg-white dark:bg-[#141720] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-3">
+      <div className={`w-full h-full max-w-[1680px] rounded-2xl ${EMBOSSED_PANEL_CLASS} flex flex-col overflow-hidden`}>
         {/* TOP HEADER */}
-        <header className="shrink-0 min-h-14 py-1.5 px-3 sm:px-4 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50/90 dark:bg-[#10131C] flex flex-wrap items-center justify-between gap-2 relative z-30">
+        <header className="shrink-0 min-h-14 py-1.5 px-3 sm:px-4 border-b-[3px] border-[#365B43] bg-[#D3E3D0] dark:bg-[#111F16] flex flex-wrap items-center justify-between gap-2 relative z-30">
           <input
             ref={fileInputRef}
             type="file"
@@ -1635,14 +1642,14 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
             className="hidden"
           />
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#7C5CFF] to-[#EC4899] text-white flex items-center justify-center shadow-xs shrink-0">
-              <User size={16} />
+            <div className="w-8 h-8 rounded-xl bg-[#F3C454] border-2 border-[#2F503B] text-[#171C18] flex items-center justify-center shadow-xs shrink-0">
+              <User size={16} strokeWidth={2.4} />
             </div>
             <div className="leading-tight hidden sm:block">
-              <div className="text-xs font-black tracking-tight text-slate-900 dark:text-white">
+              <div className="text-xs font-black tracking-tight text-slate-900 dark:text-[#F7F3E9]">
                 Character Maker
               </div>
-              <div className="text-[10px] font-semibold text-slate-500 dark:text-[#8E96AB]">
+              <div className="text-[10px] font-bold text-[#3C5C47] dark:text-[#9CB0A3]">
                 Organic SDF Clay &amp; Full Rig
               </div>
             </div>
@@ -1651,7 +1658,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
               value={charName}
               onChange={(e) => setCharName(e.target.value)}
               placeholder="Character name…"
-              className="w-36 sm:w-44 h-8 px-2.5 rounded-xl bg-white dark:bg-[#181C28] border border-slate-200/80 dark:border-white/[0.08] text-xs font-extrabold focus:outline-none focus:border-[#7C5CFF]"
+              className="w-36 sm:w-44 h-8 px-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-extrabold text-slate-900 dark:text-[#F7F3E9] focus:outline-none focus:border-[#F3C454]"
             />
 
             {/* Load / Edit Saved Character + Portable File Export/Import */}
@@ -1659,18 +1666,18 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowLoadMenu((v) => !v)}
-                className="h-8 px-2.5 rounded-xl bg-white dark:bg-[#181C28] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold inline-flex items-center gap-1.5 hover:border-[#7C5CFF] whitespace-nowrap"
+                className="h-8 px-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-extrabold text-slate-900 dark:text-[#EFE9DB] inline-flex items-center gap-1.5 hover:border-[#F3C454] whitespace-nowrap"
               >
-                <FolderOpen size={13} className="text-[#7C5CFF]" />
+                <FolderOpen size={13} className="text-[#D99B26] dark:text-[#F3C454]" />
                 <span>Saved ({savedCharacters.length})</span>
                 <ChevronDown size={12} />
               </button>
               {showLoadMenu && (
                 <>
                   <div className="fixed inset-0 z-30" onClick={() => setShowLoadMenu(false)} />
-                  <div className="absolute left-0 top-10 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-white dark:bg-[#181C28] border border-slate-200 dark:border-white/15 shadow-2xl p-2.5 space-y-2">
+                  <div className={`absolute left-0 top-10 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-2xl ${EMBOSSED_PANEL_CLASS} p-2.5 space-y-2`}>
                     <div className="flex items-center justify-between px-1">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3]">
                         Saved Characters ({savedCharacters.length})
                       </span>
                       <button
@@ -1684,7 +1691,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                           setShowLoadMenu(false);
                           flashToast('Started fresh blank character');
                         }}
-                        className="text-[11px] font-extrabold text-[#7C5CFF] hover:underline"
+                        className="text-[11px] font-black text-[#26734D] dark:text-[#F3C454] hover:underline"
                       >
                         + New Blank
                       </button>
@@ -1692,7 +1699,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
 
                     <div className="space-y-1 max-h-60 overflow-y-auto maker-scroll pr-0.5">
                       {savedCharacters.length === 0 ? (
-                        <div className="text-xs text-slate-500 p-2">
+                        <div className="text-xs text-[#3C5C47] dark:text-[#9CB0A3] p-2">
                           No saved characters yet. Click &ldquo;Save to Chars&rdquo; to save this character!
                         </div>
                       ) : (
@@ -1703,21 +1710,21 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                               key={a.id}
                               type="button"
                               onClick={() => loadExistingCharacter(a)}
-                              className={`w-full flex items-center gap-2 p-1.5 rounded-xl text-left border transition-colors ${
+                              className={`w-full flex items-center gap-2 p-1.5 rounded-xl text-left border-2 transition-colors ${
                                 isCurrent
-                                  ? 'bg-[#7C5CFF]/15 border-[#7C5CFF]/50'
-                                  : 'border-transparent hover:bg-slate-100 dark:hover:bg-[#23293A]'
+                                  ? 'bg-[#F3C454]/20 border-[#F3C454]'
+                                  : 'border-transparent hover:bg-[#D1E2CE] dark:hover:bg-[#1B2F23]'
                               }`}
                             >
                               <AssetThumbnail customAsset={a} size={34} rounded="rounded-lg" />
                               <div className="min-w-0 flex-1">
-                                <div className="text-xs font-bold truncate">{a.name}</div>
-                                <div className="text-[10px] text-slate-400">
+                                <div className="text-xs font-extrabold truncate text-slate-900 dark:text-[#F7F3E9]">{a.name}</div>
+                                <div className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3]">
                                   {a.characterRecipe ? 'Character Maker Rig' : 'Imported GLB'}
                                 </div>
                               </div>
                               {isCurrent && (
-                                <span className="px-1.5 py-0.5 rounded-md bg-[#7C5CFF] text-white text-[9px] font-extrabold shrink-0">
+                                <span className="px-1.5 py-0.5 rounded-md bg-[#F3C454] text-[#171C18] text-[9px] font-black shrink-0">
                                   Editing
                                 </span>
                               )}
@@ -1727,15 +1734,15 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                       )}
                     </div>
 
-                    <div className="pt-2 border-t border-slate-200/80 dark:border-white/[0.08] space-y-1.5">
-                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1">
+                    <div className="pt-2 border-t-2 border-[#365B43]/60 space-y-1.5">
+                      <div className="text-[10px] font-black uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3] px-1">
                         Portable Backup &amp; Export
                       </div>
                       <div className="grid grid-cols-3 gap-1">
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="h-8 px-2 rounded-xl bg-slate-100 dark:bg-[#22283A] hover:bg-slate-200 dark:hover:bg-[#2D354C] text-[11px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap"
+                          className="h-8 px-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] hover:border-[#F3C454] text-[11px] font-extrabold text-slate-900 dark:text-[#EFE9DB] inline-flex items-center justify-center gap-1 whitespace-nowrap"
                           title="Load a .makerchar.json character file from disk"
                         >
                           <Upload size={12} />
@@ -1744,7 +1751,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                         <button
                           type="button"
                           onClick={handleExportCharacterJson}
-                          className="h-8 px-2 rounded-xl bg-slate-100 dark:bg-[#22283A] hover:bg-slate-200 dark:hover:bg-[#2D354C] text-[11px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap"
+                          className="h-8 px-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] hover:border-[#F3C454] text-[11px] font-extrabold text-slate-900 dark:text-[#EFE9DB] inline-flex items-center justify-center gap-1 whitespace-nowrap"
                           title="Save editable .makerchar.json file to computer"
                         >
                           <Download size={12} />
@@ -1754,7 +1761,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                           type="button"
                           disabled={saving}
                           onClick={() => void handleExportCharacterGlb()}
-                          className="h-8 px-2 rounded-xl bg-slate-100 dark:bg-[#22283A] hover:bg-slate-200 dark:hover:bg-[#2D354C] text-[11px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap disabled:opacity-50"
+                          className="h-8 px-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] hover:border-[#F3C454] text-[11px] font-extrabold text-slate-900 dark:text-[#EFE9DB] inline-flex items-center justify-center gap-1 whitespace-nowrap disabled:opacity-50"
                           title="Download rigged 3D .glb model"
                         >
                           <Download size={12} />
@@ -1772,7 +1779,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
               onClick={handleUndo}
               disabled={undoStack.length === 0}
               title="Undo"
-              className="h-8 w-8 rounded-xl bg-white dark:bg-[#181C28] border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center disabled:opacity-35"
+              className="h-8 w-8 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] flex items-center justify-center disabled:opacity-35 hover:border-[#F3C454]"
             >
               <Undo2 size={14} />
             </button>
@@ -1781,7 +1788,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
               onClick={handleRedo}
               disabled={redoStack.length === 0}
               title="Redo"
-              className="h-8 w-8 rounded-xl bg-white dark:bg-[#181C28] border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center disabled:opacity-35"
+              className="h-8 w-8 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] flex items-center justify-center disabled:opacity-35 hover:border-[#F3C454]"
             >
               <Redo2 size={14} />
             </button>
@@ -1789,17 +1796,17 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
               type="button"
               onClick={() => requestOpenContextualAiModal('character')}
               title="AI Character Designer"
-              className="h-8 px-2.5 rounded-xl bg-[#A855F7]/15 border border-[#A855F7]/40 text-[#A855F7] dark:text-[#D8B4FE] hover:bg-[#A855F7]/25 text-xs font-extrabold inline-flex items-center gap-1 whitespace-nowrap"
+              className={`h-8 px-2.5 rounded-xl text-xs inline-flex items-center gap-1 whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
             >
               <Wand2 size={13} />
-              <Sparkles size={11} className="text-[#F59E0B]" />
+              <Sparkles size={11} />
               <span>AI</span>
             </button>
             <button
               type="button"
               onClick={randomizeCharacter}
               title="Mutate / Randomize Character"
-              className="h-8 px-2.5 rounded-xl bg-white dark:bg-[#181C28] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold inline-flex items-center gap-1 hover:border-[#7C5CFF] whitespace-nowrap"
+              className="h-8 px-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-extrabold text-slate-900 dark:text-[#EFE9DB] inline-flex items-center gap-1 hover:border-[#F3C454] whitespace-nowrap"
             >
               <Dices size={13} />
               <span className="hidden md:inline">Mutate</span>
@@ -1812,16 +1819,16 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
               disabled={saving}
               onClick={() => void handleOpenAttributesModal()}
               title="Set default NPC Role, Attitude, Ability & Dialogue preset"
-              className="h-8 px-2.5 rounded-xl bg-slate-100 dark:bg-[#181C28] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold inline-flex items-center gap-1.5 hover:border-[#7C5CFF] whitespace-nowrap disabled:opacity-50"
+              className="h-8 px-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-extrabold text-slate-900 dark:text-[#EFE9DB] inline-flex items-center gap-1.5 hover:border-[#F3C454] whitespace-nowrap disabled:opacity-50"
             >
-              <SlidersHorizontal size={13} className="text-[#7C5CFF]" />
+              <SlidersHorizontal size={13} className="text-[#D99B26] dark:text-[#F3C454]" />
               <span className="hidden lg:inline">Attributes &amp; Role</span>
             </button>
             <button
               type="button"
               disabled={saving}
               onClick={() => void handleSaveCharacter({ setAsHero: true })}
-              className="h-8 px-2.5 rounded-xl bg-[#20B46A]/15 text-[#20B46A] border border-[#20B46A]/40 text-xs font-extrabold inline-flex items-center gap-1 hover:bg-[#20B46A] hover:text-white transition-colors whitespace-nowrap disabled:opacity-50"
+              className={`h-8 px-2.5 rounded-xl text-xs inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-50 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
             >
               <Check size={13} />
               <span>Set as Hero</span>
@@ -1830,9 +1837,9 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
               type="button"
               disabled={saving}
               onClick={() => void handleSaveCharacter({ placeNow: true })}
-              className="h-8 px-2.5 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] border border-[#7C5CFF]/40 text-xs font-extrabold inline-flex items-center gap-1 hover:bg-[#7C5CFF] hover:text-white transition-colors whitespace-nowrap disabled:opacity-50"
+              className="h-8 px-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-black inline-flex items-center gap-1 hover:border-[#F3C454] transition-colors whitespace-nowrap disabled:opacity-50"
             >
-              <Plus size={13} />
+              <Plus size={13} className="text-[#2BB673]" />
               <span>Drop in Level</span>
             </button>
             {editingAssetId && (
@@ -1840,7 +1847,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSaveCharacter({ asCopy: true })}
-                className="h-8 px-2.5 rounded-xl bg-slate-200/80 dark:bg-[#212636] text-xs font-bold whitespace-nowrap disabled:opacity-50"
+                className="h-8 px-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-extrabold text-slate-900 dark:text-[#EFE9DB] whitespace-nowrap disabled:opacity-50"
               >
                 Save Copy
               </button>
@@ -1849,7 +1856,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
             <button
               type="button"
               onClick={() => setShowingSketchModal(true)}
-              className="h-8 px-2.5 rounded-xl border border-[#7C5CFF]/40 bg-[#7C5CFF]/15 text-[#7C5CFF] dark:text-[#C4B5FD] text-xs font-extrabold whitespace-nowrap inline-flex items-center gap-1.5 hover:bg-[#7C5CFF]/25"
+              className="h-8 px-2.5 rounded-xl border-2 border-[#365B43] bg-[#E6F0E4] dark:bg-[#1B2F23] text-slate-900 dark:text-[#F3C454] text-xs font-black whitespace-nowrap inline-flex items-center gap-1.5 hover:border-[#F3C454]"
             >
               <Pencil size={13} />
               <span>3D Sculpt &amp; Stamp</span>
@@ -1858,7 +1865,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
               type="button"
               disabled={saving}
               onClick={() => void handleSaveCharacter()}
-              className="h-8 px-3 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs whitespace-nowrap disabled:opacity-50"
+              className={`h-8 px-3 rounded-xl text-xs inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
             >
               <Save size={13} />
               <span>{saving ? 'Rigging…' : editingAssetId ? 'Save Rig' : 'Save to Chars'}</span>
@@ -1867,7 +1874,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close Character Maker"
-              className="h-8 w-8 rounded-xl bg-slate-200/70 dark:bg-[#212636] flex items-center justify-center hover:bg-rose-500 hover:text-white transition-colors"
+              className="h-8 w-8 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] flex items-center justify-center hover:bg-rose-500 hover:border-rose-600 hover:text-white transition-colors"
             >
               <X size={15} />
             </button>
@@ -1877,9 +1884,9 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
         {/* BODY: LEFT ANATOMY DOCK + CENTER 3D STUDIO + RIGHT INSPECTOR */}
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
           {/* LEFT DOCK */}
-          <aside className="w-full lg:w-[228px] xl:w-[244px] shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#11141E] p-2.5 overflow-y-auto maker-scroll space-y-3 max-h-48 lg:max-h-none">
+          <aside className="w-full lg:w-[228px] xl:w-[244px] shrink-0 border-b-[3px] lg:border-b-0 lg:border-r-[3px] border-[#365B43] bg-[#D3E3D0] dark:bg-[#111F16] p-2.5 overflow-y-auto maker-scroll space-y-3 max-h-48 lg:max-h-none">
             <div className="space-y-2.5" data-species-ver={speciesDefaultsVersion}>
-              <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1">
+              <div className="text-[10px] font-black uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3] px-1">
                 Base Presets
               </div>
               {(
@@ -1894,7 +1901,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                 return (
                   <label key={category} className="block space-y-1">
                     <div className="flex items-center justify-between px-1">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8D95AA]">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3]">
                         {label}
                       </span>
                       {activeItem && (
@@ -1911,17 +1918,17 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                           applyPreset(e.target.value as CharacterPresetId);
                         }
                       }}
-                      className={`w-full px-2.5 py-2 rounded-xl border text-[11px] font-bold transition-colors focus:outline-none dark:[color-scheme:dark] ${
+                      className={`w-full px-2.5 py-2 rounded-xl border-2 text-[11px] font-bold transition-colors focus:outline-none dark:[color-scheme:dark] ${
                         activeItem
-                          ? 'bg-[#EDE9FE] dark:bg-[#231E3F] border-[#7C5CFF] text-slate-900 dark:text-white'
-                          : 'bg-white dark:bg-[#171B27] border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-[#E2E8F0] hover:border-[#7C5CFF]/50'
+                          ? 'bg-[#F3C454]/20 dark:bg-[#1B2F23] border-[#F3C454] text-slate-900 dark:text-[#F7F3E9]'
+                          : 'bg-[#E6F0E4] dark:bg-[#0F1C14] border-[#365B43] text-slate-800 dark:text-[#CBE0D2] hover:border-[#F3C454]/60'
                       }`}
                     >
                       {!activeItem && (
                         <option
                           value=""
                           disabled
-                          className="bg-white text-slate-500 dark:bg-[#171B27] dark:text-[#949BB0]"
+                          className="bg-[#E6F0E4] text-slate-500 dark:bg-[#0F1C14] dark:text-[#9CB0A3]"
                         >
                           Select {label.toLowerCase()}…
                         </option>
@@ -1932,7 +1939,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                           <option
                             key={p.id}
                             value={p.id}
-                            className="bg-white text-slate-900 dark:bg-[#171B27] dark:text-white"
+                            className="bg-[#E6F0E4] text-slate-900 dark:bg-[#0F1C14] dark:text-[#F7F3E9]"
                           >
                             {isSavedCustom ? '★ ' : ''}
                             {p.name} — {p.subtitle}
@@ -1950,7 +1957,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                   type="button"
                   onClick={handleSaveAsSpeciesDefault}
                   title={`Overwrite "${activeSpeciesInfo.name}" in the dropdown with your current edits`}
-                  className="w-full py-1.5 px-2.5 rounded-xl bg-[#7C5CFF]/15 hover:bg-[#7C5CFF] text-[#7C5CFF] hover:text-white border border-[#7C5CFF]/35 text-[10.5px] font-extrabold transition-colors flex items-center justify-center gap-1.5"
+                  className="w-full py-1.5 px-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] hover:bg-[#F3C454] text-slate-900 dark:text-[#F3C454] hover:text-[#171C18] border-2 border-[#365B43] text-[10.5px] font-black transition-colors flex items-center justify-center gap-1.5"
                 >
                   <Save size={11} />
                   <span className="truncate">Set as {activeSpeciesInfo.name} Default</span>
@@ -1959,7 +1966,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                   <button
                     type="button"
                     onClick={handleResetSpeciesDefault}
-                    className="w-full py-1 px-2 rounded-lg bg-slate-200/70 dark:bg-[#181C28] hover:bg-rose-500/15 text-slate-600 dark:text-[#9CA5BC] hover:text-rose-400 text-[10px] font-bold transition-colors"
+                    className="w-full py-1 px-2 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] hover:bg-rose-500/15 text-[#3C5C47] dark:text-[#9CB0A3] hover:text-rose-400 text-[10px] font-bold transition-colors"
                   >
                     Reset {activeSpeciesInfo.name} to Factory
                   </button>
@@ -1967,20 +1974,20 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
               </div>
             </div>
 
-            <div className="space-y-1.5 pt-1 border-t border-slate-200/70 dark:border-white/[0.06]">
+            <div className="space-y-1.5 pt-2 border-t-2 border-[#365B43]/60">
               <div className="flex items-center justify-between gap-2 px-1">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3]">
                   Sculpt Segment Profile
                 </span>
                 <label
-                  className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 dark:text-[#C8D0E4] cursor-pointer select-none"
+                  className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-800 dark:text-[#CBE0D2] cursor-pointer select-none"
                   title="Show or hide yellow body-part highlight and faint segment lines"
                 >
                   <input
                     type="checkbox"
                     checked={showPartHighlights}
                     onChange={(e) => setShowPartHighlights(e.target.checked)}
-                    className="w-3 h-3 accent-[#FACC15] rounded cursor-pointer"
+                    className="w-3 h-3 accent-[#F3C454] rounded cursor-pointer"
                   />
                   <span>Guides</span>
                 </label>
@@ -1997,15 +2004,15 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                       key={item.key}
                       type="button"
                       onClick={() => selectBodyPart(item.key, true)}
-                      className={`px-2 py-1.5 rounded-xl text-[11px] font-bold flex items-center justify-between border transition-colors ${
+                      className={`px-2 py-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-between border-2 transition-colors ${
                         active
-                          ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                          : 'bg-white dark:bg-[#171B27] text-slate-700 dark:text-[#C8D0E4] border-slate-200/70 dark:border-white/[0.06] hover:border-[#7C5CFF]/50'
+                          ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                          : 'bg-[#E6F0E4] dark:bg-[#0F1C14] text-slate-800 dark:text-[#CBE0D2] border-[#365B43] hover:border-[#F3C454]/60'
                       }`}
                     >
                       <span className="truncate">{item.label}</span>
                       <span
-                        className="w-3 h-3 rounded-full border border-white/30 shrink-0"
+                        className="w-3 h-3 rounded-full border border-black/25 shrink-0"
                         style={{ backgroundColor: profColor }}
                       />
                     </button>
@@ -2016,24 +2023,24 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
           </aside>
 
           {/* CENTER 3D CHARACTER VIEWPORT */}
-          <main className="flex-1 min-w-0 min-h-[280px] relative flex flex-col bg-[#131622]">
+          <main className="flex-1 min-w-0 min-h-[280px] relative flex flex-col bg-[#0C1610]">
             <div ref={viewportRef} className="w-full h-full flex-1" />
 
             {/* Top Floating Viewport Controls: Animation Test + Blink + Skeleton + Camera */}
             <div className="absolute top-3 left-3 right-3 pointer-events-none flex flex-wrap items-center justify-between gap-2">
-              <div className="pointer-events-auto flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-slate-900/80 backdrop-blur-md border border-white/10 shadow-lg">
-                <span className="px-2 text-[10px] font-extrabold text-slate-300 inline-flex items-center gap-1">
-                  <Play size={11} className="text-[#7C5CFF]" /> Rig Test
+              <div className="pointer-events-auto flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-[#111F16]/90 backdrop-blur-md border-2 border-[#365B43] shadow-lg">
+                <span className="px-2 text-[10px] font-black text-[#CBE0D2] inline-flex items-center gap-1">
+                  <Play size={11} className="text-[#F3C454]" /> Rig Test
                 </span>
                 {ANIM_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => setAnimMode(opt.id)}
-                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition-colors whitespace-nowrap ${
+                    className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold transition-colors whitespace-nowrap ${
                       animMode === opt.id
-                        ? 'bg-[#7C5CFF] text-white'
-                        : 'text-slate-300 hover:bg-white/10'
+                        ? 'bg-[#F3C454] text-[#171C18]'
+                        : 'text-[#CBE0D2] hover:bg-[#1B2F23]'
                     }`}
                   >
                     {opt.label}
@@ -2042,28 +2049,28 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                 <button
                   type="button"
                   onClick={triggerManualBlink}
-                  className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#20B46A]/20 text-[#6EE7B7] hover:bg-[#20B46A] hover:text-white transition-colors inline-flex items-center gap-1 whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-[#2BB673]/25 text-[#6EE7B7] hover:bg-[#2BB673] hover:text-white transition-colors inline-flex items-center gap-1 whitespace-nowrap"
                 >
                   <Eye size={11} /> Blink
                 </button>
               </div>
 
-              <div className="pointer-events-auto flex items-center gap-1 p-1 rounded-2xl bg-slate-900/80 backdrop-blur-md border border-white/10 shadow-lg">
+              <div className="pointer-events-auto flex items-center gap-1 p-1 rounded-2xl bg-[#111F16]/90 backdrop-blur-md border-2 border-[#365B43] shadow-lg">
                 <button
                   type="button"
                   onClick={() => setShowPartHighlights((v) => !v)}
-                  className={`px-2.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                  className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                     showPartHighlights
-                      ? 'bg-[#FACC15]/20 text-[#FDE047] border border-[#FACC15]/45'
-                      : 'text-slate-300 hover:bg-white/10 border border-transparent'
+                      ? 'bg-[#F3C454]/20 text-[#F3C454] border border-[#F3C454]/50'
+                      : 'text-[#CBE0D2] hover:bg-[#1B2F23] border border-transparent'
                   }`}
                   title="Show or hide yellow part highlight glow and faint segment boundary lines"
                 >
                   <span
                     className={`w-3.5 h-3.5 rounded-[4px] border inline-flex items-center justify-center transition-colors ${
                       showPartHighlights
-                        ? 'bg-[#FACC15] border-[#FACC15] text-slate-950'
-                        : 'border-slate-400/60 bg-transparent'
+                        ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                        : 'border-[#9CB0A3]/60 bg-transparent'
                     }`}
                   >
                     {showPartHighlights && <Check size={10} strokeWidth={3} />}
@@ -2073,8 +2080,8 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowSkeleton((s) => !s)}
-                  className={`px-2.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap ${
-                    showSkeleton ? 'bg-[#F59E0B] text-slate-950' : 'text-slate-300 hover:bg-white/10'
+                  className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap ${
+                    showSkeleton ? 'bg-[#F3C454] text-[#171C18]' : 'text-[#CBE0D2] hover:bg-[#1B2F23]'
                   }`}
                 >
                   <Bone size={11} /> Rig Bones
@@ -2082,8 +2089,8 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setCrispResMode((v) => !v)}
-                  className={`px-2.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap ${
-                    crispResMode ? 'bg-[#7C5CFF]/30 text-white' : 'text-slate-300 hover:bg-white/10'
+                  className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap ${
+                    crispResMode ? 'bg-[#2BB673]/30 text-[#F7F3E9]' : 'text-[#CBE0D2] hover:bg-[#1B2F23]'
                   }`}
                   title="Switch between Fast Draft and High-Resolution Clay Mesh"
                 >
@@ -2094,8 +2101,8 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
 
             {/* Bottom Camera View Strip & Mesh Summary */}
             <div className="absolute bottom-3 left-3 right-3 pointer-events-none flex flex-wrap items-center justify-between gap-2">
-              <div className="pointer-events-auto flex items-center gap-1 p-1 rounded-2xl bg-slate-900/80 backdrop-blur-md border border-white/10">
-                <Camera size={12} className="text-slate-400 mx-1.5" />
+              <div className="pointer-events-auto flex items-center gap-1 p-1 rounded-2xl bg-[#111F16]/90 backdrop-blur-md border-2 border-[#365B43]">
+                <Camera size={12} className="text-[#9CB0A3] mx-1.5" />
                 {(
                   [
                     { id: 'fullBody', label: 'Full Body' },
@@ -2111,10 +2118,10 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                       setCameraPreset(cam.id);
                       setCameraNonce((n) => n + 1);
                     }}
-                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap ${
+                    className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold whitespace-nowrap ${
                       cameraPreset === cam.id
-                        ? 'bg-white text-slate-900'
-                        : 'text-slate-300 hover:bg-white/10'
+                        ? 'bg-[#F3C454] text-[#171C18]'
+                        : 'text-[#CBE0D2] hover:bg-[#1B2F23]'
                     }`}
                   >
                     {cam.label}
@@ -2122,14 +2129,14 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                 ))}
               </div>
 
-              <div className="px-3 py-1 rounded-xl bg-slate-900/75 text-[11px] font-semibold text-slate-300 border border-white/10 tabular-nums">
+              <div className="px-3 py-1 rounded-xl bg-[#111F16]/90 text-[11px] font-bold text-[#CBE0D2] border-2 border-[#365B43] tabular-nums">
                 {meshStats.bones} Bones · {meshStats.tris.toLocaleString()} Tris · Seamless SDF
               </div>
             </div>
 
             {inspectorTab === 'coat' && isFurCoatMode && densityPaintActive && (
-              <div className="absolute top-14 left-1/2 -translate-x-1/2 pointer-events-none px-3.5 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-400/40 text-emerald-100 text-[11px] font-bold shadow-lg flex items-center gap-2 whitespace-nowrap">
-                <Paintbrush size={12} className="text-emerald-400" />
+              <div className="absolute top-14 left-1/2 -translate-x-1/2 pointer-events-none px-3.5 py-1.5 rounded-xl bg-[#111F16]/95 border-2 border-[#2BB673] text-emerald-100 text-[11px] font-bold shadow-lg flex items-center gap-2 whitespace-nowrap">
+                <Paintbrush size={12} className="text-[#2BB673]" />
                 <span>
                   {spaceOrbiting
                     ? 'Orbiting camera (release Space to brush)'
@@ -2141,15 +2148,15 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
             )}
 
             {toast && (
-              <div className="absolute top-16 left-1/2 -translate-x-1/2 px-4 py-2 rounded-2xl bg-[#7C5CFF] text-white text-xs font-extrabold shadow-xl">
+              <div className="absolute top-16 left-1/2 -translate-x-1/2 px-4 py-2 rounded-2xl bg-[#F3C454] border-2 border-[#2F503B] text-[#171C18] text-xs font-black shadow-xl">
                 {toast}
               </div>
             )}
           </main>
 
           {/* RIGHT CONTEXTUAL INSPECTOR */}
-          <aside className="w-full lg:w-[325px] xl:w-[355px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#151824] flex flex-col min-h-0 max-h-80 lg:max-h-none">
-            <div className="shrink-0 p-1.5 border-b border-slate-200/80 dark:border-white/[0.08] grid grid-cols-6 gap-1 bg-slate-50/70 dark:bg-[#11141E]">
+          <aside className="w-full lg:w-[325px] xl:w-[355px] shrink-0 border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] bg-[#E6F0E4] dark:bg-[#15251B] flex flex-col min-h-0 max-h-80 lg:max-h-none">
+            <div className="shrink-0 p-1.5 border-b-[3px] border-[#365B43] grid grid-cols-6 gap-1 bg-[#D3E3D0] dark:bg-[#111F16]">
               {(
                 [
                   { id: 'body', label: 'Body', Icon: Layers },
@@ -2164,10 +2171,10 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                   key={id}
                   type="button"
                   onClick={() => setInspectorTab(id)}
-                  className={`py-2 px-0.5 rounded-xl text-[9.5px] font-extrabold flex flex-col items-center justify-center gap-0.5 transition-colors whitespace-nowrap ${
+                  className={`py-2 px-0.5 rounded-xl text-[9.5px] font-black flex flex-col items-center justify-center gap-0.5 border-2 transition-colors whitespace-nowrap ${
                     inspectorTab === id
-                      ? 'bg-[#7C5CFF] text-white shadow-xs'
-                      : 'text-slate-600 dark:text-[#9CA5BC] hover:bg-slate-200/60 dark:hover:bg-[#1E2333]'
+                      ? `${EMBOSSED_TAB_YELLOW}`
+                      : `border-transparent ${EMBOSSED_TAB_DARKER} !border-transparent !shadow-none`
                   }`}
                 >
                   <Icon size={13} />

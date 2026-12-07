@@ -1,6 +1,11 @@
 import React from 'react';
 import { Moon, Sun } from 'lucide-react';
 import type { StudioTheme } from '../../types/maker';
+import {
+  EMBOSSED_PANEL_CLASS,
+  EMBOSSED_TAB_BASE,
+  EMBOSSED_TAB_YELLOW,
+} from '../world/DrawnWorldIcons';
 import { MakerIcon } from './IconMap';
 
 export const MakerCard: React.FC<{
@@ -8,9 +13,7 @@ export const MakerCard: React.FC<{
   className?: string;
   padding?: string;
 }> = ({ children, className = '', padding = 'p-4.5' }) => (
-  <div
-    className={`bg-white dark:bg-[#171A23] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] shadow-[0_1px_4px_rgba(0,0,0,0.04)] dark:shadow-[0_2px_10px_rgba(0,0,0,0.28)] ${padding} ${className}`}
-  >
+  <div className={`rounded-2xl ${EMBOSSED_PANEL_CLASS} ${padding} ${className}`}>
     {children}
   </div>
 );
@@ -20,7 +23,7 @@ export const FieldLabel: React.FC<{ text: string; className?: string }> = ({
   className = '',
 }) => (
   <div
-    className={`text-[11px] font-bold tracking-[0.08em] uppercase text-slate-500 dark:text-[#8E96AB] ${className}`}
+    className={`text-[11px] font-black tracking-[0.08em] uppercase text-emerald-950/75 dark:text-[#9CB0A3] ${className}`}
   >
     {text}
   </div>
@@ -30,14 +33,14 @@ export const IconBadge: React.FC<{
   symbol: string;
   tint?: string;
   size?: number;
-}> = ({ symbol, tint = '#7C5CFF', size = 44 }) => (
+}> = ({ symbol, tint = '#2BB673', size = 44 }) => (
   <div
-    className="flex items-center justify-center shrink-0 border border-black/[0.04] dark:border-white/[0.06]"
+    className="flex items-center justify-center shrink-0 border-2 border-[#365B43]"
     style={{
       width: size,
       height: size,
       borderRadius: Math.round(size * 0.28),
-      backgroundColor: `${tint}20`,
+      backgroundColor: `${tint}24`,
       color: tint,
     }}
   >
@@ -49,9 +52,9 @@ export const Pill: React.FC<{
   text: string;
   symbol?: string;
   tint?: string;
-}> = ({ text, symbol, tint = '#8E96AB' }) => (
+}> = ({ text, symbol, tint = '#9CB0A3' }) => (
   <span
-    className="inline-flex items-center gap-1.5 text-[11px] font-semibold leading-none"
+    className="inline-flex items-center gap-1.5 text-[11px] font-bold leading-none"
     style={{ color: tint }}
   >
     {symbol && <MakerIcon symbol={symbol} size={11} color={tint} />}
@@ -67,16 +70,16 @@ export const ThemeToggle: React.FC<{
   <div
     role="group"
     aria-label="Theme mode"
-    className="inline-flex items-center p-0.5 rounded-xl bg-slate-200/80 dark:bg-[#1F2430] border border-slate-300/60 dark:border-white/[0.08]"
+    className="inline-flex items-center p-0.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43]"
   >
     <button
       type="button"
       onClick={() => onChange('dark')}
       title="Dark studio mode"
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] text-xs font-bold transition-colors ${
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] text-xs font-extrabold transition-colors ${
         theme === 'dark'
-          ? 'bg-[#7C5CFF] text-white shadow-xs'
-          : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+          ? 'bg-[#F3C454] text-[#171C18] border border-[#2F503B] shadow-xs'
+          : 'text-slate-700 dark:text-[#9CB0A3] hover:text-slate-900 dark:hover:text-white'
       }`}
     >
       <Moon size={13} />
@@ -86,10 +89,10 @@ export const ThemeToggle: React.FC<{
       type="button"
       onClick={() => onChange('light')}
       title="Light mode"
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] text-xs font-bold transition-colors ${
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] text-xs font-extrabold transition-colors ${
         theme === 'light'
-          ? 'bg-white text-slate-900 shadow-xs'
-          : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+          ? 'bg-[#F3C454] text-[#171C18] border border-[#2F503B] shadow-xs'
+          : 'text-slate-700 dark:text-[#9CB0A3] hover:text-slate-900 dark:hover:text-white'
       }`}
     >
       <Sun size={13} />
@@ -106,16 +109,16 @@ export const EmptyHint: React.FC<{
   onAction?: () => void;
 }> = ({ symbol, title, message, actionTitle, onAction }) => (
   <div className="flex flex-col items-center justify-center text-center py-8 px-4 gap-3">
-    <IconBadge symbol={symbol} tint="#7C5CFF" size={56} />
+    <IconBadge symbol={symbol} tint="#F3C454" size={56} />
     <div className="space-y-1 max-w-sm">
-      <h3 className="text-base font-bold text-slate-900 dark:text-[#F3F5FA]">{title}</h3>
-      <p className="text-xs text-slate-500 dark:text-[#949BB0] leading-relaxed">{message}</p>
+      <h3 className="text-base font-extrabold text-slate-900 dark:text-[#F7F3E9]">{title}</h3>
+      <p className="text-xs text-slate-600 dark:text-[#9CB0A3] leading-relaxed">{message}</p>
     </div>
     {actionTitle && onAction && (
       <button
         type="button"
         onClick={onAction}
-        className="mt-1 px-4 py-2 rounded-xl bg-[#7C5CFF] text-white text-xs font-bold hover:bg-[#6A48F5] transition-colors"
+        className={`mt-1 px-4 py-2 rounded-2xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
       >
         {actionTitle}
       </button>
@@ -128,11 +131,11 @@ export const CountTile: React.FC<{
   label: string;
   tint: string;
 }> = ({ value, label, tint }) => (
-  <div className="rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.06] p-3 text-left">
+  <div className="rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] p-3 text-left">
     <div className="text-xl font-black tabular-nums" style={{ color: tint }}>
       {value}
     </div>
-    <div className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">{label}</div>
+    <div className="text-[11px] font-bold text-slate-600 dark:text-[#9CB0A3]">{label}</div>
   </div>
 );
 

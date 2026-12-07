@@ -124,6 +124,14 @@ import type {
   VertexPaintStroke,
   VisualStyleId,
 } from '../../types/maker';
+import {
+  EMBOSSED_PANEL_CLASS,
+  EMBOSSED_TAB_BASE,
+  EMBOSSED_TAB_DARK,
+  EMBOSSED_TAB_DARKER,
+  EMBOSSED_TAB_GREEN,
+  EMBOSSED_TAB_YELLOW,
+} from './DrawnWorldIcons';
 
 type StudioTab = 'base' | 'roots' | 'canopy' | 'leaves' | 'color' | 'fruit' | 'paint';
 type UploadSlot = 'canopy' | 'trunk' | 'fruit';
@@ -1389,15 +1397,15 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
   const showOvalSculptControls = supportsBroadleafCanopy || (activeSpecies === 'birch' && isBotwShellActive);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-2.5 sm:p-4">
-      <div className="w-full max-w-7xl h-[min(93vh,820px)] rounded-2xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-2.5 sm:p-4">
+      <div className="w-full max-w-7xl h-[min(93vh,820px)] rounded-2xl bg-[#D7E6D5] dark:bg-[#0D1A12] text-slate-900 dark:text-[#EFE9DB] border-[3px] border-[#365B43] shadow-2xl flex flex-col overflow-hidden">
         {/* Top bar */}
-        <header className="shrink-0 px-5 py-3 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+        <header className="shrink-0 px-5 py-3 border-b-[3px] border-[#365B43] flex flex-wrap items-center justify-between gap-3 bg-[#E3EFE1] dark:bg-[#15281C]">
           <div className="min-w-0">
-            <h2 className="text-base font-extrabold tracking-tight truncate">
+            <h2 className="text-base font-black tracking-tight truncate text-[#26734D] dark:text-[#F3C454]">
               Tree Maker · Bark &amp; Canopy Designer
             </h2>
-            <p className="text-xs text-slate-500 dark:text-[#949BB0] truncate">
+            <p className="text-xs text-[#3C5C47] dark:text-[#9CB0A3] truncate">
               Sculpt bark, branches, owl hollows, arched roots, multi-species canopies &amp; fruit
             </p>
           </div>
@@ -1407,38 +1415,38 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
               type="button"
               onClick={() => requestOpenContextualAiModal('tree')}
               title="AI Tree Designer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#16A34A]/15 hover:bg-[#16A34A]/25 text-[#20B46A] border border-[#20B46A]/35 text-xs font-extrabold whitespace-nowrap"
+              className={`h-8 px-2.5 rounded-xl text-xs inline-flex items-center gap-1 whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
             >
               <Wand2 size={13} />
-              <Sparkles size={11} className="text-[#F59E0B]" />
+              <Sparkles size={11} />
               <span>AI</span>
             </button>
-            <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] text-xs font-bold cursor-pointer select-none whitespace-nowrap">
+            <label className="h-8 inline-flex items-center gap-2 px-3 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-bold text-slate-900 dark:text-[#EFE9DB] cursor-pointer select-none whitespace-nowrap">
               <input
                 type="checkbox"
                 checked={cfg.enabled}
                 onChange={(e) =>
                   updateConfig({ enabled: e.target.checked }, 'toggle tree studio on island', true)
                 }
-                className="accent-[#20B46A]"
+                className="accent-[#2BB673]"
               />
               <span>Active on Island</span>
             </label>
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-500"
+              className="h-8 w-8 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] flex items-center justify-center hover:bg-rose-500 hover:border-rose-600 hover:text-white transition-colors"
               aria-label="Close Tree Maker"
             >
-              <X size={16} />
+              <X size={15} />
             </button>
           </div>
         </header>
 
         {/* Species Type Selector Strip */}
-        <div className="shrink-0 px-5 py-2.5 bg-slate-50 dark:bg-[#131720] border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="shrink-0 px-5 py-2.5 bg-[#D3E3D0] dark:bg-[#111F16] border-b-[3px] border-[#365B43] flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB] mr-1">
+            <span className="text-[11px] font-black uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3] mr-1">
               Tree Type
             </span>
             {TREE_SPECIES_OPTIONS.map((sp) => {
@@ -1458,17 +1466,17 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                       ? `${label} (Custom default style saved)`
                       : label
                   }
-                  className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-black transition-colors whitespace-nowrap border ${
                     isSelected
-                      ? 'bg-[#20B46A] text-white shadow-sm'
-                      : 'bg-white dark:bg-[#1C212D] text-slate-700 dark:text-[#C8D0E4] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A]'
+                      ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18] shadow-sm'
+                      : 'bg-[#E6F0E4] dark:bg-[#0F1C14] text-slate-800 dark:text-[#CBE0D2] border-[#365B43] hover:border-[#F3C454]/60'
                   }`}
                 >
                   <span>{label}</span>
                   {hasDefaultSaved && (
                     <Check
                       size={11}
-                      className={isSelected ? 'text-white' : 'text-[#20B46A]'}
+                      className={isSelected ? 'text-[#171C18]' : 'text-[#2BB673]'}
                     />
                   )}
                 </button>

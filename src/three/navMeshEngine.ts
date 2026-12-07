@@ -524,3 +524,68 @@ export class PlayNavMeshEngine {
 export function isThreeVector3(v: unknown): v is THREE.Vector3 {
   return v instanceof THREE.Vector3;
 }
+
+export interface LifeGraphRadarResult {
+  safe: boolean;
+  correctedX: number;
+  correctedZ: number;
+  warning: 'cliff' | 'obstacle' | null;
+}
+
+export function checkLifeGraphSafetyWhisker(
+  level: GameLevel,
+  curX: number,
+  curY: number,
+  curZ: number,
+  targetX: number,
+  targetZ: number,
+  radius: number = 0.6
+): LifeGraphRadarResult {
+  const dx = targetX - curX;
+  const dz = targetZ - curZ;
+  const dist = Math.sqrt(dx * dx + dz * dz);
+  if (dist < 0.001) {
+    return { safe: true, correctedX: targetX, correctedZ: targetZ, warning: null };
+  }
+  const ndx = dx / dist;
+  const ndz = dz / dist;
+
+  // 1. Cliff-edge & Drop-off radar (check ahead by 1.2m and 2.4m)
+  const forwardSteps = [1.2, 2.4];
+  for (const step of forwardSteps) {
+    const checkX = curX + ndx * step;
+    const checkZ = curZ + ndz * step;
+    const groundY = sampleLevelHeight(level, checkX, checkZ);
+    if (curY - groundY > 1.6 || groundY < 0.05) {
+      return {
+        safe: false,
+        correctedX: curX - ndx * 0.9,
+        correctedZ: curZ - ndz * 0.9,
+        warning: 'cliff',
+      };
+    }
+  }
+
+  // 2. Building / House obstacle radar
+  const entities = level.entities ?? [];
+  for (const ent of entities) {
+    if (['house', 'tower', 'castle', 'windmill', 'tavern', 'barn', 'wall', 'pillar'].includes(ent.kind)) {
+      const ex = ent.position.x;
+      const ez = ent.position.y;
+      const eDistSq = (curX + ndx * 1.5 - ex) * (curX + ndx * 1.5 - ex) + (curZ + ndz * 1.5 - ez) * (curZ + ndz * 1.5 - ez);
+      const obstacleRadius = 2.5;
+      if (eDistSq < obstacleRadius * obstacleRadius) {
+        const perpX = -ndz;
+        const perpZ = ndx;
+        return {
+          safe: false,
+          correctedX: curX + perpX * 1.4,
+          correctedZ: curZ + perpZ * 1.4,
+          warning: 'obstacle',
+        };
+      }
+    }
+  }
+
+  return { safe: true, correctedX: targetX, correctedZ: targetZ, warning: null };
+}

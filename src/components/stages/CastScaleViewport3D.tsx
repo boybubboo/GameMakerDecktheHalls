@@ -767,7 +767,7 @@ export const CastScaleViewport3D: React.FC<CastScaleViewport3DProps> = ({
   }, [camPreset, camNonce]);
 
   return (
-    <div className="relative rounded-2xl overflow-hidden border border-slate-200/80 dark:border-white/[0.1] bg-[#141A29] shadow-sm">
+    <div className="relative rounded-2xl overflow-hidden border-2 border-[#365B43] bg-[#0C1610] shadow-sm">
       <div
         ref={containerRef}
         className="w-full h-[290px] sm:h-[330px] cursor-grab active:cursor-grabbing"
@@ -775,14 +775,14 @@ export const CastScaleViewport3D: React.FC<CastScaleViewport3DProps> = ({
 
       {/* Top Overlay: Target Switcher + Live Height Readout */}
       <div className="absolute top-3 left-3 right-3 pointer-events-none flex flex-wrap items-center justify-between gap-2">
-        <div className="pointer-events-auto flex items-center gap-1 p-1 rounded-xl bg-slate-900/90 border border-white/15 shadow-md">
+        <div className="pointer-events-auto flex items-center gap-1 p-1 rounded-xl bg-[#111F16]/90 border-2 border-[#365B43] shadow-md">
           <button
             type="button"
             onClick={() => onSelectTarget?.('hero')}
             className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold inline-flex items-center gap-1 transition-colors ${
               effectiveTarget === 'hero'
-                ? 'bg-[#7C5CFF] text-white'
-                : 'text-slate-300 hover:bg-white/10'
+                ? 'bg-[#F3C454] text-[#171C18] border border-[#2F503B]'
+                : 'text-[#CBE0D2] hover:bg-[#1B2F23]'
             }`}
           >
             <User size={11} />
@@ -794,8 +794,8 @@ export const CastScaleViewport3D: React.FC<CastScaleViewport3DProps> = ({
               onClick={() => onSelectTarget?.('entity')}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold inline-flex items-center gap-1 transition-colors max-w-[160px] truncate ${
                 effectiveTarget === 'entity'
-                  ? 'bg-[#7C5CFF] text-white'
-                  : 'text-slate-300 hover:bg-white/10'
+                  ? 'bg-[#F3C454] text-[#171C18] border border-[#2F503B]'
+                  : 'text-[#CBE0D2] hover:bg-[#1B2F23]'
               }`}
             >
               <span className="truncate">{selectedEntity.name}</span>
@@ -803,7 +803,7 @@ export const CastScaleViewport3D: React.FC<CastScaleViewport3DProps> = ({
           )}
         </div>
 
-        <div className="px-2.5 py-1 rounded-xl bg-slate-900/90 border border-white/15 text-[11px] font-bold text-slate-200 flex items-center gap-2.5 tabular-nums shadow-md">
+        <div className="px-2.5 py-1 rounded-xl bg-[#111F16]/90 border-2 border-[#365B43] text-[11px] font-bold text-[#CBE0D2] flex items-center gap-2.5 tabular-nums shadow-md">
           <span>
             {activeName}: <strong className="text-white">{measuredCharHeight.toFixed(2)}m</strong> ({currentScale.toFixed(2)}×)
           </span>

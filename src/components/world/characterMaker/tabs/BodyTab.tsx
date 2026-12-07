@@ -50,10 +50,10 @@ export const BodyTab: React.FC<BodyTabProps> = ({
 }) => (
                 <>
                   {/* Global Clay Smoothness & Surface Finish */}
-                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                  <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
                     <div className="text-xs font-extrabold flex items-center justify-between">
                       <span>Organic Clay Blend</span>
-                      <span className="text-[10px] font-bold text-[#7C5CFF]">SDF smin</span>
+                      <span className="text-[10px] font-bold text-[#1D8A52] dark:text-[#F3C454]">SDF smin</span>
                     </div>
                     {renderSliderRow(
                       'Clay Blend Smoothness',
@@ -78,8 +78,8 @@ export const BodyTab: React.FC<BodyTabProps> = ({
                           onClick={() => updateDoc((d) => ({ ...d, materialFinish: fin.id }), true)}
                           className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border ${
                             doc.materialFinish === fin.id
-                              ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                              : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                              ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                              : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                           }`}
                         >
                           {fin.label}
@@ -89,29 +89,29 @@ export const BodyTab: React.FC<BodyTabProps> = ({
                   </div>
 
                   {/* Unified Main Body Color (Head, Neck, Torso, Limbs, Tail & Outer Ears; excludes patches & face details) */}
-                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-2">
+                  <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold">Color All Main Body Parts</span>
-                      <span className="text-[10px] font-bold text-[#7C5CFF]">Base Coat</span>
+                      <span className="text-xs font-extrabold text-slate-900 dark:text-[#EFE9DB]">Color All Main Body Parts</span>
+                      <span className="text-[10px] font-bold text-[#26734D] dark:text-[#F3C454]">Base Coat</span>
                     </div>
                     {renderColorRow('Main Body Color', doc.torso.color, (hex) =>
                       updateDoc((d) => applyMainBodyColor(d, hex))
                     )}
-                    <p className="text-[10px] leading-snug text-slate-500 dark:text-[#8D95AA]">
+                    <p className="text-[10px] leading-snug text-[#3C5C47] dark:text-[#9CB0A3]">
                       Colors head, neck, chest, waist, hips, arms, legs, tail &amp; outer ears. Keeps belly patch, muzzle, inner ears, tips &amp; eyes/beak/mouth unchanged.
                     </p>
                   </div>
 
                   {/* Active Segment Editor: 5-Segment Muzzle OR 3-Point Limb/Neck/Body Sculptor */}
-                  <div className="p-3 rounded-2xl border border-[#7C5CFF]/40 bg-[#7C5CFF]/6 space-y-3">
+                  <div className="p-3 rounded-2xl border-2 border-[#F3C454]/70 bg-[#F3C454]/10 dark:bg-[#17291E] space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold text-[#7C5CFF] truncate">
+                      <span className="text-xs font-extrabold text-[#171C18] dark:text-[#F3C454] truncate">
                         Segment: {BODY_PART_ITEMS.find((b) => b.key === activePart)?.label}
                       </span>
                       <select
                         value={activePart}
                         onChange={(e) => selectBodyPart(e.target.value as CharacterBodyPartKey)}
-                        className="px-2 py-1 rounded-lg bg-white dark:bg-[#171A25] border border-slate-200/80 dark:border-white/10 text-[11px] font-bold"
+                        className="px-2 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-[11px] font-bold"
                       >
                         {BODY_PART_ITEMS.map((item) => (
                           <option key={item.key} value={item.key}>
@@ -136,8 +136,8 @@ export const BodyTab: React.FC<BodyTabProps> = ({
                               }
                               className={`py-1 px-1.5 rounded-xl text-[10px] font-bold border truncate ${
                                 ext.muzzle.preset === opt.id
-                                  ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                                  : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                                  ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                                  : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-800 dark:text-[#CBE0D2]'
                               }`}
                               title={opt.label}
                             >
@@ -192,16 +192,16 @@ export const BodyTab: React.FC<BodyTabProps> = ({
                               (val) => applyMuzzleUpdate((prev) => ({ ...prev, splitCleft: val }))
                             )}
 
-                            <div className="space-y-2 pt-1 border-t border-white/10">
-                              <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                            <div className="space-y-2 pt-1 border-t border-[#365B43]/60">
+                              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3]">
                                 5-Segment Width &amp; Height Shaping
                               </div>
                               {ext.muzzle.segments.map((seg, segIdx) => (
                                 <div
                                   key={segIdx}
-                                  className="p-2 rounded-xl bg-white/75 dark:bg-[#141722]/90 border border-slate-200/60 dark:border-white/[0.07] space-y-1.5"
+                                  className="p-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] space-y-1.5"
                                 >
-                                  <div className="text-[10px] font-extrabold text-[#7C5CFF]">
+                                  <div className="text-[10px] font-extrabold text-[#1D8A52] dark:text-[#F3C454]">
                                     {MUZZLE_SEGMENT_LABELS[segIdx]}
                                   </div>
                                   {renderSliderRow(
@@ -257,7 +257,7 @@ export const BodyTab: React.FC<BodyTabProps> = ({
                     ) : (
                       <>
                         {(activePart === 'head' || activePart === 'headCrown' || activePart === 'headJaw') && (
-                          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white/80 dark:bg-[#141722]">
+                          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43]">
                             {(
                               [
                                 { key: 'head', label: 'Main Skull' },
@@ -271,7 +271,7 @@ export const BodyTab: React.FC<BodyTabProps> = ({
                                 onClick={() => selectBodyPart(seg.key)}
                                 className={`py-1 px-1 rounded-lg text-[10px] font-extrabold transition-colors truncate ${
                                   activePart === seg.key
-                                    ? 'bg-[#7C5CFF] text-white'
+                                    ? 'bg-[#F3C454] text-[#171C18]'
                                     : 'text-slate-500 dark:text-[#8D95AA] hover:text-slate-900 dark:hover:text-white'
                                 }`}
                               >
@@ -382,7 +382,7 @@ export const BodyTab: React.FC<BodyTabProps> = ({
                           const hSeg =
                             activePart === 'headCrown' ? ext.headCrown : ext.headJaw;
                           return (
-                            <div className="space-y-2.5 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
+                            <div className="space-y-2.5 pt-2 border-t border-[#365B43]/60">
                               {renderSliderRow(
                                 'Vertical Offset (Y)',
                                 hSeg.offsetY,
@@ -424,7 +424,7 @@ export const BodyTab: React.FC<BodyTabProps> = ({
                             onClick={() =>
                               updateDoc((d) => applyMainBodyColor(d, activeProfile.color), true)
                             }
-                            className="w-full py-1.5 px-2.5 rounded-xl bg-white dark:bg-[#141722] border border-slate-200/80 dark:border-white/10 text-[11px] font-extrabold text-[#7C5CFF] hover:bg-[#7C5CFF] hover:text-white transition-colors"
+                            className="w-full py-1.5 px-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[11px] font-extrabold text-[#1D8A52] dark:text-[#F3C454] hover:border-[#F3C454] transition-colors"
                           >
                             Apply This Color to All Main Body Parts
                           </button>
@@ -435,7 +435,7 @@ export const BodyTab: React.FC<BodyTabProps> = ({
 
                   {/* Lower-Head Organic Cheek Puffs (when Head/Crown/Jaw active) */}
                   {(activePart === 'head' || activePart === 'headCrown' || activePart === 'headJaw') && (
-                    <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-2.5">
+                    <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-extrabold">Lower Cheek Puffs</span>
                         {(doc.cheekPuff ?? 0) > 0.005 && (
@@ -453,7 +453,7 @@ export const BodyTab: React.FC<BodyTabProps> = ({
                                 true
                               )
                             }
-                            className="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-[#141722] text-[10px] font-bold hover:text-[#7C5CFF]"
+                            className="px-2 py-0.5 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[10px] font-bold hover:border-[#F3C454]"
                           >
                             Reset
                           </button>
@@ -506,14 +506,14 @@ export const BodyTab: React.FC<BodyTabProps> = ({
                     renderBrowRidgeToolSection()}
 
                   {/* Stance & Belly Patch */}
-                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                  <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-extrabold">Proportions &amp; Belly Patch</span>
                       {activePart !== 'muzzle' && (
                         <button
                           type="button"
                           onClick={() => selectBodyPart('muzzle')}
-                          className="px-2 py-0.5 rounded-lg bg-[#7C5CFF]/15 text-[#7C5CFF] text-[10px] font-extrabold hover:bg-[#7C5CFF] hover:text-white transition-colors"
+                          className="px-2 py-0.5 rounded-lg bg-[#F3C454] border border-[#2F503B] text-[#171C18] text-[10px] font-extrabold hover:bg-[#F7D174] transition-colors"
                         >
                           5-Seg Muzzle
                         </button>
@@ -577,7 +577,7 @@ export const BodyTab: React.FC<BodyTabProps> = ({
                         onChange={(e) =>
                           updateDoc((d) => ({ ...d, bellyPatchEnabled: e.target.checked }), true)
                         }
-                        className="accent-[#7C5CFF]"
+                        className="accent-[#2BB673]"
                       />
                     </label>
                     {doc.bellyPatchEnabled && (
@@ -587,7 +587,7 @@ export const BodyTab: React.FC<BodyTabProps> = ({
                         )}
                         {(ext.surfaceCoat.mode.startsWith('fur') ||
                           ext.surfaceCoat.mode.startsWith('feathers')) && (
-                          <div className="space-y-2 pl-2 border-l-2 border-[#7C5CFF]/40">
+                          <div className="space-y-2 pl-2 border-l-2 border-[#365B43]">
                             <label className="flex items-center justify-between text-[11px] font-bold cursor-pointer">
                               <span>
                                 Separate Belly{' '}
@@ -608,7 +608,7 @@ export const BodyTab: React.FC<BodyTabProps> = ({
                                     true
                                   )
                                 }
-                                className="accent-[#7C5CFF]"
+                                  className="accent-[#2BB673]"
                               />
                             </label>
                             {ext.surfaceCoat.useBellyFurColor && (
@@ -675,8 +675,8 @@ export const BodyTab: React.FC<BodyTabProps> = ({
                                   }
                                   className={`py-1 px-1.5 rounded-lg text-[10px] font-bold border transition-colors ${
                                     activeShape === shapeOpt.id
-                                      ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                                      : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                                      ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                                      : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-800 dark:text-[#CBE0D2]'
                                   }`}
                                 >
                                   {shapeOpt.label}

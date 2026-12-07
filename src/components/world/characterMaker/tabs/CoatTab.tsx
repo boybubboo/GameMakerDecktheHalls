@@ -297,11 +297,11 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                 return (
                   <>
                     {/* 1. Sculpted Dual-Side Hair Studio */}
-                    <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                    <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <div>
                           <div className="text-xs font-extrabold">Hair Studio (Dual-Side Sculpt)</div>
-                          <div className="text-[10px] text-slate-500 dark:text-[#8D95AA]">
+                          <div className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3]">
                             Left &amp; right parted locks/puffs — zero bowl cap
                           </div>
                         </div>
@@ -316,7 +316,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                             setSaveHairOpen((v) => !v);
                           }}
                           disabled={doc.hairStyle === 'none'}
-                          className="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-[#7C5CFF]/15 hover:bg-[#7C5CFF]/25 text-[#7C5CFF] disabled:opacity-40 flex items-center gap-1"
+                          className="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-[#F3C454] hover:bg-[#F7D174] border border-[#2F503B] text-[#171C18] disabled:opacity-40 flex items-center gap-1"
                         >
                           <Plus size={11} />
                           <span>Save Preset</span>
@@ -380,7 +380,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                 true
                               );
                             }}
-                            className="flex-1 min-w-0 px-2.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-[#141722] border border-slate-200/80 dark:border-white/[0.1] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]/40"
+                            className="flex-1 min-w-0 px-2.5 py-2 rounded-xl text-xs font-bold bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] focus:outline-none focus:border-[#F3C454]"
                           >
                             <option value="none">None (No Hair)</option>
                             {customHairPresets.length > 0 && (
@@ -461,13 +461,13 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                         </div>
 
                         {saveHairOpen && doc.hairStyle !== 'none' && (
-                          <div className="flex items-center gap-1.5 p-2 rounded-xl bg-white/90 dark:bg-[#141722] border border-[#7C5CFF]/30">
+                          <div className="flex items-center gap-1.5 p-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#F3C454]/70">
                             <input
                               type="text"
                               value={customHairName}
                               onChange={(e) => setCustomHairName(e.target.value)}
                               placeholder="Custom hair preset name..."
-                              className="flex-1 min-w-0 px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-[#1B1F2E] border border-slate-200/70 dark:border-white/[0.08] focus:outline-none"
+                              className="flex-1 min-w-0 px-2 py-1 rounded-lg text-xs font-semibold bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-slate-900 dark:text-[#EFE9DB] focus:outline-none"
                             />
                             <button
                               type="button"
@@ -489,14 +489,14 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                 updateDoc((d) => ({ ...d, customHairPresetId: saved.id }), true);
                                 setSaveHairOpen(false);
                               }}
-                              className="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-[#7C5CFF] text-white"
+                              className="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-[#F3C454] border border-[#2F503B] text-[#171C18]"
                             >
                               Save
                             </button>
                             <button
                               type="button"
                               onClick={() => setSaveHairOpen(false)}
-                              className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                              className="p-1 rounded-lg text-[#3C5C47] dark:text-[#9CB0A3] hover:text-slate-900 dark:hover:text-white"
                             >
                               <X size={12} />
                             </button>
@@ -507,8 +507,8 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                       {doc.hairStyle !== 'none' && (
                         <>
                           {/* Base Layout & Parting */}
-                          <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
-                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                          <div className="space-y-2 pt-2 border-t border-[#365B43]/60">
+                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3]">
                               Base Structure &amp; Part Line
                             </div>
                             <div className="grid grid-cols-3 gap-1">
@@ -527,8 +527,8 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                   onClick={() => patchHairConfig({ layout: modeOpt.id }, true)}
                                   className={`py-1 px-1.5 rounded-lg text-[10px] font-bold border truncate ${
                                     hairCfg.layout === modeOpt.id
-                                      ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                                      : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                                      ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                                      : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                                   }`}
                                 >
                                   {modeOpt.label}
@@ -564,7 +564,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                           {isSideBasedLayout && (
                             <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3]">
                                   Side Sculpting
                                 </span>
                                 <label className="flex items-center gap-1.5 text-[10px] font-bold cursor-pointer select-none">
@@ -577,13 +577,13 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                       else if (hairEditSide === 'both') setHairEditSide('left');
                                       patchHairConfig({ mirrorSides: checked }, true);
                                     }}
-                                    className="accent-[#7C5CFF] rounded"
+                                    className="accent-[#2BB673] rounded"
                                   />
                                   <span>Mirror Sides</span>
                                 </label>
                               </div>
 
-                              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white/80 dark:bg-[#141722]">
+                              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43]">
                                 {(
                                   [
                                     { id: 'both', label: 'Both Sides' },
@@ -602,8 +602,8 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                     }}
                                     className={`py-1 rounded-lg text-[10px] font-extrabold transition-colors ${
                                       hairEditSide === sideOpt.id
-                                        ? 'bg-[#7C5CFF] text-white'
-                                        : 'text-slate-500 dark:text-[#8D95AA] hover:text-slate-900 dark:hover:text-white'
+                                        ? 'bg-[#F3C454] text-[#171C18]'
+                                        : 'text-[#3C5C47] dark:text-[#9CB0A3] hover:text-slate-900 dark:hover:text-white'
                                     }`}
                                   >
                                     {sideOpt.label}
@@ -612,7 +612,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                               </div>
 
                               <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-bold text-slate-600 dark:text-[#A4ACC0]">
+                                <span className="text-[10px] font-bold text-[#3C5C47] dark:text-[#CBE0D2]">
                                   {hairEditSide === 'both'
                                     ? 'Both Sides Active'
                                     : hairEditSide === 'left'
@@ -626,7 +626,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                     onChange={(e) =>
                                       patchHairSide({ enabled: e.target.checked }, true)
                                     }
-                                    className="accent-[#7C5CFF] rounded"
+                                    className="accent-[#2BB673] rounded"
                                   />
                                   <span>Visible</span>
                                 </label>
@@ -777,7 +777,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                         true
                                       )
                                     }
-                                    className="text-[10px] font-extrabold text-[#7C5CFF] hover:underline"
+                                    className="text-[10px] font-extrabold text-[#1D8A52] dark:text-[#F3C454] hover:underline"
                                   >
                                     Reset Back
                                   </button>
@@ -1005,7 +1005,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                               true
                             );
                           }}
-                          className="px-2 py-1 rounded-lg text-[10px] font-bold bg-white/80 dark:bg-[#141722] border border-slate-200/70 dark:border-white/[0.08] hover:border-[#7C5CFF]"
+                          className="px-2 py-1 rounded-lg text-[10px] font-bold bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-slate-900 dark:text-[#EFE9DB] hover:border-[#F3C454]"
                         >
                           Clear All
                         </button>
@@ -1013,7 +1013,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
 
                       {/* Quick Combo Presets */}
                       <div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8D95AA] mb-1">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3] mb-1">
                           Quick Styles
                         </div>
                         <div className="flex flex-wrap gap-1">
@@ -1031,7 +1031,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                   };
                                 }, true);
                               }}
-                              className="px-2 py-1 rounded-lg text-[10px] font-bold bg-white dark:bg-[#141722] border border-slate-200/70 dark:border-white/[0.08] hover:border-[#7C5CFF] hover:text-[#7C5CFF]"
+                              className="px-2 py-1 rounded-lg text-[10px] font-bold bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-slate-900 dark:text-[#EFE9DB] hover:border-[#F3C454]"
                             >
                               {cp.label}
                             </button>
@@ -1040,8 +1040,8 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                       </div>
 
                       {/* Shared Color & Global Face Depth Offset */}
-                      <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
-                        <label className="flex items-center gap-2 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                      <div className="space-y-2 pt-2 border-t border-[#365B43]/60">
+                        <label className="flex items-center gap-2 text-[11px] font-bold text-slate-900 dark:text-[#EFE9DB] cursor-pointer">
                           <input
                             type="checkbox"
                             checked={fh.matchHairColor}
@@ -1055,7 +1055,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                 true
                               )
                             }
-                            className="accent-[#7C5CFF]"
+                            className="accent-[#2BB673]"
                           />
                           <span>Match Head Hair Color</span>
                         </label>
@@ -1078,7 +1078,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                       </div>
 
                       {/* 4 Sub-tabs: Mustache / Beard / Sideburns / Stubble */}
-                      <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-white/80 dark:bg-[#141722] border border-slate-200/70 dark:border-white/[0.07]">
+                      <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43]">
                         {(
                           [
                             { id: 'mustache', label: 'Mustache' },
@@ -1093,8 +1093,8 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                             onClick={() => setFacialHairSubTab(t.id)}
                             className={`py-1.5 px-1 rounded-lg text-[10px] font-extrabold transition ${
                               facialHairSubTab === t.id
-                                ? 'bg-[#7C5CFF] text-white'
-                                : 'text-slate-600 dark:text-[#A8B0C4] hover:text-slate-900 dark:hover:text-white'
+                                ? 'bg-[#F3C454] text-[#171C18]'
+                                : 'text-[#3C5C47] dark:text-[#9CB0A3] hover:text-slate-900 dark:hover:text-white'
                             }`}
                           >
                             {t.label}
@@ -1106,7 +1106,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                       {facialHairSubTab === 'mustache' && (
                         <div className="space-y-2.5">
                           <div>
-                            <div className="text-[10px] font-bold text-slate-600 dark:text-[#A8B0C4] mb-1">
+                            <div className="text-[10px] font-bold text-[#3C5C47] dark:text-[#CBE0D2] mb-1">
                               Mustache Style (Thin → Handlebar → Bushy)
                             </div>
                             <select
@@ -1130,7 +1130,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
 
                           {fh.mustache.style !== 'none' && (
                             <>
-                              <div className="p-2 rounded-xl bg-white/75 dark:bg-[#141722]/90 border border-slate-200/70 dark:border-white/[0.06] space-y-2">
+                              <div className="p-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] space-y-2">
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8D95AA]">
                                     Mustache Side Control
@@ -1145,7 +1145,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                         if (checked) setMustacheEditSide('both');
                                         else if (mustacheEditSide === 'both') setMustacheEditSide('left');
                                       }}
-                                      className="accent-[#7C5CFF]"
+                                      className="accent-[#2BB673]"
                                     />
                                     <span>Mirror Sides</span>
                                   </label>
@@ -1162,8 +1162,8 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                       }}
                                       className={`py-1 px-2 rounded-lg text-[10px] font-extrabold border ${
                                         mustacheEditSide === side
-                                          ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                                          : 'bg-white dark:bg-[#1B1F2E] border-slate-200/70 dark:border-white/[0.07]'
+                                          ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                                          : 'bg-[#D1E2CE] dark:bg-[#0F1C14] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
                                       }`}
                                     >
                                       {side === 'both'
@@ -1183,7 +1183,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                   onChange={(e) =>
                                     patchMustacheSide({ enabled: e.target.checked }, true)
                                   }
-                                  className="accent-[#7C5CFF]"
+                                  className="accent-[#2BB673]"
                                 />
                                 <span>
                                   Show{' '}
@@ -1438,7 +1438,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                     onChange={(e) =>
                                       patchSideburns({ connectToHair: e.target.checked }, true)
                                     }
-                                    className="accent-[#7C5CFF]"
+                                    className="accent-[#2BB673]"
                                   />
                                   <span>Connect Up to Head Hair</span>
                                 </label>
@@ -1449,7 +1449,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                     onChange={(e) =>
                                       patchSideburns({ connectToBeard: e.target.checked }, true)
                                     }
-                                    className="accent-[#7C5CFF]"
+                                    className="accent-[#2BB673]"
                                   />
                                   <span>Connect Down into Beard</span>
                                 </label>
@@ -1533,8 +1533,8 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                 title={opt.desc}
                                 className={`py-1.5 px-2 rounded-xl text-[10px] font-bold border text-left truncate ${
                                   fh.stubble.style === opt.id
-                                    ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                                    : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                                    ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                                    : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-800 dark:text-[#CBE0D2]'
                                 }`}
                               >
                                 {opt.label}
@@ -1586,7 +1586,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                     </div>
 
                     {/* 2. Grass-Style Contour-Flowing 3D Fur & Scales Coat */}
-                    <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                    <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <div>
                           <div className="text-xs font-extrabold">
@@ -1600,7 +1600,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                           <button
                             type="button"
                             onClick={() => patchCoat({ mode: 'none' }, true)}
-                            className="px-2 py-1 rounded-lg text-[10px] font-bold bg-white/80 dark:bg-[#141722] border border-slate-200/70 dark:border-white/[0.08] hover:border-[#7C5CFF]"
+                            className="px-2 py-1 rounded-lg text-[10px] font-bold bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-slate-900 dark:text-[#EFE9DB] hover:border-[#F3C454]"
                           >
                             Clear
                           </button>
@@ -1609,7 +1609,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
 
                       {/* Quick Animal Fur Archetypes */}
                       <div>
-                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8D95AA] mb-1.5">
+                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3] mb-1.5">
                           Animal Fur Archetypes (One-Click Presets)
                         </div>
                         <div className="grid grid-cols-3 gap-1.5">
@@ -1621,7 +1621,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                               onClick={() =>
                                 patchCoat(createFurArchetypePreset(arch.id, sc.tipColor), true)
                               }
-                              className="py-1.5 px-2 rounded-xl text-[10px] font-extrabold bg-white dark:bg-[#141722] border border-slate-200/70 dark:border-white/[0.08] hover:border-[#7C5CFF] hover:text-[#7C5CFF] truncate"
+                              className="py-1.5 px-2 rounded-xl text-[10px] font-extrabold bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-slate-900 dark:text-[#EFE9DB] hover:border-[#F3C454] truncate"
                             >
                               {arch.label}
                             </button>
@@ -1643,8 +1643,8 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                               title={opt.desc}
                               className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border text-left truncate ${
                                 sc.mode === opt.id
-                                  ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                                  : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                                  ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                                  : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-800 dark:text-[#CBE0D2]'
                               }`}
                             >
                               {opt.label}
@@ -1747,7 +1747,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                           }
                                           className={`py-1 px-2 rounded-lg text-[10px] font-bold border ${
                                             densityPaintTool === 'orbit'
-                                              ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
+                                              ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
                                               : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/10'
                                           }`}
                                         >
@@ -2023,7 +2023,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                 '×'
                               )}
                               <label className="flex items-center justify-between text-[11px] font-bold cursor-pointer pt-0.5">
-                                <span className="text-slate-600 dark:text-[#AEB7CC]">Inner Ear Fur</span>
+                                <span className="text-[#3C5C47] dark:text-[#CBE0D2]">Inner Ear Fur</span>
                                 <div className="flex items-center gap-1.5">
                                   <input
                                     type="checkbox"
@@ -2031,9 +2031,9 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                     onChange={(e) =>
                                       patchCoat({ innerEarFurEnabled: e.target.checked }, true)
                                     }
-                                    className="accent-[#7C5CFF]"
+                                    className="accent-[#2BB673]"
                                   />
-                                  <span className="text-[10px] text-slate-500">
+                                  <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3]">
                                     {sc.innerEarFurEnabled ? 'Covered' : 'Bare / Clean'}
                                   </span>
                                 </div>
@@ -2111,7 +2111,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                     onChange={(e) =>
                                       patchCoat({ bellyFurEnabled: e.target.checked }, true)
                                     }
-                                    className="accent-[#7C5CFF]"
+                                    className="accent-[#2BB673]"
                                   />
                                   <span>
                                     {sc.mode.startsWith('feathers')
@@ -2121,7 +2121,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                 </label>
                               </div>
                               {sc.bellyFurEnabled !== false ? (
-                                <div className="space-y-2 pl-2 border-l-2 border-[#7C5CFF]/40">
+                                <div className="space-y-2 pl-2 border-l-2 border-[#365B43]">
                                   {renderSliderRow(
                                     sc.mode.startsWith('feathers')
                                       ? 'Belly Feather Length'
@@ -2158,7 +2158,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                       onChange={(e) =>
                                         patchCoat({ bellyFurTrimOverlap: e.target.checked }, true)
                                       }
-                                      className="accent-[#7C5CFF]"
+                                      className="accent-[#2BB673]"
                                     />
                                     <span>Trim Body Fur Overlapping Belly</span>
                                   </label>
@@ -2169,7 +2169,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                       onChange={(e) =>
                                         patchCoat({ useBellyFurColor: e.target.checked }, true)
                                       }
-                                      className="accent-[#7C5CFF]"
+                                      className="accent-[#2BB673]"
                                     />
                                     <span>
                                       Separate Belly{' '}
@@ -2196,7 +2196,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                   )}
                                 </div>
                               ) : (
-                                <div className="text-[10px] text-slate-500 italic pl-2">
+                                <div className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] italic pl-2">
                                   Belly patch{' '}
                                   {sc.mode.startsWith('feathers') ? 'feathers' : 'fur'} disabled —
                                   bare, clean belly skin shown.
@@ -2219,7 +2219,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                     onChange={(e) =>
                                       patchCoat({ muzzleFurEnabled: e.target.checked }, true)
                                     }
-                                    className="accent-[#7C5CFF]"
+                                    className="accent-[#2BB673]"
                                   />
                                   <span>Furry Muzzle</span>
                                 </label>
@@ -2265,7 +2265,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                       onChange={(e) =>
                                         patchCoat({ useMuzzleFurColor: e.target.checked }, true)
                                       }
-                                      className="accent-[#7C5CFF]"
+                                      className="accent-[#2BB673]"
                                     />
                                     <span>Custom Muzzle Tip Color</span>
                                   </label>
@@ -2277,7 +2277,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                     )}
                                 </div>
                               ) : (
-                                <div className="text-[10px] text-slate-500 italic pl-2">
+                                <div className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] italic pl-2">
                                   Muzzle fur disabled — bare, clean muzzle skin shown.
                                 </div>
                               )}
@@ -2298,7 +2298,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                     onChange={(e) =>
                                       patchCoat({ useCustomBaseColor: e.target.checked }, true)
                                     }
-                                    className="accent-[#7C5CFF]"
+                                    className="accent-[#2BB673]"
                                   />
                                   <span>Override Body Color at Fur Root</span>
                                 </label>
@@ -2327,14 +2327,14 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                     </div>
 
                     {/* 3. Spikes, Quills & Dorsal Fins */}
-                    <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                    <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
                       <label className="flex items-center justify-between text-xs font-extrabold cursor-pointer">
                         <span>Spikes, Quills &amp; Fins</span>
                         <input
                           type="checkbox"
                           checked={sp.enabled}
                           onChange={(e) => patchSpikes({ enabled: e.target.checked }, true)}
-                          className="accent-[#7C5CFF] w-4 h-4"
+                          className="accent-[#2BB673] w-4 h-4"
                         />
                       </label>
 
@@ -2348,8 +2348,8 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                 onClick={() => patchSpikes({ style: opt.id }, true)}
                                 className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border text-left truncate ${
                                   sp.style === opt.id
-                                    ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                                    : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                                    ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                                    : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-800 dark:text-[#CBE0D2]'
                                 }`}
                               >
                                 {opt.label}
@@ -2358,7 +2358,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                           </div>
 
                           <div className="space-y-1">
-                            <span className="text-[10px] font-bold text-slate-500">Placement Zone</span>
+                            <span className="text-[10px] font-bold text-[#3C5C47] dark:text-[#9CB0A3]">Placement Zone</span>
                             <div className="grid grid-cols-2 gap-1.5">
                               {SPIKES_ZONE_OPTIONS.map((z) => (
                                 <button
@@ -2367,8 +2367,8 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                                   onClick={() => patchSpikes({ zone: z.id }, true)}
                                   className={`py-1 px-2 rounded-xl text-[10px] font-bold border truncate ${
                                     sp.zone === z.id
-                                      ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                                      : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                                      ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                                      : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-800 dark:text-[#CBE0D2]'
                                   }`}
                                 >
                                   {z.label}
@@ -2420,7 +2420,7 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                     </div>
 
                     {/* 4. Fun Character Addons (Eyewear, Headwear, Back & Shoulder Gear) */}
-                    <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                    <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
                       <div className="text-xs font-extrabold">Character Addons</div>
 
                       {/* Eyewear */}
@@ -2436,8 +2436,8 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                               onClick={() => patchAddons({ eyewear: opt.id }, true)}
                               className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border text-left truncate ${
                                 ad.eyewear === opt.id
-                                  ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                                  : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                                  ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                                  : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-800 dark:text-[#CBE0D2]'
                               }`}
                             >
                               {opt.label}
@@ -2496,8 +2496,8 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                               onClick={() => patchAddons({ headGear: opt.id }, true)}
                               className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border text-left truncate ${
                                 ad.headGear === opt.id
-                                  ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                                  : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                                  ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                                  : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-800 dark:text-[#CBE0D2]'
                               }`}
                             >
                               {opt.label}
@@ -2556,8 +2556,8 @@ export const CoatTab: React.FC<CoatTabProps> = ({
                               onClick={() => patchAddons({ bodyGear: opt.id }, true)}
                               className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border text-left truncate ${
                                 ad.bodyGear === opt.id
-                                  ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                                  : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                                  ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                                  : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-800 dark:text-[#CBE0D2]'
                               }`}
                             >
                               {opt.label}

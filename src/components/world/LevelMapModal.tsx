@@ -27,26 +27,26 @@ export const LevelMapModal: React.FC<{
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-slate-50 dark:bg-[#12151E] text-slate-900 dark:text-[#F3F5FA] rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/[0.1] overflow-hidden"
+        className="w-full max-w-2xl bg-[#D7E6D5] dark:bg-[#0D1A12] text-slate-900 dark:text-[#EFE9DB] rounded-3xl shadow-2xl border-[3px] border-[#365B43] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-6 py-4 bg-white dark:bg-[#171A23] border-b border-slate-200/80 dark:border-white/[0.08]">
+        <div className="flex items-center justify-between px-6 py-4 bg-[#E3EFE1] dark:bg-[#15281C] border-b-[3px] border-[#365B43]">
           <div>
-            <h2 className="text-lg font-extrabold">{level.name} — Flat Map</h2>
-            <p className="text-xs text-slate-500 dark:text-[#949BB0]">
+            <h2 className="text-lg font-black text-[#26734D] dark:text-[#F3C454]">{level.name} — Flat Map</h2>
+            <p className="text-xs text-[#3C5C47] dark:text-[#9CB0A3]">
               Click Hero or any item to select it, then click anywhere on the map to move it there.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1F2430] flex items-center justify-center text-slate-500 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white"
+            className="w-8 h-8 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] flex items-center justify-center hover:bg-rose-500 hover:border-rose-600 hover:text-white transition-colors"
           >
-            <X size={16} />
+            <X size={15} />
           </button>
         </div>
 
@@ -111,7 +111,7 @@ export const LevelMapModal: React.FC<{
                   e.stopPropagation();
                   onSelectEntity(HERO_START_ENTITY_ID);
                 }}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#7C5CFF] text-white flex items-center justify-center shadow text-[10px] font-black transition-transform ${
+                className={`absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#F3C454] text-[#171C18] border-2 border-[#2F503B] flex items-center justify-center shadow text-[10px] font-black transition-transform ${
                   selectedEntityID === HERO_START_ENTITY_ID
                     ? 'ring-3 ring-[#FBBF24] scale-115 z-20'
                     : 'ring-2 ring-white hover:scale-105 z-10'
@@ -126,7 +126,7 @@ export const LevelMapModal: React.FC<{
             {/* Portal */}
             {level.hasPortal && (
               <div
-                className="absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#7C5CFF] text-white flex items-center justify-center shadow ring-2 ring-white"
+                className="absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#F3C454] text-[#171C18] border-2 border-[#2F503B] flex items-center justify-center shadow ring-2 ring-white"
                 style={{ left: `${portalCoord.x * 100}%`, top: `${portalCoord.y * 100}%` }}
                 title="Level Portal"
               >

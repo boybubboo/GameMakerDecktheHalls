@@ -37,6 +37,13 @@ import type {
 } from '../../types/maker';
 import { AssetThumbnail } from '../shared/AssetThumbnail';
 import { FieldLabel } from '../shared/MakerUI';
+import {
+  EMBOSSED_TAB_BASE,
+  EMBOSSED_TAB_DARK,
+  EMBOSSED_TAB_DARKER,
+  EMBOSSED_TAB_GREEN,
+  EMBOSSED_TAB_YELLOW,
+} from '../world/DrawnWorldIcons';
 
 type HeroInspectorTab = 'stats' | 'skills' | 'terrain' | 'matchups' | 'look';
 
@@ -87,14 +94,14 @@ const AffinityStepper: React.FC<{
 }> = ({ label, hint, value, onChange }) => {
   const meta = AFFINITY_LABELS[value];
   return (
-    <div className="py-2 border-b border-slate-200/70 dark:border-white/[0.06] last:border-b-0 space-y-1.5">
+    <div className="py-2 border-b-2 border-[#365B43]/60 last:border-b-0 space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
         <div className="min-w-0">
           <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
             {label}
           </div>
           {hint && (
-            <div className="text-[10px] text-slate-500 dark:text-[#949BB0] truncate">{hint}</div>
+            <div className="text-[10px] text-slate-600 dark:text-[#AFC3B4] truncate">{hint}</div>
           )}
         </div>
         <span
@@ -104,7 +111,7 @@ const AffinityStepper: React.FC<{
           {meta.short} · {meta.label}
         </span>
       </div>
-      <div className="grid grid-cols-5 gap-1 p-0.5 rounded-lg bg-slate-200/70 dark:bg-[#141822]">
+      <div className="grid grid-cols-5 gap-1 p-0.5 rounded-lg bg-[#E6F0E4] dark:bg-[#15251B] border border-[#365B43]">
         {AFFINITY_STEPS.map((step) => {
           const active = value === step;
           const stepMeta = AFFINITY_LABELS[step];
@@ -116,7 +123,7 @@ const AffinityStepper: React.FC<{
               className={`py-1 rounded-md text-[11px] font-extrabold tabular-nums transition-colors ${
                 active
                   ? 'text-white shadow-xs'
-                  : 'text-slate-500 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                  : 'text-slate-600 dark:text-[#AFC3B4] hover:text-slate-900 dark:hover:text-white'
               }`}
               style={{
                 backgroundColor: active ? stepMeta.color : 'transparent',
@@ -249,10 +256,10 @@ export const HeroInspector: React.FC<{
             onChange={(e) =>
               store.updateProject('rename hero', (p) => ({ ...p, heroName: e.target.value }), false)
             }
-            className="w-full text-base font-extrabold bg-transparent focus:outline-none border-b border-transparent focus:border-[#7C5CFF]"
+            className="w-full text-base font-extrabold bg-transparent focus:outline-none border-b-2 border-transparent focus:border-[#F3C454]"
           />
-          <div className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0] mt-0.5 tabular-nums truncate">
-            <span className="text-[#7C5CFF] font-bold">Playable Hero</span>
+          <div className="text-[11px] font-semibold text-slate-600 dark:text-[#AFC3B4] mt-0.5 tabular-nums truncate">
+            <span className="text-[#2BB673] font-extrabold">Playable Hero</span>
             <span> · {profile.stats.maxHealth} HP</span>
             <span> · {profile.stats.baseAttack} ATK</span>
             <span> · {strengthCount} Str / {flawCount} Flaws</span>
@@ -261,7 +268,7 @@ export const HeroInspector: React.FC<{
       </div>
 
       {/* Archetype Preset Bar */}
-      <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
+      <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
         <div className="flex items-center justify-between gap-2">
           <FieldLabel text="Hero Build Archetype" />
           <button
@@ -273,7 +280,7 @@ export const HeroInspector: React.FC<{
                 skills: [],
               }))
             }
-            className="text-[10px] font-bold text-slate-500 hover:text-[#7C5CFF] inline-flex items-center gap-1"
+            className="text-[10px] font-bold text-slate-600 dark:text-[#AFC3B4] hover:text-[#F3C454] inline-flex items-center gap-1"
             title="Reset all stats, skills, and affinities to neutral"
           >
             <RotateCcw size={10} />
@@ -299,16 +306,16 @@ export const HeroInspector: React.FC<{
               environments: { ...preset.profile.environments },
             }));
           }}
-          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] text-xs font-bold border border-slate-200/70 dark:border-white/[0.08]"
+          className="w-full px-3 py-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-xs font-bold border-2 border-[#365B43]"
         >
           {HERO_ARCHETYPE_PRESETS.map((preset) => (
-            <option key={preset.id} value={preset.name}>
+            <option key={preset.id} value={preset.name} className="bg-white dark:bg-[#15251B]">
               {preset.name}
             </option>
           ))}
-          <option value="Custom">Custom Hero Build</option>
+          <option value="Custom" className="bg-white dark:bg-[#15251B]">Custom Hero Build</option>
         </select>
-        <p className="text-[11px] text-slate-500 dark:text-[#949BB0] leading-snug">
+        <p className="text-[11px] text-slate-600 dark:text-[#AFC3B4] leading-snug">
           {HERO_ARCHETYPE_PRESETS.find((p) => p.name === profile.archetype)?.blurb ??
             profile.bio ??
             'Custom hero build balancing strengths and vulnerabilities.'}
@@ -316,7 +323,7 @@ export const HeroInspector: React.FC<{
       </div>
 
       {/* Contextual Tabs */}
-      <div className="grid grid-cols-5 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#1F2430]">
+      <div className="grid grid-cols-5 gap-1 p-1 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43]">
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -324,10 +331,8 @@ export const HeroInspector: React.FC<{
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`py-1.5 px-1 rounded-lg text-[11px] font-extrabold transition-colors whitespace-nowrap truncate ${
-                active
-                  ? 'bg-[#7C5CFF] text-white shadow-xs'
-                  : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+              className={`py-1.5 px-1 rounded-lg text-[10px] whitespace-nowrap truncate ${EMBOSSED_TAB_BASE} ${
+                active ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
               }`}
             >
               {tab.label}
@@ -338,7 +343,7 @@ export const HeroInspector: React.FC<{
 
       {/* TAB 1: STATS */}
       {activeTab === 'stats' && (
-        <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-3">
+        <div className="p-3.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
           <div className="flex items-center justify-between">
             <FieldLabel text="Core Combat & Mobility Stats" />
             <Heart size={13} className="text-[#F2545B]" />
@@ -401,7 +406,7 @@ export const HeroInspector: React.FC<{
           <div className="space-y-1">
             <div className="flex justify-between text-xs font-semibold">
               <span>Magic Bolt Power</span>
-              <span className="tabular-nums font-extrabold text-[#A855F7]">
+              <span className="tabular-nums font-extrabold text-[#F3C454]">
                 {profile.stats.magicPower} PWR
               </span>
             </div>
@@ -412,11 +417,11 @@ export const HeroInspector: React.FC<{
               step={1}
               value={profile.stats.magicPower}
               onChange={(e) => updateStat('magicPower', Number(e.target.value), false)}
-              className="w-full accent-[#A855F7]"
+              className="w-full accent-[#F3C454]"
             />
           </div>
 
-          <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.08] space-y-2.5">
+          <div className="pt-2 border-t-2 border-[#365B43] space-y-2.5">
             <div className="space-y-1">
               <div className="flex justify-between text-xs font-semibold">
                 <span>Move &amp; Sprint Speed</span>
@@ -431,7 +436,7 @@ export const HeroInspector: React.FC<{
                 step={0.05}
                 value={profile.stats.moveSpeedMult}
                 onChange={(e) => updateStat('moveSpeedMult', Number(e.target.value), false)}
-                className="w-full accent-[#7C5CFF]"
+                className="w-full accent-[#F3C454]"
               />
             </div>
 
@@ -449,7 +454,7 @@ export const HeroInspector: React.FC<{
                 step={0.05}
                 value={profile.stats.jumpPowerMult}
                 onChange={(e) => updateStat('jumpPowerMult', Number(e.target.value), false)}
-                className="w-full accent-[#7C5CFF]"
+                className="w-full accent-[#F3C454]"
               />
             </div>
 
@@ -465,7 +470,7 @@ export const HeroInspector: React.FC<{
                 step={10}
                 value={profile.stats.staminaMax}
                 onChange={(e) => updateStat('staminaMax', Number(e.target.value), false)}
-                className="w-full accent-[#20B46A]"
+                className="w-full accent-[#2BB673]"
               />
             </div>
 
@@ -483,7 +488,7 @@ export const HeroInspector: React.FC<{
                 step={0.05}
                 value={profile.stats.staminaRegenMult}
                 onChange={(e) => updateStat('staminaRegenMult', Number(e.target.value), false)}
-                className="w-full accent-[#20B46A]"
+                className="w-full accent-[#2BB673]"
               />
             </div>
 
@@ -501,7 +506,7 @@ export const HeroInspector: React.FC<{
                 step={0.05}
                 value={profile.stats.dodgeInvulnMult}
                 onChange={(e) => updateStat('dodgeInvulnMult', Number(e.target.value), false)}
-                className="w-full accent-[#7C5CFF]"
+                className="w-full accent-[#F3C454]"
               />
             </div>
           </div>
@@ -511,10 +516,10 @@ export const HeroInspector: React.FC<{
       {/* TAB 2: SKILLS & FLAWS */}
       {activeTab === 'skills' && (
         <div className="space-y-3">
-          <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
+          <div className="p-3.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
             <div className="flex items-center justify-between">
               <FieldLabel text="Hero Skills & Strengths" />
-              <Zap size={13} className="text-[#20B46A]" />
+              <Zap size={13} className="text-[#2BB673]" />
             </div>
             <div className="space-y-1.5">
               {HERO_SKILL_CATALOG.filter((s) => s.kind === 'skill').map((skill) => {
@@ -524,26 +529,26 @@ export const HeroInspector: React.FC<{
                     key={skill.id}
                     type="button"
                     onClick={() => toggleSkill(skill.id)}
-                    className={`w-full p-2.5 rounded-xl border text-left transition-colors ${
+                    className={`w-full p-2.5 rounded-xl border-2 text-left transition-colors ${
                       active
-                        ? 'bg-[#20B46A]/15 border-[#20B46A] text-slate-900 dark:text-white'
-                        : 'bg-white dark:bg-[#171A23] border-slate-200/70 dark:border-white/[0.06] text-slate-600 dark:text-[#949BB0]'
+                        ? 'bg-[#2BB673]/20 border-[#2BB673] text-slate-900 dark:text-white'
+                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-600 dark:text-[#AFC3B4]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-extrabold">{skill.title}</span>
                       <span
                         className={`text-[10px] font-bold tabular-nums ${
-                          active ? 'text-[#20B46A]' : 'text-slate-400'
+                          active ? 'text-[#2BB673]' : 'text-slate-500 dark:text-[#90A996]'
                         }`}
                       >
                         {active ? 'Active' : 'Off'}
                       </span>
                     </div>
-                    <div className="text-[11px] font-semibold text-[#20B46A] mt-0.5">
+                    <div className="text-[11px] font-semibold text-[#2BB673] mt-0.5">
                       {skill.effectSummary}
                     </div>
-                    <div className="text-[10px] text-slate-500 dark:text-[#949BB0] mt-0.5 leading-snug">
+                    <div className="text-[10px] text-slate-600 dark:text-[#AFC3B4] mt-0.5 leading-snug">
                       {skill.detail}
                     </div>
                   </button>
@@ -552,7 +557,7 @@ export const HeroInspector: React.FC<{
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
+          <div className="p-3.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
             <div className="flex items-center justify-between">
               <FieldLabel text="Flaws & Tradeoffs" />
               <Flame size={13} className="text-[#F97316]" />
@@ -565,17 +570,17 @@ export const HeroInspector: React.FC<{
                     key={flaw.id}
                     type="button"
                     onClick={() => toggleSkill(flaw.id)}
-                    className={`w-full p-2.5 rounded-xl border text-left transition-colors ${
+                    className={`w-full p-2.5 rounded-xl border-2 text-left transition-colors ${
                       active
                         ? 'bg-[#F97316]/15 border-[#F97316] text-slate-900 dark:text-white'
-                        : 'bg-white dark:bg-[#171A23] border-slate-200/70 dark:border-white/[0.06] text-slate-600 dark:text-[#949BB0]'
+                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-600 dark:text-[#AFC3B4]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-extrabold">{flaw.title}</span>
                       <span
                         className={`text-[10px] font-bold tabular-nums ${
-                          active ? 'text-[#F97316]' : 'text-slate-400'
+                          active ? 'text-[#F97316]' : 'text-slate-500 dark:text-[#90A996]'
                         }`}
                       >
                         {active ? 'Equipped' : 'Off'}
@@ -584,7 +589,7 @@ export const HeroInspector: React.FC<{
                     <div className="text-[11px] font-semibold text-[#F97316] mt-0.5">
                       {flaw.effectSummary}
                     </div>
-                    <div className="text-[10px] text-slate-500 dark:text-[#949BB0] mt-0.5 leading-snug">
+                    <div className="text-[10px] text-slate-600 dark:text-[#AFC3B4] mt-0.5 leading-snug">
                       {flaw.detail}
                     </div>
                   </button>
@@ -596,7 +601,7 @@ export const HeroInspector: React.FC<{
           <button
             type="button"
             onClick={() => store.openHeroActions()}
-            className="w-full py-2.5 rounded-xl bg-[#F59E0B]/15 text-[#F59E0B] text-xs font-extrabold hover:bg-[#F59E0B]/25"
+            className={`w-full py-2.5 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
           >
             Configure Playable Moves ({currentProject.enabledActions.length}) →
           </button>
@@ -606,17 +611,17 @@ export const HeroInspector: React.FC<{
       {/* TAB 3: TERRAIN & TEMPERATURE */}
       {activeTab === 'terrain' && (
         <div className="space-y-3">
-          <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+          <div className="p-3.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
             <div className="flex items-center justify-between">
               <FieldLabel text="Temperature Tolerance" />
               <Thermometer size={13} className="text-[#38BDF8]" />
             </div>
 
             <div className="space-y-1">
-              <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-[#AFC3B4]">
                 Preferred Climate
               </span>
-              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white dark:bg-[#171A23]">
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#E6F0E4] dark:bg-[#15251B] border border-[#365B43]">
                 {(['cold', 'temperate', 'warm'] as const).map((temp) => {
                   const active = profile.temperature.preferredTemp === temp;
                   return (
@@ -632,8 +637,8 @@ export const HeroInspector: React.FC<{
                       }
                       className={`py-1.5 rounded-lg text-xs font-bold capitalize transition-colors ${
                         active
-                          ? 'bg-[#7C5CFF] text-white'
-                          : 'text-slate-500 dark:text-[#949BB0]'
+                          ? 'bg-[#F3C454] text-[#171C18]'
+                          : 'text-slate-600 dark:text-[#AFC3B4]'
                       }`}
                     >
                       {temp}
@@ -669,10 +674,10 @@ export const HeroInspector: React.FC<{
             />
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-1">
+          <div className="p-3.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-1">
             <div className="flex items-center justify-between pb-1">
               <FieldLabel text="Terrain Strengths & Flaws" />
-              <Mountain size={13} className="text-[#7C5CFF]" />
+              <Mountain size={13} className="text-[#F3C454]" />
             </div>
             {TERRAIN_ROWS.map((row) => (
               <AffinityStepper
@@ -696,7 +701,7 @@ export const HeroInspector: React.FC<{
       {/* TAB 4: ENEMIES & ENVIRONMENTS */}
       {activeTab === 'matchups' && (
         <div className="space-y-3">
-          <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-1">
+          <div className="p-3.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-1">
             <div className="flex items-center justify-between pb-1">
               <FieldLabel text="Enemy Matchups" />
               <Swords size={13} className="text-[#F2545B]" />
@@ -718,10 +723,10 @@ export const HeroInspector: React.FC<{
             ))}
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-1">
+          <div className="p-3.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-1">
             <div className="flex items-center justify-between pb-1">
               <FieldLabel text="Environment Affinities" />
-              <Compass size={13} className="text-[#20B46A]" />
+              <Compass size={13} className="text-[#2BB673]" />
             </div>
             {ENVIRONMENT_ROWS.map((row) => (
               <AffinityStepper
@@ -745,10 +750,10 @@ export const HeroInspector: React.FC<{
       {/* TAB 5: LOOK, 3D MODEL & MOVES */}
       {activeTab === 'look' && (
         <div className="space-y-3">
-          <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-3">
+          <div className="p-3.5 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
             <div className="flex items-center justify-between">
               <FieldLabel text="3D Appearance & Colors" />
-              <Shield size={13} className="text-[#7C5CFF]" />
+              <Shield size={13} className="text-[#F3C454]" />
             </div>
 
             <select
@@ -756,10 +761,10 @@ export const HeroInspector: React.FC<{
               onChange={(e) =>
                 store.updateProject('change hero look', (p) => ({ ...p, heroBody: e.target.value }))
               }
-              className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] text-xs font-bold border border-slate-200/70 dark:border-white/[0.08]"
+              className="w-full px-3 py-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-xs font-bold border-2 border-[#365B43]"
             >
               {PresetLibrary.heroBodies.map((b) => (
-                <option key={b} value={b}>
+                <option key={b} value={b} className="bg-white dark:bg-[#15251B]">
                   {b}
                 </option>
               ))}
@@ -776,7 +781,7 @@ export const HeroInspector: React.FC<{
               ).map(({ key, label }) => (
                 <label
                   key={key}
-                  className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold"
+                  className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-semibold"
                 >
                   <span>{label}</span>
                   <input
@@ -798,16 +803,16 @@ export const HeroInspector: React.FC<{
               ))}
             </div>
 
-            <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.08] space-y-2">
+            <div className="pt-2 border-t-2 border-[#365B43] space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold flex items-center gap-1.5">
-                  <Box size={12} className="text-[#7C5CFF]" />
+                  <Box size={12} className="text-[#F3C454]" />
                   <span>3D Model Source</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => store.setShowingAssetVault(true)}
-                  className="text-[11px] font-bold text-[#7C5CFF] hover:underline inline-flex items-center gap-1"
+                  className="text-[11px] font-bold text-[#D99B26] dark:text-[#F3C454] hover:underline inline-flex items-center gap-1"
                 >
                   <Upload size={11} />
                   <span>Upload .glb</span>
@@ -824,11 +829,11 @@ export const HeroInspector: React.FC<{
                     applyHeroAssetSkillDefaults(p, chosenAsset)
                   );
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+                className="w-full px-3 py-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] text-xs font-semibold border-2 border-[#365B43]"
               >
-                <option value="">Native Look ({currentProject.heroBody})</option>
+                <option value="" className="bg-white dark:bg-[#15251B]">Native Look ({currentProject.heroBody})</option>
                 {store.customAssets.map((a) => (
-                  <option key={a.id} value={a.id}>
+                  <option key={a.id} value={a.id} className="bg-white dark:bg-[#15251B]">
                     GLB: {a.name} ({a.animationClips.length} clips)
                   </option>
                 ))}
@@ -854,7 +859,7 @@ export const HeroInspector: React.FC<{
                       false
                     )
                   }
-                  className="w-full accent-[#7C5CFF]"
+                  className="w-full accent-[#F3C454]"
                 />
               </div>
 
@@ -879,7 +884,7 @@ export const HeroInspector: React.FC<{
                         false
                       )
                     }
-                    className="w-full accent-[#7C5CFF]"
+                    className="w-full accent-[#F3C454]"
                   />
                 </div>
               )}
@@ -894,7 +899,7 @@ export const HeroInspector: React.FC<{
                   ? store.openCharacterMaker(heroCustomAsset.id)
                   : store.openCharacterMaker()
               }
-              className="w-full py-2.5 rounded-xl bg-[#A855F7] text-white text-xs font-extrabold hover:bg-[#9333EA] inline-flex items-center justify-center gap-1.5"
+              className={`w-full py-2.5 rounded-xl text-xs inline-flex items-center justify-center gap-1.5 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
             >
               <User size={13} />
               <span>
@@ -907,18 +912,18 @@ export const HeroInspector: React.FC<{
             <button
               type="button"
               onClick={() => onOpenChatStudio('bubble')}
-              className="w-full py-2 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] text-xs font-bold hover:bg-[#7C5CFF]/25 inline-flex items-center justify-center gap-1.5"
+              className={`w-full py-2 rounded-xl text-xs inline-flex items-center justify-center gap-1.5 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
             >
-              <MessageCircle size={13} />
+              <MessageCircle size={13} className="text-[#F3C454]" />
               <span>Hero Chat Bubble &amp; Font</span>
             </button>
 
             <button
               type="button"
               onClick={() => store.openHeroActions()}
-              className="w-full py-2 rounded-xl bg-[#F59E0B]/15 text-[#F59E0B] text-xs font-bold hover:bg-[#F59E0B]/25 inline-flex items-center justify-center gap-1.5"
+              className={`w-full py-2 rounded-xl text-xs inline-flex items-center justify-center gap-1.5 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
             >
-              <Sparkles size={13} />
+              <Sparkles size={13} className="text-[#F59E0B]" />
               <span>Change Hero Moves ({currentProject.enabledActions.length})</span>
             </button>
           </div>

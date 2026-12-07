@@ -81,6 +81,15 @@ import {
 import { getTerrainRadius, uid } from '../../utils/terrain';
 import { useAudioLibrary } from '../../utils/useAudioLibrary';
 import { FieldLabel } from '../shared/MakerUI';
+import {
+  DrawnAudioIcon,
+  EMBOSSED_PANEL_CLASS,
+  EMBOSSED_TAB_BASE,
+  EMBOSSED_TAB_DARK,
+  EMBOSSED_TAB_DARKER,
+  EMBOSSED_TAB_GREEN,
+  EMBOSSED_TAB_YELLOW,
+} from '../world/DrawnWorldIcons';
 
 const SFX_CATEGORIES: { id: AudioSfxCategory; label: string }[] = [
   { id: 'jump', label: 'Jump' },
@@ -112,7 +121,7 @@ const LEVEL_SFX_SLOTS: { slot: LevelSfxSlot; label: string }[] = [
   { slot: 'step', label: 'Footstep' },
 ];
 
-const ZONE_COLORS = ['#7C5CFF', '#0EA5E9', '#20B46A', '#F59E0B', '#EC4899', '#A855F7'];
+const ZONE_COLORS = ['#F3C454', '#38BDF8', '#2BB673', '#F59E0B', '#FB7185', '#34D399'];
 
 interface EditorDraft {
   name: string;
@@ -430,7 +439,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     ctx.scale(dpr, dpr);
 
     const isDark = store.theme === 'dark';
-    ctx.fillStyle = isDark ? '#0E1119' : '#F8FAFC';
+    ctx.fillStyle = isDark ? '#0B1710' : '#EBF4E9';
     ctx.fillRect(0, 0, w, h);
 
     const totalDur = Math.max(0.05, bufferDuration);
@@ -442,7 +451,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     // Subtle center baseline
     const midY = h * 0.54;
     const waveHalfH = h * 0.37;
-    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+    ctx.strokeStyle = isDark ? 'rgba(156, 184, 165, 0.16)' : 'rgba(54, 91, 67, 0.14)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, midY);
@@ -458,11 +467,11 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         const isBar = downbeatSet.has(bt.toFixed(3));
         ctx.strokeStyle = isBar
           ? isDark
-            ? 'rgba(251, 191, 36, 0.36)'
-            : 'rgba(217, 119, 6, 0.38)'
+            ? 'rgba(243, 196, 84, 0.38)'
+            : 'rgba(184, 125, 20, 0.38)'
           : isDark
-            ? 'rgba(148, 163, 184, 0.14)'
-            : 'rgba(100, 116, 139, 0.14)';
+            ? 'rgba(156, 184, 165, 0.16)'
+            : 'rgba(54, 91, 67, 0.15)';
         ctx.lineWidth = isBar ? 1.3 : 1;
         ctx.beginPath();
         ctx.moveTo(x, 18);
@@ -473,7 +482,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           const barIdx =
             beatGrid.downbeats.findIndex((d) => Math.abs(d - bt) < 0.015) + 1;
           if (barIdx > 0) {
-            ctx.fillStyle = isDark ? '#FBBF24' : '#B45309';
+            ctx.fillStyle = isDark ? '#F3C454' : '#B87D14';
             ctx.font = '700 10px ui-monospace, SFMono-Regular, monospace';
             ctx.fillText(`B${barIdx}`, x + 3, 12);
           }
@@ -484,8 +493,8 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     // Waveform bars (sample directly from decodedBuffer when zoomed or peaks fallback)
     const barStep = 3;
     const barCount = Math.floor(w / barStep);
-    const accent = draft.kind === 'music' ? '#7C5CFF' : '#0EA5E9';
-    const mutedBar = isDark ? 'rgba(148, 163, 184, 0.25)' : 'rgba(100, 116, 139, 0.25)';
+    const accent = draft.kind === 'music' ? '#F3C454' : '#38BDF8';
+    const mutedBar = isDark ? 'rgba(156, 184, 165, 0.28)' : 'rgba(54, 91, 67, 0.25)';
 
     if (decodedBuffer) {
       const data = decodedBuffer.getChannelData(0);
@@ -536,14 +545,14 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     // Dimmed regions outside Trim Start / Trim End
     const startX = timeToX(draft.trimStartSec);
     const endX = timeToX(draft.trimEndSec);
-    ctx.fillStyle = isDark ? 'rgba(6, 8, 13, 0.58)' : 'rgba(226, 232, 240, 0.62)';
+    ctx.fillStyle = isDark ? 'rgba(6, 14, 9, 0.62)' : 'rgba(209, 226, 206, 0.62)';
     if (startX > 0) ctx.fillRect(0, 0, Math.min(w, startX), h);
     if (endX < w) ctx.fillRect(Math.max(0, endX), 0, w - Math.max(0, endX), h);
 
     // Fade In & Fade Out envelope curves
     if (draft.fadeInSec > 0.01) {
       const fadeInEndX = timeToX(Math.min(draft.trimEndSec, draft.trimStartSec + draft.fadeInSec));
-      ctx.strokeStyle = '#20B46A';
+      ctx.strokeStyle = '#2BB673';
       ctx.lineWidth = 2;
       ctx.beginPath();
       const steps = 16;
@@ -595,7 +604,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       ctx.fillText(label, x, 11);
       ctx.textAlign = 'left';
     };
-    drawTrimHandle(startX, '#20B46A', 'IN');
+    drawTrimHandle(startX, '#2BB673', 'IN');
     drawTrimHandle(endX, '#F59E0B', 'OUT');
 
     // Playhead
@@ -1311,13 +1320,15 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   );
 
   return (
-    <div className="h-full min-h-0 flex flex-col bg-[#F4F5F8] dark:bg-[#0F1117] overflow-hidden">
+    <div className="h-full min-h-0 flex flex-col overflow-hidden">
       {/* Studio Sub-Header */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 px-4 py-2 bg-white dark:bg-[#171A23] border-b border-slate-200/80 dark:border-white/[0.08]">
+      <div
+        className={`shrink-0 mx-2.5 mt-2.5 sm:mx-3 flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 rounded-2xl ${EMBOSSED_PANEL_CLASS}`}
+      >
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-          <div className="flex items-center gap-2 pr-2.5 border-r border-slate-200/80 dark:border-white/[0.08]">
-            <Music size={15} className="text-[#EC4899] shrink-0" />
-            <span className="text-sm font-black tracking-tight whitespace-nowrap">
+          <div className="flex items-center gap-2 pr-2.5 border-r border-[#365B43]/50">
+            <DrawnAudioIcon size={18} className="shrink-0" />
+            <span className="text-sm font-black tracking-tight whitespace-nowrap text-slate-900 dark:text-white">
               Sound &amp; Music Studio
             </span>
           </div>
@@ -1325,17 +1336,15 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           <div
             role="tablist"
             aria-label="Audio Studio Workspace"
-            className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08]"
+            className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43]"
           >
             <button
               type="button"
               role="tab"
               aria-selected={workspaceTab === 'editor'}
               onClick={() => setWorkspaceTab('editor')}
-              className={`px-3 py-1 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                workspaceTab === 'editor'
-                  ? 'bg-[#EC4899] text-white shadow-sm'
-                  : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+              className={`px-3 py-1 rounded-lg text-xs inline-flex items-center gap-1.5 whitespace-nowrap normal-case ${EMBOSSED_TAB_BASE} ${
+                workspaceTab === 'editor' ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
               }`}
             >
               <Scissors size={13} />
@@ -1346,10 +1355,8 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               role="tab"
               aria-selected={workspaceTab === 'sections'}
               onClick={() => setWorkspaceTab('sections')}
-              className={`px-3 py-1 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                workspaceTab === 'sections'
-                  ? 'bg-[#7C5CFF] text-white shadow-sm'
-                  : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+              className={`px-3 py-1 rounded-lg text-xs inline-flex items-center gap-1.5 whitespace-nowrap normal-case ${EMBOSSED_TAB_BASE} ${
+                workspaceTab === 'sections' ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
               }`}
             >
               <Layers size={13} />
@@ -1368,10 +1375,8 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           <button
             type="button"
             onClick={() => setShowSynthDrawer((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-extrabold whitespace-nowrap transition-colors ${
-              showSynthDrawer
-                ? 'bg-[#EC4899] border-[#EC4899] text-white'
-                : 'bg-[#EC4899]/10 border-[#EC4899]/40 text-[#DB2777] dark:text-[#F472B6] hover:bg-[#EC4899]/20'
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap normal-case ${EMBOSSED_TAB_BASE} ${
+              showSynthDrawer ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARK
             }`}
           >
             <Wand2 size={13} />
@@ -1382,7 +1387,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             type="button"
             disabled={scoreBusy}
             onClick={() => void handleScoreThisLevelAi()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#7C5CFF] hover:bg-[#6D4AFF] disabled:opacity-50 text-white text-xs font-extrabold whitespace-nowrap transition-colors"
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl disabled:opacity-50 text-xs whitespace-nowrap normal-case ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
             title="Scan this level and auto-score music, SFX slots, spatial zones, and triggers"
           >
             {scoreBusy ? (
@@ -1407,30 +1412,30 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold hover:border-[#7C5CFF]/50 whitespace-nowrap"
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
           >
-            <Upload size={13} className="text-[#7C5CFF]" />
+            <Upload size={13} className="text-[#B87D14] dark:text-[#F3C454]" />
             <span>Import Audio</span>
           </button>
           <label
-            className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-[#A5AEC4] cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#41644D] dark:text-[#9CB8A5] cursor-pointer whitespace-nowrap"
             title="Automatically trim head/tail silence at zero-crossings and tag category when importing or recording"
           >
             <input
               type="checkbox"
               checked={autoCleanOnImport}
               onChange={(e) => setAutoCleanOnImport(e.target.checked)}
-              className="accent-[#EC4899]"
+              className="accent-[#F3C454]"
             />
             <span>Auto-clean</span>
           </label>
           <button
             type="button"
             onClick={() => void toggleMicRecording()}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${
               recording
-                ? 'bg-[#F2545B] border-[#F2545B] text-white'
-                : 'bg-slate-100 dark:bg-[#1F2430] border-slate-200/80 dark:border-white/[0.08] hover:border-[#F2545B]/50'
+                ? 'border-[3px] border-[#991B1B] bg-[#F2545B] text-white'
+                : `${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`
             }`}
           >
             <Mic size={13} className={recording ? 'text-white' : 'text-[#F2545B]'} />
@@ -1440,7 +1445,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             type="button"
             onClick={() => void restoreStarterLibrary()}
             title="Restore any deleted starter SFX & Music presets"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white whitespace-nowrap"
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARKER}`}
           >
             <RotateCcw size={12} />
             <span className="hidden xl:inline">Starters</span>
@@ -1452,7 +1457,9 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden maker-scroll">
         {/* LEFT SIDEBAR: AI Panel OR Music & SFX Assets Library */}
         {aiPanelState.isOpen ? (
-          <aside className="w-full lg:w-[340px] shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] flex flex-col overflow-hidden">
+          <aside
+            className={`w-full lg:w-[340px] shrink-0 lg:my-3 lg:ml-3 lg:h-[calc(100%-1.5rem)] lg:min-h-0 rounded-2xl flex flex-col overflow-hidden ${EMBOSSED_PANEL_CLASS}`}
+          >
             <ContextualAiPanel
               store={store}
               initialContext={aiPanelState.preferredContext ?? 'audio'}
@@ -1461,17 +1468,19 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             />
           </aside>
         ) : (
-        <aside className="w-full lg:w-[340px] shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] flex flex-col overflow-hidden">
-          <div className="p-3.5 border-b border-slate-200/80 dark:border-white/[0.06] space-y-2.5 shrink-0">
+        <aside
+          className={`w-full lg:w-[340px] shrink-0 lg:my-3 lg:ml-3 lg:h-[calc(100%-1.5rem)] lg:min-h-0 rounded-2xl flex flex-col overflow-hidden ${EMBOSSED_PANEL_CLASS}`}
+        >
+          <div className="p-3.5 border-b border-[#365B43]/50 space-y-2.5 shrink-0">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-extrabold">Sound &amp; Music Assets</h2>
-              <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0] tabular-nums">
+              <span className="text-[11px] font-semibold text-[#41644D] dark:text-[#9CB8A5] tabular-nums">
                 {filteredClips.length} / {clips.length}
               </span>
             </div>
 
             {/* Kind Toggle: All / Music / SFX */}
-            <div className="grid grid-cols-3 gap-1 p-0.5 rounded-xl bg-slate-100 dark:bg-[#10131C] border border-slate-200/80 dark:border-white/[0.06]">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43]">
               {(
                 [
                   { id: 'all', label: 'All' },
@@ -1488,8 +1497,8 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   }}
                   className={`py-1 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap ${
                     kindFilter === tab.id
-                      ? 'bg-white dark:bg-[#23293A] text-slate-950 dark:text-white shadow-xs'
-                      : 'text-slate-500 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-[#F3C454] text-[#171C18] border border-[#2F503B] shadow-xs'
+                      : 'text-[#41644D] dark:text-[#9CB8A5] hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {tab.label}
@@ -1502,25 +1511,25 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               <div className="relative flex-1 min-w-0">
                 <Search
                   size={13}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#41644D] dark:text-[#9CB8A5]"
                 />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search clips..."
-                  className="w-full pl-7 pr-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#EC4899]/50"
+                  className="w-full pl-7 pr-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-[#F3C454]"
                 />
               </div>
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 aria-label="Filter by category"
-                className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold focus:outline-none max-w-[120px]"
+                className="px-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold text-slate-900 dark:text-white focus:outline-none max-w-[120px]"
               >
-                <option value="all">All tags</option>
+                <option value="all" className="bg-white dark:bg-[#15251B]">All tags</option>
                 {categoryChoices.map((c) => (
-                  <option key={c.id} value={c.id}>
+                  <option key={c.id} value={c.id} className="bg-white dark:bg-[#15251B]">
                     {c.label}
                   </option>
                 ))}
@@ -1531,11 +1540,11 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           {/* Asset Thumbnails / Cards */}
           <div className="flex-1 min-h-0 overflow-y-auto maker-scroll p-2.5 space-y-1.5">
             {loading && clips.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500 dark:text-[#949BB0]">
+              <div className="p-6 text-center text-xs text-[#41644D] dark:text-[#9CB8A5]">
                 Preparing starter SFX &amp; songs...
               </div>
             ) : filteredClips.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500 dark:text-[#949BB0] space-y-2">
+              <div className="p-6 text-center text-xs text-[#41644D] dark:text-[#9CB8A5] space-y-2">
                 <p>No clips match your filter.</p>
                 <button
                   type="button"
@@ -1544,7 +1553,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     setCategoryFilter('all');
                     setSearchQuery('');
                   }}
-                  className="text-xs font-bold text-[#7C5CFF] hover:underline"
+                  className="text-xs font-bold text-[#B87D14] dark:text-[#F3C454] hover:underline"
                 >
                   Clear filters
                 </button>
@@ -1553,7 +1562,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               filteredClips.map((clip) => {
                 const isSelected = selectedClip?.id === clip.id;
                 const isPlaying = playingCardClipId === clip.id;
-                const color = clip.kind === 'music' ? '#7C5CFF' : '#0EA5E9';
+                const color = clip.kind === 'music' ? '#F3C454' : '#38BDF8';
                 const effectiveDur =
                   clip.trimEndSec !== undefined && clip.trimStartSec !== undefined
                     ? Math.max(0.05, clip.trimEndSec - clip.trimStartSec)
@@ -1564,10 +1573,10 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     key={clip.id}
                     onClick={() => setSelectedClipId(clip.id)}
                     title={`${clip.name} · ${formatAudioDuration(effectiveDur)} · ${clip.loop ? 'Loop' : 'One-off'} · ${clip.category}${clip.bpm ? ` · ${clip.bpm} BPM` : ''}`}
-                    className={`group relative rounded-xl p-2.5 border cursor-pointer transition-colors ${
+                    className={`group relative rounded-xl p-2.5 border-2 cursor-pointer transition-colors ${
                       isSelected
-                        ? 'bg-[#EC4899]/10 dark:bg-[#EC4899]/14 border-[#EC4899]/60'
-                        : 'bg-slate-50/70 dark:bg-[#12151E] border-slate-200/70 dark:border-white/[0.06] hover:border-slate-300 dark:hover:border-white/[0.16]'
+                        ? 'bg-[#F3C454]/18 border-[#F3C454]'
+                        : 'bg-[#D1E2CE] dark:bg-[#0F1C14] border-[#365B43] hover:border-[#F3C454]/70'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -1575,8 +1584,11 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         type="button"
                         onClick={(e) => void handleCardPreview(clip, e)}
                         aria-label={isPlaying ? `Stop ${clip.name}` : `Play ${clip.name}`}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white transition-transform active:scale-95"
-                        style={{ backgroundColor: isPlaying ? '#F43F5E' : color }}
+                        className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border-2 border-[#2F503B] transition-transform active:scale-95"
+                        style={{
+                          backgroundColor: isPlaying ? '#F2545B' : color,
+                          color: isPlaying ? '#FFFFFF' : '#171C18',
+                        }}
                       >
                         {isPlaying ? (
                           <Square size={12} fill="currentColor" />
@@ -1590,7 +1602,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           <span className="text-xs font-extrabold truncate text-slate-900 dark:text-white">
                             {clip.name}
                           </span>
-                          <span className="text-[10px] font-bold text-slate-400 dark:text-[#7E879D] capitalize shrink-0">
+                          <span className="text-[10px] font-bold text-[#41644D] dark:text-[#9CB8A5] capitalize shrink-0">
                             {clip.category}
                           </span>
                         </div>
@@ -1601,7 +1613,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         </div>
 
                         {/* Clean inline metadata: Duration · Loop/One-off · BPM (no static pills) */}
-                        <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                        <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#41644D] dark:text-[#9CB8A5]">
                           <span className="tabular-nums truncate">
                             {formatAudioDuration(effectiveDur)} · {clip.loop ? 'Loop' : 'One-off'}
                             {clip.bpm ? ` · ${clip.bpm} BPM` : ''}
@@ -1614,7 +1626,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   e.stopPropagation();
                                   assignClipAsLevelMusic(clip);
                                 }}
-                                className="text-[10px] font-extrabold text-[#7C5CFF] hover:underline whitespace-nowrap"
+                                className="text-[10px] font-extrabold text-[#B87D14] dark:text-[#F3C454] hover:underline whitespace-nowrap"
                               >
                                 Set Level
                               </button>
@@ -1626,7 +1638,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 setSelectedClipId(clip.id);
                                 setWorkspaceTab('editor');
                               }}
-                              className="text-[10px] font-extrabold text-[#EC4899] hover:underline whitespace-nowrap"
+                              className="text-[10px] font-extrabold text-[#2BB673] hover:underline whitespace-nowrap"
                             >
                               Edit
                             </button>
@@ -1643,9 +1655,9 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         )}
 
         {/* RIGHT WORKSPACE: Clip Editor OR Game Sections & Triggers */}
-        <main className="flex-1 min-w-0 lg:h-full lg:min-h-0 overflow-y-auto maker-scroll p-4 sm:p-5 space-y-4">
+        <main className="flex-1 min-w-0 lg:h-full lg:min-h-0 overflow-y-auto maker-scroll p-3 sm:p-4 space-y-4">
           {aiError && (
-            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#F2545B]/12 border border-[#F2545B]/40 text-xs font-bold text-[#B91C1C] dark:text-[#FCA5A5]">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#F2545B]/15 border-2 border-[#F2545B]/50 text-xs font-bold text-[#B91C1C] dark:text-[#FCA5A5]">
               <span>{aiError}</span>
               <button
                 type="button"
@@ -1659,21 +1671,21 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           )}
 
           {showSynthDrawer && (
-            <section className="bg-white dark:bg-[#171A23] rounded-2xl border border-[#EC4899]/40 p-4 space-y-3">
+            <section className={`rounded-2xl p-4 space-y-3 ${EMBOSSED_PANEL_CLASS}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Wand2 size={15} className="text-[#EC4899]" />
+                  <Wand2 size={15} className="text-[#F3C454]" />
                   <h3 className="text-sm font-black">
                     AI Prompt-to-SFX &amp; Retro Synth Patcher
                   </h3>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] font-bold cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-[11px] font-bold cursor-pointer">
                     <input
                       type="checkbox"
                       checked={synthRetroMode}
                       onChange={(e) => setSynthRetroMode(e.target.checked)}
-                      className="accent-[#EC4899]"
+                      className="accent-[#F3C454]"
                     />
                     <span>Retro 8-Bit Crunch</span>
                   </label>
@@ -1681,16 +1693,16 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     value={synthVariations}
                     onChange={(e) => setSynthVariations(Number(e.target.value) === 3 ? 3 : 1)}
                     aria-label="Variations count"
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] font-bold"
+                    className="px-2.5 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-[11px] font-bold text-slate-900 dark:text-white"
                   >
-                    <option value={1}>1x Clip</option>
-                    <option value={3}>3x Variations</option>
+                    <option value={1} className="bg-white dark:bg-[#15251B]">1x Clip</option>
+                    <option value={3} className="bg-white dark:bg-[#15251B]">3x Variations</option>
                   </select>
                   <button
                     type="button"
                     onClick={() => setShowSynthDrawer(false)}
                     aria-label="Close Synth Patcher"
-                    className="p-1 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    className="p-1 rounded-lg text-[#41644D] dark:text-[#9CB8A5] hover:text-slate-900 dark:hover:text-white"
                   >
                     <X size={14} />
                   </button>
@@ -1706,13 +1718,13 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     if (e.key === 'Enter') void handleGenerateSynthSfx();
                   }}
                   placeholder="Describe any SFX or stinger (e.g. Heavy stone gate grinding open, 8-bit coin combo, arcane shield zap)..."
-                  className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#EC4899]/60"
+                  className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[#F3C454]"
                 />
                 <button
                   type="button"
                   disabled={!synthPrompt.trim() || synthBusy}
                   onClick={() => void handleGenerateSynthSfx()}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#EC4899] hover:bg-[#DB2777] disabled:opacity-45 text-white text-xs font-extrabold whitespace-nowrap"
+                  className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl disabled:opacity-45 text-xs whitespace-nowrap normal-case ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
                 >
                   {synthBusy ? (
                     <Loader2 size={13} className="animate-spin" />
@@ -1732,7 +1744,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       setSynthPrompt(starter.prompt);
                       if (starter.retro !== undefined) setSynthRetroMode(starter.retro);
                     }}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-[#EC4899]/15 hover:text-[#DB2777] dark:hover:text-[#F472B6] text-[11px] font-bold text-slate-700 dark:text-[#C8D0E4] transition-colors"
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARKER}`}
                   >
                     {starter.label}
                   </button>
@@ -1745,21 +1757,22 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             selectedClip ? (
               <>
                 {/* Top Summary + Quick Assign Strip */}
-                <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#171A23] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] p-3.5">
+                <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5 ${EMBOSSED_PANEL_CLASS}`}>
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-white"
-                      style={{ backgroundColor: draft.kind === 'music' ? '#7C5CFF' : '#0EA5E9' }}
+                      className={`w-10 h-10 rounded-xl border-2 border-[#2F503B] flex items-center justify-center shrink-0 ${
+                        draft.kind === 'music' ? 'bg-[#F3C454] text-[#171C18]' : 'bg-[#38BDF8] text-[#171C18]'
+                      }`}
                     >
                       {draft.kind === 'music' ? <Disc3 size={18} /> : <Volume2 size={18} />}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-sm font-black truncate text-slate-900 dark:text-white">
+                      <div className="text-sm font-black truncate text-[#17281E] dark:text-[#F4F8F4]">
                         {draft.name || selectedClip.name}
                       </div>
-                      <div className="text-xs font-semibold text-slate-500 dark:text-[#949BB0] tabular-nums">
+                      <div className="text-xs font-semibold text-[#3C5C47] dark:text-[#A4BFA9] tabular-nums">
                         Original {formatAudioDuration(bufferDuration)} · Edited{' '}
-                        <span className="text-slate-900 dark:text-white font-bold">
+                        <span className="text-[#17281E] dark:text-[#F4F8F4] font-bold">
                           {formatAudioDuration(editedLengthSec)}
                         </span>{' '}
                         · {draft.loop ? 'Loop' : 'One-off'}
@@ -1773,7 +1786,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       type="button"
                       disabled={!decodedBuffer || cleanupBusy}
                       onClick={() => void handleSmartCleanupSelected()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#20B46A]/15 text-[#16A34A] dark:text-[#4ADE80] hover:bg-[#20B46A]/25 disabled:opacity-45 text-xs font-extrabold whitespace-nowrap"
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap disabled:opacity-45 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
                       title="Trim head/tail silence at zero-crossings, balance loudness & auto-tag category"
                     >
                       {cleanupBusy ? (
@@ -1787,7 +1800,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       <button
                         type="button"
                         onClick={() => assignClipAsLevelMusic(selectedClip)}
-                        className="px-3 py-1.5 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] dark:text-[#C4B5FD] hover:bg-[#7C5CFF]/25 text-xs font-extrabold whitespace-nowrap"
+                        className={`px-3 py-1.5 rounded-xl text-xs whitespace-nowrap normal-case ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
                       >
                         Use as Level Music
                       </button>
@@ -1797,7 +1810,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       onClick={() => {
                         setWorkspaceTab('sections');
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold hover:bg-slate-200/70 dark:hover:bg-[#272D3E] whitespace-nowrap"
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
                     >
                       Assign to Section / Rule →
                     </button>
@@ -1805,7 +1818,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 </div>
 
                 {cleanupSummary && (
-                  <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-[#20B46A]/10 border border-[#20B46A]/35 text-xs font-bold text-[#15803D] dark:text-[#86EFAC]">
+                  <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-[#2BB673]/15 border-2 border-[#2BB673]/45 text-xs font-bold text-[#14532D] dark:text-[#86EFAC]">
                     <span>{cleanupSummary} — review waveform and click Save New Edit or Save Settings.</span>
                     <button
                       type="button"
@@ -1819,7 +1832,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 )}
 
                 {/* Waveform Canvas & Transport */}
-                <section className="bg-white dark:bg-[#171A23] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] p-3.5 space-y-3">
+                <section className={`rounded-2xl p-3.5 space-y-3 ${EMBOSSED_PANEL_CLASS}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <button
@@ -1827,8 +1840,10 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         onClick={() =>
                           isAuditioning ? stopEditorAudition() : void playEditorAudition(false)
                         }
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-white whitespace-nowrap transition-colors ${
-                          isAuditioning ? 'bg-[#F43F5E]' : 'bg-[#20B46A] hover:bg-[#16A34A]'
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${
+                          isAuditioning
+                            ? 'bg-[#EF4444] border-[#7F1D1D] text-white font-extrabold hover:bg-[#DC2626]'
+                            : EMBOSSED_TAB_GREEN
                         }`}
                       >
                         {isAuditioning ? (
@@ -1848,27 +1863,27 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         type="button"
                         onClick={() => void playEditorAudition(true)}
                         title="Hear the end of your loop wrap seamlessly back to the start"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] dark:text-[#C4B5FD] hover:bg-[#7C5CFF]/25 text-xs font-extrabold whitespace-nowrap"
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
                       >
-                        <AudioLines size={13} />
+                        <AudioLines size={13} className="text-[#F3C454]" />
                         <span>Test Loop Seam</span>
                       </button>
 
-                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold cursor-pointer whitespace-nowrap">
+                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4] cursor-pointer whitespace-nowrap">
                         <input
                           type="checkbox"
                           checked={draft.loop}
                           onChange={(e) =>
                             setDraft((prev) => ({ ...prev, loop: e.target.checked }))
                           }
-                          className="accent-[#7C5CFF]"
+                          className="accent-[#F3C454]"
                         />
                         <span>Loop Playback</span>
                       </label>
                     </div>
 
                     <div className="flex items-center gap-2 text-xs font-bold tabular-nums">
-                      <span className="text-slate-500 dark:text-[#949BB0]">
+                      <span className="text-[#3C5C47] dark:text-[#A4BFA9]">
                         Zoom {zoom}x
                       </span>
                       <input
@@ -1878,14 +1893,14 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         step={1}
                         value={zoom}
                         onChange={(e) => setZoom(Number(e.target.value))}
-                        className="w-24 accent-[#EC4899]"
+                        className="w-24 accent-[#F3C454]"
                         aria-label="Waveform zoom"
                       />
                     </div>
                   </div>
 
                   {/* Interactive Waveform Canvas */}
-                  <div className="relative rounded-xl overflow-hidden border border-slate-200/80 dark:border-white/[0.08]">
+                  <div className="relative rounded-xl overflow-hidden border-[3px] border-[#E0A82C] dark:border-[#F3C454] bg-[#EBF4E9] dark:bg-[#0B1710]">
                     <canvas
                       ref={canvasRef}
                       onPointerDown={handleCanvasPointerDown}
@@ -1895,7 +1910,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       className="w-full h-44 block cursor-crosshair touch-none"
                     />
                     {bufferLoading && (
-                      <div className="absolute inset-0 bg-black/30 flex items-center justify-center text-xs font-bold text-white">
+                      <div className="absolute inset-0 bg-[#0A160E]/60 flex items-center justify-center text-xs font-bold text-white">
                         Decoding waveform...
                       </div>
                     )}
@@ -1903,7 +1918,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
                   {zoom > 1 && (
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold text-slate-400 whitespace-nowrap">
+                      <span className="text-[11px] font-bold text-[#3C5C47] dark:text-[#A4BFA9] whitespace-nowrap">
                         Pan View
                       </span>
                       <input
@@ -1913,12 +1928,12 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         step={0.01}
                         value={scrollFrac}
                         onChange={(e) => setScrollFrac(Number(e.target.value))}
-                        className="flex-1 accent-[#EC4899]"
+                        className="flex-1 accent-[#F3C454]"
                       />
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-[#949BB0] tabular-nums">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#3C5C47] dark:text-[#A4BFA9] tabular-nums">
                     <span>Drag green IN / amber OUT handles to trim clip length</span>
                     <span>
                       Playhead: {playheadSec.toFixed(2)}s · Selection: {draft.trimStartSec.toFixed(2)}s →{' '}
@@ -1930,10 +1945,10 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 {/* Two-Column Controls: Trim & Fades | Beat, Measure & Loop Quantizer */}
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
                   {/* Left Card: Trim, Fade In / Out, Volume, Tags */}
-                  <section className="bg-white dark:bg-[#171A23] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] p-4 space-y-3.5">
+                  <section className={`rounded-2xl p-4 space-y-3.5 ${EMBOSSED_PANEL_CLASS}`}>
                     <div className="flex items-center gap-2">
-                      <Sliders size={14} className="text-[#EC4899]" />
-                      <h3 className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-[#C8D0E4]">
+                      <Sliders size={14} className="text-[#E0A82C] dark:text-[#F3C454]" />
+                      <h3 className="text-xs font-black uppercase tracking-wider text-[#17281E] dark:text-[#F4F8F4]">
                         Trim, Fade &amp; Metadata
                       </h3>
                     </div>
@@ -1947,7 +1962,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           onChange={(e) =>
                             setDraft((prev) => ({ ...prev, name: e.target.value }))
                           }
-                          className="w-full px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#EC4899]/50"
+                          className="w-full px-3 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4] focus:outline-none focus:ring-2 focus:ring-[#F3C454]/60"
                         />
                       </div>
                       <div className="space-y-1">
@@ -1963,10 +1978,10 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               loop: nextKind === 'music' ? true : prev.loop,
                             }));
                           }}
-                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                          className="w-full px-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4]"
                         >
-                          <option value="sfx">Sound FX</option>
-                          <option value="music">Music</option>
+                          <option value="sfx" className="bg-white dark:bg-[#15251B]">Sound FX</option>
+                          <option value="music" className="bg-white dark:bg-[#15251B]">Music</option>
                         </select>
                       </div>
                     </div>
@@ -1982,11 +1997,11 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               category: e.target.value as AudioCategory,
                             }))
                           }
-                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                          className="w-full px-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4]"
                         >
                           {(draft.kind === 'music' ? MUSIC_CATEGORIES : SFX_CATEGORIES).map(
                             (cat) => (
-                              <option key={cat.id} value={cat.id}>
+                              <option key={cat.id} value={cat.id} className="bg-white dark:bg-[#15251B]">
                                 {cat.label}
                               </option>
                             )
@@ -2004,10 +2019,10 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               fadeCurve: e.target.value as AudioFadeCurve,
                             }))
                           }
-                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                          className="w-full px-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4]"
                         >
-                          <option value="smooth">Smooth Cosine</option>
-                          <option value="linear">Linear Ramp</option>
+                          <option value="smooth" className="bg-white dark:bg-[#15251B]">Smooth Cosine</option>
+                          <option value="linear" className="bg-white dark:bg-[#15251B]">Linear Ramp</option>
                         </select>
                       </div>
 
@@ -2022,13 +2037,13 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           onChange={(e) =>
                             setDraft((prev) => ({ ...prev, volume: Number(e.target.value) }))
                           }
-                          className="w-full accent-[#EC4899] mt-1.5"
+                          className="w-full accent-[#F3C454] mt-1.5"
                         />
                       </div>
                     </div>
 
                     {/* Numeric Start / End Trim */}
-                    <div className="grid grid-cols-3 gap-2.5 pt-1 border-t border-slate-200/60 dark:border-white/[0.06]">
+                    <div className="grid grid-cols-3 gap-2.5 pt-2 border-t-2 border-[#365B43]/60">
                       <div className="space-y-1">
                         <FieldLabel text="Trim Start (s)" />
                         <input
@@ -2044,7 +2059,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             );
                             setDraft((prev) => ({ ...prev, trimStartSec: v }));
                           }}
-                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold tabular-nums"
+                          className="w-full px-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold tabular-nums text-[#17281E] dark:text-[#F4F8F4]"
                         />
                       </div>
                       <div className="space-y-1">
@@ -2062,12 +2077,12 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             );
                             setDraft((prev) => ({ ...prev, trimEndSec: v }));
                           }}
-                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold tabular-nums"
+                          className="w-full px-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold tabular-nums text-[#17281E] dark:text-[#F4F8F4]"
                         />
                       </div>
                       <div className="space-y-1">
                         <FieldLabel text="Result Length" />
-                        <div className="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.06] text-xs font-extrabold tabular-nums">
+                        <div className="px-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-extrabold tabular-nums text-[#17281E] dark:text-[#F4F8F4]">
                           {editedLengthSec.toFixed(2)}s
                         </div>
                       </div>
@@ -2077,8 +2092,8 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                       <div className="space-y-1">
                         <div className="flex justify-between text-[11px] font-bold">
-                          <span className="text-[#20B46A]">Fade In</span>
-                          <span className="tabular-nums">{draft.fadeInSec.toFixed(2)}s</span>
+                          <span className="text-[#16A34A] dark:text-[#4ADE80]">Fade In</span>
+                          <span className="tabular-nums text-[#17281E] dark:text-[#F4F8F4]">{draft.fadeInSec.toFixed(2)}s</span>
                         </div>
                         <input
                           type="range"
@@ -2089,14 +2104,14 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           onChange={(e) =>
                             setDraft((prev) => ({ ...prev, fadeInSec: Number(e.target.value) }))
                           }
-                          className="w-full accent-[#20B46A]"
+                          className="w-full accent-[#2BB673]"
                         />
                       </div>
 
                       <div className="space-y-1">
                         <div className="flex justify-between text-[11px] font-bold">
-                          <span className="text-[#F59E0B]">Fade Out</span>
-                          <span className="tabular-nums">{draft.fadeOutSec.toFixed(2)}s</span>
+                          <span className="text-[#D97706] dark:text-[#F3C454]">Fade Out</span>
+                          <span className="tabular-nums text-[#17281E] dark:text-[#F4F8F4]">{draft.fadeOutSec.toFixed(2)}s</span>
                         </div>
                         <input
                           type="range"
@@ -2107,14 +2122,14 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           onChange={(e) =>
                             setDraft((prev) => ({ ...prev, fadeOutSec: Number(e.target.value) }))
                           }
-                          className="w-full accent-[#F59E0B]"
+                          className="w-full accent-[#F3C454]"
                         />
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                       <div className="flex items-center gap-2 flex-1 min-w-[160px]">
-                        <span className="text-[11px] font-bold text-slate-500 dark:text-[#949BB0] whitespace-nowrap">
+                        <span className="text-[11px] font-bold text-[#3C5C47] dark:text-[#A4BFA9] whitespace-nowrap">
                           Loop Seam Blend
                         </span>
                         <input
@@ -2129,21 +2144,21 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               loopCrossfadeSec: Number(e.target.value),
                             }))
                           }
-                          className="flex-1 accent-[#7C5CFF]"
+                          className="flex-1 accent-[#2BB673]"
                         />
-                        <span className="text-[11px] font-bold tabular-nums w-11 text-right">
+                        <span className="text-[11px] font-bold tabular-nums w-11 text-right text-[#17281E] dark:text-[#F4F8F4]">
                           {Math.round(draft.loopCrossfadeSec * 1000)}ms
                         </span>
                       </div>
 
-                      <label className="inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer whitespace-nowrap">
+                      <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[#17281E] dark:text-[#F4F8F4] cursor-pointer whitespace-nowrap">
                         <input
                           type="checkbox"
                           checked={draft.normalize}
                           onChange={(e) =>
                             setDraft((prev) => ({ ...prev, normalize: e.target.checked }))
                           }
-                          className="accent-[#EC4899]"
+                          className="accent-[#F3C454]"
                         />
                         <span>Normalize Peak</span>
                       </label>
@@ -2151,22 +2166,22 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   </section>
 
                   {/* Right Card: Beat, Measure & Loop Quantizer */}
-                  <section className="bg-white dark:bg-[#171A23] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] p-4 space-y-3.5">
+                  <section className={`rounded-2xl p-4 space-y-3.5 ${EMBOSSED_PANEL_CLASS}`}>
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <Activity size={14} className="text-[#7C5CFF]" />
-                        <h3 className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-[#C8D0E4]">
+                        <Activity size={14} className="text-[#E0A82C] dark:text-[#F3C454]" />
+                        <h3 className="text-xs font-black uppercase tracking-wider text-[#17281E] dark:text-[#F4F8F4]">
                           Beat, Measure &amp; Loop Quantizer
                         </h3>
                       </div>
-                      <label className="inline-flex items-center gap-1.5 text-[11px] font-bold cursor-pointer">
+                      <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#17281E] dark:text-[#F4F8F4] cursor-pointer">
                         <input
                           type="checkbox"
                           checked={draft.showBeatGrid}
                           onChange={(e) =>
                             setDraft((prev) => ({ ...prev, showBeatGrid: e.target.checked }))
                           }
-                          className="accent-[#7C5CFF]"
+                          className="accent-[#F3C454]"
                         />
                         <span>Show Grid</span>
                       </label>
@@ -2177,7 +2192,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         type="button"
                         disabled={!decodedBuffer}
                         onClick={handleDetectBeats}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#7C5CFF] hover:bg-[#6D4AFF] disabled:opacity-45 text-white text-xs font-extrabold whitespace-nowrap"
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap normal-case disabled:opacity-45 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
                       >
                         <Wand2 size={13} />
                         <span>Detect Beat &amp; BPM</span>
@@ -2186,13 +2201,13 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       <button
                         type="button"
                         onClick={handleTapTempo}
-                        className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200/80 dark:hover:bg-[#272D3E] text-xs font-bold whitespace-nowrap"
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
                       >
                         Tap Tempo
                       </button>
 
                       {beatConfidence !== null && (
-                        <span className="text-[11px] font-bold text-[#20B46A] tabular-nums">
+                        <span className="text-[11px] font-bold text-[#16A34A] dark:text-[#4ADE80] tabular-nums">
                           Confidence {Math.round(beatConfidence * 100)}%
                         </span>
                       )}
@@ -2215,7 +2230,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 showBeatGrid: true,
                               }))
                             }
-                            className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-extrabold tabular-nums"
+                            className="w-full px-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-extrabold tabular-nums text-[#17281E] dark:text-[#F4F8F4]"
                           />
                           <button
                             type="button"
@@ -2226,7 +2241,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               }))
                             }
                             title="Half tempo"
-                            className="px-1.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] font-bold"
+                            className={`px-1.5 py-1.5 rounded-lg text-[11px] font-bold ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
                           >
                             ÷2
                           </button>
@@ -2239,7 +2254,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               }))
                             }
                             title="Double tempo"
-                            className="px-1.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] font-bold"
+                            className={`px-1.5 py-1.5 rounded-lg text-[11px] font-bold ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
                           >
                             ×2
                           </button>
@@ -2256,10 +2271,10 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               beatsPerBar: Number(e.target.value) === 3 ? 3 : 4,
                             }))
                           }
-                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                          className="w-full px-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4]"
                         >
-                          <option value={4}>4 / 4 (Standard)</option>
-                          <option value={3}>3 / 4 (Waltz)</option>
+                          <option value={4} className="bg-white dark:bg-[#15251B]">4 / 4 (Standard)</option>
+                          <option value={3} className="bg-white dark:bg-[#15251B]">3 / 4 (Waltz)</option>
                         </select>
                       </div>
 
@@ -2278,19 +2293,19 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 beatOffsetSec: Math.max(0, Number(e.target.value) || 0),
                               }))
                             }
-                            className="w-full px-2 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold tabular-nums"
+                            className="w-full px-2 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold tabular-nums text-[#17281E] dark:text-[#F4F8F4]"
                           />
                         </div>
                       </div>
                     </div>
 
-                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
+                    <div className="p-3 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="text-[11px] font-bold text-slate-600 dark:text-[#A5AEC4]">
+                        <div className="text-[11px] font-bold text-[#2D4B38] dark:text-[#B9D0BD]">
                           Quantize trims to whole musical measures ({draft.beatsPerBar} beats/bar)
                         </div>
                         {quantizedBarsLabel && (
-                          <span className="text-[11px] font-extrabold text-[#7C5CFF] tabular-nums">
+                          <span className="text-[11px] font-extrabold text-[#D97706] dark:text-[#F3C454] tabular-nums">
                             {quantizedBarsLabel}
                           </span>
                         )}
@@ -2300,7 +2315,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           type="button"
                           disabled={!decodedBuffer}
                           onClick={handleQuantizeLoopToBars}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#20B46A]/15 text-[#16A34A] dark:text-[#4ADE80] hover:bg-[#20B46A]/25 disabled:opacity-45 text-xs font-extrabold whitespace-nowrap"
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap disabled:opacity-45 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
                         >
                           <Sparkles size={13} />
                           <span>Snap Loop to Bars</span>
@@ -2309,7 +2324,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           type="button"
                           disabled={!decodedBuffer}
                           onClick={handleZeroCrossingSnap}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-200/70 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] disabled:opacity-45 text-xs font-bold whitespace-nowrap"
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap disabled:opacity-45 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
                         >
                           <span>Zero-Cross Snap</span>
                         </button>
@@ -2325,7 +2340,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               loopCrossfadeSec: 0,
                             }))
                           }
-                          className="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-white ml-auto"
+                          className="text-xs font-bold text-[#3C5C47] dark:text-[#A4BFA9] hover:text-[#17281E] dark:hover:text-white ml-auto"
                         >
                           Reset Trim
                         </button>
@@ -2335,13 +2350,13 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 </div>
 
                 {/* Save & Export Footer */}
-                <section className="bg-white dark:bg-[#171A23] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <section className={`rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 ${EMBOSSED_PANEL_CLASS}`}>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       disabled={!decodedBuffer}
                       onClick={() => void handleSaveNewEdit()}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#EC4899] hover:bg-[#DB2777] disabled:opacity-45 text-white text-xs font-extrabold shadow-xs whitespace-nowrap"
+                      className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs whitespace-nowrap normal-case disabled:opacity-45 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
                     >
                       <Copy size={13} />
                       <span>Save New Edit</span>
@@ -2350,7 +2365,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     <button
                       type="button"
                       onClick={() => void handleSaveInPlace()}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-extrabold whitespace-nowrap hover:opacity-90"
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
                     >
                       <Save size={13} />
                       <span>
@@ -2370,14 +2385,14 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setSelectedClipId(null);
                             showNotice('Clip deleted');
                           }}
-                          className="px-3 py-1.5 rounded-xl bg-[#F2545B] text-white text-xs font-extrabold whitespace-nowrap"
+                          className="px-3 py-1.5 rounded-xl bg-[#F2545B] border-2 border-[#7F1D1D] text-white text-xs font-extrabold whitespace-nowrap"
                         >
                           Confirm Delete
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                          className={`px-2.5 py-1.5 rounded-xl text-xs font-bold ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
                         >
                           Cancel
                         </button>
@@ -2386,7 +2401,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(selectedClip.id)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:text-[#F2545B] hover:bg-[#F2545B]/10"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-[#4A6B55] dark:text-[#9CB8A5] hover:text-[#F2545B] hover:bg-[#F2545B]/10"
                       >
                         <Trash2 size={13} />
                         <span>Delete</span>
@@ -2396,9 +2411,9 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 </section>
               </>
             ) : (
-              <div className="bg-white dark:bg-[#171A23] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] p-10 text-center space-y-2">
-                <p className="text-sm font-extrabold">Pick a sound or song on the left</p>
-                <p className="text-xs text-slate-500 dark:text-[#949BB0]">
+              <div className={`rounded-2xl p-10 text-center space-y-2 ${EMBOSSED_PANEL_CLASS}`}>
+                <p className="text-sm font-extrabold text-[#17281E] dark:text-[#F4F8F4]">Pick a sound or song on the left</p>
+                <p className="text-xs text-[#3C5C47] dark:text-[#A4BFA9]">
                   Trim clips, add fade in/out, detect beats to snap loops, or import your own audio.
                 </p>
               </div>
@@ -2407,14 +2422,14 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             /* GAME SECTIONS, LEVEL SOUNDTRACK & TRIGGER RULES TAB */
             <div className="space-y-4">
               {/* 0. Score This Level (AI Auto-Soundtrack & Zone Director) */}
-              <section className="bg-white dark:bg-[#171A23] rounded-2xl border border-[#7C5CFF]/35 p-4 space-y-2.5">
+              <section className={`rounded-2xl p-4 space-y-2.5 ${EMBOSSED_PANEL_CLASS}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-black flex items-center gap-1.5">
-                      <Sparkles size={14} className="text-[#7C5CFF]" />
+                    <h3 className="text-sm font-black text-[#17281E] dark:text-[#F4F8F4] flex items-center gap-1.5">
+                      <Sparkles size={14} className="text-[#E0A82C] dark:text-[#F3C454]" />
                       <span>Score This Level (AI Sound Director)</span>
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-[#949BB0]">
+                    <p className="text-xs text-[#3C5C47] dark:text-[#A4BFA9]">
                       Reads biome, caves, water, entities &amp; bosses in &ldquo;{currentLevel.name}&rdquo; to wire music, SFX slots, map audio zones &amp; triggers.
                     </p>
                   </div>
@@ -2428,13 +2443,13 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       if (e.key === 'Enter') void handleScoreThisLevelAi();
                     }}
                     placeholder="Optional direction (e.g. Cozy adventure trail, eerie cave zone, victory fanfare when bosses fall)..."
-                    className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]/60"
+                    className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4] placeholder:text-[#4A6B55] dark:placeholder:text-[#7D9C87] focus:outline-none focus:ring-2 focus:ring-[#F3C454]/60"
                   />
                   <button
                     type="button"
                     disabled={scoreBusy}
                     onClick={() => void handleScoreThisLevelAi()}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#7C5CFF] hover:bg-[#6D4AFF] disabled:opacity-50 text-white text-xs font-extrabold whitespace-nowrap"
+                    className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs whitespace-nowrap normal-case disabled:opacity-50 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
                   >
                     {scoreBusy ? (
                       <Loader2 size={13} className="animate-spin" />
@@ -2447,13 +2462,13 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               </section>
 
               {/* 1. Level Soundtrack & Action Defaults */}
-              <section className="bg-white dark:bg-[#171A23] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] p-4 space-y-3.5">
+              <section className={`rounded-2xl p-4 space-y-3.5 ${EMBOSSED_PANEL_CLASS}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-black">
+                    <h3 className="text-sm font-black text-[#17281E] dark:text-[#F4F8F4]">
                       Level Soundtrack — {currentLevel.name}
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-[#949BB0]">
+                    <p className="text-xs text-[#3C5C47] dark:text-[#A4BFA9]">
                       Choose background music, fade transitions, and how long it plays for the entire level.
                     </p>
                   </div>
@@ -2461,7 +2476,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     <button
                       type="button"
                       onClick={() => assignClipAsLevelMusic(selectedClip)}
-                      className="px-3 py-1.5 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] dark:text-[#C4B5FD] text-xs font-extrabold whitespace-nowrap hover:bg-[#7C5CFF]/25"
+                      className={`px-3 py-1.5 rounded-xl text-xs whitespace-nowrap normal-case ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
                     >
                       Use "{selectedClip.name}"
                     </button>
@@ -2480,13 +2495,13 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           audio: { ...lvl.audio, musicTrackId: trackId },
                         }));
                       }}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                      className="w-full px-3 py-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4]"
                     >
-                      <option value="">Use Synth Mood Fallback ({currentLevel.audio.mood})</option>
+                      <option value="" className="bg-white dark:bg-[#15251B]">Use Synth Mood Fallback ({currentLevel.audio.mood})</option>
                       {clips
                         .filter((c) => c.kind === 'music')
                         .map((c) => (
-                          <option key={c.id} value={c.id}>
+                          <option key={c.id} value={c.id} className="bg-white dark:bg-[#15251B]">
                             {c.name} ({formatAudioDuration(c.durationSec)} · {c.loop ? 'Loop' : 'One-off'})
                           </option>
                         ))}
@@ -2506,10 +2521,10 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           },
                         }))
                       }
-                      className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                      className="w-full px-3 py-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4]"
                     >
                       {MusicMoodOptions.map((m) => (
-                        <option key={m.id} value={m.id}>
+                        <option key={m.id} value={m.id} className="bg-white dark:bg-[#15251B]">
                           {m.title}
                         </option>
                       ))}
@@ -2529,10 +2544,10 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           },
                         }))
                       }
-                      className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                      className="w-full px-3 py-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4]"
                     >
-                      <option value="loop">Loop Continuously</option>
-                      <option value="oneOff">Play Once (One-off)</option>
+                      <option value="loop" className="bg-white dark:bg-[#15251B]">Loop Continuously</option>
+                      <option value="oneOff" className="bg-white dark:bg-[#15251B]">Play Once (One-off)</option>
                     </select>
                   </div>
                 </div>
@@ -2556,9 +2571,9 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             },
                           }))
                         }
-                        className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold tabular-nums"
+                        className="w-full px-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold tabular-nums text-[#17281E] dark:text-[#F4F8F4]"
                       />
-                      <span className="text-[11px] font-bold text-slate-400">s</span>
+                      <span className="text-[11px] font-bold text-[#3C5C47] dark:text-[#A4BFA9]">s</span>
                     </div>
                   </div>
                   <div className="space-y-1">
@@ -2578,7 +2593,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           },
                         }))
                       }
-                      className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold tabular-nums"
+                      className="w-full px-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold tabular-nums text-[#17281E] dark:text-[#F4F8F4]"
                     />
                   </div>
                   <div className="space-y-1">
@@ -2598,7 +2613,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           },
                         }))
                       }
-                      className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold tabular-nums"
+                      className="w-full px-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-bold tabular-nums text-[#17281E] dark:text-[#F4F8F4]"
                     />
                   </div>
                   <div className="space-y-1">
@@ -2620,13 +2635,13 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           },
                         }))
                       }
-                      className="w-full accent-[#7C5CFF] mt-1.5"
+                      className="w-full accent-[#F3C454] mt-1.5"
                     />
                   </div>
                 </div>
 
                 {/* Default Gameplay Event SFX */}
-                <div className="pt-3 border-t border-slate-200/70 dark:border-white/[0.06] space-y-2">
+                <div className="pt-3 border-t-2 border-[#365B43]/60 space-y-2">
                   <FieldLabel text="Default Gameplay Sound FX Slots" />
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                     {LEVEL_SFX_SLOTS.map(({ slot, label }) => {
@@ -2634,9 +2649,9 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       return (
                         <div
                           key={slot}
-                          className="flex items-center gap-1.5 p-2 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.06]"
+                          className="flex items-center gap-1.5 p-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43]"
                         >
-                          <span className="text-[11px] font-extrabold w-20 shrink-0 truncate">
+                          <span className="text-[11px] font-extrabold w-20 shrink-0 truncate text-[#17281E] dark:text-[#F4F8F4]">
                             {label}
                           </span>
                           <select
@@ -2668,20 +2683,20 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 });
                               }
                             }}
-                            className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-white dark:bg-[#1B202C] text-[11px] font-bold"
+                            className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[11px] font-bold text-[#17281E] dark:text-[#F4F8F4]"
                           >
                             <optgroup label="Library Sound FX">
                               {clips
                                 .filter((c) => c.kind === 'sfx')
                                 .map((c) => (
-                                  <option key={c.id} value={`clip:${c.id}`}>
+                                  <option key={c.id} value={`clip:${c.id}`} className="bg-white dark:bg-[#15251B]">
                                     {c.name} ({formatAudioDuration(c.durationSec)})
                                   </option>
                                 ))}
                             </optgroup>
                             <optgroup label="Quick Synth Cues">
                               {SoundEffectOptions.map((s) => (
-                                <option key={s.id} value={`synth:${s.id}`}>
+                                <option key={s.id} value={`synth:${s.id}`} className="bg-white dark:bg-[#15251B]">
                                   Synth: {s.title}
                                 </option>
                               ))}
@@ -2698,7 +2713,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               }
                             }}
                             aria-label={`Test ${label}`}
-                            className="w-7 h-7 rounded-lg bg-[#0EA5E9]/15 text-[#0EA5E9] flex items-center justify-center shrink-0"
+                            className="w-7 h-7 rounded-lg bg-[#38BDF8]/20 border border-[#38BDF8]/40 text-[#0284C7] dark:text-[#38BDF8] flex items-center justify-center shrink-0"
                           >
                             <Play size={11} fill="currentColor" />
                           </button>
@@ -2710,13 +2725,13 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               </section>
 
               {/* 2. Section / Map Audio Zones */}
-              <section className="bg-white dark:bg-[#171A23] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] p-4 space-y-3.5">
+              <section className={`rounded-2xl p-4 space-y-3.5 ${EMBOSSED_PANEL_CLASS}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-black">
+                    <h3 className="text-sm font-black text-[#17281E] dark:text-[#F4F8F4]">
                       Map Audio Zones (Sections of the Level)
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-[#949BB0]">
+                    <p className="text-xs text-[#3C5C47] dark:text-[#A4BFA9]">
                       Play area-specific songs or ambience when the hero enters a section of the map.
                     </p>
                   </div>
@@ -2724,7 +2739,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     <button
                       type="button"
                       onClick={() => addAudioZone('music')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#7C5CFF] text-white text-xs font-extrabold whitespace-nowrap hover:opacity-90"
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap normal-case ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
                     >
                       <Plus size={13} />
                       <span>Add Music Zone</span>
@@ -2732,7 +2747,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     <button
                       type="button"
                       onClick={() => addAudioZone('sfx')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0EA5E9] text-white text-xs font-extrabold whitespace-nowrap hover:opacity-90"
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} bg-[#38BDF8] border-[#1D4E68] text-[#171C18] font-extrabold hover:bg-[#5CD0FF]`}
                     >
                       <Plus size={13} />
                       <span>Add Sound FX Zone</span>
@@ -2741,7 +2756,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 </div>
 
                 {zones.length === 0 ? (
-                  <div className="p-5 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-dashed border-slate-300 dark:border-white/[0.12] text-center text-xs text-slate-500 dark:text-[#949BB0]">
+                  <div className="p-5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-dashed border-[#365B43] text-center text-xs text-[#3C5C47] dark:text-[#A4BFA9]">
                     No map audio zones yet. Add a Music Zone or Sound FX Zone to score specific towns, caves, or boss arenas.
                   </div>
                 ) : (
@@ -2749,7 +2764,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     {/* Click-to-place 2D Zone Map + Zone List */}
                     <div className="xl:col-span-5 space-y-2.5">
                       <div
-                        className="relative aspect-square w-full max-w-[260px] mx-auto rounded-xl bg-slate-100 dark:bg-[#10131C] border border-slate-200/80 dark:border-white/[0.08] overflow-hidden cursor-crosshair"
+                        className="relative aspect-square w-full max-w-[260px] mx-auto rounded-xl bg-[#D1E2CE] dark:bg-[#0B1710] border-2 border-[#365B43] overflow-hidden cursor-crosshair"
                         onClick={(e) => {
                           if (!activeZone) return;
                           const rect = e.currentTarget.getBoundingClientRect();
@@ -2763,13 +2778,13 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         title="Click anywhere on map to move the selected Audio Zone"
                       >
                         {/* Terrain Circle hint */}
-                        <div className="absolute inset-4 rounded-full border border-dashed border-slate-300/70 dark:border-white/[0.08] pointer-events-none" />
+                        <div className="absolute inset-4 rounded-full border border-dashed border-[#365B43]/70 pointer-events-none" />
                         {/* Entities */}
                         {currentLevel.entities.map((ent) => (
                           <div
                             key={ent.id}
                             title={ent.name}
-                            className="absolute w-2 h-2 -ml-1 -mt-1 rounded-full bg-slate-400/70 pointer-events-none"
+                            className="absolute w-2 h-2 -ml-1 -mt-1 rounded-full bg-[#4A6B55] dark:bg-[#9CB8A5]/70 pointer-events-none"
                             style={{
                               left: `${ent.position.x * 100}%`,
                               top: `${ent.position.y * 100}%`,
@@ -2780,7 +2795,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         {currentLevel.startPoint && (
                           <div
                             title="Hero Start"
-                            className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full bg-[#20B46A] border-2 border-white pointer-events-none"
+                            className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full bg-[#2BB673] border-2 border-white pointer-events-none"
                             style={{
                               left: `${currentLevel.startPoint.x * 100}%`,
                               top: `${currentLevel.startPoint.y * 100}%`,
@@ -2810,11 +2825,11 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 top: `${z.position.y * 100}%`,
                                 width: `${pctDiameter}%`,
                                 height: `${pctDiameter}%`,
-                                backgroundColor: `${z.colorHex ?? '#7C5CFF'}${isSel ? '38' : '20'}`,
-                                border: `${isSel ? 2 : 1}px solid ${z.colorHex ?? '#7C5CFF'}`,
+                                backgroundColor: `${z.colorHex ?? '#F3C454'}${isSel ? '38' : '20'}`,
+                                border: `${isSel ? 2 : 1}px solid ${z.colorHex ?? '#F3C454'}`,
                               }}
                             >
-                              <span className="text-[9px] font-black text-slate-900 dark:text-white truncate px-1">
+                              <span className="text-[9px] font-black text-[#17281E] dark:text-white truncate px-1">
                                 {z.name}
                               </span>
                             </button>
@@ -2828,14 +2843,14 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             key={z.id}
                             type="button"
                             onClick={() => setSelectedZoneId(z.id)}
-                            className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-left text-xs font-bold transition-colors ${
+                            className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border-2 text-left text-xs font-bold transition-colors ${
                               activeZone?.id === z.id
-                                ? 'bg-[#7C5CFF]/12 border-[#7C5CFF]/50'
-                                : 'bg-slate-50 dark:bg-[#12151E] border-slate-200/70 dark:border-white/[0.06]'
+                                ? 'bg-[#F3C454]/20 border-[#E0A82C] text-[#17281E] dark:text-white'
+                                : 'bg-[#D1E2CE] dark:bg-[#0F1C14] border-[#365B43] text-[#2D4B38] dark:text-[#DCE8DC]'
                             }`}
                           >
                             <span className="truncate">{z.name}</span>
-                            <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0] tabular-nums shrink-0">
+                            <span className="text-[11px] font-semibold text-[#3C5C47] dark:text-[#A4BFA9] tabular-nums shrink-0">
                               {z.kind === 'music' ? 'Music' : 'SFX'} · {z.radiusMeters}m
                             </span>
                           </button>
@@ -2845,9 +2860,9 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
                     {/* Selected Zone Controls */}
                     {activeZone && (
-                      <div className="xl:col-span-7 p-3.5 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.06] space-y-3">
+                      <div className="xl:col-span-7 p-3.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-black">Zone Settings</span>
+                          <span className="text-xs font-black text-[#17281E] dark:text-[#F4F8F4]">Zone Settings</span>
                           <div className="flex items-center gap-2">
                             {currentEntity && (
                               <button
@@ -2858,16 +2873,16 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                     position: { ...currentEntity.position },
                                   }))
                                 }
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#1B202C] text-[11px] font-bold"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[11px] font-bold text-[#17281E] dark:text-[#F4F8F4]"
                               >
-                                <MapPin size={11} className="text-[#7C5CFF]" />
+                                <MapPin size={11} className="text-[#E0A82C] dark:text-[#F3C454]" />
                                 <span>Snap to "{currentEntity.name}"</span>
                               </button>
                             )}
                             <button
                               type="button"
                               onClick={() => deleteZone(activeZone.id)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-[#F2545B]"
+                              className="p-1.5 rounded-lg text-[#4A6B55] dark:text-[#9CB8A5] hover:text-[#F2545B]"
                               title="Delete zone"
                             >
                               <Trash2 size={14} />
@@ -2884,7 +2899,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               onChange={(e) =>
                                 updateZone(activeZone.id, (z) => ({ ...z, name: e.target.value }))
                               }
-                              className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#1B202C] text-xs font-bold"
+                              className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4]"
                             />
                           </div>
                           <div className="space-y-1">
@@ -2897,11 +2912,11 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   clipId: e.target.value || undefined,
                                 }))
                               }
-                              className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#1B202C] text-xs font-bold"
+                              className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4]"
                             >
-                              <option value="">None / Synth Fallback</option>
+                              <option value="" className="bg-white dark:bg-[#15251B]">None / Synth Fallback</option>
                               {clips.map((c) => (
-                                <option key={c.id} value={c.id}>
+                                <option key={c.id} value={c.id} className="bg-white dark:bg-[#15251B]">
                                   [{c.kind === 'music' ? 'Song' : 'SFX'}] {c.name} (
                                   {formatAudioDuration(c.durationSec)})
                                 </option>
@@ -2921,10 +2936,10 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   trigger: e.target.value as 'whileInside' | 'onEnter',
                                 }))
                               }
-                              className="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-[#1B202C] text-xs font-bold"
+                              className="w-full px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4]"
                             >
-                              <option value="whileInside">While Inside Zone</option>
-                              <option value="onEnter">On Entering Zone</option>
+                              <option value="whileInside" className="bg-white dark:bg-[#15251B]">While Inside Zone</option>
+                              <option value="onEnter" className="bg-white dark:bg-[#15251B]">On Entering Zone</option>
                             </select>
                           </div>
                           <div className="space-y-1">
@@ -2937,10 +2952,10 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   loop: e.target.value === 'loop',
                                 }))
                               }
-                              className="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-[#1B202C] text-xs font-bold"
+                              className="w-full px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4]"
                             >
-                              <option value="loop">Loop</option>
-                              <option value="oneOff">One-off</option>
+                              <option value="loop" className="bg-white dark:bg-[#15251B]">Loop</option>
+                              <option value="oneOff" className="bg-white dark:bg-[#15251B]">One-off</option>
                             </select>
                           </div>
                           <div className="space-y-1">
@@ -2957,7 +2972,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   maxDurationSec: Math.max(0, Number(e.target.value) || 0),
                                 }))
                               }
-                              className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#1B202C] text-xs font-bold tabular-nums"
+                              className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-xs font-bold tabular-nums text-[#17281E] dark:text-[#F4F8F4]"
                             />
                           </div>
                           <div className="space-y-1">
@@ -2974,7 +2989,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   radiusMeters: Math.max(3, Math.min(120, Number(e.target.value) || 18)),
                                 }))
                               }
-                              className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#1B202C] text-xs font-bold tabular-nums"
+                              className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-xs font-bold tabular-nums text-[#17281E] dark:text-[#F4F8F4]"
                             />
                           </div>
                         </div>
@@ -2994,7 +3009,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   fadeInSec: Math.max(0, Number(e.target.value) || 0),
                                 }))
                               }
-                              className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#1B202C] text-xs font-bold tabular-nums"
+                              className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-xs font-bold tabular-nums text-[#17281E] dark:text-[#F4F8F4]"
                             />
                           </div>
                           <div className="space-y-1">
@@ -3011,7 +3026,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   fadeOutSec: Math.max(0, Number(e.target.value) || 0),
                                 }))
                               }
-                              className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#1B202C] text-xs font-bold tabular-nums"
+                              className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-xs font-bold tabular-nums text-[#17281E] dark:text-[#F4F8F4]"
                             />
                           </div>
                           <div className="space-y-1">
@@ -3028,7 +3043,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   volume: Number(e.target.value),
                                 }))
                               }
-                              className="w-full accent-[#7C5CFF] mt-1.5"
+                              className="w-full accent-[#F3C454] mt-1.5"
                             />
                           </div>
                         </div>
@@ -3039,36 +3054,36 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               </section>
 
               {/* 3. Quick Logic Audio Trigger Builder */}
-              <section className="bg-white dark:bg-[#171A23] rounded-2xl border border-slate-200/80 dark:border-white/[0.08] p-4 space-y-3.5">
+              <section className={`rounded-2xl p-4 space-y-3.5 ${EMBOSSED_PANEL_CLASS}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-black">
+                    <h3 className="text-sm font-black text-[#17281E] dark:text-[#F4F8F4]">
                       Event &amp; Logic Audio Rules
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-[#949BB0]">
+                    <p className="text-xs text-[#3C5C47] dark:text-[#A4BFA9]">
                       Trigger any song or sound FX when an event fires, and control how long it plays.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => store.setSelectedTab('logic')}
-                    className="px-3 py-1.5 rounded-xl bg-[#A855F7]/15 text-[#A855F7] text-xs font-extrabold whitespace-nowrap hover:bg-[#A855F7]/25"
+                    className={`px-3 py-1.5 rounded-xl text-xs whitespace-nowrap normal-case ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
                   >
                     Open Logic Studio →
                   </button>
                 </div>
 
                 {selectedClip && currentLevel.entities.length > 0 && (
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.06] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
+                  <div className="p-3 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
                     <div className="space-y-1">
                       <FieldLabel text="Entity" />
                       <select
                         value={quickRuleEntityId}
                         onChange={(e) => setQuickRuleEntityId(e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#1B202C] text-xs font-bold"
+                        className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4]"
                       >
                         {currentLevel.entities.map((ent) => (
-                          <option key={ent.id} value={ent.id}>
+                          <option key={ent.id} value={ent.id} className="bg-white dark:bg-[#15251B]">
                             {ent.name} ({EntityKindMeta[ent.kind]?.title ?? ent.kind})
                           </option>
                         ))}
@@ -3079,14 +3094,14 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       <select
                         value={quickRuleWhen}
                         onChange={(e) => setQuickRuleWhen(e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#1B202C] text-xs font-bold"
+                        className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4]"
                       >
-                        <option value="playerTouches">Player touches</option>
-                        <option value="playerNear">Player comes near</option>
-                        <option value="playerUses">Player presses use</option>
-                        <option value="playerTalks">Player talks</option>
-                        <option value="baddiesGone">All baddies gone</option>
-                        <option value="levelStarts">Level starts</option>
+                        <option value="playerTouches" className="bg-white dark:bg-[#15251B]">Player touches</option>
+                        <option value="playerNear" className="bg-white dark:bg-[#15251B]">Player comes near</option>
+                        <option value="playerUses" className="bg-white dark:bg-[#15251B]">Player presses use</option>
+                        <option value="playerTalks" className="bg-white dark:bg-[#15251B]">Player talks</option>
+                        <option value="baddiesGone" className="bg-white dark:bg-[#15251B]">All baddies gone</option>
+                        <option value="levelStarts" className="bg-white dark:bg-[#15251B]">Level starts</option>
                       </select>
                     </div>
                     <div className="space-y-1">
@@ -3094,10 +3109,10 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       <select
                         value={quickRuleMode}
                         onChange={(e) => setQuickRuleMode(e.target.value as 'oneOff' | 'loop')}
-                        className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#1B202C] text-xs font-bold"
+                        className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-xs font-bold text-[#17281E] dark:text-[#F4F8F4]"
                       >
-                        <option value="oneOff">One-off</option>
-                        <option value="loop">Loop</option>
+                        <option value="oneOff" className="bg-white dark:bg-[#15251B]">One-off</option>
+                        <option value="loop" className="bg-white dark:bg-[#15251B]">Loop</option>
                       </select>
                     </div>
                     <div className="space-y-1">
@@ -3109,7 +3124,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         step={0.5}
                         value={quickRuleDuration}
                         onChange={(e) => setQuickRuleDuration(Math.max(0, Number(e.target.value) || 0))}
-                        className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#1B202C] text-xs font-bold tabular-nums"
+                        className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-xs font-bold tabular-nums text-[#17281E] dark:text-[#F4F8F4]"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -3122,7 +3137,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           step={0.1}
                           value={quickRuleFadeIn}
                           onChange={(e) => setQuickRuleFadeIn(Math.max(0, Number(e.target.value) || 0))}
-                          className="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-[#1B202C] text-xs font-bold tabular-nums"
+                          className="w-full px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-xs font-bold tabular-nums text-[#17281E] dark:text-[#F4F8F4]"
                         />
                       </div>
                       <div className="space-y-1">
@@ -3134,14 +3149,14 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           step={0.1}
                           value={quickRuleFadeOut}
                           onChange={(e) => setQuickRuleFadeOut(Math.max(0, Number(e.target.value) || 0))}
-                          className="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-[#1B202C] text-xs font-bold tabular-nums"
+                          className="w-full px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-xs font-bold tabular-nums text-[#17281E] dark:text-[#F4F8F4]"
                         />
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={handleAddQuickAudioRule}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#20B46A] hover:bg-[#16A34A] text-white text-xs font-extrabold whitespace-nowrap"
+                      className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
                     >
                       <FolderPlus size={13} />
                       <span>Add "{selectedClip.name}"</span>
@@ -3154,11 +3169,11 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     {levelRulesWithAudio.map(({ entity, card }) => (
                       <div
                         key={card.id}
-                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.06] text-xs"
+                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs"
                       >
                         <div className="min-w-0 truncate">
-                          <span className="font-extrabold">{entity.name}</span>
-                          <span className="text-slate-500 dark:text-[#949BB0]">
+                          <span className="font-extrabold text-[#17281E] dark:text-[#F4F8F4]">{entity.name}</span>
+                          <span className="text-[#3C5C47] dark:text-[#A4BFA9]">
                             {' '}
                             · When {card.when.key} →{' '}
                             {card.actions
@@ -3183,7 +3198,7 @@ export const AudioStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             store.setSelectedEntityID(entity.id);
                             store.setSelectedTab('logic');
                           }}
-                          className="text-[11px] font-extrabold text-[#A855F7] hover:underline shrink-0"
+                          className="text-[11px] font-extrabold text-[#D97706] dark:text-[#F3C454] hover:underline shrink-0"
                         >
                           Edit Rule
                         </button>

@@ -1044,21 +1044,21 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
       : activeEntity?.name ?? 'Object';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/75">
-      <div className="w-full max-w-[1320px] h-[92dvh] rounded-3xl bg-white dark:bg-[#141822] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80">
+      <div className="w-full max-w-[1320px] h-[92dvh] rounded-3xl bg-[#D7E6D5] dark:bg-[#0D1A12] text-slate-900 dark:text-[#EFE9DB] border-[3px] border-[#365B43] shadow-2xl flex flex-col overflow-hidden">
         {/* Top Studio Header */}
-        <header className="shrink-0 px-4 py-3 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-slate-50/80 dark:bg-[#10141C]">
+        <header className="shrink-0 px-4 py-3 border-b-[3px] border-[#365B43] flex flex-wrap items-center justify-between gap-3 bg-[#E3EFE1] dark:bg-[#15281C]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#F3C454] text-[#171C18] border border-[#2F503B] flex items-center justify-center shrink-0">
               <Paintbrush size={18} />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-black leading-tight truncate">
+              <h2 className="text-sm sm:text-base font-black leading-tight truncate text-[#26734D] dark:text-[#F3C454]">
                 Paint Maker &amp; Degrader
               </h2>
-              <p className="text-[11px] font-semibold text-slate-500 dark:text-[#8E96AB] truncate">
+              <p className="text-[11px] font-semibold text-[#3C5C47] dark:text-[#9CB0A3] truncate">
                 Paint color, hue shifts &amp; surface degradation (chips, cracks, moss, scorch, rust) ·{' '}
-                <span className="text-[#7C5CFF] font-bold">{activeTargetLabel}</span>
+                <span className="text-[#26734D] dark:text-[#F3C454] font-black">{activeTargetLabel}</span>
               </p>
             </div>
           </div>
@@ -1068,7 +1068,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
             <select
               value={targetSource}
               onChange={(e) => setTargetSource(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.1] text-xs font-bold max-w-[220px]"
+              className="px-3 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-bold max-w-[220px]"
             >
               <option value="forestTree">
                 Tree Maker ({currentLevel?.canopyEngine?.treeType ?? 'oak'} forest)
@@ -1084,10 +1084,10 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-xl bg-slate-200/80 dark:bg-[#232938] hover:bg-slate-300 dark:hover:bg-[#2E364A] flex items-center justify-center"
+              className="w-8 h-8 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] flex items-center justify-center hover:bg-rose-500 hover:border-rose-600 hover:text-white transition-colors"
               aria-label="Close Vertex Painter"
             >
-              <X size={16} />
+              <X size={15} />
             </button>
           </div>
         </header>
@@ -1215,12 +1215,12 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
           </div>
 
           {/* Right: Brush Controls Inspector */}
-          <aside className="w-full lg:w-[370px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] flex flex-col min-h-0 bg-white dark:bg-[#141822]">
+          <aside className="w-full lg:w-[370px] shrink-0 border-t lg:border-t-0 lg:border-l-[3px] border-[#365B43] flex flex-col min-h-0 bg-[#E6F0E4] dark:bg-[#15251B]">
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {/* 1. Target Surface Mask (Leaves vs Branches) */}
               {isTreeTarget && (
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB] block">
+                <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3] block">
                     Paint Target Mask
                   </span>
                   <div className="grid grid-cols-3 gap-1.5">

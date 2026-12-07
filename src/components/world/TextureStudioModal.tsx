@@ -558,31 +558,31 @@ export const TextureStudioModal: React.FC<TextureStudioModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-2.5 sm:p-4">
-      <div className="w-full max-w-6xl h-[min(92vh,800px)] rounded-2xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-2.5 sm:p-4">
+      <div className="w-full max-w-6xl h-[min(92vh,800px)] rounded-2xl bg-[#D7E6D5] dark:bg-[#0D1A12] text-slate-900 dark:text-[#EFE9DB] border-[3px] border-[#365B43] shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="shrink-0 px-5 py-3 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-3">
+        <header className="shrink-0 px-5 py-3 border-b-[3px] border-[#365B43] flex items-center justify-between gap-3 bg-[#E3EFE1] dark:bg-[#15281C]">
           <div className="min-w-0">
-            <h2 className="text-base font-extrabold tracking-tight flex items-center gap-2 truncate">
-              <Layers size={16} className="text-[#7C5CFF] shrink-0" />
+            <h2 className="text-base font-black tracking-tight flex items-center gap-2 truncate text-[#26734D] dark:text-[#F3C454]">
+              <Layers size={16} className="text-[#F3C454] shrink-0" />
               <span>Texture Maker</span>
               {activeCount > 0 && (
-                <span className="px-2 py-0.5 rounded-lg bg-[#7C5CFF]/15 text-[#7C5CFF] text-[11px] font-bold">
+                <span className="px-2 py-0.5 rounded-lg bg-[#F3C454] text-[#171C18] border border-[#2F503B] text-[11px] font-black">
                   {activeCount} custom {activeCount === 1 ? 'surface' : 'surfaces'}
                 </span>
               )}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-[#949BB0] truncate">
+            <p className="text-xs text-[#3C5C47] dark:text-[#9CB0A3] truncate">
               Upload seamless maps for trees, rocks, grass, bushes, flowers, paths, fruit, caves &amp; wooden bridges
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-500"
+            className="w-8 h-8 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] flex items-center justify-center hover:bg-rose-500 hover:border-rose-600 hover:text-white transition-colors"
             aria-label="Close Texture Maker"
           >
-            <X size={16} />
+            <X size={15} />
           </button>
         </header>
 
