@@ -533,6 +533,7 @@ const RuleCardEditor: React.FC<{
                         : act.key === 'flyPattern'
                           ? 'baddie-flight-pattern-list'
                           : act.key === 'playAnimation' ||
+                              act.key === 'playHeroMotion' ||
                               act.key === 'doYardChore' ||
                               act.key === 'doSeasonalActivity' ||
                               act.key === 'eatOrDrink' ||

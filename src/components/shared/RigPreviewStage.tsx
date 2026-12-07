@@ -47,6 +47,7 @@ import {
   describeTargetKey,
   instantiateStudioActor,
   listStudioActors,
+  resolveStudioCustomAnimationsAndDefaults,
   type StudioActorDescriptor,
   type StudioActorRuntime,
   type StudioContextPropsState,
@@ -2050,12 +2051,39 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
       }
       refs.instance.setAnimSpeed(asset.animSpeed);
       refs.instance.applyRigSettings(rigSettings);
-      refs.instance.setCustomAnimations(asset.customAnimations, asset.defaultSlotPresets);
+      if (actorTarget) {
+        const resolved = resolveStudioCustomAnimationsAndDefaults(
+          actorTarget,
+          project ?? null,
+          currentLevel ?? null,
+          customAssets
+        );
+        const effectiveDefaults = { ...resolved.defaultSlotPresets };
+        if (resolved.assetMeta?.defaultSlotPresets) {
+          for (const k of Object.keys(resolved.assetMeta.defaultSlotPresets) as CustomClipSlot[]) {
+            if (!asset.defaultSlotPresets?.[k]) {
+              delete effectiveDefaults[k];
+            }
+          }
+        }
+        refs.instance.setCustomAnimations(resolved.customAnimations, effectiveDefaults);
+      } else {
+        refs.instance.setCustomAnimations(asset.customAnimations, asset.defaultSlotPresets);
+      }
     } else {
       const hasIncomingMap = Object.keys(rigSettings.boneMap).length > 0;
       const alreadyMapped = Boolean(refs.instance.proceduralRig?.hasMappedBones());
       if (hasIncomingMap || !alreadyMapped) {
         refs.instance.applyRigSettings(rigSettings);
+      }
+      if (actorTarget) {
+        const resolved = resolveStudioCustomAnimationsAndDefaults(
+          actorTarget,
+          project ?? null,
+          currentLevel ?? null,
+          customAssets
+        );
+        refs.instance.setCustomAnimations(resolved.customAnimations, resolved.defaultSlotPresets);
       }
     }
     if (refs.instance.proceduralRig) {
@@ -2084,6 +2112,15 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
     asset?.customAnimations,
     asset?.defaultSlotPresets,
     rigSettings,
+    project?.customMotionLibrary,
+    project?.heroMotionSlots,
+    project?.heroCustomAssetId,
+    project?.npcMotionSlots,
+    project?.buddyMotionSlots,
+    project?.buddyMotionSlotsByCreature,
+    project?.baddieMotionSlots,
+    project?.customMonsters,
+    currentLevel?.entities,
   ]);
 
   // Live toggle context props (Held Objects, Interacted Stage Props, & Enemy Telegraph ring)

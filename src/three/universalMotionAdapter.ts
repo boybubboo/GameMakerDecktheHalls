@@ -1226,6 +1226,10 @@ function getPoseAnglesByAliases(
   return null;
 }
 
+const _rtHeroEuler = new THREE.Euler(0, 0, 0, 'XYZ');
+const _rtHeroQuat = new THREE.Quaternion();
+const _rtHeroQuatChest = new THREE.Quaternion();
+
 /**
  * Applies a keyframe CustomMotionPreset pose directly onto a procedural HeroRig / NpcRig / CritterRig
  * with smooth blend factor (0..1) and optional upperBodyOnly mask so combat attacks blend over running feet.
@@ -1245,24 +1249,27 @@ export function applyMotionPresetToHeroRigRuntime(
   const blendEuler = (
     target: THREE.Object3D | undefined,
     angles: BonePoseAngles | null,
+    zOffsetRad = 0,
     scale = 1
   ) => {
-    if (!target || !angles) return;
-    const rx = THREE.MathUtils.degToRad(angles[0]) * scale;
-    const ry = THREE.MathUtils.degToRad(angles[1]) * scale;
-    const rz = THREE.MathUtils.degToRad(angles[2]) * scale;
-    target.rotation.x = THREE.MathUtils.lerp(target.rotation.x, rx, w);
-    target.rotation.y = THREE.MathUtils.lerp(target.rotation.y, ry, w);
-    target.rotation.z = THREE.MathUtils.lerp(target.rotation.z, rz, w);
+    if (!target) return;
+    const rx = angles ? THREE.MathUtils.degToRad(angles[0]) * scale : 0;
+    const ry = angles ? THREE.MathUtils.degToRad(angles[1]) * scale : 0;
+    const rz = (angles ? THREE.MathUtils.degToRad(angles[2]) * scale : 0) + zOffsetRad;
+    _rtHeroEuler.set(rx, ry, rz, 'XYZ');
+    _rtHeroQuat.setFromEuler(_rtHeroEuler);
+    target.quaternion.slerp(_rtHeroQuat, w);
   };
 
   if (!upperBodyOnly) {
     blendEuler(rig.bodyPivot, getPoseAnglesByAliases(bones, ['Hips', 'hips', 'Pelvis']));
-    if (Math.abs(hipsOffsetY) > 0.0005) {
-      const refRatio = preset.hipsHeightRef && preset.hipsHeightRef > 0.05 ? 0.56 / preset.hipsHeightRef : 1;
-      const targetY = Math.max(0.05, baseBodyY + hipsOffsetY * THREE.MathUtils.clamp(refRatio, 0.4, 2.2));
-      rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, targetY, w);
-    }
+    const refRatio =
+      preset.hipsHeightRef && preset.hipsHeightRef > 0.05 ? 0.56 / preset.hipsHeightRef : 1;
+    const targetY = Math.max(
+      0.05,
+      baseBodyY + hipsOffsetY * THREE.MathUtils.clamp(refRatio, 0.4, 2.2)
+    );
+    rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, targetY, w);
     blendEuler(rig.legL, getPoseAnglesByAliases(bones, ['LeftUpperLeg', 'leftUpperLeg']));
     blendEuler(rig.legR, getPoseAnglesByAliases(bones, ['RightUpperLeg', 'rightUpperLeg']));
   }
@@ -1271,19 +1278,39 @@ export function applyMotionPresetToHeroRigRuntime(
     typeof preset.canonicalArmRestDeg === 'number' && Math.abs(preset.canonicalArmRestDeg) > 0.5
       ? THREE.MathUtils.degToRad(preset.canonicalArmRestDeg)
       : 0;
-  blendEuler(rig.spinePivot, getPoseAnglesByAliases(bones, ['Spine', 'spine', 'Chest', 'chest']));
+  const spineAng = getPoseAnglesByAliases(bones, ['Spine', 'spine']);
+  const chestAng = getPoseAnglesByAliases(bones, ['Chest', 'chest', 'UpperChest', 'upperChest']);
+  if (rig.spinePivot) {
+    if (spineAng || chestAng) {
+      _rtHeroEuler.set(
+        THREE.MathUtils.degToRad(spineAng?.[0] ?? 0),
+        THREE.MathUtils.degToRad(spineAng?.[1] ?? 0),
+        THREE.MathUtils.degToRad(spineAng?.[2] ?? 0),
+        'XYZ'
+      );
+      _rtHeroQuat.setFromEuler(_rtHeroEuler);
+      if (chestAng) {
+        _rtHeroEuler.set(
+          THREE.MathUtils.degToRad(chestAng[0] * 0.75),
+          THREE.MathUtils.degToRad(chestAng[1] * 0.75),
+          THREE.MathUtils.degToRad(chestAng[2] * 0.75),
+          'XYZ'
+        );
+        _rtHeroQuatChest.setFromEuler(_rtHeroEuler);
+        _rtHeroQuat.multiply(_rtHeroQuatChest);
+      }
+      rig.spinePivot.quaternion.slerp(_rtHeroQuat, w);
+    } else {
+      _rtHeroQuat.identity();
+      rig.spinePivot.quaternion.slerp(_rtHeroQuat, w);
+    }
+  }
   blendEuler(rig.head, getPoseAnglesByAliases(bones, ['Head', 'head']));
   const armLAng = getPoseAnglesByAliases(bones, ['LeftUpperArm', 'leftUpperArm']);
   const armRAng = getPoseAnglesByAliases(bones, ['RightUpperArm', 'rightUpperArm']);
-  blendEuler(rig.armL, armLAng);
-  if (canonicalArmRad !== 0 && armLAng) {
-    rig.armL.rotation.z = THREE.MathUtils.lerp(rig.armL.rotation.z, rig.armL.rotation.z + canonicalArmRad, w);
-  }
+  blendEuler(rig.armL, armLAng, armLAng || !upperBodyOnly ? canonicalArmRad : 0);
   blendEuler(rig.forearmL, getPoseAnglesByAliases(bones, ['LeftLowerArm', 'leftLowerArm']));
-  blendEuler(rig.armR, armRAng);
-  if (canonicalArmRad !== 0 && armRAng) {
-    rig.armR.rotation.z = THREE.MathUtils.lerp(rig.armR.rotation.z, rig.armR.rotation.z - canonicalArmRad, w);
-  }
+  blendEuler(rig.armR, armRAng, armRAng || !upperBodyOnly ? -canonicalArmRad : 0);
   blendEuler(rig.forearmR, getPoseAnglesByAliases(bones, ['RightLowerArm', 'rightLowerArm']));
 
   // Creature hybrid parts if present
@@ -1291,9 +1318,12 @@ export function applyMotionPresetToHeroRigRuntime(
     | { tail?: THREE.Group; wingL?: THREE.Group; wingR?: THREE.Group }
     | undefined;
   if (cRefs) {
-    blendEuler(cRefs.tail, getPoseAnglesByAliases(bones, ['Tail', 'tail']));
-    blendEuler(cRefs.wingL, getPoseAnglesByAliases(bones, ['LeftWing', 'leftWing']));
-    blendEuler(cRefs.wingR, getPoseAnglesByAliases(bones, ['RightWing', 'rightWing']));
+    const tailAng = getPoseAnglesByAliases(bones, ['Tail', 'tail']);
+    const wingLAng = getPoseAnglesByAliases(bones, ['LeftWing', 'leftWing']);
+    const wingRAng = getPoseAnglesByAliases(bones, ['RightWing', 'rightWing']);
+    if (tailAng) blendEuler(cRefs.tail, tailAng);
+    if (wingLAng) blendEuler(cRefs.wingL, wingLAng);
+    if (wingRAng) blendEuler(cRefs.wingR, wingRAng);
   }
 }
 
@@ -1311,24 +1341,30 @@ export function applyMotionPresetToBaddieRigRuntime(
   const w = THREE.MathUtils.clamp(blend, 0, 1);
   if (w <= 0.001) return;
 
-  const blendRot = (obj: THREE.Object3D | undefined, keys: string[]) => {
+  const blendRot = (obj: THREE.Object3D | undefined, keys: string[], fallbackZero = true) => {
+    if (!obj) return;
     const a = getPoseAnglesByAliases(bones, keys);
-    if (!obj || !a) return;
-    obj.rotation.x = THREE.MathUtils.lerp(obj.rotation.x, THREE.MathUtils.degToRad(a[0]), w);
-    obj.rotation.y = THREE.MathUtils.lerp(obj.rotation.y, THREE.MathUtils.degToRad(a[1]), w);
-    obj.rotation.z = THREE.MathUtils.lerp(obj.rotation.z, THREE.MathUtils.degToRad(a[2]), w);
+    if (!a && !fallbackZero) return;
+    const rx = a ? THREE.MathUtils.degToRad(a[0]) : 0;
+    const ry = a ? THREE.MathUtils.degToRad(a[1]) : 0;
+    const rz = a ? THREE.MathUtils.degToRad(a[2]) : 0;
+    obj.rotation.x = THREE.MathUtils.lerp(obj.rotation.x, rx, w);
+    obj.rotation.y = THREE.MathUtils.lerp(obj.rotation.y, ry, w);
+    obj.rotation.z = THREE.MathUtils.lerp(obj.rotation.z, rz, w);
   };
 
   blendRot(rig.bodyPivot, ['Hips', 'hips', 'MonsterBodyPivot']);
-  if (Math.abs(hipsOffsetY) > 0.0005) {
-    rig.bodyPivot.position.y = THREE.MathUtils.lerp(rig.bodyPivot.position.y, Math.max(0.04, baseY + hipsOffsetY), w);
-  }
+  rig.bodyPivot.position.y = THREE.MathUtils.lerp(
+    rig.bodyPivot.position.y,
+    Math.max(0.04, baseY + hipsOffsetY),
+    w
+  );
   blendRot(rig.torso, ['Spine', 'spine', 'Chest', 'chest']);
   blendRot(rig.head, ['Head', 'head']);
   blendRot(rig.armL, ['LeftUpperArm', 'leftUpperArm']);
   blendRot(rig.armR, ['RightUpperArm', 'rightUpperArm']);
-  blendRot(rig.wingL, ['LeftWing', 'leftWing', 'Wing_L_Inner']);
-  blendRot(rig.wingR, ['RightWing', 'rightWing', 'Wing_R_Inner']);
+  blendRot(rig.wingL, ['LeftWing', 'leftWing', 'Wing_L_Inner'], false);
+  blendRot(rig.wingR, ['RightWing', 'rightWing', 'Wing_R_Inner'], false);
 }
 
 export function presetHasLegTracks(preset: CustomMotionPreset): boolean {

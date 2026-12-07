@@ -524,6 +524,9 @@ export const BehaviorVocabulary = {
     { key: 'isSummer', label: 'it is warm summer weather', needsDetail: false, detailHint: '', symbol: 'drop.fill' },
     { key: 'isNightTime', label: 'it is night time', needsDetail: false, detailHint: '', symbol: 'moon.stars.fill' },
     { key: 'neighborNear', label: 'another villager is nearby', needsDetail: false, detailHint: '', symbol: 'person.2.fill' },
+    { key: 'holdingItem', label: 'the player is holding', needsDetail: true, detailHint: 'fishingPole / axe / sword', symbol: 'bag.fill' },
+    { key: 'fishingPhase', label: 'fishing is in phase', needsDetail: true, detailHint: 'waiting / bite / reeling', symbol: 'drop.fill' },
+    { key: 'nearPropKind', label: 'the player is near prop', needsDetail: true, detailHint: 'choppingLog / tree / water', symbol: 'figure.stand' },
   ] as ClauseDefinition[],
 
   actions: [
@@ -536,6 +539,7 @@ export const BehaviorVocabulary = {
     { key: 'landAndAttack', label: 'land and ground-slam', needsDetail: true, detailHint: 'groundPound', symbol: 'hammer.fill' },
     { key: 'enrage', label: 'enrage (faster & fiercer)', needsDetail: false, detailHint: '', symbol: 'flame.fill' },
     { key: 'playAnimation', label: 'play an action', needsDetail: true, detailHint: 'sweep / chopWood / iceSkate / throwSnowball / pickFruit', symbol: 'figure.dance' },
+    { key: 'playHeroMotion', label: 'hero plays a motion', needsDetail: true, detailHint: 'fishingCast / chopWood / swing / preset name', symbol: 'figure.dance' },
     { key: 'liveVillageRoutine', label: 'live autonomous village routine', needsDetail: true, detailHint: 'auto / cave / hollow / nest / cabin / rock', symbol: 'pawprint.fill' },
     { key: 'doYardChore', label: 'do a home or yard chore', needsDetail: true, detailHint: 'sweep / rake / hoe / waterGarden / forage / tinker', symbol: 'sparkles' },
     { key: 'doSeasonalActivity', label: 'do a seasonal activity', needsDetail: true, detailHint: 'chopWood / gatherWood / iceSkate / throwSnowball / pickFruit / swim', symbol: 'snowflake' },

@@ -43,7 +43,7 @@ const DEFAULT_SAMPLE_COUNT = 64;
 
 function guessClipSlotFromName(name: string): CustomClipSlot {
   const n = name.toLowerCase();
-  // Specific chores / daily life / expressions before generic autoMap
+  // Specific chores / daily life / expressions before locomotion & generic autoMap
   if (/\brake\b|raking/.test(n)) return 'rake';
   if (/\bhoe\b|hoeing|till/.test(n)) return 'hoe';
   if (/sweep|broom/.test(n)) return 'sweep';
@@ -61,13 +61,30 @@ function guessClipSlotFromName(name: string): CustomClipSlot {
   if (/skate/.test(n)) return 'iceSkate';
   if (/snowball/.test(n)) return 'throwSnowball';
   if (/tinker|hammer|forge|craft/.test(n)) return 'tinker';
-  if (/dance|hiphop|salsa|jazz|samba|groove/.test(n)) return 'dance';
+  if (/dance|hiphop|salsa|jazz|samba|groove|macarena|gangnam|flair/.test(n)) return 'dance';
   if (/cheer|victory|celebrat/.test(n)) return 'celebrate';
   if (/wave|hello/.test(n)) return 'wave';
   if (/talk|speak|chat|argue/.test(n)) return 'talk';
+  if (/dying|death|\bdie\b|fall.*dead/.test(n)) return 'dying';
+  if (/hurt|pain|damage|hit.*react|get.*hit|stagger/.test(n)) return 'hurt';
+  if (/knock.*down|knockdown/.test(n)) return 'knockdown';
+  if (/get.*up|stand.*up|kip.*up/.test(n)) return 'getUp';
+  if (/block|guard|shield|parry/.test(n)) return 'block';
+  if (/crouch|sneak|stealth|creep/.test(n)) {
+    return /sneak|stealth|creep/.test(n) ? 'sneak' : 'crouch';
+  }
+  if (/\brun\b|running|sprint|jog|jogging|dash|fast.*run/.test(n)) return 'run';
+  if (/\bwalk\b|walking|strut|stroll|march|swagger/.test(n)) return 'walk';
+  if (/jump|jumping|hop|leap/.test(n)) return 'jump';
+  if (/swim|tread|paddle/.test(n)) return 'swim';
+  if (/stair/.test(n)) return 'climbStairs';
+  if (/climb|ladder/.test(n)) return 'climbVertical';
+  if (/\bsit\b|sitting|seated|chair/.test(n)) return 'sit';
+  if (/sleep|lying|nap/.test(n)) return 'sleep';
   if (/idle|stand|breath|wait/.test(n)) return 'idle';
-  if (/dying|death|\bdie\b/.test(n)) return 'dying';
-  if (/block|guard|shield/.test(n)) return 'block';
+  if (/punch|jab|hook|uppercut/.test(n)) return 'punch';
+  if (/\bkick\b|roundhouse/.test(n)) return 'kick';
+  if (/slash|sword|attack|combo|strike/.test(n)) return 'attack';
 
   const auto = autoMapAnimationClips([name]);
   const entries = Object.entries(auto) as [CustomClipSlot, string | undefined][];
@@ -974,9 +991,7 @@ export async function parseAndInspectBulkMotionFiles(
             : clipList.length > 1
             ? `${cleanFileBaseName(file.name)} · ${diag.name}`
             : diag.name;
-        const guessedSlot: CustomClipSlot = autoCategorize
-          ? suggestSlotForMotionClip(`${file.name} ${rawClipName}`)
-          : 'interact';
+        const guessedSlot: CustomClipSlot = suggestSlotForMotionClip(`${file.name} ${rawClipName}`);
         const guessedCat: MotionLibraryCategory = autoCategorize
           ? guessMotionCategory(`${file.name} ${rawClipName}`, guessedSlot)
           : 'custom';

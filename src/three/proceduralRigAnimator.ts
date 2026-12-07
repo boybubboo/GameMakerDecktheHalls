@@ -2043,6 +2043,18 @@ export class ProceduralRigController {
     this.defaultSlotPresets = defaults ? { ...defaults } : {};
   }
 
+  public hasExplicitDefaultForSlot(slot: CustomClipSlot): boolean {
+    const presetId = this.defaultSlotPresets[slot];
+    if (!presetId) return false;
+    const found = this.customAnimations.find((p) => p.id === presetId);
+    if (!found || found.keyframes.length === 0) return false;
+    const isUneditedBuiltinDrink =
+      slot === 'drink' &&
+      found.id === 'sb_skill_drink' &&
+      found.sourceType !== 'custom';
+    return !isUneditedBuiltinDrink;
+  }
+
   public getDefaultPresetForSlot(slot: CustomClipSlot): CustomMotionPreset | null {
     const presetId = this.defaultSlotPresets[slot];
     if (presetId) {
@@ -2463,14 +2475,17 @@ export class ProceduralRigController {
   private prepareRuntimeTransition(
     driverKey: string,
     blendInSec: number,
-    blendOutSec: number
+    blendOutSec: number,
+    exactBlendIn = false
   ) {
     if (
       this.hasLivePoseForTransition &&
       this.lastMotionDriverKey &&
       driverKey !== this.lastMotionDriverKey
     ) {
-      const dur = Math.max(blendInSec, this.lastMotionBlendOutSec * 0.85);
+      const dur = exactBlendIn
+        ? blendInSec
+        : Math.max(blendInSec, this.lastMotionBlendOutSec * 0.85);
       this.beginPoseTransition(dur);
     }
     this.lastMotionDriverKey = driverKey;
@@ -2680,9 +2695,15 @@ export class ProceduralRigController {
       slot === 'waterGarden' ||
       slot === 'tinker' ||
       slot === 'fishing' ||
+      slot === 'fishingCast' ||
+      slot === 'fishingBite' ||
+      slot === 'fishingReel' ||
       slot === 'bowPull';
     const leftSlotHoldsObject =
       slot === 'fishing' ||
+      slot === 'fishingCast' ||
+      slot === 'fishingBite' ||
+      slot === 'fishingReel' ||
       slot === 'bowPull' ||
       slot === 'rake' ||
       slot === 'hoe' ||
@@ -2754,6 +2775,9 @@ export class ProceduralRigController {
       slot === 'sweep' ||
       slot === 'dig' ||
       slot === 'fishing' ||
+      slot === 'fishingCast' ||
+      slot === 'fishingBite' ||
+      slot === 'fishingReel' ||
       slot === 'pull' ||
       slot === 'lift' ||
       slot === 'bowPull' ||
@@ -4006,6 +4030,11 @@ export class ProceduralRigController {
     }
   }
 
+  public resetActionTime() {
+    this.slotElapsed = 0;
+    this.attackElapsed = 0;
+  }
+
   public update(dt: number, slot: CustomClipSlot, speed = 1) {
     const rawClampedDt = Math.min(0.08, Math.max(0, dt));
     this.updateEyelidBlinks(rawClampedDt);
@@ -4247,28 +4276,48 @@ export class ProceduralRigController {
     if (!this.testOverride) {
       const customPreset = this.getDefaultPresetForSlot(slot);
       if (customPreset) {
-        const isSnappySlot =
-          slot === 'attack' || slot === 'swing' || slot === 'jump' || slot === 'hurt';
+        const isCombatAttackSlot =
+          slot === 'attack' ||
+          slot === 'swing' ||
+          slot === 'chopWood' ||
+          slot === 'stab' ||
+          slot === 'punch' ||
+          slot === 'kick' ||
+          slot === 'dig' ||
+          slot === 'fishingCast' ||
+          slot === 'fishingReel';
+        const isSnappySlot = isCombatAttackSlot || slot === 'jump' || slot === 'hurt';
         const defaultIn =
           customPreset.sourceType === 'mixamo'
-            ? isSnappySlot
-              ? 0.16
+            ? isCombatAttackSlot
+              ? 0.06
+              : isSnappySlot
+              ? 0.1
               : 0.26
+            : isCombatAttackSlot
+            ? 0.06
             : isSnappySlot
-            ? 0.12
+            ? 0.1
             : 0.22;
-        const defaultOut = customPreset.sourceType === 'mixamo' ? 0.28 : 0.22;
+        const effectiveBlendIn = isCombatAttackSlot
+          ? Math.min(customPreset.blendInSec ?? defaultIn, 0.07)
+          : (customPreset.blendInSec ?? defaultIn);
+        const defaultOut = customPreset.sourceType === 'mixamo' ? 0.24 : 0.22;
         this.prepareRuntimeTransition(
           `preset:${slot}:${customPreset.id}`,
-          customPreset.blendInSec ?? defaultIn,
-          customPreset.blendOutSec ?? defaultOut
+          effectiveBlendIn,
+          customPreset.blendOutSec ?? defaultOut,
+          isCombatAttackSlot
         );
         const dur = Math.max(0.15, customPreset.duration);
         const rawNorm = this.slotElapsed / dur;
         const tNorm = customPreset.loop ? rawNorm % 1 : Math.min(1, rawNorm);
         this.applyCustomPresetAtTime(customPreset, tNorm);
         this.applyActivePoseTransition(clampedDt);
-        this.smoothLiveBoneQuaternions(clampedDt, this.transitionDuration > 0 ? 28 : 18);
+        const smoothLambda = isCombatAttackSlot
+          ? (this.transitionDuration > 0 ? 44 : 36)
+          : (this.transitionDuration > 0 ? 28 : 18);
+        this.smoothLiveBoneQuaternions(clampedDt, smoothLambda);
         this.hasLivePoseForTransition = true;
         return;
       }

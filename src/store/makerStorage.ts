@@ -39,10 +39,14 @@ import {
   buildCanopyConfigFromUserDefaults,
   loadDefaultTreeStyles,
 } from '../utils/defaultTreeStyles';
+import {
+  loadMotionVaultSync,
+  mergeMotionVaultIntoProject,
+} from '../utils/motionVault';
 
 export const STORAGE_KEY = 'maker.projects.v1';
 export const MAX_UNDO_HISTORY = 12;
-export const LOCAL_STORAGE_FALLBACK_MAX_BYTES = 256 * 1024;
+export const LOCAL_STORAGE_FALLBACK_MAX_BYTES = 1536 * 1024;
 export const THEME_KEY = 'maker.theme.v1';
 export const VIEWPORT_QUALITY_KEY = 'maker.viewportQuality.v1';
 
@@ -299,11 +303,15 @@ export function migrateProject(proj: GameProject): GameProject {
 }
 
 export function loadInitialProjects(): GameProject[] {
+  const applyVault = (list: GameProject[]) => {
+    const vault = loadMotionVaultSync();
+    return list.map((p) => mergeMotionVaultIntoProject(p, vault));
+  };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return starterProjects();
+    if (!raw) return applyVault(starterProjects());
     const parsed = JSON.parse(raw) as GameProject[];
-    if (!Array.isArray(parsed) || parsed.length === 0) return starterProjects();
+    if (!Array.isArray(parsed) || parsed.length === 0) return applyVault(starterProjects());
 
     const shouldWarmForest = localStorage.getItem(WARM_SKY_MIGRATION_KEY) !== '1';
     const shouldOrganicMoss = localStorage.getItem(ORGANIC_MOSS_MIGRATION_KEY) !== '1';
@@ -510,9 +518,9 @@ export function loadInitialProjects(): GameProject[] {
     if (shouldBotwDefaultCanopy) {
       localStorage.setItem(BOTW_DEFAULT_CANOPY_MIGRATION_KEY, '1');
     }
-    return migrated;
+    return applyVault(migrated);
   } catch {
-    return starterProjects();
+    return applyVault(starterProjects());
   }
 }
 

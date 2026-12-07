@@ -80,6 +80,7 @@ export interface CustomModelInstance {
   currentSlot: CustomClipSlot;
   activeDriver: 'clip' | 'procedural' | 'custom' | 'none';
   setAction: (slot: CustomClipSlot, fadeSec?: number) => void;
+  resetActionTime?: () => void;
   update: (dt: number, speedMultiplier?: number) => void;
   applyRigSettings: (next: CustomRigSettings) => void;
   setCustomAnimations: (
@@ -1089,6 +1090,9 @@ function instantiateFromCached(
       'throw',
       'sleep',
       'fishing',
+      'fishingCast',
+      'fishingBite',
+      'fishingReel',
       'lift',
       'pull',
       'push',
@@ -1130,7 +1134,17 @@ function instantiateFromCached(
       const entry = targetName ? clipByName.get(targetName) : undefined;
       if (entry) {
         const act = mixer.clipAction(entry.clip);
-        if (slot === 'jump' || slot === 'attack' || slot === 'swing' || slot === 'throw' || slot === 'punch' || slot === 'kick' || slot === 'stab') {
+        if (
+          slot === 'jump' ||
+          slot === 'attack' ||
+          slot === 'swing' ||
+          slot === 'throw' ||
+          slot === 'punch' ||
+          slot === 'kick' ||
+          slot === 'stab' ||
+          slot === 'fishingCast' ||
+          slot === 'fishingReel'
+        ) {
           act.setLoop(THREE.LoopOnce, 1);
           act.clampWhenFinished = true;
         }
@@ -1173,6 +1187,7 @@ function instantiateFromCached(
   };
 
   const hasCustomDefaultForSlot = (slot: CustomClipSlot): boolean => {
+    if (proceduralRig?.hasExplicitDefaultForSlot(slot)) return true;
     if (instance.rigSettings.mode === 'clips') return false;
     return Boolean(proceduralRig?.getDefaultPresetForSlot(slot));
   };
@@ -1266,6 +1281,12 @@ function instantiateFromCached(
           proceduralRig?.resetToRestPose();
         }
         instance.activeDriver = 'none';
+      }
+    },
+    resetActionTime() {
+      proceduralRig?.resetActionTime();
+      if (instance.activeDriver === 'clip' && activeClipAction) {
+        activeClipAction.time = 0;
       }
     },
     update(dt: number, speedMultiplier = 1) {

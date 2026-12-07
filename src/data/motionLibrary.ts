@@ -232,10 +232,13 @@ export const STANDARD_MOTION_SLOTS: StandardMotionSlotOption[] = [
   // Object interactions
   { slot: 'sit', label: 'Sit', group: 'object', hint: 'Seated hip & knee bend for chairs, logs, rocks, stumps' },
   { slot: 'hold', label: 'Hold / Carry', group: 'object', hint: 'Grip pose for held items' },
-  { slot: 'swing', label: 'Swing Tool (Axe)', group: 'object', hint: 'Forehand axe or heavy tool swing' },
+  { slot: 'swing', label: 'Axe: Sideways Chop (Tree / Enemy)', group: 'object', hint: 'Horizontal sideways axe swing for felling trees or fighting' },
   { slot: 'throw', label: 'Throw', group: 'object', hint: 'Overhand wind-up & release' },
   { slot: 'sleep', label: 'Sleep / Lie Down', group: 'object', hint: 'Reclined rest pose' },
-  { slot: 'fishing', label: 'Fishing', group: 'object', hint: 'Cast and hold fishing rod' },
+  { slot: 'fishingCast', label: 'Fishing: Cast Line Out', group: 'object', hint: 'Overhand backswing and whip cast toward water' },
+  { slot: 'fishing', label: 'Fishing: Hold Pole Idle', group: 'object', hint: 'Hold fishing pole steady waiting for a nibble' },
+  { slot: 'fishingBite', label: 'Fishing: Fish Bite Tug', group: 'object', hint: 'Brace and react when a fish tugs the bobber' },
+  { slot: 'fishingReel', label: 'Fishing: Pull & Reel In', group: 'object', hint: 'Yank fishing pole up and back to land the catch' },
   { slot: 'lift', label: 'Lift', group: 'object', hint: 'Hoist crate or rock upward' },
   { slot: 'pull', label: 'Pull', group: 'object', hint: 'Lean back pulling rope or lever' },
   { slot: 'push', label: 'Push', group: 'object', hint: 'Two-handed forward push (objects & characters)' },
@@ -268,7 +271,7 @@ export const STANDARD_MOTION_SLOTS: StandardMotionSlotOption[] = [
   { slot: 'warmUp', label: 'Warm Hands / Shiver', group: 'character', hint: 'Rub hands near face and hug torso for winter warmth' },
   { slot: 'listenNod', label: 'Listen & Nod', group: 'character', hint: 'Attentive head tilt and conversational nods' },
   { slot: 'greetBow', label: 'Polite Bow / Tip Hat', group: 'character', hint: 'Charming storybook greeting bow on the trail' },
-  { slot: 'chopWood', label: 'Chop Firewood (Fall/Winter)', group: 'object', hint: 'Two-handed overhead woodcutter axe chop onto log' },
+  { slot: 'chopWood', label: 'Axe: Chop Wood at Stump (Overhand)', group: 'object', hint: 'Two-handed overhead downward axe chop onto chopping stump' },
   { slot: 'gatherWood', label: 'Gather Firewood (Fall/Winter)', group: 'object', hint: 'Scoop split firewood and cradle log bundle in arms' },
   { slot: 'iceSkate', label: 'Ice Skate Glide (Winter)', group: 'core', hint: 'Graceful alternating skating push-glides on frozen rivers' },
   { slot: 'throwSnowball', label: 'Throw Snowball (Winter)', group: 'character', hint: 'Scoop snow, pack snowball, and toss playfully' },
@@ -299,7 +302,7 @@ export const MOTION_SLOT_METADATA: MotionSlotMetadata[] = [
 
   // Hero combat & defense
   { slot: 'attack', label: 'Sword Swing', roleCategory: 'combat', categories: ['hero', 'npc'], recommendedDurationSec: [0.32, 0.95], defaultDuration: 0.52, loop: false, description: 'Backswing windup into crisp forehand blade cleave.' },
-  { slot: 'swing', label: 'Axe / Heavy Chop', roleCategory: 'combat', categories: ['hero', 'npc'], recommendedDurationSec: [0.4, 1.1], defaultDuration: 0.65, loop: false, description: 'Two-beat overhead & diagonal heavy tool chop.' },
+  { slot: 'swing', label: 'Axe: Sideways Chop (Tree / Enemy)', roleCategory: 'combat', categories: ['hero', 'npc'], recommendedDurationSec: [0.4, 1.1], defaultDuration: 0.65, loop: false, description: 'Horizontal sideways axe cleave for forest trees and enemies.' },
   { slot: 'block', label: 'Shield Lift (Block)', roleCategory: 'combat', categories: ['hero'], recommendedDurationSec: [0.2, 1.6], defaultDuration: 0.8, loop: true, description: 'Raises left-arm shield across front guard with sword ready.' },
   { slot: 'parry', label: 'Shield Bash / Parry', roleCategory: 'combat', categories: ['hero'], recommendedDurationSec: [0.25, 0.75], defaultDuration: 0.45, loop: false, description: 'Snap shield forward to deflect incoming blows.' },
   { slot: 'stab', label: 'Forward Stab / Thrust', roleCategory: 'combat', categories: ['hero', 'npc'], recommendedDurationSec: [0.3, 0.85], defaultDuration: 0.52, loop: false, description: 'Quick lunge and forward point thrust.' },
@@ -348,7 +351,10 @@ export const MOTION_SLOT_METADATA: MotionSlotMetadata[] = [
   { slot: 'sit', label: 'Sit Down', roleCategory: 'object', categories: ['hero', 'npc'], recommendedDurationSec: [0.8, 2.5], defaultDuration: 1.4, loop: true, description: 'Relaxed seated idle.' },
   { slot: 'hold', label: 'Hold / Carry', roleCategory: 'object', categories: ['hero', 'npc'], recommendedDurationSec: [0.7, 2.2], defaultDuration: 1.2, loop: true, description: 'Carry tool or item in front.' },
   { slot: 'sleep', label: 'Sleep / Lie Down', roleCategory: 'object', categories: ['hero', 'npc'], recommendedDurationSec: [1.2, 3.5], defaultDuration: 2.0, loop: true, description: 'Horizontal resting breathe.' },
-  { slot: 'fishing', label: 'Fishing Cast & Hold', roleCategory: 'object', categories: ['hero', 'npc'], recommendedDurationSec: [0.8, 2.5], defaultDuration: 1.4, loop: true, description: 'Steady rod hold with subtle tug check.' },
+  { slot: 'fishingCast', label: 'Fishing: Cast Line Out', roleCategory: 'object', categories: ['hero', 'npc'], recommendedDurationSec: [0.45, 1.2], defaultDuration: 0.68, loop: false, description: 'Backswing and forward whip to cast the bobber into water.' },
+  { slot: 'fishing', label: 'Fishing: Hold Pole Idle', roleCategory: 'object', categories: ['hero', 'npc'], recommendedDurationSec: [0.9, 2.8], defaultDuration: 1.6, loop: true, description: 'Steady two-hand rod hold while watching water ripples.' },
+  { slot: 'fishingBite', label: 'Fishing: Fish Bite Tug', roleCategory: 'object', categories: ['hero', 'npc'], recommendedDurationSec: [0.35, 1.0], defaultDuration: 0.55, loop: true, description: 'Tense rod tugs and torso brace when a fish bites the line.' },
+  { slot: 'fishingReel', label: 'Fishing: Pull & Reel In', roleCategory: 'object', categories: ['hero', 'npc'], recommendedDurationSec: [0.45, 1.3], defaultDuration: 0.78, loop: false, description: 'Pull fishing pole up and back toward chest to haul in the catch.' },
   { slot: 'lift', label: 'Lift Heavy Crate', roleCategory: 'object', categories: ['hero', 'npc'], recommendedDurationSec: [0.6, 1.8], defaultDuration: 1.0, loop: false, description: 'Squat down and hoist overhead.' },
   { slot: 'pull', label: 'Pull Lever / Rope', roleCategory: 'object', categories: ['hero', 'npc'], recommendedDurationSec: [0.5, 1.6], defaultDuration: 0.9, loop: true, description: 'Lean back tugging steadily.' },
   { slot: 'push', label: 'Push Block', roleCategory: 'object', categories: ['hero', 'npc'], recommendedDurationSec: [0.5, 1.6], defaultDuration: 0.9, loop: true, description: 'Braced forward push cycle.' },
@@ -379,7 +385,7 @@ export const MOTION_SLOT_METADATA: MotionSlotMetadata[] = [
   { slot: 'warmUp', label: 'Warm Hands / Shiver', roleCategory: 'social', categories: ['hero', 'npc', 'buddy'], recommendedDurationSec: [1.1, 2.6], defaultDuration: 1.6, loop: true, description: 'Rubbing hands near face and hugging torso for warmth in winter.' },
   { slot: 'listenNod', label: 'Listen & Nod', roleCategory: 'social', categories: ['hero', 'npc', 'buddy'], recommendedDurationSec: [1.1, 2.6], defaultDuration: 1.6, loop: true, description: 'Attentive head tilt with hands on hips, nodding while a neighbor speaks.' },
   { slot: 'greetBow', label: 'Polite Bow / Tip Hat', roleCategory: 'social', categories: ['hero', 'npc', 'buddy'], recommendedDurationSec: [0.9, 2.2], defaultDuration: 1.35, loop: false, description: 'Charming storybook dip of the head and shoulders when meeting on a trail.' },
-  { slot: 'chopWood', label: 'Chop Firewood (Fall/Winter)', roleCategory: 'object', categories: ['hero', 'npc', 'buddy'], recommendedDurationSec: [0.9, 2.2], defaultDuration: 1.35, loop: true, description: 'Two-handed overhead axe raise and crisp downward firewood splitting chop.' },
+  { slot: 'chopWood', label: 'Axe: Chop Wood at Stump (Overhand)', roleCategory: 'object', categories: ['hero', 'npc', 'buddy'], recommendedDurationSec: [0.7, 2.0], defaultDuration: 1.15, loop: true, description: 'Two-handed overhead raise and downward axe chop onto chopping stump.' },
   { slot: 'gatherWood', label: 'Gather Firewood (Fall/Winter)', roleCategory: 'object', categories: ['hero', 'npc', 'buddy'], recommendedDurationSec: [1.2, 2.8], defaultDuration: 1.85, loop: true, description: 'Stooping to scoop split firewood and cradling a log bundle in both arms.' },
   { slot: 'iceSkate', label: 'Ice Skate Glide (Winter)', roleCategory: 'locomotion', categories: ['hero', 'npc', 'buddy'], recommendedDurationSec: [0.9, 2.2], defaultDuration: 1.35, loop: true, description: 'Graceful alternating skating push-glides across frozen river and stream ice.' },
   { slot: 'throwSnowball', label: 'Pack & Throw Snowball (Winter)', roleCategory: 'social', categories: ['hero', 'npc', 'buddy'], recommendedDurationSec: [1.0, 2.4], defaultDuration: 1.5, loop: false, description: 'Scooping snow, packing a snowball between both hands, and tossing it playfully.' },
@@ -1818,15 +1824,16 @@ export function buildStandardMotionPresetTemplate(
       break;
 
     case 'swing':
+      // Horizontal sideways axe cleave (cutting standing trees or swinging at enemies)
       duration = 0.65;
       loop = false;
       keyframes = [
-        mkFrame(0, { spine: [-14, -30, 0], chest: [-10, -18, 0], rightUpperArm: [-125, -24, 36], rightLowerArm: [-46, 0, 0], leftUpperArm: [-48, 22, -16], leftLowerArm: [-42, 0, 0] }, 0.02, 'easeOut'),
-        mkFrame(0.45, { spine: [22, 28, 0], chest: [14, 20, 0], rightUpperArm: [-45, 38, 18], rightLowerArm: [-18, 0, 0], leftUpperArm: [18, 0, -14], leftUpperLeg: [-22, 0, 0], leftLowerLeg: [30, 0, 0] }, -0.05, 'easeIn'),
-        mkFrame(0.75, { spine: [10, 10, 0], rightUpperArm: [-26, 16, 10] }, -0.02),
-        mkFrame(1.0, { spine: [0, 0, 0] }, 0),
+        mkFrame(0, { spine: [6, -34, 0], chest: [4, -22, 0], head: [-2, 24, 0], rightUpperArm: [-24, -64, 68], rightLowerArm: [-32, 0, 14], leftUpperArm: [-34, 24, -18], leftLowerArm: [-42, 0, 0], leftUpperLeg: [-12, 0, 0], rightUpperLeg: [14, 0, 0] }, 0.01, 'easeOut'),
+        mkFrame(0.45, { spine: [12, 38, 0], chest: [8, 26, 0], head: [-4, -30, 0], rightUpperArm: [-52, 46, 36], rightLowerArm: [-20, 0, -10], leftUpperArm: [-36, -12, -14], leftLowerArm: [-44, 0, 0], leftUpperLeg: [-20, 0, 0], leftLowerLeg: [26, 0, 0], rightUpperLeg: [18, 0, 0] }, -0.03, 'easeIn'),
+        mkFrame(0.76, { spine: [6, 14, 0], rightUpperArm: [-36, 18, 16], rightLowerArm: [-28, 0, 0] }, -0.01),
+        mkFrame(1.0, { spine: [0, 0, 0], rightUpperArm: [-8, 0, 6], leftUpperArm: [0, 0, -6] }, 0),
       ];
-      events = [{ id: uid(), time: 0.45, kind: 'impact', label: 'Axe Chop Impact' }];
+      events = [{ id: uid(), time: 0.45, kind: 'impact', label: 'Sideways Axe Cleave' }];
       break;
 
     case 'block':
@@ -2128,13 +2135,46 @@ export function buildStandardMotionPresetTemplate(
       ];
       break;
 
+    case 'fishingCast':
+      duration = 0.68;
+      loop = false;
+      keyframes = [
+        mkFrame(0, { spine: [-6, -16, 0], chest: [-4, -10, 0], head: [-2, 12, 0], rightUpperArm: [-124, -14, 20], rightLowerArm: [-36, 0, 0], leftUpperArm: [-32, 12, -14], leftLowerArm: [-38, 0, 0], rightUpperLeg: [12, 0, 0], leftUpperLeg: [-12, 0, 0] }, 0.01, 'easeIn'),
+        mkFrame(0.44, { spine: [14, 14, 0], chest: [8, 10, 0], head: [2, -10, 0], rightUpperArm: [-36, 10, 8], rightLowerArm: [-14, 0, 0], leftUpperArm: [-22, -10, -14], leftLowerArm: [-32, 0, 0], leftUpperLeg: [-18, 0, 0], leftLowerLeg: [20, 0, 0] }, -0.015, 'easeOut'),
+        mkFrame(1.0, { spine: [4, 8, 0], rightUpperArm: [-44, 8, 12], rightLowerArm: [-28, 0, 0], leftUpperArm: [-26, -12, -12], leftLowerArm: [-36, 0, 0] }, 0),
+      ];
+      events = [{ id: uid(), time: 0.44, kind: 'impact', label: 'Cast Line Release' }];
+      break;
+
     case 'fishing':
-      duration = 1.4;
+      duration = 1.6;
       loop = true;
       keyframes = [
         mkFrame(0, { spine: [4, 8, 0], rightUpperArm: [-44, 8, 12], rightLowerArm: [-28, 0, 0], leftUpperArm: [-26, -12, -12], leftLowerArm: [-36, 0, 0] }, 0),
-        mkFrame(0.5, { spine: [6, 10, 0], rightUpperArm: [-52, 8, 12], rightLowerArm: [-34, 0, 0], leftUpperArm: [-30, -12, -12], leftLowerArm: [-38, 0, 0] }, 0.015),
+        mkFrame(0.5, { spine: [6, 10, 0], rightUpperArm: [-48, 8, 12], rightLowerArm: [-32, 0, 0], leftUpperArm: [-29, -12, -12], leftLowerArm: [-38, 0, 0] }, 0.012),
       ];
+      break;
+
+    case 'fishingBite':
+      duration = 0.55;
+      loop = true;
+      keyframes = [
+        mkFrame(0, { spine: [10, 12, 0], head: [6, -6, 0], rightUpperArm: [-24, 8, 10], rightLowerArm: [-22, 0, 0], leftUpperArm: [-36, -14, -10], leftLowerArm: [-46, 0, 0], leftUpperLeg: [-16, 0, 0], leftLowerLeg: [20, 0, 0] }, -0.02),
+        mkFrame(0.35, { spine: [-4, 4, 0], head: [-4, -4, 0], rightUpperArm: [-58, 10, 14], rightLowerArm: [-42, 0, 0], leftUpperArm: [-48, -10, -14], leftLowerArm: [-54, 0, 0] }, 0.01),
+        mkFrame(0.7, { spine: [12, 14, 0], head: [8, -8, 0], rightUpperArm: [-20, 6, 8], rightLowerArm: [-18, 0, 0] }, -0.025),
+      ];
+      events = [{ id: uid(), time: 0.35, kind: 'impact', label: 'Bobber Tug' }];
+      break;
+
+    case 'fishingReel':
+      duration = 0.78;
+      loop = false;
+      keyframes = [
+        mkFrame(0, { spine: [10, 12, 0], rightUpperArm: [-28, 8, 10], rightLowerArm: [-24, 0, 0], leftUpperArm: [-38, -12, -12], leftLowerArm: [-44, 0, 0] }, -0.02, 'easeOut'),
+        mkFrame(0.42, { spine: [-18, -24, 0], chest: [-10, -16, 0], head: [-14, 16, 0], rightUpperArm: [-122, -22, 26], rightLowerArm: [-52, 0, 0], leftUpperArm: [-68, 18, -14], leftLowerArm: [-64, 0, 0], rightUpperLeg: [-18, 0, 0], rightLowerLeg: [24, 0, 0], leftUpperLeg: [14, 0, 0] }, 0.02, 'easeOut'),
+        mkFrame(1.0, { spine: [2, 0, 0], rightUpperArm: [-36, 4, 10], rightLowerArm: [-28, 0, 0], leftUpperArm: [-12, 0, -8] }, 0),
+      ];
+      events = [{ id: uid(), time: 0.42, kind: 'impact', label: 'Haul Catch Up' }];
       break;
 
     case 'lift':
@@ -3045,7 +3085,14 @@ function getRecommendedPropsForSlotHint(slot: CustomClipSlot): string[] {
     case 'bask':
       return ['Sunlit Meadow Rocks & Clearing Stumps'];
     case 'swing':
-      return ['Woodcutter Axe', 'Chopping Logs & Forest Trees'];
+      return ['Woodcutter Axe', 'Standing Forest Trees & Combat Enemies'];
+    case 'chopWood':
+      return ['Woodcutter Axe', 'Chopping Log Stump'];
+    case 'fishingCast':
+    case 'fishing':
+    case 'fishingBite':
+    case 'fishingReel':
+      return ['Bamboo Fishing Pole', 'River / Ocean Shoreline'];
     default:
       return ['Works with any character skeleton, NPC routine, or Logic Rule trigger'];
   }

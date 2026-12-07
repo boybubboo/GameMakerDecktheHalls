@@ -137,6 +137,7 @@ import {
   resolveBaddieAIConfig,
   type BaddieActionDef,
 } from '../../data/baddieActionLibrary';
+import { resolveContextualObjectMotion } from '../../data/contextualObjectMotions';
 import {
   computeHeroIncomingDamage,
   computeHeroOutgoingDamage,
@@ -160,6 +161,7 @@ import type {
   CreatureExpressionMood,
   CritterAttitude,
   CritterWarmTrigger,
+  ContextualMotionTrigger,
   CustomClipSlot,
   CustomMotionPreset,
   DialogueOutputMode,
@@ -6343,7 +6345,10 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
         | 'punch'
         | 'kick';
       let activeAttackKind: HeroAttackKind = 'sword';
+      let activeAttackClipSlot: CustomClipSlot = 'attack';
       let activeAttackDuration = ATTACK_DURATION;
+      let activeAttackPresetSpeed = 1;
+      let activeAttackPresetActive = false;
       let chopDidStrike = false;
       let unarmedComboNext: 'punch' | 'kick' = 'punch';
       let pullAnimTimer = 0;
@@ -6412,6 +6417,121 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
       let heroCustomMotionBlend = 0;
       let heroCustomMotionElapsed = 0;
       let heroCustomMotionKey = '';
+      let isHeroMovingNow = false;
+
+      const resolveExplicitHeroPreset = (slot: CustomClipSlot): CustomMotionPreset | null => {
+        const heroMeta = activeProject.heroCustomAssetId
+          ? activeAssets.find((a) => a.id === activeProject.heroCustomAssetId)
+          : undefined;
+        const presetId =
+          activeProject.heroMotionSlots?.[slot] ?? heroMeta?.defaultSlotPresets?.[slot];
+        if (!presetId) return null;
+        const fromHeroMeta = heroMeta?.customAnimations?.find((p) => p.id === presetId);
+        if (fromHeroMeta && fromHeroMeta.keyframes.length > 0) return fromHeroMeta;
+        const fromLib = activeProject.customMotionLibrary?.find((p) => p.id === presetId);
+        if (fromLib && fromLib.keyframes.length > 0) return fromLib;
+        return null;
+      };
+
+      const isNearChoppingStump = (): boolean => {
+        for (let i = 0; i < interactiveProps.length; i++) {
+          const ip = interactiveProps[i];
+          if (ip.rt.alive && ip.kind === 'choppingLog' && !ip.split) {
+            if (Math.hypot(ip.rt.x - heroX, ip.rt.z - heroZ) <= 3.4) return true;
+          }
+        }
+        return false;
+      };
+
+      const isNearStandingTree = (): boolean => {
+        for (let i = 0; i < islandHandles.choppableTrees.length; i++) {
+          const tr = islandHandles.choppableTrees[i];
+          if (!tr.chopped && Math.hypot(tr.x - heroX, tr.z - heroZ) <= 3.4) return true;
+        }
+        return false;
+      };
+
+      const isNearCombatEnemy = (): boolean => {
+        for (let i = 0; i < runtimeEntities.length; i++) {
+          const rt = runtimeEntities[i];
+          if (rt.kind === 'baddie' && rt.alive && Math.hypot(rt.x - heroX, rt.z - heroZ) <= 4.2) {
+            return true;
+          }
+        }
+        return false;
+      };
+
+      const isNearAxeTarget = (): boolean => {
+        return isNearChoppingStump() || isNearStandingTree();
+      };
+
+      const resolveContextualHeroSlot = (
+        objectKey: string,
+        trigger: ContextualMotionTrigger,
+        fallback: CustomClipSlot
+      ): CustomClipSlot => {
+        return resolveContextualObjectMotion(activeProject, objectKey, trigger, fallback).slot;
+      };
+
+      const resolveAttackClipSlot = (kind: HeroAttackKind): CustomClipSlot => {
+        if (kind === 'axe') {
+          let trigger: ContextualMotionTrigger = 'defaultUse';
+          if (isNearChoppingStump()) trigger = 'nearStump';
+          else if (isNearStandingTree()) trigger = 'nearTree';
+          else if (isNearCombatEnemy()) trigger = 'nearEnemy';
+
+          const resolved = resolveContextualObjectMotion(
+            activeProject,
+            'axe',
+            trigger,
+            trigger === 'nearStump' ? 'chopWood' : 'swing'
+          );
+          return resolved.slot;
+        }
+        if (kind === 'sword') {
+          let trigger: ContextualMotionTrigger = 'defaultUse';
+          if (isNearCombatEnemy()) trigger = 'nearEnemy';
+          else if (isHeroMovingNow) trigger = 'moving';
+
+          const resolved = resolveContextualObjectMotion(
+            activeProject,
+            'sword',
+            trigger,
+            trigger === 'moving' ? 'stab' : 'attack'
+          );
+          return resolved.slot;
+        }
+        if (kind === 'shovel') return resolveContextualObjectMotion(activeProject, 'shovel', 'defaultUse', 'dig').slot;
+        if (kind === 'rake') return resolveContextualObjectMotion(activeProject, 'rake', 'defaultUse', 'rake').slot;
+        if (kind === 'hoe') return resolveContextualObjectMotion(activeProject, 'hoe', 'defaultUse', 'hoe').slot;
+        if (kind === 'broom') return resolveContextualObjectMotion(activeProject, 'broom', 'defaultUse', 'sweep').slot;
+        if (kind === 'wateringCan') return resolveContextualObjectMotion(activeProject, 'wateringCan', 'defaultUse', 'waterGarden').slot;
+        if (kind === 'punch') return 'punch';
+        if (kind === 'kick') return 'kick';
+        return 'attack';
+      };
+
+      const startHeroAttackAnim = (kind: HeroAttackKind, fallbackDuration: number) => {
+        activeAttackKind = kind;
+        const slot = resolveAttackClipSlot(kind);
+        activeAttackClipSlot = slot;
+        const explicitPreset = resolveExplicitHeroPreset(slot);
+        if (explicitPreset) {
+          const clipDur = Math.max(0.28, explicitPreset.duration || fallbackDuration);
+          const fitDur = THREE.MathUtils.clamp(clipDur, Math.min(fallbackDuration, clipDur), 1.65);
+          activeAttackDuration = fitDur;
+          activeAttackPresetSpeed = clipDur / fitDur;
+          activeAttackPresetActive = true;
+        } else {
+          activeAttackDuration = fallbackDuration;
+          activeAttackPresetSpeed = 1;
+          activeAttackPresetActive = false;
+        }
+        attackAnimTimer = activeAttackDuration;
+        heroCustom?.resetActionTime?.();
+        heroCustomMotionKey = '';
+        heroCustomMotionElapsed = 0;
+      };
       let heroLogicAnimName: string | null = null;
       let heroLogicAnimTimer = 0;
       let heroLogicAnimDuration = 1;
@@ -10199,6 +10319,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               ? Math.abs(moveZ) > 0.08
               : mag > 0.08) &&
             canWalk;
+          isHeroMovingNow = moving;
           const actualHorizSpeed =
             simDt > 0.0001 ? Math.hypot(heroX - prevHeroX, heroZ - prevHeroZ) / simDt : 0;
           const heroTotalScale = Math.max(0.45, activeProject.heroModelScale ?? 1);
@@ -11228,25 +11349,6 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             }
           }
 
-          const resolveAttackClipSlot = (kind: HeroAttackKind): CustomClipSlot => {
-            if (kind === 'axe') {
-              const hasChopPreset = resolveMotionPresetForRuntime({
-                slot: 'chopWood',
-                actorCategory: 'hero',
-                project: activeProject,
-              });
-              return hasChopPreset ? 'chopWood' : 'swing';
-            }
-            if (kind === 'shovel') return 'dig';
-            if (kind === 'rake') return 'rake';
-            if (kind === 'hoe') return 'hoe';
-            if (kind === 'broom') return 'sweep';
-            if (kind === 'wateringCan') return 'waterGarden';
-            if (kind === 'punch') return 'punch';
-            if (kind === 'kick') return 'kick';
-            return 'attack';
-          };
-
           if (heroCustom) {
             const isTrulyAirborne =
               !isSwimming &&
@@ -11358,8 +11460,16 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             else if (hugAnimTimer > 0) heroCustom.setAction('hug', 0.1);
             else if (isBowDrawing || grappleAimActive || grapplingHook.phase === 'firing') heroCustom.setAction('bowPull', 0.08);
             else if (grapplingHook.isZipping()) heroCustom.setAction('jump', 0.08);
-            else if (attackAnimTimer > 0)
-              heroCustom.setAction(resolveAttackClipSlot(activeAttackKind), 0.08);
+            else if (fishingState.phase === 'casting' || fishingState.phase === 'dryWhip') {
+              heroCustom.setAction(resolveContextualHeroSlot('fishingPole', 'fishingCast', 'fishingCast'), 0.08);
+            } else if (fishingState.phase === 'waiting') {
+              heroCustom.setAction(resolveContextualHeroSlot('fishingPole', 'fishingWait', 'fishing'), 0.14);
+            } else if (fishingState.phase === 'bite') {
+              heroCustom.setAction(resolveContextualHeroSlot('fishingPole', 'fishingBite', 'fishingBite'), 0.06);
+            } else if (fishingState.phase === 'reeling') {
+              heroCustom.setAction(resolveContextualHeroSlot('fishingPole', 'fishingReel', 'fishingReel'), 0.08);
+            } else if (attackAnimTimer > 0)
+              heroCustom.setAction(activeAttackClipSlot, 0.06);
             else if (isShieldBlockingNow) heroCustom.setAction('block', 0.08);
             else if (heroRecoilTimer > 0) {
               const hurtPreset = resolveMotionPresetForRuntime({
@@ -11441,16 +11551,18 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             const climbActiveMove =
               isClimbing && (Math.abs(moveZ) > 0.12 || Math.abs(moveX) > 0.12);
             const spd =
-              (activeProject.heroAnimSpeed ?? 1) *
-              (isClimbing
-                ? climbActiveMove
-                  ? 1.0
-                  : 0.05
-                : isSwimming && !moving
-                ? 0.65
-                : isLocomotingOnGround
-                ? locoVelocityRatio
-                : 1);
+              attackAnimTimer > 0 && activeAttackPresetActive
+                ? activeAttackPresetSpeed
+                : (activeProject.heroAnimSpeed ?? 1) *
+                  (isClimbing
+                    ? climbActiveMove
+                      ? 1.0
+                      : 0.05
+                    : isSwimming && !moving
+                    ? 0.65
+                    : isLocomotingOnGround
+                    ? locoVelocityRatio
+                    : 1);
             heroCustom.update(simDt, spd);
             // Apply subtle pelvis slope drop, landing squash, breathing & turn banking additive to heroY
             const customGrounded =
@@ -11636,7 +11748,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               targetLegLX = 0.24 + Math.sin(gameElapsed * 2.9) * 0.14;
               targetLegRX = 0.34 - Math.sin(gameElapsed * 2.9) * 0.14;
             } else if (isSwimming) {
-              if (attackAnimTimer > 0) {
+              if (attackAnimTimer > 0 && !activeAttackPresetActive) {
                 const p = 1 - attackAnimTimer / activeAttackDuration;
                 if (p < 0.28) {
                   const t = p / 0.28;
@@ -11797,6 +11909,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 targetArmRY = -0.32 - draw * 0.18;
                 targetArmRZ = -0.35 - draw * 0.25;
                 targetForearmRX = -0.78 - draw * 0.72;
+              } else if (attackAnimTimer > 0 && activeAttackPresetActive) {
+                // Assigned Mixamo/custom attack motion drives full swing cleanly without procedural windup
               } else if (attackAnimTimer > 0 && activeAttackKind === 'axe') {
                 // Forehand woodchopping swing: wind back outward to the right with elbow bent back -> swing inward -> recover
                 const p = 1 - attackAnimTimer / activeAttackDuration;
@@ -12153,8 +12267,16 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               ? 'hug'
               : isBowDrawing
               ? 'bowPull'
+              : fishingState.phase === 'casting' || fishingState.phase === 'dryWhip'
+              ? resolveContextualHeroSlot('fishingPole', 'fishingCast', 'fishingCast')
+              : fishingState.phase === 'waiting'
+              ? resolveContextualHeroSlot('fishingPole', 'fishingWait', 'fishing')
+              : fishingState.phase === 'bite'
+              ? resolveContextualHeroSlot('fishingPole', 'fishingBite', 'fishingBite')
+              : fishingState.phase === 'reeling'
+              ? resolveContextualHeroSlot('fishingPole', 'fishingReel', 'fishingReel')
               : attackAnimTimer > 0
-              ? resolveAttackClipSlot(activeAttackKind)
+              ? activeAttackClipSlot
               : isShieldBlockingNow
               ? 'block'
               : heroRecoilTimer > 0
@@ -12193,7 +12315,11 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 heroCustomMotionKey = pKey;
                 heroCustomMotionElapsed = 0;
               }
-              heroCustomMotionBlend = THREE.MathUtils.damp(heroCustomMotionBlend, 1, 18, dt);
+              const isAttackOverlayFrame = attackAnimTimer > 0 && activeAttackPresetActive;
+              const blendLambda = isAttackOverlayFrame ? 46 : 18;
+              heroCustomMotionBlend = isAttackOverlayFrame
+                ? Math.max(0.55, THREE.MathUtils.damp(heroCustomMotionBlend, 1, blendLambda, dt))
+                : THREE.MathUtils.damp(heroCustomMotionBlend, 1, blendLambda, dt);
               const dur = Math.max(0.1, activeHeroPreset.duration);
               let tNorm = 0;
               if (isBowDrawing && desiredHeroSlot === 'bowPull') {
@@ -12207,6 +12333,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 (desiredHeroSlot === 'attack' ||
                   desiredHeroSlot === 'swing' ||
                   desiredHeroSlot === 'chopWood' ||
+                  desiredHeroSlot === 'stab' ||
                   desiredHeroSlot === 'dig' ||
                   desiredHeroSlot === 'rake' ||
                   desiredHeroSlot === 'hoe' ||
@@ -12216,6 +12343,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   desiredHeroSlot === 'kick')
               ) {
                 tNorm = THREE.MathUtils.clamp(1 - attackAnimTimer / Math.max(0.05, activeAttackDuration), 0, 1);
+              } else if (fishingState.phase === 'casting') {
+                tNorm = THREE.MathUtils.clamp(fishingState.timer / 0.54, 0, 1);
+              } else if (fishingState.phase === 'dryWhip') {
+                tNorm = THREE.MathUtils.clamp(fishingState.timer / 0.38, 0, 1);
+              } else if (fishingState.phase === 'reeling') {
+                tNorm = THREE.MathUtils.clamp(fishingState.timer / 0.78, 0, 1);
               } else if (heroLogicTarget && heroLogicAnimTimer > 0) {
                 tNorm = THREE.MathUtils.clamp(
                   ((heroLogicAnimDuration - heroLogicAnimTimer) / dur) % 1,
@@ -12353,29 +12486,38 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               return;
             }
             if (fishingState.phase === 'bite') {
-              // Hooked! Reel the leaping fish in!
-              setFishingPhase('reeling');
-              fishingState.startX = fishingState.targetX;
-              fishingState.startY = IslandTerrain.waterLevel;
-              fishingState.startZ = fishingState.targetZ;
-              AudioEngine.playSound('reel');
-              AudioEngine.playSound('splash');
-              spawnWaterRipple(fishingState.targetX, fishingState.targetZ, 3.6, 1.0);
-              spawnCombatSparks(
-                fishingState.targetX,
-                IslandTerrain.waterLevel + 0.25,
-                fishingState.targetZ,
-                '#E0F7FF',
-                10,
-                5.4
-              );
-              bobberGroup.visible = false;
-              leapingFishMesh.visible = true;
-              leapingFishMesh.position.set(
-                fishingState.targetX,
-                IslandTerrain.waterLevel,
-                fishingState.targetZ
-              );
+              // Tension check: ~82% catch chance vs ~18% slip-off tension!
+              const hookedRoll = Math.random();
+              if (hookedRoll < 0.82) {
+                // Hooked! Reel the leaping fish in!
+                setFishingPhase('reeling');
+                fishingState.startX = fishingState.targetX;
+                fishingState.startY = IslandTerrain.waterLevel;
+                fishingState.startZ = fishingState.targetZ;
+                AudioEngine.playSound('reel');
+                AudioEngine.playSound('splash');
+                spawnWaterRipple(fishingState.targetX, fishingState.targetZ, 3.6, 1.0);
+                spawnCombatSparks(
+                  fishingState.targetX,
+                  IslandTerrain.waterLevel + 0.25,
+                  fishingState.targetZ,
+                  '#E0F7FF',
+                  10,
+                  5.4
+                );
+                bobberGroup.visible = false;
+                leapingFishMesh.visible = true;
+                leapingFishMesh.position.set(
+                  fishingState.targetX,
+                  IslandTerrain.waterLevel,
+                  fishingState.targetZ
+                );
+              } else {
+                // The fish slipped off the hook!
+                cancelFishing('The fish slipped off the hook! Cast again.');
+                AudioEngine.playSound('whoosh');
+                spawnWaterRipple(fishingState.targetX, fishingState.targetZ, 2.8, 0.85);
+              }
             } else if (fishingState.phase === 'waiting') {
               cancelFishing('Reeled in early — wait for a fish to bite!');
             } else if (fishingState.phase === 'idle') {
@@ -12677,6 +12819,10 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               if (thrownKind) {
                 AudioEngine.playSound('whoosh');
                 heroYaw = Math.atan2(worldInteract.aimX - heroX, worldInteract.aimZ - heroZ);
+                activeAttackKind = 'sword';
+                activeAttackClipSlot = 'attack';
+                activeAttackPresetSpeed = 1;
+                activeAttackPresetActive = false;
                 attackAnimTimer = 0.24;
                 activeAttackDuration = 0.24;
                 if (preRockCamMode !== null) {
@@ -12723,10 +12869,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 if (stamina <= 0) {
                   staminaExhausted = true;
                 }
-                activeAttackKind = nextKind;
-                activeAttackDuration = isChore ? 0.56 : weaponProf.swingDuration;
-                attackAnimTimer = activeAttackDuration;
-                heroAttackRecoveryTimer = isChore ? 0.14 : weaponProf.recoveryDuration;
+                startHeroAttackAnim(nextKind, isChore ? 0.56 : weaponProf.swingDuration);
+                heroAttackRecoveryTimer = activeAttackPresetActive
+                  ? Math.min(isChore ? 0.14 : weaponProf.recoveryDuration, 0.18)
+                  : isChore
+                  ? 0.14
+                  : weaponProf.recoveryDuration;
                 lastHeroCombatActivityAt = gameElapsed;
                 attackHitEnemies.clear();
                 attackHitFlora.clear();
@@ -14683,6 +14831,10 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               if (thrown) {
                 AudioEngine.playSound('whoosh');
                 heroYaw = aimYaw;
+                activeAttackKind = 'sword';
+                activeAttackClipSlot = 'attack';
+                activeAttackPresetSpeed = 1;
+                activeAttackPresetActive = false;
                 attackAnimTimer = 0.24;
                 activeAttackDuration = 0.24;
                 if (preRockCamMode !== null) {
@@ -18939,6 +19091,30 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                         other.kind === 'npc' &&
                         Math.hypot(other.x - rt.x, other.z - rt.z) <= 5.5
                     );
+                  } else if (cond.key === 'holdingItem') {
+                    const heldNeedle = (cond.detail || '').trim().toLowerCase();
+                    condsOk = Boolean(
+                      heldNeedle &&
+                        (heldDefNow?.id?.toLowerCase().includes(heldNeedle) ||
+                          heldDefNow?.name?.toLowerCase().includes(heldNeedle) ||
+                          heldDefNow?.toolKind?.toLowerCase().includes(heldNeedle))
+                    );
+                  } else if (cond.key === 'fishingPhase') {
+                    const phNeedle = (cond.detail || '').trim().toLowerCase();
+                    condsOk = Boolean(phNeedle && fishingState.phase.toLowerCase().includes(phNeedle));
+                  } else if (cond.key === 'nearPropKind') {
+                    const propNeedle = (cond.detail || '').trim().toLowerCase();
+                    condsOk = Boolean(
+                      propNeedle &&
+                        (interactiveProps.some(
+                          (ip) =>
+                            ip.rt.alive &&
+                            ip.kind.toLowerCase().includes(propNeedle) &&
+                            Math.hypot(ip.rt.x - heroX, ip.rt.z - heroZ) <= 3.8
+                        ) ||
+                          (propNeedle.includes('tree') && isNearStandingTree()) ||
+                          (propNeedle.includes('stump') && isNearChoppingStump()))
+                    );
                   }
                   if (!condsOk) break;
                 }
@@ -18986,6 +19162,13 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     );
                   } else if (act.key === 'playAnimation' && act.detail?.trim()) {
                     triggerEntityMotionSlot(rt, act.detail);
+                  } else if (act.key === 'playHeroMotion' && act.detail?.trim()) {
+                    heroLogicAnimName = act.detail.trim();
+                    heroLogicAnimTimer = 2.4;
+                    heroLogicAnimDuration = 2.4;
+                    if (heroCustom) {
+                      heroCustom.setAction(act.detail.trim() as CustomClipSlot, 0.1);
+                    }
                   } else if (act.key === 'liveVillageRoutine') {
                     rt.strollSkillEnabled = true;
                     if (!rt.strollState) {
@@ -19435,32 +19618,26 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 showToast(`${pRt.name} reset.`);
               }
             } else if (ip.kind === 'choppingLog') {
-              activeAttackKind = 'axe';
-              activeAttackDuration = CHOP_DURATION;
-              attackAnimTimer = CHOP_DURATION;
+              startHeroAttackAnim('axe', CHOP_DURATION);
               chopDidStrike = true;
               triggerInteractivePropReaction(ip);
             } else if (ip.kind === 'earthMound') {
-              activeAttackKind = 'shovel';
-              activeAttackDuration = 0.56;
-              attackAnimTimer = 0.56;
+              startHeroAttackAnim('shovel', 0.56);
               chopDidStrike = true;
               triggerInteractivePropReaction(ip);
             } else if (ip.kind === 'gardenPatch') {
-              activeAttackKind =
+              startHeroAttackAnim(
                 heldDefNow?.toolKind === 'hoe'
                   ? 'hoe'
                   : heldDefNow?.toolKind === 'rake'
                   ? 'rake'
-                  : 'wateringCan';
-              activeAttackDuration = 0.56;
-              attackAnimTimer = 0.56;
+                  : 'wateringCan',
+                0.56
+              );
               chopDidStrike = true;
               triggerInteractivePropReaction(ip);
             } else if (ip.kind === 'leafPile') {
-              activeAttackKind = heldDefNow?.toolKind === 'rake' ? 'rake' : 'broom';
-              activeAttackDuration = 0.56;
-              attackAnimTimer = 0.56;
+              startHeroAttackAnim(heldDefNow?.toolKind === 'rake' ? 'rake' : 'broom', 0.56);
               chopDidStrike = true;
               triggerInteractivePropReaction(ip);
             }

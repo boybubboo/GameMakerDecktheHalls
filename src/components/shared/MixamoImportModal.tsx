@@ -17,6 +17,7 @@ import {
   type CustomMotionPreset,
   type CustomRigSettings,
   type MotionActorCategory,
+  type MotionAssignmentScope,
   type MotionLibraryCategory,
   type MotionRigArchetype,
   type MotionSequencePreset,
@@ -35,7 +36,7 @@ import {
   type BulkMixamoReviewItem,
   type ParsedMotionSource,
 } from '../../three/mixamoMotionImporter';
-import { getSlotsForActorCategory } from '../../data/motionLibrary';
+import { getSlotsForActorCategory, STANDARD_MOTION_SLOTS } from '../../data/motionLibrary';
 
 interface MixamoImportModalProps {
   actorLabel: string;
@@ -47,11 +48,14 @@ interface MixamoImportModalProps {
   selectedAsset: CustomAssetMeta | null;
   cachedInfo: CachedGLTF | null;
   initialMode?: 'single' | 'bulk';
+  initialSlot?: CustomClipSlot | null;
   onImportPreset: (preset: CustomMotionPreset, summary: string) => void;
+  onImportAndAssignPreset?: (preset: CustomMotionPreset, summary: string) => void;
   onImportBulkLibrary?: (
     presets: CustomMotionPreset[],
     sequences?: MotionSequencePreset[],
-    summary?: string
+    summary?: string,
+    assignScope?: MotionAssignmentScope | 'none'
   ) => void;
   onClose: () => void;
 }
@@ -72,7 +76,9 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
   selectedAsset,
   cachedInfo,
   initialMode = 'single',
+  initialSlot = null,
   onImportPreset,
+  onImportAndAssignPreset,
   onImportBulkLibrary,
   onClose,
 }) => {
@@ -88,7 +94,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
   const [source, setSource] = useState<ParsedMotionSource | null>(null);
   const [selectedClipIdx, setSelectedClipIdx] = useState<number>(0);
   const [moveName, setMoveName] = useState<string>('');
-  const [slot, setSlot] = useState<CustomClipSlot>('interact');
+  const [slot, setSlot] = useState<CustomClipSlot>(initialSlot ?? 'idle');
   const [category, setCategory] = useState<MotionLibraryCategory>('custom');
   const [autoCategorize, setAutoCategorize] = useState<boolean>(false);
   const [targetKeyframes, setTargetKeyframes] = useState<number>(16);
@@ -110,23 +116,29 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
   const [bulkLockFacing, setBulkLockFacing] = useState<boolean>(false);
   const [bulkSpreadDeg, setBulkSpreadDeg] = useState<number>(0);
   const [bulkConverting, setBulkConverting] = useState<boolean>(false);
+  const [bulkAssignScope, setBulkAssignScope] = useState<MotionAssignmentScope | 'none'>('none');
 
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState<boolean>(false);
 
-  const slotOptions = useMemo(
-    () => getSlotsForActorCategory(targetCategory, targetArchetype),
-    [targetCategory, targetArchetype]
-  );
+  const slotOptions = useMemo(() => {
+    const primary = getSlotsForActorCategory(targetCategory, targetArchetype);
+    const seen = new Set(primary.map((s) => s.slot));
+    const secondary = STANDARD_MOTION_SLOTS.filter((s) => !seen.has(s.slot));
+    return [...primary, ...secondary];
+  }, [targetCategory, targetArchetype]);
 
   const applyClipSelection = (src: ParsedMotionSource, idx: number, useAutoGuess = autoCategorize) => {
     const diag = src.diagnostics[idx];
     const clipTitle = diag?.name || src.clips[idx]?.name || 'Mixamo Motion';
-    const cleanTitle = clipTitle.replace(/^mixamo\.com$/i, src.fileName.replace(/\.(fbx|glb|gltf)$/i, '') || 'Mixamo Motion');
-    const guessedSlot: CustomClipSlot = useAutoGuess
-      ? suggestSlotForMotionClip(`${src.fileName} ${cleanTitle}`)
-      : 'interact';
+    const baseFileTitle = src.fileName.replace(/\.(fbx|glb|gltf)$/i, '').replace(/[_-]+/g, ' ').trim();
+    const cleanTitle = /^mixamo\.com$/i.test(clipTitle.trim())
+      ? baseFileTitle || 'Mixamo Motion'
+      : clipTitle;
+    // Always detect the matching action slot (walk, run, idle, jump, etc.) unless caller explicitly targeted a slot
+    const guessedSlot: CustomClipSlot =
+      initialSlot ?? suggestSlotForMotionClip(`${src.fileName} ${cleanTitle}`);
     const guessedCat: MotionLibraryCategory = useAutoGuess
       ? guessMotionCategory(`${src.fileName} ${cleanTitle}`, guessedSlot)
       : 'custom';
@@ -220,34 +232,45 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
     }
   };
 
-  const handleConfirmSingle = () => {
+  const buildSinglePresetResult = () => {
+    if (!source) return null;
+    const result = convertClipToMotionPreset({
+      source,
+      clipIndex: selectedClipIdx,
+      name: moveName,
+      slot,
+      category,
+      targetKeyframes,
+      loop,
+      upperBodyFriendly,
+      universalLibrary,
+      lockForwardFacing,
+      fitArmRestPose,
+      armSpreadAdjustDeg,
+      targetRig,
+      targetCached: cachedInfo,
+      targetBoneNames,
+      targetHipsHeightRef,
+      targetArchetype,
+      targetCategory,
+    });
+    const note = result.warning
+      ? `Imported "${result.preset.name}" (${result.matchedRoles} bones)`
+      : `Loaded Mixamo "${result.preset.name}" (${result.preset.keyframes.length} keys)`;
+    return { preset: result.preset, note };
+  };
+
+  const handleConfirmSingle = (assignAfter = false) => {
     if (!source) return;
     setError(null);
     try {
-      const result = convertClipToMotionPreset({
-        source,
-        clipIndex: selectedClipIdx,
-        name: moveName,
-        slot,
-        category,
-        targetKeyframes,
-        loop,
-        upperBodyFriendly,
-        universalLibrary,
-        lockForwardFacing,
-        fitArmRestPose,
-        armSpreadAdjustDeg,
-        targetRig,
-        targetCached: cachedInfo,
-        targetBoneNames,
-        targetHipsHeightRef,
-        targetArchetype,
-        targetCategory,
-      });
-      const note = result.warning
-        ? `Imported "${result.preset.name}" (${result.matchedRoles} bones)`
-        : `Loaded Mixamo "${result.preset.name}" (${result.preset.keyframes.length} keys)`;
-      onImportPreset(result.preset, note);
+      const built = buildSinglePresetResult();
+      if (!built) return;
+      if (assignAfter && onImportAndAssignPreset) {
+        onImportAndAssignPreset(built.preset, built.note);
+      } else {
+        onImportPreset(built.preset, built.note);
+      }
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not convert animation clip.');
@@ -293,7 +316,8 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
       onImportBulkLibrary(
         converted,
         undefined,
-        `Imported ${converted.length} universal Mixamo motion${converted.length === 1 ? '' : 's'} into library`
+        `Imported ${converted.length} universal Mixamo motion${converted.length === 1 ? '' : 's'} into library`,
+        bulkAssignScope
       );
       onClose();
     } catch (err) {
@@ -600,6 +624,25 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                     onChange={(e) => setBulkSpreadDeg(Number(e.target.value))}
                     className="w-24 accent-[#7C5CFF]"
                   />
+                  <label className="inline-flex items-center gap-1.5 font-semibold">
+                    <span className="text-slate-500 dark:text-[#949BB0]">Assign Slots To</span>
+                    <select
+                      value={bulkAssignScope}
+                      onChange={(e) =>
+                        setBulkAssignScope(e.target.value as MotionAssignmentScope | 'none')
+                      }
+                      className="px-2 py-1 rounded-lg bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                    >
+                      <option value="none">Library Only (assign later)</option>
+                      <option value="heroDefault">Replace Hero Defaults</option>
+                      {selectedAsset && (
+                        <option value="customAsset">
+                          Replace {selectedAsset.name} Defaults
+                        </option>
+                      )}
+                      <option value="allCharacters">Replace Everyone (Hero &amp; Cast)</option>
+                    </select>
+                  </label>
                   <button
                     type="button"
                     onClick={() => setBulkItems([])}
@@ -946,15 +989,28 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                 </span>
               </button>
             ) : (
-              <button
-                type="button"
-                disabled={!source || loading}
-                onClick={handleConfirmSingle}
-                className="px-4 py-2 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] disabled:opacity-40 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
-              >
-                <Sparkles size={13} />
-                <span>Load onto Timeline</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!source || loading}
+                  onClick={() => handleConfirmSingle(false)}
+                  className="px-3.5 py-2 rounded-xl bg-slate-200/90 dark:bg-[#1F2430] hover:bg-slate-300 dark:hover:bg-[#2A3142] disabled:opacity-40 text-slate-800 dark:text-white text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <Sparkles size={13} />
+                  <span>Load onto Timeline</span>
+                </button>
+                {onImportAndAssignPreset && (
+                  <button
+                    type="button"
+                    disabled={!source || loading}
+                    onClick={() => handleConfirmSingle(true)}
+                    className="px-4 py-2 rounded-xl bg-[#20B46A] hover:bg-[#1A9E5C] disabled:opacity-40 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
+                  >
+                    <CheckCircle2 size={13} />
+                    <span>Load &amp; Assign…</span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>

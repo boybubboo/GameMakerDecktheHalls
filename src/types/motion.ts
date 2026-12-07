@@ -14,6 +14,9 @@ export type CustomClipSlot =
   | 'throw'
   | 'sleep'
   | 'fishing'
+  | 'fishingCast'
+  | 'fishingBite'
+  | 'fishingReel'
   | 'lift'
   | 'pull'
   | 'push'
@@ -370,3 +373,28 @@ export interface MotionPackExport {
   sequences?: MotionSequencePreset[];
 }
 
+export type ContextualMotionTrigger =
+  | 'defaultUse'
+  | 'nearStump'
+  | 'nearTree'
+  | 'nearEnemy'
+  | 'nearWater'
+  | 'fishingCast'
+  | 'fishingWait'
+  | 'fishingBite'
+  | 'fishingReel'
+  | 'nearInteractiveProp'
+  | 'moving';
+
+export interface ContextualObjectMotionBinding {
+  id: string;
+  /** Inventory item id (e.g. 'fishing_pole', 'wood_axe') or tool/heldObject key (e.g. 'fishingPole', 'axe') */
+  objectKey: string;
+  objectLabel: string;
+  context: ContextualMotionTrigger;
+  slot: CustomClipSlot;
+  /** Optional custom or Mixamo preset ID to play for this exact object + context */
+  presetId?: string;
+  notes?: string;
+  updatedAt: string;
+}

@@ -26,6 +26,7 @@ import type {
 
 export interface MotionAssignModalProps {
   preset: CustomMotionPreset;
+  availablePresets?: CustomMotionPreset[];
   initialSlot?: CustomClipSlot;
   target: MotionActorTarget;
   category: MotionActorCategory;
@@ -70,6 +71,7 @@ function getDefaultScopeForTarget(target: MotionActorTarget): MotionAssignmentSc
 
 export const MotionAssignModal: React.FC<MotionAssignModalProps> = ({
   preset,
+  availablePresets,
   initialSlot,
   target,
   category,
@@ -84,6 +86,7 @@ export const MotionAssignModal: React.FC<MotionAssignModalProps> = ({
   onClose,
 }) => {
   const [slot, setSlot] = useState<CustomClipSlot>(initialSlot ?? preset.slot);
+  const [selectedSourcePresetId, setSelectedSourcePresetId] = useState<string>('__active__');
   const [scope, setScope] = useState<MotionAssignmentScope>(() => getDefaultScopeForTarget(target));
   const [selectedEntityId, setSelectedEntityId] = useState<string>(() => {
     if ('entityId' in target && target.entityId) return target.entityId;
@@ -97,6 +100,30 @@ export const MotionAssignModal: React.FC<MotionAssignModalProps> = ({
   });
   const [submitting, setSubmitting] = useState(false);
 
+  const selectablePresets = useMemo(() => {
+    const list = availablePresets ?? project?.customMotionLibrary ?? [];
+    const unique = new Map<string, CustomMotionPreset>();
+    for (const p of list) {
+      if (p.id !== preset.id && p.keyframes.length > 0) {
+        unique.set(p.id, p);
+      }
+    }
+    return Array.from(unique.values()).sort((a, b) => {
+      const aMatch = a.slot === slot ? 0 : 1;
+      const bMatch = b.slot === slot ? 0 : 1;
+      if (aMatch !== bMatch) return aMatch - bMatch;
+      const aMix = a.sourceType === 'mixamo' ? 0 : 1;
+      const bMix = b.sourceType === 'mixamo' ? 0 : 1;
+      if (aMix !== bMix) return aMix - bMix;
+      return a.name.localeCompare(b.name);
+    });
+  }, [availablePresets, project?.customMotionLibrary, preset.id, slot]);
+
+  const chosenBasePreset = useMemo(() => {
+    if (selectedSourcePresetId === '__active__') return preset;
+    return selectablePresets.find((p) => p.id === selectedSourcePresetId) ?? preset;
+  }, [selectedSourcePresetId, selectablePresets, preset]);
+
   const slotOptions = useMemo(() => {
     const primary = getSlotsForActorCategory(category, archetype);
     const seen = new Set(primary.map((s) => s.slot));
@@ -105,8 +132,8 @@ export const MotionAssignModal: React.FC<MotionAssignModalProps> = ({
   }, [category, archetype]);
 
   const evaluatedPreset = useMemo(
-    () => (slot === preset.slot ? preset : { ...preset, slot }),
-    [preset, slot]
+    () => (slot === chosenBasePreset.slot ? chosenBasePreset : { ...chosenBasePreset, slot }),
+    [chosenBasePreset, slot]
   );
 
   const fitReport = useMemo(
@@ -326,10 +353,35 @@ export const MotionAssignModal: React.FC<MotionAssignModalProps> = ({
             )}
           </div>
 
+          {/* 0. Motion / Mixamo Clip to Assign */}
+          {selectablePresets.length > 0 && (
+            <div className="space-y-1.5">
+              <label htmlFor="assign-preset-select" className="block text-xs font-bold text-slate-300">
+                Motion Clip to Assign
+              </label>
+              <select
+                id="assign-preset-select"
+                value={selectedSourcePresetId}
+                onChange={(e) => setSelectedSourcePresetId(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#1F2430] border border-white/[0.1] text-xs font-bold text-white"
+              >
+                <option value="__active__">
+                  Current Viewport Motion · {preset.name} ({preset.keyframes.length} keys)
+                </option>
+                {selectablePresets.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.sourceType === 'mixamo' ? '[Mixamo] ' : ''}
+                    {p.name} · ({p.duration.toFixed(1)}s, {p.keyframes.length} keys)
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {/* 1. Target Action Slot */}
           <div className="space-y-1.5">
             <label htmlFor="assign-slot-select" className="block text-xs font-bold text-slate-300">
-              1. Which move or behavior slot should this replace?
+              {selectablePresets.length > 0 ? '1. ' : ''}Which move or behavior slot should this replace?
             </label>
             <select
               id="assign-slot-select"

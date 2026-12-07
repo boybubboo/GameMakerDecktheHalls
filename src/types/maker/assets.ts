@@ -758,7 +758,7 @@ export type StageTab =
   | 'audio'
   | 'interface';
 
-export type MotionStudioSection = 'gait' | 'pose' | 'chain' | 'actions';
+export type MotionStudioSection = 'gait' | 'pose' | 'chain' | 'actions' | 'contexts';
 export type LogicWorkspaceMode = 'rules' | 'flow';
 
 export type BiomeId =

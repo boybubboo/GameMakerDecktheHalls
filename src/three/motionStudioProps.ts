@@ -132,8 +132,9 @@ export function getRecommendedPropsForSlot(slot: CustomClipSlot): {
 } {
   switch (slot) {
     case 'chopWood':
-    case 'swing':
       return { heldObjectId: 'axe', interactedObjectId: 'choppingLog' };
+    case 'swing':
+      return { heldObjectId: 'axe', interactedObjectId: 'fruitTree' };
     case 'pull':
       return { heldObjectId: 'none', interactedObjectId: 'lever' };
     case 'push':
@@ -195,6 +196,9 @@ export function getRecommendedPropsForSlot(slot: CustomClipSlot): {
     case 'bowPull':
       return { heldObjectId: 'bowAndArrow', interactedObjectId: 'none' };
     case 'fishing':
+    case 'fishingCast':
+    case 'fishingBite':
+    case 'fishingReel':
       return { heldObjectId: 'fishingPole', interactedObjectId: 'leapingFish' };
     case 'forage':
       return { heldObjectId: 'fruit', interactedObjectId: 'gardenPatch' };

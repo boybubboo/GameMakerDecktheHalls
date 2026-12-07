@@ -56,6 +56,7 @@ import type {
   CraftingRecipe,
   CustomAssetMeta,
   CustomClipSlot,
+  ContextualObjectMotionBinding,
   MotionSequencePreset,
   CustomMotionPreset,
   CustomRigSettings,
@@ -255,6 +256,17 @@ import {
   loadProjectsSnapshotFromIDB,
   saveProjectsSnapshotToIDB,
 } from '../utils/projectStorage';
+import {
+  clearSlotInMotionVault,
+  loadMotionVault,
+  loadMotionVaultSync,
+  mergeMotionVaultIntoProject,
+  removeContextualBindingFromVault,
+  removePresetFromMotionVault,
+  removeSequenceFromMotionVault,
+  syncMotionVaultFromProject,
+  upsertContextualBindingInVault,
+} from '../utils/motionVault';
 
 interface HistorySnapshot {
   label: string;
@@ -406,6 +418,8 @@ export function useMakerStore() {
   latestProjectsRef.current = projects;
   const persistDirtyRef = useRef(false);
   const hasUserMutatedProjectsRef = useRef(false);
+  const flushImmediateNextRef = useRef(false);
+  const [idbHydrated, setIdbHydrated] = useState(false);
   const isPlayingRef = useRef(isPlaying);
   isPlayingRef.current = isPlaying;
   const lastContextSwitchMsRef = useRef(0);
@@ -419,35 +433,79 @@ export function useMakerStore() {
     lastContextSwitchMsRef.current = performance.now();
   }, [currentProjectID, selectedLevelID]);
 
-  // Hydrate projects asynchronously from IndexedDB on initial mount (migrating from legacy localStorage seamlessly)
+  // Hydrate projects & global Motion Vault asynchronously from IndexedDB on initial mount
   useEffect(() => {
     let active = true;
-    void loadProjectsSnapshotFromIDB().then((storedProjects) => {
-      if (!active || !storedProjects || storedProjects.length === 0) return;
-      if (hasUserMutatedProjectsRef.current) return;
-      const shouldDecat =
-        typeof localStorage !== 'undefined' &&
-        localStorage.getItem(DECATEGORIZE_MIXAMO_MIGRATION_KEY) !== '1';
-      const shouldBotwCanopy =
-        typeof localStorage !== 'undefined' &&
-        localStorage.getItem(BOTW_DEFAULT_CANOPY_MIGRATION_KEY) !== '1';
-      const migrated = storedProjects.map((p) => {
-        let base = migrateProject(p);
-        if (shouldDecat) base = decategorizeMixamoInProject(base);
-        if (shouldBotwCanopy) base = upgradeBotwDefaultCanopyInProject(base);
-        return base;
-      });
-      if (shouldDecat || shouldBotwCanopy) {
-        try {
-          if (shouldDecat) localStorage.setItem(DECATEGORIZE_MIXAMO_MIGRATION_KEY, '1');
-          if (shouldBotwCanopy) localStorage.setItem(BOTW_DEFAULT_CANOPY_MIGRATION_KEY, '1');
-        } catch {
-          // ignore
+    void Promise.all([loadProjectsSnapshotFromIDB(), loadMotionVault()])
+      .then(([storedProjects, vault]) => {
+        if (!active) return;
+        setIdbHydrated(true);
+
+        const hasVaultData =
+          vault.presets.length > 0 ||
+          vault.sequences.length > 0 ||
+          Object.keys(vault.heroMotionSlots).length > 0 ||
+          Object.keys(vault.npcMotionSlots).length > 0 ||
+          Object.keys(vault.buddyMotionSlots).length > 0 ||
+          Object.keys(vault.baddieMotionSlots).length > 0;
+
+        if (storedProjects && storedProjects.length > 0 && !hasUserMutatedProjectsRef.current) {
+          const shouldDecat =
+            typeof localStorage !== 'undefined' &&
+            localStorage.getItem(DECATEGORIZE_MIXAMO_MIGRATION_KEY) !== '1';
+          const shouldBotwCanopy =
+            typeof localStorage !== 'undefined' &&
+            localStorage.getItem(BOTW_DEFAULT_CANOPY_MIGRATION_KEY) !== '1';
+          let vaultMergedIntoStored = false;
+          const migrated = storedProjects.map((p) => {
+            let base = migrateProject(p);
+            if (shouldDecat) base = decategorizeMixamoInProject(base);
+            if (shouldBotwCanopy) base = upgradeBotwDefaultCanopyInProject(base);
+            if (hasVaultData) {
+              const withVault = mergeMotionVaultIntoProject(base, vault);
+              if (withVault !== base) vaultMergedIntoStored = true;
+              base = withVault;
+            }
+            if ((base.customMotionLibrary ?? []).length > 0) {
+              syncMotionVaultFromProject(base);
+            }
+            return base;
+          });
+          if (shouldDecat || shouldBotwCanopy) {
+            try {
+              if (shouldDecat) localStorage.setItem(DECATEGORIZE_MIXAMO_MIGRATION_KEY, '1');
+              if (shouldBotwCanopy) localStorage.setItem(BOTW_DEFAULT_CANOPY_MIGRATION_KEY, '1');
+            } catch {
+              // ignore
+            }
+          }
+          if (vaultMergedIntoStored) {
+            flushImmediateNextRef.current = true;
+          } else {
+            isFirstPersistRef.current = true;
+          }
+          setProjects(migrated);
+          return;
         }
-      }
-      isFirstPersistRef.current = true;
-      setProjects(migrated);
-    });
+
+        if (hasVaultData) {
+          setProjects((prev) => {
+            let changed = false;
+            const next = prev.map((p) => {
+              const merged = mergeMotionVaultIntoProject(p, vault);
+              if (merged !== p) changed = true;
+              return merged;
+            });
+            if (changed) {
+              flushImmediateNextRef.current = true;
+            }
+            return changed ? next : prev;
+          });
+        }
+      })
+      .catch(() => {
+        if (active) setIdbHydrated(true);
+      });
     return () => {
       active = false;
     };
@@ -560,8 +618,12 @@ export function useMakerStore() {
       isFirstPersistRef.current = false;
       return;
     }
-    hasUserMutatedProjectsRef.current = true;
     persistDirtyRef.current = true;
+    if (flushImmediateNextRef.current && !isPlaying) {
+      flushImmediateNextRef.current = false;
+      flushProjectsToStorage(true);
+      return;
+    }
     if (isPlaying) return;
     let cancelled = false;
     let idleId: number | null = null;
@@ -774,7 +836,7 @@ export function useMakerStore() {
   // Ensure any saved project whose hero is the Storybook Bluebird receives Apple Tree Picking + pickFruit by default
   const syncedBluebirdProjectIdsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
-    if (customAssets.length === 0) return;
+    if (!idbHydrated || customAssets.length === 0) return;
     setProjects((prev) => {
       let changed = false;
       const next = prev.map((proj) => {
@@ -803,7 +865,7 @@ export function useMakerStore() {
       });
       return changed ? next : prev;
     });
-  }, [customAssets]);
+  }, [customAssets, idbHydrated]);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
@@ -1023,6 +1085,7 @@ export function useMakerStore() {
 
   const commit = useCallback(
     (label: string, mutator: (prev: GameProject[]) => GameProject[], recordUndo = true) => {
+      hasUserMutatedProjectsRef.current = true;
       setProjects((prev) => {
         const next = measureStateUpdate(`commit:${label}`, () => mutator(prev));
         if (next === prev) return prev;
@@ -1041,6 +1104,7 @@ export function useMakerStore() {
       setPast((prevPast) => {
         if (prevPast.length === 0) return prevPast;
         const last = prevPast[prevPast.length - 1];
+        hasUserMutatedProjectsRef.current = true;
         setProjects((curr) => {
           setFuture((f) => [{ label: last.label, projects: curr }, ...f.slice(0, MAX_UNDO_HISTORY - 1)]);
           return last.projects;
@@ -1055,6 +1119,7 @@ export function useMakerStore() {
       setFuture((prevFuture) => {
         if (prevFuture.length === 0) return prevFuture;
         const next = prevFuture[0];
+        hasUserMutatedProjectsRef.current = true;
         setProjects((curr) => {
           setPast((p) => [...p.slice(-(MAX_UNDO_HISTORY - 1)), { label: next.label, projects: curr }]);
           return next.projects;
@@ -1097,7 +1162,11 @@ export function useMakerStore() {
   }, []);
 
   const createProject = useCallback((name: string, template: GameTemplate) => {
-    const next = projectFromTemplate(name, template);
+    hasUserMutatedProjectsRef.current = true;
+    const next = mergeMotionVaultIntoProject(
+      projectFromTemplate(name, template),
+      loadMotionVaultSync()
+    );
     setProjects((prev) => [next, ...prev]);
     setCurrentProjectID(next.id);
     const firstLevel = next.levels[0] ?? null;
@@ -1119,6 +1188,7 @@ export function useMakerStore() {
   }, []);
 
   const duplicateProject = useCallback((id: string) => {
+    hasUserMutatedProjectsRef.current = true;
     setProjects((prev) =>
       measureStateUpdate('duplicateProject', () => {
         const src = prev.find((p) => p.id === id);
@@ -1137,6 +1207,7 @@ export function useMakerStore() {
 
   const deleteProject = useCallback(
     (id: string) => {
+      hasUserMutatedProjectsRef.current = true;
       setProjects((prev) => prev.filter((p) => p.id !== id));
       if (currentProjectID === id) {
         setCurrentProjectID(null);
@@ -1181,6 +1252,7 @@ export function useMakerStore() {
         });
       }
       // Also store into project.customMotionLibrary so Logic Rules & cross-actor sharing always find it
+      flushImmediateNextRef.current = true;
       updateProject(`save motion "${preset.name}"`, (proj) => {
         const lib = proj.customMotionLibrary ?? [];
         const exists = lib.some((p) => p.id === preset.id);
@@ -1203,11 +1275,13 @@ export function useMakerStore() {
             };
           });
         }
-        return {
+        const nextProj: GameProject = {
           ...proj,
           customMotionLibrary: nextLib,
           customMonsters: nextMonsters,
         };
+        syncMotionVaultFromProject(nextProj);
+        return nextProj;
       });
     },
     [updateCustomAssetMeta, updateProject]
@@ -1230,6 +1304,8 @@ export function useMakerStore() {
           defaultSlotPresets: nextDefs,
         });
       }
+      removePresetFromMotionVault(presetId);
+      flushImmediateNextRef.current = true;
       updateProject('delete saved motion variation', (proj) => {
         const clearSlotMap = (m?: Partial<Record<CustomClipSlot, string>>) => {
           if (!m) return m;
@@ -1262,8 +1338,63 @@ export function useMakerStore() {
   );
 
   const importMotionPresetsBulk = useCallback(
-    (presets: CustomMotionPreset[], sequences?: MotionSequencePreset[]) => {
+    (
+      presets: CustomMotionPreset[],
+      sequences?: MotionSequencePreset[],
+      assignOpts?: {
+        scope: MotionAssignmentScope | 'none';
+        customAssetMeta?: CustomAssetMeta;
+      }
+    ) => {
       if (presets.length === 0 && (!sequences || sequences.length === 0)) return;
+      const scope = assignOpts?.scope && assignOpts.scope !== 'none' ? assignOpts.scope : null;
+
+      if (scope === 'customAsset' && assignOpts?.customAssetMeta && presets.length > 0) {
+        const targetAssetId = assignOpts.customAssetMeta.id;
+        setCustomAssets((prev) =>
+          prev.map((meta) => {
+            if (meta.id !== targetAssetId) return meta;
+            const byId = new Map<string, CustomMotionPreset>(
+              (meta.customAnimations ?? []).map((p) => [p.id, p])
+            );
+            const nextDefaults = { ...(meta.defaultSlotPresets ?? {}) };
+            for (const preset of presets) {
+              byId.set(preset.id, preset);
+              nextDefaults[preset.slot] = preset.id;
+            }
+            const nextMeta: CustomAssetMeta = {
+              ...meta,
+              customAnimations: Array.from(byId.values()),
+              defaultSlotPresets: nextDefaults,
+            };
+            void updateAssetMetaRecord(nextMeta);
+            return nextMeta;
+          })
+        );
+      } else if (scope === 'allCharacters' && presets.length > 0) {
+        setCustomAssets((prev) =>
+          prev.map((meta) => {
+            if (meta.category !== 'character') return meta;
+            const byId = new Map<string, CustomMotionPreset>(
+              (meta.customAnimations ?? []).map((p) => [p.id, p])
+            );
+            const nextDefaults = { ...(meta.defaultSlotPresets ?? {}) };
+            for (const preset of presets) {
+              byId.set(preset.id, preset);
+              nextDefaults[preset.slot] = preset.id;
+            }
+            const nextMeta: CustomAssetMeta = {
+              ...meta,
+              customAnimations: Array.from(byId.values()),
+              defaultSlotPresets: nextDefaults,
+            };
+            void updateAssetMetaRecord(nextMeta);
+            return nextMeta;
+          })
+        );
+      }
+
+      flushImmediateNextRef.current = true;
       updateProject(
         `import ${presets.length} motion${presets.length === 1 ? '' : 's'} into library`,
         (proj) => {
@@ -1282,11 +1413,67 @@ export function useMakerStore() {
             }
             nextSeqs = Array.from(seqById.values());
           }
-          return {
+          const finalize = (nextProj: GameProject): GameProject => {
+            syncMotionVaultFromProject(nextProj);
+            return nextProj;
+          };
+          if (!scope || presets.length === 0) {
+            return finalize({
+              ...proj,
+              customMotionLibrary: Array.from(byId.values()),
+              motionSequences: nextSeqs,
+            });
+          }
+
+          const slotPatch: Partial<Record<CustomClipSlot, string>> = {};
+          for (const preset of presets) {
+            slotPatch[preset.slot] = preset.id;
+          }
+
+          if (
+            scope === 'heroDefault' ||
+            (scope === 'customAsset' && assignOpts?.customAssetMeta?.id === proj.heroCustomAssetId)
+          ) {
+            return finalize({
+              ...proj,
+              customMotionLibrary: Array.from(byId.values()),
+              motionSequences: nextSeqs,
+              heroMotionSlots: { ...(proj.heroMotionSlots ?? {}), ...slotPatch },
+            });
+          }
+
+          if (scope === 'allCharacters') {
+            const allSpecies = [
+              'Skunk',
+              'Porcupine',
+              'Mole Rat',
+              'Vulture',
+              'Duckling',
+              'Squirrel',
+              'Badger',
+              'Owl',
+            ] as const;
+            const nextByCreature = { ...(proj.buddyMotionSlotsByCreature ?? {}) };
+            for (const sp of allSpecies) {
+              nextByCreature[sp] = { ...(nextByCreature[sp] ?? {}), ...slotPatch };
+            }
+            return finalize({
+              ...proj,
+              customMotionLibrary: Array.from(byId.values()),
+              motionSequences: nextSeqs,
+              heroMotionSlots: { ...(proj.heroMotionSlots ?? {}), ...slotPatch },
+              npcMotionSlots: { ...(proj.npcMotionSlots ?? {}), ...slotPatch },
+              buddyMotionSlots: { ...(proj.buddyMotionSlots ?? {}), ...slotPatch },
+              buddyMotionSlotsByCreature: nextByCreature,
+              baddieMotionSlots: { ...(proj.baddieMotionSlots ?? {}), ...slotPatch },
+            });
+          }
+
+          return finalize({
             ...proj,
             customMotionLibrary: Array.from(byId.values()),
             motionSequences: nextSeqs,
-          };
+          });
         }
       );
     },
@@ -1314,23 +1501,28 @@ export function useMakerStore() {
       const applyPatch = (p: CustomMotionPreset): CustomMotionPreset =>
         p.id === presetId ? { ...p, ...patch, updatedAt: nowIso } : p;
 
-      updateProject('update motion metadata', (proj) => ({
-        ...proj,
-        customMotionLibrary: (proj.customMotionLibrary ?? []).map(applyPatch),
-        customMonsters: proj.customMonsters?.map((m) =>
-          m.customAnimations?.some((p) => p.id === presetId)
-            ? { ...m, customAnimations: m.customAnimations.map(applyPatch) }
-            : m
-        ),
-        levels: proj.levels.map((lvl) => ({
-          ...lvl,
-          entities: lvl.entities.map((ent) =>
-            ent.motionCustomAnimations?.some((p) => p.id === presetId)
-              ? { ...ent, motionCustomAnimations: ent.motionCustomAnimations.map(applyPatch) }
-              : ent
+      flushImmediateNextRef.current = true;
+      updateProject('update motion metadata', (proj) => {
+        const nextProj: GameProject = {
+          ...proj,
+          customMotionLibrary: (proj.customMotionLibrary ?? []).map(applyPatch),
+          customMonsters: proj.customMonsters?.map((m) =>
+            m.customAnimations?.some((p) => p.id === presetId)
+              ? { ...m, customAnimations: m.customAnimations.map(applyPatch) }
+              : m
           ),
-        })),
-      }));
+          levels: proj.levels.map((lvl) => ({
+            ...lvl,
+            entities: lvl.entities.map((ent) =>
+              ent.motionCustomAnimations?.some((p) => p.id === presetId)
+                ? { ...ent, motionCustomAnimations: ent.motionCustomAnimations.map(applyPatch) }
+                : ent
+            ),
+          })),
+        };
+        syncMotionVaultFromProject(nextProj);
+        return nextProj;
+      });
 
       setCustomAssets((prev) =>
         prev.map((meta) => {
@@ -1349,6 +1541,7 @@ export function useMakerStore() {
 
   const decategorizeAllMixamoMotions = useCallback((): number => {
     let count = 0;
+    flushImmediateNextRef.current = true;
     updateProject('decategorize all Mixamo motions', (proj) => {
       const nextLib = (proj.customMotionLibrary ?? []).map((p) => {
         const cleaned = decategorizeMixamoPreset(p);
@@ -1382,12 +1575,14 @@ export function useMakerStore() {
             : ent
         ),
       }));
-      return {
+      const nextProj: GameProject = {
         ...proj,
         customMotionLibrary: nextLib,
         customMonsters: nextMonsters,
         levels: nextLevels,
       };
+      syncMotionVaultFromProject(nextProj);
+      return nextProj;
     });
     setCustomAssets((prev) =>
       prev.map((meta) => {
@@ -1412,15 +1607,18 @@ export function useMakerStore() {
 
   const saveMotionSequence = useCallback(
     (sequence: MotionSequencePreset) => {
+      flushImmediateNextRef.current = true;
       updateProject(`save motion sequence "${sequence.name}"`, (proj) => {
         const list = proj.motionSequences ?? [];
         const exists = list.some((s) => s.id === sequence.id);
-        return {
+        const nextProj: GameProject = {
           ...proj,
           motionSequences: exists
             ? list.map((s) => (s.id === sequence.id ? sequence : s))
             : [...list, sequence],
         };
+        syncMotionVaultFromProject(nextProj);
+        return nextProj;
       });
     },
     [updateProject]
@@ -1428,6 +1626,8 @@ export function useMakerStore() {
 
   const deleteMotionSequence = useCallback(
     (sequenceId: string) => {
+      removeSequenceFromMotionVault(sequenceId);
+      flushImmediateNextRef.current = true;
       updateProject('delete motion sequence', (proj) => ({
         ...proj,
         motionSequences: (proj.motionSequences ?? []).filter((s) => s.id !== sequenceId),
@@ -1451,17 +1651,42 @@ export function useMakerStore() {
       await saveUniversalMotionPreset(preset, target, customAssetMeta);
 
       if (scope === 'customAsset' && customAssetMeta) {
-        await updateCustomAssetMeta({
-          ...customAssetMeta,
-          customAnimations: [
-            ...(customAssetMeta.customAnimations ?? []).filter((p) => p.id !== preset.id),
-            preset,
-          ],
-          defaultSlotPresets: {
-            ...(customAssetMeta.defaultSlotPresets ?? {}),
-            [slot]: preset.id,
-          },
-        });
+        let updatedMeta: CustomAssetMeta | null = null;
+        setCustomAssets((prev) =>
+          prev.map((meta) => {
+            if (meta.id !== customAssetMeta.id) return meta;
+            const nextMeta: CustomAssetMeta = {
+              ...meta,
+              customAnimations: [
+                ...(meta.customAnimations ?? []).filter((p) => p.id !== preset.id),
+                preset,
+              ],
+              defaultSlotPresets: {
+                ...(meta.defaultSlotPresets ?? {}),
+                [slot]: preset.id,
+              },
+            };
+            updatedMeta = nextMeta;
+            return nextMeta;
+          })
+        );
+        if (updatedMeta) {
+          await updateAssetMetaRecord(updatedMeta);
+        }
+        if (currentProject?.heroCustomAssetId === customAssetMeta.id) {
+          flushImmediateNextRef.current = true;
+          updateProject(`assign hero custom model motion (${slot})`, (proj) => {
+            const nextProj: GameProject = {
+              ...proj,
+              heroMotionSlots: {
+                ...(proj.heroMotionSlots ?? {}),
+                [slot]: preset.id,
+              },
+            };
+            syncMotionVaultFromProject(nextProj);
+            return nextProj;
+          });
+        }
         return;
       }
 
@@ -1486,7 +1711,12 @@ export function useMakerStore() {
         );
       }
 
+      flushImmediateNextRef.current = true;
       updateProject(`assign motion to ${scope} (${slot})`, (proj) => {
+        const finalize = (nextProj: GameProject): GameProject => {
+          syncMotionVaultFromProject(nextProj);
+          return nextProj;
+        };
         if (scope === 'allCharacters') {
           const allSpecies = [
             'Skunk',
@@ -1538,7 +1768,7 @@ export function useMakerStore() {
               return nextEnt;
             }),
           }));
-          return {
+          return finalize({
             ...proj,
             heroMotionSlots: { ...(proj.heroMotionSlots ?? {}), [slot]: preset.id },
             npcMotionSlots: { ...(proj.npcMotionSlots ?? {}), [slot]: preset.id },
@@ -1547,41 +1777,41 @@ export function useMakerStore() {
             baddieMotionSlots: { ...(proj.baddieMotionSlots ?? {}), [slot]: preset.id },
             customMonsters: nextMonsters,
             levels: nextLevels,
-          };
+          });
         }
         if (scope === 'heroDefault') {
-          return {
+          return finalize({
             ...proj,
             heroMotionSlots: { ...(proj.heroMotionSlots ?? {}), [slot]: preset.id },
-          };
+          });
         }
         if (scope === 'npcDefault') {
-          return {
+          return finalize({
             ...proj,
             npcMotionSlots: { ...(proj.npcMotionSlots ?? {}), [slot]: preset.id },
-          };
+          });
         }
         if (scope === 'buddyDefault') {
           if (target.kind === 'buddyCritter') {
             const prevBySp = proj.buddyMotionSlotsByCreature ?? {};
-            return {
+            return finalize({
               ...proj,
               buddyMotionSlotsByCreature: {
                 ...prevBySp,
                 [target.creatureType]: { ...(prevBySp[target.creatureType] ?? {}), [slot]: preset.id },
               },
-            };
+            });
           }
-          return {
+          return finalize({
             ...proj,
             buddyMotionSlots: { ...(proj.buddyMotionSlots ?? {}), [slot]: preset.id },
-          };
+          });
         }
         if (scope === 'baddieDefault') {
-          return {
+          return finalize({
             ...proj,
             baddieMotionSlots: { ...(proj.baddieMotionSlots ?? {}), [slot]: preset.id },
-          };
+          });
         }
         if (scope === 'monsterBlueprint') {
           const bpId =
@@ -1632,7 +1862,7 @@ export function useMakerStore() {
               };
             }),
           }));
-          return { ...proj, customMonsters: nextMonsters, levels: nextLevels };
+          return finalize({ ...proj, customMonsters: nextMonsters, levels: nextLevels });
         }
         if (scope === 'entityOverride' && entityId) {
           const nextLevels = proj.levels.map((lvl) => ({
@@ -1649,7 +1879,7 @@ export function useMakerStore() {
               };
             }),
           }));
-          return { ...proj, levels: nextLevels };
+          return finalize({ ...proj, levels: nextLevels });
         }
         return proj;
       });
@@ -1666,11 +1896,40 @@ export function useMakerStore() {
       customAssetMeta?: CustomAssetMeta;
     }) => {
       const { slot, scope, target, entityId, customAssetMeta } = opts;
+      const dropKeyFromObj = (m?: Partial<Record<CustomClipSlot, string>>) => {
+        if (!m) return m;
+        const copy = { ...m };
+        delete copy[slot];
+        return copy;
+      };
       if (scope === 'customAsset' && customAssetMeta) {
         const next = { ...(customAssetMeta.defaultSlotPresets ?? {}) };
         delete next[slot];
         await updateCustomAssetMeta({ ...customAssetMeta, defaultSlotPresets: next });
+        if (currentProject?.heroCustomAssetId === customAssetMeta.id) {
+          clearSlotInMotionVault('heroDefault', slot);
+        }
+        flushImmediateNextRef.current = true;
+        updateProject(`restore equipped hero default (${slot})`, (proj) =>
+          proj.heroCustomAssetId === customAssetMeta.id
+            ? { ...proj, heroMotionSlots: dropKeyFromObj(proj.heroMotionSlots) }
+            : proj
+        );
         return;
+      }
+      if (scope === 'heroDefault' && currentProject?.heroCustomAssetId) {
+        const equippedId = currentProject.heroCustomAssetId;
+        setCustomAssets((prev) =>
+          prev.map((meta) => {
+            if (meta.id !== equippedId || !meta.defaultSlotPresets?.[slot]) return meta;
+            const nextMeta: CustomAssetMeta = {
+              ...meta,
+              defaultSlotPresets: dropKeyFromObj(meta.defaultSlotPresets),
+            };
+            void updateAssetMetaRecord(nextMeta);
+            return nextMeta;
+          })
+        );
       }
       if (scope === 'allCharacters') {
         setCustomAssets((prev) =>
@@ -1684,6 +1943,16 @@ export function useMakerStore() {
           })
         );
       }
+      if (
+        scope === 'heroDefault' ||
+        scope === 'npcDefault' ||
+        scope === 'buddyDefault' ||
+        scope === 'baddieDefault' ||
+        scope === 'allCharacters'
+      ) {
+        clearSlotInMotionVault(scope, slot);
+      }
+      flushImmediateNextRef.current = true;
       updateProject(`restore default ${slot}`, (proj) => {
         const dropKey = (m?: Partial<Record<CustomClipSlot, string>>) => {
           if (!m) return m;
@@ -1828,6 +2097,56 @@ export function useMakerStore() {
       }));
     },
     [updateCustomAssetMeta, updateProject]
+  );
+
+  const upsertContextualObjectMotion = useCallback(
+    (binding: ContextualObjectMotionBinding) => {
+      upsertContextualBindingInVault(binding);
+      flushImmediateNextRef.current = true;
+      updateProject(`update contextual motion (${binding.objectLabel} · ${binding.context})`, (proj) => {
+        const existing = proj.contextualObjectMotions ?? [];
+        const idx = existing.findIndex(
+          (c) => c.id === binding.id || (c.objectKey === binding.objectKey && c.context === binding.context)
+        );
+        const next = [...existing];
+        if (idx >= 0) {
+          next[idx] = { ...binding, updatedAt: new Date().toISOString() };
+        } else {
+          next.push({ ...binding, updatedAt: new Date().toISOString() });
+        }
+        const nextProj: GameProject = { ...proj, contextualObjectMotions: next };
+        syncMotionVaultFromProject(nextProj);
+        return nextProj;
+      });
+    },
+    [updateProject]
+  );
+
+  const removeContextualObjectMotion = useCallback(
+    (bindingId: string) => {
+      removeContextualBindingFromVault(bindingId);
+      flushImmediateNextRef.current = true;
+      updateProject('remove contextual motion rule', (proj) => {
+        const next = (proj.contextualObjectMotions ?? []).filter((c) => c.id !== bindingId);
+        const nextProj: GameProject = { ...proj, contextualObjectMotions: next };
+        syncMotionVaultFromProject(nextProj);
+        return nextProj;
+      });
+    },
+    [updateProject]
+  );
+
+  const resetContextualObjectMotionsForObject = useCallback(
+    (objectKey: string) => {
+      flushImmediateNextRef.current = true;
+      updateProject(`reset contextual motions for ${objectKey}`, (proj) => {
+        const next = (proj.contextualObjectMotions ?? []).filter((c) => c.objectKey !== objectKey);
+        const nextProj: GameProject = { ...proj, contextualObjectMotions: next };
+        syncMotionVaultFromProject(nextProj);
+        return nextProj;
+      });
+    },
+    [updateProject]
   );
 
   const updateLevel = useCallback(
@@ -3721,6 +4040,7 @@ export function useMakerStore() {
           updatedAt: new Date().toISOString(),
           sharedBy: parsed.sharedBy || proj.sharedBy || 'Imported',
         });
+        hasUserMutatedProjectsRef.current = true;
         setProjects((prev) => [imported, ...prev]);
         setCurrentProjectID(imported.id);
         setSelectedLevelID(imported.levels[0]?.id ?? null);
@@ -4111,6 +4431,7 @@ export function useMakerStore() {
               id: uid(),
               updatedAt: new Date().toISOString(),
             };
+            hasUserMutatedProjectsRef.current = true;
             setProjects((prev) => [opened, ...prev]);
             setCurrentProjectID(opened.id);
             setSelectedLevelID(opened.levels[0]?.id ?? null);
@@ -4668,6 +4989,9 @@ export function useMakerStore() {
     restoreDefaultMotionSlot,
     saveUniversalPosePreset,
     deleteUniversalPosePreset,
+    upsertContextualObjectMotion,
+    removeContextualObjectMotion,
+    resetContextualObjectMotionsForObject,
     openHeroActions: () => {
       setMotionSection('actions');
       setSelectedTab('motion');

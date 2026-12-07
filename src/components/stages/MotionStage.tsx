@@ -6,6 +6,7 @@ import {
   Bone,
   Bookmark,
   Box,
+  Boxes,
   Camera,
   Check,
   CheckCircle2,
@@ -30,6 +31,7 @@ import {
   Repeat,
   RotateCcw,
   Save,
+  Search,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -117,6 +119,7 @@ import {
 import { MotionAssignModal } from '../shared/MotionAssignModal';
 import { MixamoImportModal } from '../shared/MixamoImportModal';
 import { MotionBrowserPanel } from '../shared/MotionBrowserPanel';
+import { ContextualObjectMotionsPanel } from '../shared/ContextualObjectMotionsPanel';
 import { PropPlacementPanel } from '../shared/PropPlacementPanel';
 import { HandPoseControlsCard, type HandEditTarget } from '../shared/HandPoseControlsCard';
 import {
@@ -723,6 +726,11 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const [assignModalInitialSlot, setAssignModalInitialSlot] = useState<CustomClipSlot | null>(null);
   const [mixamoModalOpen, setMixamoModalOpen] = useState(false);
   const [mixamoInitialMode, setMixamoInitialMode] = useState<'single' | 'bulk'>('single');
+  const [mixamoInitialSlot, setMixamoInitialSlot] = useState<CustomClipSlot | null>(null);
+  const [charMotionFilter, setCharMotionFilter] = useState<
+    'all' | 'assigned' | 'locomotion' | 'combat' | 'life'
+  >('all');
+  const [charMotionQuery, setCharMotionQuery] = useState('');
   const [motionBrowserOpen, setMotionBrowserOpen] = useState(false);
 
   // Viewport display state
@@ -3005,6 +3013,21 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               <Zap size={12} />
               <span>Hero Actions</span>
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsPlaying(false);
+                setStudioMode('contexts');
+              }}
+              className={`px-2.5 py-1 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                studioMode === 'contexts'
+                  ? 'bg-[#06B6D4] text-slate-950 shadow-sm'
+                  : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Boxes size={12} />
+              <span>Object Contexts</span>
+            </button>
           </div>
 
           {hasRig && studioMode === 'pose' && (
@@ -3163,6 +3186,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     setSavedPresetId(assignPreset.id);
                     setIsDirtyPose(false);
                   }
+                  setAssignModalInitialSlot(draft.slot);
                   setAssignModalOpen(true);
                 }}
                 className="px-3 py-1.5 rounded-lg bg-[#20B46A] hover:bg-[#1A9E5C] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
@@ -3211,6 +3235,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   <button
                     type="button"
                     onClick={() => {
+                      setMixamoInitialSlot(null);
                       setMixamoInitialMode('bulk');
                       setMixamoModalOpen(true);
                     }}
@@ -3262,6 +3287,32 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             <ActionsStage store={store} />
           </div>
         </div>
+      ) : studioMode === 'contexts' ? (
+        <ContextualObjectMotionsPanel
+          store={store}
+          actorTarget={selectedActor?.target}
+          rigSettings={stageRig ?? effectiveRig ?? (DEFAULT_SLOT_MOTION_TUNING as any)}
+          boneNames={boneNames}
+          onOpenKeyframeEditor={(slot, presetId) => {
+            if (presetId) {
+              const p = (store.currentProject?.customMotionLibrary ?? []).find((x) => x.id === presetId);
+              if (p) {
+                handleLoadPreset(p);
+                return;
+              }
+            }
+            handleRevealPremadeSlot(slot, true);
+          }}
+          onOpenMixamoImport={(slot) => {
+            setMixamoInitialSlot(slot);
+            setMixamoInitialMode('single');
+            setMixamoModalOpen(true);
+          }}
+          onOpenAssignModal={(slot) => {
+            setAssignModalInitialSlot(slot);
+            setAssignModalOpen(true);
+          }}
+        />
       ) : !selectedActor || !effectiveRig ? (
         <div className="flex-1 min-h-0 flex flex-col items-center justify-center p-6 text-center">
           <div className="max-w-md space-y-4">
@@ -5499,7 +5550,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 </div>
               </div>
 
-              {/* COLUMN 2: CHARACTER MOTION (ASSIGNED MOTIONS FOR LOADED CHARACTER) */}
+              {/* COLUMN 2: CHARACTER MOTION (ALL BUILT-IN & CUSTOM MOTIONS FOR LOADED CHARACTER) */}
               <div className="flex flex-col min-h-0 lg:h-full">
                 {selectedActor && (() => {
                   const defaultMap = resolvedActorLibrary.defaultSlotPresets ?? {};
@@ -5507,145 +5558,240 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     ...savedPresets,
                     ...(store.currentProject?.customMotionLibrary ?? []),
                   ];
-                  const coreBasics: CustomClipSlot[] = [
-                    'idle',
-                    'walk',
-                    'run',
-                    'jump',
-                    'sit',
-                    'attack',
-                    'interact',
-                  ];
+                  const prioritizedSlots = getSlotsForActorCategory(
+                    selectedActor.category,
+                    activeArchetype
+                  ).map((m) => m.slot);
+                  const allBuiltInSlots = STANDARD_MOTION_SLOTS.map((s) => s.slot);
                   const extraAssignedSlots = (Object.keys(defaultMap) as CustomClipSlot[]).filter(
-                    (slot) => Boolean(defaultMap[slot]) && !coreBasics.includes(slot)
+                    (slot) => Boolean(defaultMap[slot])
                   );
-                  const visibleSlots: CustomClipSlot[] = [...coreBasics, ...extraAssignedSlots];
+                  const orderedSlotSet = new Set<CustomClipSlot>([
+                    ...prioritizedSlots,
+                    ...allBuiltInSlots,
+                    ...extraAssignedSlots,
+                  ]);
+                  const allCharacterSlots = Array.from(orderedSlotSet);
                   const assignedCount = (
                     Object.values(defaultMap) as (string | undefined)[]
                   ).filter(Boolean).length;
+                  const normalizedQ = charMotionQuery.trim().toLowerCase();
+                  const visibleSlots = allCharacterSlots.filter((slot) => {
+                    const meta = MOTION_SLOT_META_BY_SLOT[slot];
+                    const hasCustom = Boolean(defaultMap[slot]);
+                    if (charMotionFilter === 'assigned' && !hasCustom) return false;
+                    if (charMotionFilter === 'locomotion' && meta?.roleCategory !== 'locomotion') {
+                      return false;
+                    }
+                    if (
+                      charMotionFilter === 'combat' &&
+                      meta?.roleCategory !== 'combat' &&
+                      meta?.roleCategory !== 'windup' &&
+                      meta?.roleCategory !== 'reaction'
+                    ) {
+                      return false;
+                    }
+                    if (
+                      charMotionFilter === 'life' &&
+                      meta?.roleCategory !== 'social' &&
+                      meta?.roleCategory !== 'object'
+                    ) {
+                      return false;
+                    }
+                    if (normalizedQ) {
+                      const assignedId = defaultMap[slot];
+                      const assignedPreset = assignedId
+                        ? allLookupPresets.find((p) => p.id === assignedId)
+                        : undefined;
+                      const haystack = `${slot} ${meta?.label ?? ''} ${assignedPreset?.name ?? ''}`.toLowerCase();
+                      if (!haystack.includes(normalizedQ)) return false;
+                    }
+                    return true;
+                  });
 
                   return (
                     <>
-                      <div className="shrink-0 pb-2 mb-2.5 border-b border-slate-200/75 dark:border-white/[0.08] flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="inline-flex items-center gap-1.5 text-[11px] font-black tracking-[0.12em] uppercase text-[#16A34A] dark:text-[#34D399]">
-                            <Star size={11} className="fill-current shrink-0" />
-                            <span>CHARACTER MOTION</span>
+                      <div className="shrink-0 pb-2 mb-2 border-b border-slate-200/75 dark:border-white/[0.08] space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="inline-flex items-center gap-1.5 text-[11px] font-black tracking-[0.12em] uppercase text-[#16A34A] dark:text-[#34D399]">
+                              <Star size={11} className="fill-current shrink-0" />
+                              <span>CHARACTER MOTION</span>
+                            </div>
+                            <div className="text-[10px] text-slate-500 dark:text-[#8E96AB] truncate">
+                              {selectedActor.label} · {assignedCount}/{allCharacterSlots.length} replaced
+                            </div>
                           </div>
-                          <div className="text-[10px] text-slate-500 dark:text-[#8E96AB] truncate">
-                            {selectedActor.label} · {assignedCount} custom
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const assignPreset = buildFinalizedDraft(
+                                savedPresetId ?? uid(),
+                                draft.name
+                              );
+                              if (!savedPresetId) {
+                                setDraft(assignPreset);
+                                setSavedPresetId(assignPreset.id);
+                                setIsDirtyPose(false);
+                              }
+                              setAssignModalInitialSlot(draft.slot);
+                              setAssignModalOpen(true);
+                            }}
+                            title="Assign any saved or viewport motion to a slot for this character or Everyone"
+                            className="px-2 py-1 rounded-lg bg-[#20B46A] hover:bg-[#1A9E5C] text-white text-[10px] font-bold shrink-0 whitespace-nowrap"
+                          >
+                            Assign…
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const assignPreset = buildFinalizedDraft(
-                              savedPresetId ?? uid(),
-                              draft.name
-                            );
-                            if (!savedPresetId) {
-                              setDraft(assignPreset);
-                              setSavedPresetId(assignPreset.id);
-                              setIsDirtyPose(false);
-                            }
-                            setAssignModalInitialSlot(null);
-                            setAssignModalOpen(true);
-                          }}
-                          title="Assign the active viewport motion to a slot for this character or Everyone"
-                          className="px-2 py-1 rounded-lg bg-[#20B46A] hover:bg-[#1A9E5C] text-white text-[10px] font-bold shrink-0 whitespace-nowrap"
-                        >
-                          Assign…
-                        </button>
+
+                        <div className="relative">
+                          <Search
+                            size={11}
+                            className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                          />
+                          <input
+                            type="text"
+                            value={charMotionQuery}
+                            onChange={(e) => setCharMotionQuery(e.target.value)}
+                            placeholder="Filter walk, run, jump, swim…"
+                            className="w-full pl-6 pr-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.08] text-[10px] font-medium text-slate-800 dark:text-white placeholder:text-slate-400"
+                          />
+                        </div>
+
+                        <div className="flex flex-wrap gap-1">
+                          {(
+                            [
+                              ['all', `All (${allCharacterSlots.length})`],
+                              ['assigned', `Custom (${assignedCount})`],
+                              ['locomotion', 'Move'],
+                              ['combat', 'Combat'],
+                              ['life', 'Life'],
+                            ] as const
+                          ).map(([key, label]) => (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() => setCharMotionFilter(key)}
+                              className={`px-1.5 py-0.5 rounded-md text-[9px] font-extrabold transition-colors ${
+                                charMotionFilter === key
+                                  ? 'bg-[#7C5CFF] text-white'
+                                  : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#9CA3B8] hover:text-slate-900 dark:hover:text-white'
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
                       </div>
 
                       <div className="flex-1 min-h-0 lg:overflow-y-auto maker-scroll pr-0.5 space-y-1.5">
-                        {visibleSlots.map((slot) => {
-                          const assignedId = defaultMap[slot];
-                          const assignedPreset = assignedId
-                            ? allLookupPresets.find((p) => p.id === assignedId)
-                            : undefined;
-                          const slotMeta = MOTION_SLOT_META_BY_SLOT[slot];
-                          const slotLabel =
-                            slotMeta?.label.replace(/ \(.*\)$/, '') ?? slot;
-                          const isViewingThis = assignedPreset
-                            ? savedPresetId === assignedPreset.id
-                            : draft.slot === slot && !savedPresetId;
+                        {visibleSlots.length === 0 ? (
+                          <div className="p-3 rounded-xl border border-dashed border-slate-200 dark:border-white/[0.08] text-[11px] text-slate-400 text-center">
+                            No matching motion slots.
+                          </div>
+                        ) : (
+                          visibleSlots.map((slot) => {
+                            const assignedId = defaultMap[slot];
+                            const assignedPreset = assignedId
+                              ? allLookupPresets.find((p) => p.id === assignedId)
+                              : undefined;
+                            const slotMeta = MOTION_SLOT_META_BY_SLOT[slot];
+                            const slotLabel =
+                              slotMeta?.label.replace(/ \(.*\)$/, '') ?? slot;
+                            const isViewingThis = assignedPreset
+                              ? savedPresetId === assignedPreset.id
+                              : draft.slot === slot && !savedPresetId;
 
-                          return (
-                            <div
-                              key={`assigned_${slot}`}
-                              className={`p-2 rounded-xl border flex items-center justify-between gap-1.5 transition-colors ${
-                                isViewingThis
-                                  ? 'border-[#7C5CFF] bg-[#7C5CFF]/10'
-                                  : 'border-slate-200/75 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E]'
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (assignedPreset) {
-                                    handleLoadPreset(assignedPreset);
-                                    setIsPlaying(assignedPreset.keyframes.length >= 2);
-                                  } else {
-                                    handleRevealPremadeSlot(slot, true);
-                                  }
-                                }}
-                                title={
-                                  assignedPreset
-                                    ? `Preview assigned motion "${assignedPreset.name}"`
-                                    : `Preview built-in ${slotLabel}`
-                                }
-                                className="min-w-0 flex-1 text-left"
+                            return (
+                              <div
+                                key={`assigned_${slot}`}
+                                className={`p-2 rounded-xl border flex items-center justify-between gap-1.5 transition-colors ${
+                                  isViewingThis
+                                    ? 'border-[#7C5CFF] bg-[#7C5CFF]/10'
+                                    : assignedPreset
+                                    ? 'border-[#20B46A]/35 bg-[#20B46A]/[0.06] dark:bg-[#20B46A]/[0.08]'
+                                    : 'border-slate-200/75 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E]'
+                                }`}
                               >
-                                <div className="text-[11px] font-extrabold text-slate-900 dark:text-white truncate">
-                                  {slotLabel}
-                                </div>
-                                {assignedPreset ? (
-                                  <div className="text-[10px] font-bold text-[#16A34A] dark:text-[#34D399] truncate">
-                                    ★ {assignedPreset.name}
-                                  </div>
-                                ) : (
-                                  <div className="text-[10px] text-slate-400 dark:text-[#7E869E] truncate">
-                                    Built-in default
-                                  </div>
-                                )}
-                              </button>
-
-                              <div className="flex items-center gap-1 shrink-0">
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    const assignPreset = buildFinalizedDraft(
-                                      savedPresetId ?? uid(),
-                                      draft.name
-                                    );
-                                    if (!savedPresetId) {
-                                      setDraft(assignPreset);
-                                      setSavedPresetId(assignPreset.id);
-                                      setIsDirtyPose(false);
+                                    if (assignedPreset) {
+                                      handleLoadPreset(assignedPreset);
+                                      setIsPlaying(assignedPreset.keyframes.length >= 2);
+                                    } else {
+                                      handleRevealPremadeSlot(slot, true);
                                     }
-                                    setAssignModalInitialSlot(slot);
-                                    setAssignModalOpen(true);
                                   }}
-                                  title={`Set active viewport motion ("${draft.name}") as ${slotLabel} default`}
-                                  className="px-1.5 py-0.5 rounded-md bg-white dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] hover:bg-[#7C5CFF] hover:text-white hover:border-[#7C5CFF] text-slate-700 dark:text-[#D5DCEB] text-[10px] font-bold transition-colors"
+                                  title={
+                                    assignedPreset
+                                      ? `Preview replaced motion "${assignedPreset.name}" (${slotLabel})`
+                                      : `Preview built-in ${slotLabel}`
+                                  }
+                                  className="min-w-0 flex-1 text-left"
                                 >
-                                  {assignedPreset ? 'Swap' : 'Set'}
+                                  <div className="text-[11px] font-extrabold text-slate-900 dark:text-white truncate">
+                                    {slotLabel}
+                                  </div>
+                                  {assignedPreset ? (
+                                    <div className="text-[10px] font-bold text-[#16A34A] dark:text-[#34D399] truncate">
+                                      ★ {assignedPreset.name}
+                                    </div>
+                                  ) : (
+                                    <div className="text-[10px] text-slate-400 dark:text-[#7E869E] truncate">
+                                      Built-in default
+                                    </div>
+                                  )}
                                 </button>
-                                {assignedId && (
+
+                                <div className="flex items-center gap-1 shrink-0">
                                   <button
                                     type="button"
-                                    onClick={() => handleSetDefaultForSlot(slot, null)}
-                                    title={`Restore built-in procedural ${slotLabel}`}
-                                    className="p-1 rounded-md bg-white dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] hover:bg-[#F59E0B]/20 text-slate-500 dark:text-[#A5AEC4] hover:text-[#D97706] dark:hover:text-[#FBBF24] transition-colors"
+                                    onClick={() => {
+                                      const assignPreset = buildFinalizedDraft(
+                                        savedPresetId ?? uid(),
+                                        draft.name
+                                      );
+                                      if (!savedPresetId) {
+                                        setDraft(assignPreset);
+                                        setSavedPresetId(assignPreset.id);
+                                        setIsDirtyPose(false);
+                                      }
+                                      setAssignModalInitialSlot(slot);
+                                      setAssignModalOpen(true);
+                                    }}
+                                    title={`Pick a Mixamo or saved motion to replace ${slotLabel}`}
+                                    className="px-1.5 py-0.5 rounded-md bg-white dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] hover:bg-[#7C5CFF] hover:text-white hover:border-[#7C5CFF] text-slate-700 dark:text-[#D5DCEB] text-[10px] font-bold transition-colors"
                                   >
-                                    <RotateCcw size={10} />
+                                    {assignedPreset ? 'Swap' : 'Set'}
                                   </button>
-                                )}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setMixamoInitialSlot(slot);
+                                      setMixamoInitialMode('single');
+                                      setMixamoModalOpen(true);
+                                    }}
+                                    title={`Import a Mixamo .fbx / .glb clip specifically for ${slotLabel}`}
+                                    className="p-1 rounded-md bg-white dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] hover:bg-[#7C5CFF] hover:text-white hover:border-[#7C5CFF] text-[#7C5CFF] dark:text-[#C4B5FD] transition-colors"
+                                  >
+                                    <Film size={10} />
+                                  </button>
+                                  {assignedId && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSetDefaultForSlot(slot, null)}
+                                      title={`Restore built-in ${slotLabel} (removes override)`}
+                                      className="p-1 rounded-md bg-white dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] hover:bg-[#F59E0B]/20 text-slate-500 dark:text-[#A5AEC4] hover:text-[#D97706] dark:hover:text-[#FBBF24] transition-colors"
+                                    >
+                                      <RotateCcw size={10} />
+                                    </button>
+                                  )}
+                                </div>
                               </div>
-                            </div>
-                          );
-                        })}
+                            );
+                          })
+                        )}
                       </div>
                     </>
                   );
@@ -6464,6 +6610,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       {assignModalOpen && selectedActor && (
         <MotionAssignModal
           preset={draft}
+          availablePresets={savedPresets}
           initialSlot={assignModalInitialSlot ?? undefined}
           target={selectedActor.target}
           category={selectedActor.category}
@@ -6480,8 +6627,9 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             setWorkingHandPoses(sampled.handPoses ? { ...sampled.handPoses } : {});
           }}
           onAssign={async ({ preset, slot, scope, entityId }) => {
+            const normalizedPreset = preset.slot === slot ? preset : { ...preset, slot };
             await store.assignMotionPresetToScope({
-              preset,
+              preset: normalizedPreset,
               slot,
               scope,
               target: selectedActor.target,
@@ -6489,8 +6637,13 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               blueprint: resolvedActorLibrary.monsterBlueprint,
               customAssetMeta: selectedAsset ?? undefined,
             });
-            setDraft((prev) => (prev.slot === slot ? prev : { ...prev, slot }));
-            flashToast(`Assigned "${preset.name}" to ${slot}`);
+            if (normalizedPreset.id !== draft.id) {
+              handleLoadPreset(normalizedPreset);
+              setIsPlaying(normalizedPreset.keyframes.length >= 2);
+            } else {
+              setDraft((prev) => (prev.slot === slot ? prev : { ...prev, slot }));
+            }
+            flashToast(`Assigned "${normalizedPreset.name}" to ${slot}`);
           }}
           onRestoreDefault={async ({ slot, scope, entityId }) => {
             await store.restoreDefaultMotionSlot({
@@ -6565,6 +6718,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           }}
           onOpenBulkImport={() => {
             setMotionBrowserOpen(false);
+            setMixamoInitialSlot(null);
             setMixamoInitialMode('bulk');
             setMixamoModalOpen(true);
           }}
@@ -6586,13 +6740,28 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           selectedAsset={selectedAsset}
           cachedInfo={cachedInfo}
           initialMode={mixamoInitialMode}
+          initialSlot={mixamoInitialSlot}
           onImportPreset={handleLoadMixamoPreset}
-          onImportBulkLibrary={(presets, sequences, summary) => {
-            store.importMotionPresetsBulk(presets, sequences);
+          onImportAndAssignPreset={(preset, summary) => {
+            handleLoadMixamoPreset(preset, summary);
+            setAssignModalInitialSlot(mixamoInitialSlot ?? preset.slot);
+            setAssignModalOpen(true);
+          }}
+          onImportBulkLibrary={(presets, sequences, summary, assignScope) => {
+            store.importMotionPresetsBulk(
+              presets,
+              sequences,
+              assignScope && assignScope !== 'none'
+                ? { scope: assignScope, customAssetMeta: selectedAsset ?? undefined }
+                : undefined
+            );
             flashToast(summary ?? `Imported ${presets.length} motions into library`);
             setMotionBrowserOpen(true);
           }}
-          onClose={() => setMixamoModalOpen(false)}
+          onClose={() => {
+            setMixamoModalOpen(false);
+            setMixamoInitialSlot(null);
+          }}
         />
       )}
     </div>
