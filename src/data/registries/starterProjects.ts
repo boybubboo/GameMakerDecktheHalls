@@ -453,7 +453,7 @@ function buildFloatingIslandProject(name: string): GameProject {
   const liftEnd = toBoard(86, -242);
 
   // Additional BotW weathered road signposts at key junctions, cottages, bridgeheads & summit
-  const villageGateSignPt = toBoard(-42, 62);
+  const villageGateSignPt = toBoard(-48.8, 63.8);
   const eastBridgeSignPt = toBoard(53, 53);
   const lakeForkSignPt = toBoard(81, 4);
   const pondSignPt = toBoard(179, 181);

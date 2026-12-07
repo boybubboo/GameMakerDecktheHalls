@@ -93,6 +93,7 @@ export function getLevelWallBoxes(level?: Partial<GameLevel> | null): WallCollid
 export interface CollisionFilterContext {
   choppedTreeIds?: ReadonlySet<string>;
   openedDoorIds?: ReadonlySet<string>;
+  removedEntityIds?: ReadonlySet<string>;
   actorY?: number;
 }
 
@@ -104,6 +105,7 @@ interface CircleCollider {
   stumpR?: number;
   treeId?: string;
   doorId?: string;
+  entityId?: string;
   /** True for door side pillars that remain solid after door opens; false for main closed door leaf */
   openOnly?: boolean;
   minY?: number;
@@ -120,6 +122,7 @@ interface ObbCollider {
   hw: number;
   hd: number;
   doorId?: string;
+  entityId?: string;
   minY?: number;
   maxY?: number;
   stamp: number;
@@ -223,7 +226,7 @@ function addCircleCollider(
   x: number,
   z: number,
   r: number,
-  extra?: Partial<Pick<CircleCollider, 'stumpR' | 'treeId' | 'doorId' | 'openOnly' | 'minY' | 'maxY'>>
+  extra?: Partial<Pick<CircleCollider, 'stumpR' | 'treeId' | 'doorId' | 'entityId' | 'openOnly' | 'minY' | 'maxY'>>
 ): void {
   if (r <= 0.01) return;
   const col: CircleCollider = { kind: 'circle', x, z, r, stamp: 0, ...extra };
@@ -239,14 +242,15 @@ function addObbCollider(
   hd: number,
   doorId?: string,
   minY?: number,
-  maxY?: number
+  maxY?: number,
+  entityId?: string
 ): void {
   if (hw <= 0.01 || hd <= 0.01) return;
   const cos = Math.cos(yawRad);
   const sin = Math.sin(yawRad);
   const extX = Math.abs(hw * cos) + Math.abs(hd * sin);
   const extZ = Math.abs(hw * sin) + Math.abs(hd * cos);
-  const col: ObbCollider = { kind: 'obb', x, z, cos, sin, hw, hd, doorId, minY, maxY, stamp: 0 };
+  const col: ObbCollider = { kind: 'obb', x, z, cos, sin, hw, hd, doorId, entityId, minY, maxY, stamp: 0 };
   insertColliderIntoGrid(cells, col, x - extX, x + extX, z - extZ, z + extZ);
 }
 
@@ -664,10 +668,10 @@ function buildLevelColliderGrid(level: GameLevel): CachedLevelColliderGrid {
         } else if (preset === 'savePlinth') {
           addCircleCollider(cells, wx, wz, 0.45 * s);
         } else if ((ent.name ?? '').toLowerCase().includes('crate')) {
-          addObbCollider(cells, wx, wz, yaw, 0.44 * s, 0.44 * s);
+          addObbCollider(cells, wx, wz, yaw, 0.44 * s, 0.44 * s, undefined, undefined, undefined, ent.id);
         } else {
           const customMult = ent.customAssetId ? Math.max(0.5, ent.modelScaleAdjust ?? 1) * 1.55 : 1;
-          addCircleCollider(cells, wx, wz, 0.44 * s * customMult);
+          addCircleCollider(cells, wx, wz, 0.44 * s * customMult, { entityId: ent.id });
         }
       } else if (ent.kind === 'treasure') {
         addObbCollider(cells, wx, wz, yaw, 0.45 * s, 0.34 * s);
@@ -735,6 +739,10 @@ function resolveGridObstacles(
           const col = bucket[i];
           if (col.stamp === queryStamp) continue;
           col.stamp = queryStamp;
+
+          if (col.entityId && context?.removedEntityIds?.has(col.entityId)) {
+            continue;
+          }
 
           if (col.doorId) {
             const isOpen = context?.openedDoorIds?.has(col.doorId) ?? false;

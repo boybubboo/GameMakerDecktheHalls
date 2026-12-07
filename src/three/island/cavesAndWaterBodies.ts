@@ -72,7 +72,7 @@ import {
 import {
   getTerrainTextureAtlas,
 } from '../proceduralTextures';
-import type { CaveBatRuntimeHandle, CaveDripRuntimeHandle, CaveInteractiveHandles, RiverFishHandle, TorchLightHandle } from './types';
+import type { CaveBatRuntimeHandle, CaveDripRuntimeHandle, CaveInteractiveHandles, RiverFishHandle, RiverSwimSpline, RiverSwimSplineSample, TorchLightHandle } from './types';
 import { createWaterSurfaceNodes } from './waterAndMaterials';
 import { addWallTorch } from './indoorScenes';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -1280,6 +1280,112 @@ export function buildMountainCaveInterior(
   return g;
 }
 
+function buildRiverSwimSpline(
+  terrain: TerrainData,
+  pts: [number, number][],
+  width: number,
+  levelY: number,
+  isLoop: boolean
+): RiverSwimSpline {
+  const vecPts = pts.map(([px, pz]) => new THREE.Vector3(px, 0, pz));
+  const curve = new THREE.CatmullRomCurve3(vecPts, isLoop, 'centripetal', 0.5);
+  const length = Math.max(4, curve.getLength());
+  const sampleCount = Math.max(24, Math.min(360, Math.round(length / 0.9)));
+  const spaced = curve.getSpacedPoints(sampleCount);
+  const halfWidth = Math.max(1.1, width * 0.44);
+  const samples: RiverSwimSplineSample[] = [];
+
+  for (let i = 0; i <= sampleCount; i++) {
+    const cur = spaced[i];
+    const prev = isLoop
+      ? spaced[(i - 1 + sampleCount) % sampleCount]
+      : spaced[Math.max(0, i - 1)];
+    const next = isLoop
+      ? spaced[(i + 1) % sampleCount]
+      : spaced[Math.min(sampleCount, i + 1)];
+    let tx = next.x - prev.x;
+    let tz = next.z - prev.z;
+    const tLen = Math.max(0.0001, Math.hypot(tx, tz));
+    tx /= tLen;
+    tz /= tLen;
+    const nx = -tz;
+    const nz = tx;
+
+    const bedY = sampleTerrainHeight(terrain, cur.x, cur.z);
+    // Probe water depth laterally so fish naturally stay inside deep enough water
+    let safeHalfW = halfWidth * 0.72;
+    const probeSteps = 3;
+    for (let p = 1; p <= probeSteps; p++) {
+      const frac = p / probeSteps;
+      const off = halfWidth * frac;
+      const hL = sampleTerrainHeight(terrain, cur.x - nx * off, cur.z - nz * off);
+      const hR = sampleTerrainHeight(terrain, cur.x + nx * off, cur.z + nz * off);
+      if (levelY - hL < 0.24 || levelY - hR < 0.24) {
+        safeHalfW = Math.max(0.45, halfWidth * ((p - 0.5) / probeSteps) * 0.85);
+        break;
+      }
+    }
+
+    samples.push({
+      x: cur.x,
+      z: cur.z,
+      tx,
+      tz,
+      nx,
+      nz,
+      safeHalfW,
+      bedY,
+    });
+  }
+
+  return { samples, length, isLoop, levelY, halfWidth };
+}
+
+function sampleRiverSwimSpline(
+  spline: RiverSwimSpline,
+  sInput: number,
+  out: RiverSwimSplineSample
+): void {
+  const n = spline.samples.length - 1;
+  let s = sInput;
+  if (spline.isLoop) {
+    s = ((s % spline.length) + spline.length) % spline.length;
+  } else {
+    s = Math.max(0, Math.min(spline.length, s));
+  }
+  const fIdx = (s / Math.max(0.001, spline.length)) * n;
+  const i0 = Math.min(n - 1, Math.max(0, Math.floor(fIdx)));
+  const i1 = i0 + 1;
+  const frac = fIdx - i0;
+  const a = spline.samples[i0];
+  const b = spline.samples[i1];
+
+  out.x = a.x + (b.x - a.x) * frac;
+  out.z = a.z + (b.z - a.z) * frac;
+  let tx = a.tx + (b.tx - a.tx) * frac;
+  let tz = a.tz + (b.tz - a.tz) * frac;
+  const tLen = Math.max(0.0001, Math.hypot(tx, tz));
+  tx /= tLen;
+  tz /= tLen;
+  out.tx = tx;
+  out.tz = tz;
+  out.nx = -tz;
+  out.nz = tx;
+  out.safeHalfW = a.safeHalfW + (b.safeHalfW - a.safeHalfW) * frac;
+  out.bedY = a.bedY + (b.bedY - a.bedY) * frac;
+}
+
+const _fishSplineSample: RiverSwimSplineSample = {
+  x: 0,
+  z: 0,
+  tx: 0,
+  tz: 1,
+  nx: -1,
+  nz: 0,
+  safeHalfW: 1,
+  bedY: -1,
+};
+
 export function buildRiverFishGroup(
   terrain: TerrainData,
   islandGroup: THREE.Group,
@@ -1287,119 +1393,234 @@ export function buildRiverFishGroup(
 ): RiverFishHandle[] {
   const handles: RiverFishHandle[] = [];
   const waterBodies = terrain.waterBodies ?? [];
-  const riverPaths: { pts: [number, number][]; width: number; levelY: number }[] = [];
+  const riverSplines: { spline: RiverSwimSpline; pts: [number, number][] }[] = [];
 
   for (const wb of waterBodies) {
     const levelY = IslandTerrain.waterLevel + (wb.waterLevelOffset ?? 0);
     if ((wb.kind === 'river' || wb.kind === 'stream') && (wb.points?.length ?? 0) >= 2) {
-      riverPaths.push({ pts: wb.points!, width: Math.max(2.2, wb.width || 4.0), levelY });
+      const w = Math.max(2.2, wb.width || 4.0);
+      riverSplines.push({
+        spline: buildRiverSwimSpline(terrain, wb.points!, w, levelY, false),
+        pts: wb.points!,
+      });
     } else if (wb.kind === 'lake' || wb.kind === 'pond') {
-      // Build an elliptical swim loop inside lakes/ponds so fish visibly cruise calm pools too!
+      // Smooth closed elliptical swim loop inside lakes/ponds
       const rx = Math.max(2.4, (wb.radiusX || 6) * 0.56);
       const rz = Math.max(2.4, (wb.radiusZ || 6) * 0.56);
       const loopPts: [number, number][] = [];
-      for (let s = 0; s <= 8; s++) {
-        const a = (s / 8) * Math.PI * 2;
+      for (let s = 0; s < 10; s++) {
+        const a = (s / 10) * Math.PI * 2;
         loopPts.push([wb.center[0] + Math.cos(a) * rx, wb.center[1] + Math.sin(a) * rz]);
       }
-      riverPaths.push({ pts: loopPts, width: Math.min(rx, rz) * 0.65, levelY });
+      riverSplines.push({
+        spline: buildRiverSwimSpline(terrain, loopPts, Math.min(rx, rz) * 0.72, levelY, true),
+        pts: loopPts,
+      });
     }
   }
 
-  if (riverPaths.length === 0) {
-    riverPaths.push({
-      pts: [
-        [-58, -12],
-        [-26, -15],
-        [0, -14],
-        [26, -11],
-        [58, -14],
-      ],
-      width: 4.5,
-      levelY: IslandTerrain.waterLevel,
+  if (riverSplines.length === 0) {
+    const fallbackPts: [number, number][] = [
+      [-58, -12],
+      [-26, -15],
+      [0, -14],
+      [26, -11],
+      [58, -14],
+    ];
+    riverSplines.push({
+      spline: buildRiverSwimSpline(terrain, fallbackPts, 4.5, IslandTerrain.waterLevel, false),
+      pts: fallbackPts,
     });
   }
 
-  // Stylized BotW-inspired streamlined trout/koi silhouette (merged rigid body + articulated tail = 2 meshes per fish)
-  const fishBodyRaw = new THREE.SphereGeometry(0.18, 9, 7);
-  fishBodyRaw.scale(0.48, 0.66, 2.05);
-  const dorsalRaw = new THREE.ConeGeometry(0.075, 0.17, 4);
-  dorsalRaw.rotateX(Math.PI * 0.25);
-  dorsalRaw.translate(0, 0.13, -0.02);
-  const pectLRaw = new THREE.ConeGeometry(0.06, 0.14, 4);
-  pectLRaw.rotateZ(Math.PI * 0.42);
-  pectLRaw.translate(-0.1, -0.02, 0.08);
-  const pectRRaw = new THREE.ConeGeometry(0.06, 0.14, 4);
-  pectRRaw.rotateZ(-Math.PI * 0.42);
-  pectRRaw.translate(0.1, -0.02, 0.08);
+  // Articulated 3-segment trout/koi silhouette (front head+torso, mid-body, forked caudal tail + sculling pectoral fins)
+  const frontTorsoRaw = new THREE.SphereGeometry(0.15, 10, 8);
+  frontTorsoRaw.scale(0.52, 0.72, 1.48);
+  frontTorsoRaw.translate(0, 0, 0.08);
 
-  const fishRigidParts = [
-    normalizeGeometryForMerge(fishBodyRaw),
+  const dorsalRaw = new THREE.ConeGeometry(0.055, 0.16, 4);
+  dorsalRaw.scale(0.42, 1.0, 1.35);
+  dorsalRaw.rotateX(-Math.PI * 0.28);
+  dorsalRaw.translate(0, 0.115, -0.02);
+
+  const frontParts = [
+    normalizeGeometryForMerge(frontTorsoRaw),
     normalizeGeometryForMerge(dorsalRaw),
-    normalizeGeometryForMerge(pectLRaw),
-    normalizeGeometryForMerge(pectRRaw),
   ];
-  fishBodyRaw.dispose();
+  frontTorsoRaw.dispose();
   dorsalRaw.dispose();
-  pectLRaw.dispose();
-  pectRRaw.dispose();
-  const fishRigidBodyGeo = mergeGeometries(fishRigidParts, false) ?? new THREE.BufferGeometry();
-  fishRigidParts.forEach((p) => p.dispose());
+  const fishFrontGeo = mergeGeometries(frontParts, false) ?? new THREE.BufferGeometry();
+  frontParts.forEach((p) => p.dispose());
 
-  const tailGeo = new THREE.ConeGeometry(0.13, 0.26, 4);
-  tailGeo.rotateX(-Math.PI / 2);
-  tailGeo.scale(0.42, 1.05, 1.0);
+  // Tapered mid-body segment (pivots smoothly behind front torso for traveling S-wave)
+  const midRaw = new THREE.ConeGeometry(0.11, 0.30, 8);
+  midRaw.rotateX(-Math.PI / 2);
+  midRaw.scale(0.54, 0.86, 1.0);
+  midRaw.translate(0, 0, -0.11);
+  const pelvicRaw = new THREE.ConeGeometry(0.036, 0.09, 4);
+  pelvicRaw.scale(0.45, 1.0, 1.1);
+  pelvicRaw.rotateX(Math.PI * 0.72);
+  pelvicRaw.translate(0, -0.068, -0.08);
+  const midParts = [
+    normalizeGeometryForMerge(midRaw),
+    normalizeGeometryForMerge(pelvicRaw),
+  ];
+  midRaw.dispose();
+  pelvicRaw.dispose();
+  const fishMidGeo = mergeGeometries(midParts, false) ?? new THREE.BufferGeometry();
+  midParts.forEach((p) => p.dispose());
+
+  // Graceful forked crescent caudal tail fin
+  const tailUpperRaw = new THREE.ConeGeometry(0.075, 0.22, 4);
+  tailUpperRaw.scale(0.28, 1.0, 0.85);
+  tailUpperRaw.rotateX(-Math.PI * 0.64);
+  tailUpperRaw.translate(0, 0.055, -0.09);
+  const tailLowerRaw = new THREE.ConeGeometry(0.07, 0.21, 4);
+  tailLowerRaw.scale(0.28, 1.0, 0.85);
+  tailLowerRaw.rotateX(-Math.PI * 0.36);
+  tailLowerRaw.translate(0, -0.05, -0.09);
+  const tailParts = [
+    normalizeGeometryForMerge(tailUpperRaw),
+    normalizeGeometryForMerge(tailLowerRaw),
+  ];
+  tailUpperRaw.dispose();
+  tailLowerRaw.dispose();
+  const fishTailGeo = mergeGeometries(tailParts, false) ?? new THREE.BufferGeometry();
+  tailParts.forEach((p) => p.dispose());
+
+  // Translucent delicate pectoral fins for gentle sculling
+  const pectGeo = new THREE.ConeGeometry(0.048, 0.14, 4);
+  pectGeo.scale(0.32, 1.0, 0.85);
+  pectGeo.rotateZ(Math.PI * 0.45);
+  pectGeo.rotateY(-0.35);
+  pectGeo.translate(-0.05, -0.01, -0.02);
+
+  const eyeGeo = new THREE.SphereGeometry(0.017, 6, 5);
+  const eyeMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.15, metalness: 0.2 });
 
   const fishPalette = [
-    '#FF8433', // bright sunset koi orange
-    '#FFD057', // golden river carp
-    '#E8563A', // crimson-spotted trout
-    '#F0A248', // warm amber trout
-    '#70C0B8', // sunlit silver-jade river dace
+    { body: '#FF8433', fin: '#FFB067' }, // sunset koi orange
+    { body: '#F4C44E', fin: '#FFE08A' }, // golden river carp
+    { body: '#D95B43', fin: '#F08A72' }, // brook trout coral
+    { body: '#E59A4B', fin: '#F7C686' }, // warm amber trout
+    { body: '#6BB8B0', fin: '#9FDAD4' }, // silver-jade river dace
   ];
-  const fishMats = fishPalette.map(
-    (hex) =>
-      new THREE.MeshStandardMaterial({
-        color: hex,
-        emissive: new THREE.Color(hex),
-        emissiveIntensity: 0.22,
-        roughness: 0.24,
-        metalness: 0.08,
-      })
-  );
+  const fishMats = fishPalette.map((p) => ({
+    body: new THREE.MeshStandardMaterial({
+      color: p.body,
+      emissive: new THREE.Color(p.body),
+      emissiveIntensity: 0.18,
+      roughness: 0.24,
+      metalness: 0.08,
+    }),
+    fin: new THREE.MeshStandardMaterial({
+      color: p.fin,
+      emissive: new THREE.Color(p.fin),
+      emissiveIntensity: 0.12,
+      roughness: 0.32,
+      metalness: 0.04,
+      transparent: true,
+      opacity: 0.88,
+    }),
+  }));
 
-  const totalCount = Math.min(44, Math.max(24, riverPaths.length * 10));
+  const totalCount = Math.min(44, Math.max(24, riverSplines.length * 10));
   for (let i = 0; i < totalCount; i++) {
-    const path = riverPaths[i % riverPaths.length];
+    const entry = riverSplines[i % riverSplines.length];
+    const spline = entry.spline;
     const grp = new THREE.Group();
-    const mat = fishMats[i % fishMats.length];
-    const body = new THREE.Mesh(fishRigidBodyGeo, mat);
+    const palette = fishMats[i % fishMats.length];
+
+    const bodyGroup = new THREE.Group();
+    const frontMesh = new THREE.Mesh(fishFrontGeo, palette.body);
+    bodyGroup.add(frontMesh);
+
+    const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+    eyeL.position.set(-0.056, 0.022, 0.205);
+    const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+    eyeR.position.set(0.056, 0.022, 0.205);
+    bodyGroup.add(eyeL, eyeR);
+
+    const pectoralL = new THREE.Mesh(pectGeo, palette.fin);
+    pectoralL.position.set(-0.068, -0.025, 0.09);
+    const pectoralR = new THREE.Mesh(pectGeo, palette.fin);
+    pectoralR.scale.x = -1;
+    pectoralR.position.set(0.068, -0.025, 0.09);
+    bodyGroup.add(pectoralL, pectoralR);
+
+    const midBodyGroup = new THREE.Group();
+    midBodyGroup.position.set(0, 0, -0.06);
+    const midMesh = new THREE.Mesh(fishMidGeo, palette.body);
+    midBodyGroup.add(midMesh);
 
     const tailGroup = new THREE.Group();
-    tailGroup.position.set(0, 0, -0.31);
-    const tail = new THREE.Mesh(tailGeo, mat);
-    tail.position.z = -0.1;
-    tailGroup.add(tail);
+    tailGroup.position.set(0, 0, -0.22);
+    const tailMesh = new THREE.Mesh(fishTailGeo, palette.fin);
+    tailGroup.add(tailMesh);
 
-    grp.add(body, tailGroup);
-    grp.scale.setScalar(1.12 + (i % 4) * 0.18);
+    midBodyGroup.add(tailGroup);
+    bodyGroup.add(midBodyGroup);
+    grp.add(bodyGroup);
+
+    const scale = 1.05 + (i % 4) * 0.16;
+    grp.scale.setScalar(scale);
     islandGroup.add(grp);
 
-    // Pair nearby fish into lively small schools cruising near the clear sunlit surface
+    // Pair nearby fish into calm small schools cruising smoothly along the channel
     const schoolCluster = Math.floor(i / 2);
     const pairMember = i % 2;
-    const baseProg = ((schoolCluster * 0.13 + pairMember * 0.022) % 0.88) + 0.06;
-    const maxLat = Math.min(1.85, path.width * 0.34);
+    const baseProg = ((schoolCluster * 0.13 + pairMember * 0.018) % 0.84) + 0.08;
+    const initS = baseProg * spline.length;
+    const dir: 1 | -1 = spline.isLoop ? 1 : schoolCluster % 2 === 0 ? 1 : -1;
 
+    sampleRiverSwimSpline(spline, initS, _fishSplineSample);
+    const maxLat = Math.max(0.3, _fishSplineSample.safeHalfW * 0.78);
+    const initLat = (((i % 5) - 2) / 2) * maxLat;
+    const wx = _fishSplineSample.x + _fishSplineSample.nx * initLat;
+    const wz = _fishSplineSample.z + _fishSplineSample.nz * initLat;
+    const initDepthOffset = 0.18 + (i % 3) * 0.09;
+    const minWy = _fishSplineSample.bedY + 0.15;
+    const maxWy = spline.levelY - 0.12;
+    const wy = Math.max(minWy, Math.min(maxWy, spline.levelY - initDepthOffset));
+    const initYaw = Math.atan2(_fishSplineSample.tx * dir, _fishSplineSample.tz * dir);
+
+    grp.position.set(wx, wy, wz);
+    grp.rotation.set(0, initYaw, 0);
+
+    const cruiseSpeed = 0.78 + (i % 5) * 0.16; // calm natural 0.78–1.42 m/s
     handles.push({
       group: grp,
+      bodyGroup,
+      midBodyGroup,
       tailGroup,
-      riverPoints: path.pts,
+      pectoralL,
+      pectoralR,
+      spline,
+      riverPoints: entry.pts,
       baseProgress: baseProg,
-      speed: (schoolCluster % 2 === 0 ? 1 : -1) * (0.011 + (i % 4) * 0.003),
-      lateralOffset: (((i % 5) - 2) / 2) * maxLat,
-      depthY: path.levelY - (0.13 + (i % 3) * 0.075),
-      phase: i * 1.37,
+      speed: dir * cruiseSpeed,
+      lateralOffset: initLat,
+      depthY: wy,
+      phase: i * 1.73,
+      s: initS,
+      dir,
+      wx,
+      wy,
+      wz,
+      yaw: initYaw,
+      yawRate: 0,
+      pitch: 0,
+      roll: 0,
+      currentSpeed: cruiseSpeed * 0.8,
+      cruiseSpeed,
+      cyclePeriod: 3.1 + (i % 5) * 0.55,
+      swimPhase: i * 2.1,
+      lat: initLat,
+      targetLat: initLat,
+      latTimer: 2.0 + (i % 4) * 1.4,
+      depthOffset: initDepthOffset,
+      targetDepthOffset: initDepthOffset,
+      lastElapsed: -1,
     });
   }
   return handles;
@@ -1711,6 +1932,17 @@ export function buildRiverbedEcosystemGroup(
   return group.children.length > 0 ? group : null;
 }
 
+const _fishTargetSample: RiverSwimSplineSample = {
+  x: 0,
+  z: 0,
+  tx: 0,
+  tz: 1,
+  nx: -1,
+  nz: 0,
+  safeHalfW: 1,
+  bedY: -1,
+};
+
 export function updateRiverFishAnimations(
   fishList: RiverFishHandle[] | undefined,
   elapsedTime: number,
@@ -1719,46 +1951,167 @@ export function updateRiverFishAnimations(
 ): void {
   if (!fishList || fishList.length === 0) return;
   const checkDist = playerX !== undefined && playerZ !== undefined;
-  const maxDistSq = 54 * 54;
+  const maxDistSq = 58 * 58;
+
   for (let i = 0; i < fishList.length; i++) {
     const f = fishList[i];
-    const pts = f.riverPoints;
-    const segCount = pts.length - 1;
-    if (segCount < 1) continue;
+    const spline = f.spline;
+    if (!spline || spline.samples.length < 2) continue;
 
-    let t = (f.baseProgress + elapsedTime * f.speed) % 1;
-    if (t < 0) t += 1;
-    // Ping-pong smoothly so fish never teleport across river ends
-    const ping = t <= 0.5 ? t * 2 : 2 - t * 2;
-    const dirSign = t <= 0.5 ? 1 : -1;
+    const dt =
+      f.lastElapsed < 0
+        ? 0.016
+        : Math.min(0.05, Math.max(0.0, elapsedTime - f.lastElapsed));
+    f.lastElapsed = elapsedTime;
+    if (dt <= 0) continue;
 
-    const scaled = ping * segCount;
-    const segIdx = Math.min(segCount - 1, Math.max(0, Math.floor(scaled)));
-    const frac = scaled - segIdx;
-    const p0 = pts[segIdx];
-    const p1 = pts[segIdx + 1];
-
-    const dx = p1[0] - p0[0];
-    const dz = p1[1] - p0[1];
-    const len = Math.max(0.001, Math.hypot(dx, dz));
-    const nx = -dz / len;
-    const nz = dx / len;
-
-    const latWave = Math.sin(elapsedTime * 1.4 + f.phase) * 0.55;
-    const wx = p0[0] + dx * frac + nx * (f.lateralOffset + latWave);
-    const wz = p0[1] + dz * frac + nz * (f.lateralOffset + latWave);
+    // Distance culling check against current fish position before heavy updates
     if (checkDist) {
-      const dpx = wx - playerX!;
-      const dpz = wz - playerZ!;
+      const dpx = f.wx - playerX!;
+      const dpz = f.wz - playerZ!;
       const vis = dpx * dpx + dpz * dpz <= maxDistSq;
       f.group.visible = vis;
-      if (!vis) continue;
+      if (!vis) {
+        // Lightly advance spline anchor while offscreen so schools stay distributed
+        f.s += f.dir * f.cruiseSpeed * 0.75 * dt;
+        if (spline.isLoop) {
+          f.s = ((f.s % spline.length) + spline.length) % spline.length;
+        } else {
+          const pad = Math.min(4.5, spline.length * 0.14);
+          if (f.s > spline.length - pad) {
+            f.s = spline.length - pad;
+            f.dir = -1;
+          } else if (f.s < pad) {
+            f.s = pad;
+            f.dir = 1;
+          }
+        }
+        sampleRiverSwimSpline(spline, f.s, _fishSplineSample);
+        const clampedLat = THREE.MathUtils.clamp(f.lat, -_fishSplineSample.safeHalfW * 0.8, _fishSplineSample.safeHalfW * 0.8);
+        f.wx = _fishSplineSample.x + _fishSplineSample.nx * clampedLat;
+        f.wz = _fishSplineSample.z + _fishSplineSample.nz * clampedLat;
+        f.yaw = Math.atan2(_fishSplineSample.tx * f.dir, _fishSplineSample.tz * f.dir);
+        continue;
+      }
     }
-    const wy = f.depthY + Math.sin(elapsedTime * 2.2 + f.phase) * 0.045;
 
-    f.group.position.set(wx, wy, wz);
-    f.group.rotation.y = Math.atan2(dx * dirSign, dz * dirSign) + Math.sin(elapsedTime * 4.5 + f.phase) * 0.09;
-    f.tailGroup.rotation.y = Math.sin(elapsedTime * 11.5 + f.phase) * 0.44;
+    // 1. Burst-and-glide propulsion envelope (2-3 tail strokes, then smooth hydrodynamic coasting)
+    const cyclePos = ((elapsedTime / f.cyclePeriod + f.phase * 0.17) % 1 + 1) % 1;
+    // Active propulsion phase during [0.0..0.46], calm glide during [0.46..1.0]
+    const burstRaw =
+      cyclePos < 0.46 ? Math.sin((cyclePos / 0.46) * Math.PI) : 0;
+    const effort = 0.22 + 0.78 * (burstRaw * burstRaw);
+    const targetSpeed = f.cruiseSpeed * (0.56 + 0.62 * effort);
+    f.currentSpeed = THREE.MathUtils.damp(f.currentSpeed, targetSpeed, 2.8, dt);
+
+    // 2. Leisurely lateral lane & depth meandering (changes slowly every 4-8 seconds)
+    f.latTimer -= dt;
+    sampleRiverSwimSpline(spline, f.s, _fishSplineSample);
+    const safeLat = Math.max(0.28, _fishSplineSample.safeHalfW * 0.82);
+    if (f.latTimer <= 0) {
+      f.latTimer = 4.2 + ((Math.sin(elapsedTime * 1.1 + f.phase * 3.1) * 0.5 + 0.5) * 4.5);
+      const lanePick = Math.sin(elapsedTime * 0.53 + f.phase * 2.3);
+      f.targetLat = lanePick * safeLat;
+      f.targetDepthOffset = 0.16 + (Math.cos(elapsedTime * 0.41 + f.phase * 1.9) * 0.5 + 0.5) * 0.26;
+    }
+    f.targetLat = THREE.MathUtils.clamp(f.targetLat, -safeLat, safeLat);
+    f.lat = THREE.MathUtils.damp(f.lat, f.targetLat, 0.75, dt);
+    f.depthOffset = THREE.MathUtils.damp(f.depthOffset, f.targetDepthOffset, 0.9, dt);
+
+    // 3. Advance spline anchor along current travel direction & gracefully reverse near river ends
+    const toAnchorX = _fishSplineSample.x - f.wx;
+    const toAnchorZ = _fishSplineSample.z - f.wz;
+    const alongAnchor = toAnchorX * (_fishSplineSample.tx * f.dir) + toAnchorZ * (_fishSplineSample.tz * f.dir);
+    // Keep anchor synced to the fish's actual nose progress so turns never race ahead or stall
+    const anchorAdvance = alongAnchor < 1.2 ? f.currentSpeed * dt : f.currentSpeed * 0.35 * dt;
+    f.s += f.dir * anchorAdvance;
+
+    if (spline.isLoop) {
+      f.s = ((f.s % spline.length) + spline.length) % spline.length;
+    } else {
+      const turnPad = Math.min(5.2, spline.length * 0.14);
+      if (f.dir === 1 && f.s >= spline.length - turnPad) {
+        f.dir = -1;
+        f.targetLat = (f.lat >= 0 ? -1 : 1) * safeLat * 0.65;
+      } else if (f.dir === -1 && f.s <= turnPad) {
+        f.dir = 1;
+        f.targetLat = (f.lat >= 0 ? -1 : 1) * safeLat * 0.65;
+      }
+      f.s = THREE.MathUtils.clamp(f.s, 0.6, spline.length - 0.6);
+    }
+
+    // 4. Smooth look-ahead carrot steering (fish always swims nose-first, carving smooth curved arcs)
+    const lookAhead = Math.min(3.4, Math.max(1.5, spline.halfWidth * 0.85));
+    sampleRiverSwimSpline(spline, f.s + f.dir * lookAhead, _fishTargetSample);
+    const clampedTargetLat = THREE.MathUtils.clamp(f.lat, -_fishTargetSample.safeHalfW * 0.82, _fishTargetSample.safeHalfW * 0.82);
+    const goalX = _fishTargetSample.x + _fishTargetSample.nx * clampedTargetLat;
+    const goalZ = _fishTargetSample.z + _fishTargetSample.nz * clampedTargetLat;
+
+    const desiredYaw = Math.atan2(goalX - f.wx, goalZ - f.wz);
+    const yawErr = Math.atan2(Math.sin(desiredYaw - f.yaw), Math.cos(desiredYaw - f.yaw));
+    const maxTurnRate = 1.95; // smooth natural turning radius, zero sudden snaps
+    const desiredYawRate = THREE.MathUtils.clamp(yawErr * 2.35, -maxTurnRate, maxTurnRate);
+    f.yawRate = THREE.MathUtils.damp(f.yawRate, desiredYawRate, 5.2, dt);
+    f.yaw += f.yawRate * dt;
+
+    // 5. Move strictly nose-first along heading
+    f.wx += Math.sin(f.yaw) * f.currentSpeed * dt;
+    f.wz += Math.cos(f.yaw) * f.currentSpeed * dt;
+
+    // Gentle channel containment so fish never beach on riverbanks during tight bends
+    const relX = f.wx - _fishSplineSample.x;
+    const relZ = f.wz - _fishSplineSample.z;
+    const curLat = relX * _fishSplineSample.nx + relZ * _fishSplineSample.nz;
+    const maxAllowedLat = Math.max(0.45, _fishSplineSample.safeHalfW * 1.05);
+    if (Math.abs(curLat) > maxAllowedLat) {
+      const excess = curLat - Math.sign(curLat) * maxAllowedLat;
+      const pull = Math.min(1, dt * 3.5);
+      f.wx -= _fishSplineSample.nx * excess * pull;
+      f.wz -= _fishSplineSample.nz * excess * pull;
+    }
+
+    // 6. Smooth vertical depth tracking (safely submerged under surface & above riverbed)
+    const minWy = _fishSplineSample.bedY + 0.14;
+    const maxWy = spline.levelY - 0.11;
+    const desiredY = THREE.MathUtils.clamp(
+      spline.levelY - f.depthOffset + Math.sin(elapsedTime * 1.15 + f.phase) * 0.025,
+      minWy,
+      Math.max(minWy, maxWy)
+    );
+    const prevY = f.wy;
+    f.wy = THREE.MathUtils.damp(f.wy, desiredY, 2.6, dt);
+    const vy = (f.wy - prevY) / Math.max(0.001, dt);
+
+    const targetPitch = THREE.MathUtils.clamp(-Math.atan2(vy, Math.max(0.45, f.currentSpeed)), -0.24, 0.24);
+    const targetRoll = THREE.MathUtils.clamp(-f.yawRate * 0.22, -0.32, 0.32);
+    f.pitch = THREE.MathUtils.damp(f.pitch, targetPitch, 5.0, dt);
+    f.roll = THREE.MathUtils.damp(f.roll, targetRoll, 5.0, dt);
+
+    f.group.position.set(f.wx, f.wy, f.wz);
+    f.group.rotation.order = 'YXZ';
+    f.group.rotation.set(f.pitch, f.yaw, f.roll);
+
+    // 7. Traveling carangiform S-wave body undulation + turn-body curvature + pectoral sculling
+    const turnIntensity = Math.min(1.0, Math.abs(f.yawRate) / maxTurnRate);
+    f.swimPhase += dt * (2.6 + effort * 6.2 + turnIntensity * 2.8);
+    const waveAmp = 0.24 + 0.76 * effort + turnIntensity * 0.28;
+    const turnBend = THREE.MathUtils.clamp(f.yawRate * 0.24, -0.42, 0.42);
+
+    // Head/front torso has subtle counter-yaw; mid-body and forked tail trail with increasing amplitude
+    f.bodyGroup.rotation.y = Math.sin(f.swimPhase) * 0.05 * waveAmp;
+    f.midBodyGroup.rotation.y =
+      Math.sin(f.swimPhase - 0.95) * 0.17 * waveAmp - turnBend * 0.55;
+    f.tailGroup.rotation.y =
+      Math.sin(f.swimPhase - 1.95) * 0.36 * waveAmp - turnBend * 0.65;
+
+    // Pectoral fins gently feather during gliding and tuck back slightly during swimming bursts
+    if (f.pectoralL && f.pectoralR) {
+      const glideFeather = 1.0 - effort * 0.52;
+      const scull = Math.sin(f.swimPhase * 0.58 + 0.4) * 0.22 * glideFeather;
+      const tuck = effort * 0.24;
+      f.pectoralL.rotation.y = tuck + scull;
+      f.pectoralR.rotation.y = -(tuck - scull);
+    }
   }
 }
 

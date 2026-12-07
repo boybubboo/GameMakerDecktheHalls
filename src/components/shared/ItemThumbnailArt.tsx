@@ -340,6 +340,45 @@ export const ItemThumbnailArt: React.FC<ItemThumbnailArtProps> = ({
           <circle cx="31" cy="28" r="1.8" fill="#FFFFFF" fillOpacity="0.7" />
         </g>
       )}
+
+      {meshKind === 'baconPlate' && (
+        <g>
+          <ellipse cx="32" cy="39" rx="22" ry="11" fill="#F8F5EE" stroke="#C8A97E" strokeWidth="2" />
+          <ellipse cx="32" cy="39" rx="15" ry="6.5" fill="#ECE4D6" />
+          <path d="M16 36C21 31 27 39 32 34C37 29 43 37 48 33" stroke="#B8332A" strokeWidth="5.2" strokeLinecap="round" fill="none" />
+          <path d="M16 36C21 31 27 39 32 34C37 29 43 37 48 33" stroke="#F7DFC2" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+          <path d="M18 42C23 37 29 45 34 40C39 35 44 43 48 39" stroke="#C23B2B" strokeWidth="5.2" strokeLinecap="round" fill="none" />
+          <path d="M18 42C23 37 29 45 34 40C39 35 44 43 48 39" stroke="#F7DFC2" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+          <circle cx="44" cy="43" r="3" fill="#22C55E" />
+        </g>
+      )}
+
+      {meshKind === 'cheeseburger' && (
+        <g>
+          <path d="M15 31C15 19 22 14 32 14C42 14 49 19 49 31Z" fill="#D88D38" />
+          <circle cx="25" cy="21" r="1.4" fill="#FEF3C7" />
+          <circle cx="32" cy="19" r="1.4" fill="#FEF3C7" />
+          <circle cx="39" cy="22" r="1.4" fill="#FEF3C7" />
+          <circle cx="29" cy="25" r="1.3" fill="#FEF3C7" />
+          <circle cx="36" cy="26" r="1.3" fill="#FEF3C7" />
+          <path d="M13 33C17 30 21 36 26 32C31 29 35 36 40 32C44 30 48 35 51 33" stroke="#4ADE80" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+          <rect x="16" y="34" width="32" height="3.2" rx="1.5" fill="#EF4444" />
+          <path d="M14 37H50L44 43L32 40L20 43Z" fill="#FACC15" />
+          <rect x="14" y="38" width="36" height="6.5" rx="3" fill="#5A2C1B" />
+          <path d="M16 44.5H48V47.5C48 50 44 51.5 32 51.5C20 51.5 16 50 16 47.5Z" fill="#D88D38" />
+        </g>
+      )}
+
+      {meshKind === 'eggs' && (
+        <g>
+          <ellipse cx="24" cy="36" rx="9" ry="12" transform="rotate(-14 24 36)" fill="#F3E5CE" stroke="#D6C2A3" strokeWidth="1.2" />
+          <ellipse cx="41" cy="37" rx="8.8" ry="11.5" transform="rotate(16 41 37)" fill="#F7EFE0" stroke="#D6C2A3" strokeWidth="1.2" />
+          <ellipse cx="32" cy="33" rx="9.5" ry="12.5" fill="#FFF8EC" stroke="#D6C2A3" strokeWidth="1.3" />
+          <circle cx="29" cy="29" r="1.2" fill="#C29B6B" />
+          <circle cx="35" cy="35" r="1.4" fill="#C29B6B" />
+          <circle cx="31" cy="38" r="1.0" fill="#C29B6B" />
+        </g>
+      )}
     </svg>
   );
 };

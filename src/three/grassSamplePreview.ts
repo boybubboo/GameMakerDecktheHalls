@@ -11,6 +11,7 @@ import {
   clamp,
   cos,
   dot,
+  exp,
   float,
   floor,
   fract,
@@ -496,10 +497,11 @@ export class GrassSamplePreview {
         const rotZ = localX.mul(sy).add(localZ.mul(cy)).toVar();
 
         const windDir = normalize(vec2(0.84, 0.54));
-        const wSpeed = float(0.85).add(uWindStrength.mul(0.95));
-        const wAmp = float(0.18).add(uWindStrength.mul(0.42)).mul(uWindWaveStrength);
+        const windPerp = vec2(windDir.y.negate(), windDir.x);
+        const windDrive = max(float(0.0), uWindStrength).mul(clamp(uWindWaveStrength, 0.0, 2.0));
+        const wSpeed = float(0.8).add(min(uWindStrength, 3.8).mul(0.7));
 
-        const waveCoord = worldXZ.mul(0.16).sub(windDir.mul(uTime.mul(wSpeed).mul(0.62)));
+        const waveCoord = worldXZ.mul(0.16).sub(windDir.mul(uTime.mul(wSpeed).mul(0.58)));
         const macroWave = gNoise2DSample(waveCoord)
           .mul(0.65)
           .add(gNoise2DSample(waveCoord.mul(2.15).add(vec2(4.2, 1.7))).mul(0.35));
@@ -507,32 +509,46 @@ export class GrassSamplePreview {
 
         const phase = worldXZ.x.mul(0.42).add(worldXZ.y.mul(0.35)).add(bladeRnd.mul(6.283));
         const flutter = sin(
-          uTime.mul(float(2.4).add(uWindStrength.mul(1.3))).add(phase)
-        ).mul(0.16);
-        const gust = macroWave.mul(1.08).add(flutter.mul(0.36)).mul(wAmp);
-
-        const windPerp = vec2(windDir.y.negate(), windDir.x);
-        const windPush = windDir
-          .mul(gust.mul(heightScale).mul(bendProfile))
-          .add(
-            windPerp.mul(
-              sin(uTime.mul(1.75).add(phase.mul(0.7)))
-                .mul(0.09)
-                .mul(wAmp)
-                .mul(heightScale)
-                .mul(bendProfile)
-            )
-          );
-
-        rotX.addAssign(windPush.x);
-        rotZ.addAssign(windPush.y);
-        const windDeflectSq = dot(windPush, windPush);
-        rotY.subAssign(
-          min(
-            heightScale.mul(0.38).mul(bendProfile),
-            windDeflectSq.div(max(heightScale.mul(2.25), 0.08))
-          )
+          uTime.mul(float(2.1).add(min(uWindStrength, 3.5).mul(1.05))).add(phase)
         );
+
+        const baseBendAngle = float(0.78).mul(float(1.0).sub(exp(windDrive.mul(-0.28))));
+        const gustMod = float(0.46)
+          .add(macroWave.mul(0.46))
+          .add(wavePulse.mul(0.18))
+          .add(flutter.mul(0.12));
+        const idleSway = sin(uTime.mul(1.55).add(phase))
+          .mul(0.032)
+          .mul(clamp(uWindWaveStrength, 0.0, 1.5));
+        const alongAngle = clamp(baseBendAngle.mul(gustMod).add(idleSway), -0.12, 0.82);
+        const crossAngle = sin(uTime.mul(1.65).add(phase.mul(0.7)))
+          .mul(float(0.025).add(baseBendAngle.mul(0.12)));
+
+        const bendVec = windDir.mul(alongAngle).add(windPerp.mul(crossAngle));
+        const rawTheta = length(bendVec);
+        const theta = min(rawTheta, float(0.84));
+        const bendDir = select(
+          rawTheta.greaterThan(0.0001),
+          bendVec.div(max(rawTheta, 0.0001)),
+          windDir
+        );
+
+        const alpha = theta.mul(hT);
+        const a2 = alpha.mul(alpha);
+        const a4 = a2.mul(a2);
+        const sincA = float(1.0).sub(a2.mul(1.0 / 6.0)).add(a4.mul(1.0 / 120.0));
+        const coscA = alpha.mul(
+          float(0.5).sub(a2.mul(1.0 / 24.0)).add(a4.mul(1.0 / 720.0))
+        );
+
+        const restRelax = float(1.0).sub(theta.mul(0.32));
+        rotX.mulAssign(restRelax);
+        rotZ.mulAssign(restRelax);
+
+        const arcHoriz = localY.mul(coscA);
+        rotX.addAssign(bendDir.x.mul(arcHoriz));
+        rotZ.addAssign(bendDir.y.mul(arcHoriz));
+        rotY.assign(localY.mul(sincA));
 
         const worldPos = vec3(
           worldXZ.x.add(rotX),

@@ -26,6 +26,7 @@ import {
   createFloatingIslandTerrain,
   ensureUpgradedTerrain,
   getEnvironmentType,
+  levelWorldToBoard,
   smoothOrganicMossLayers,
 } from '../utils/terrain';
 import {
@@ -136,12 +137,20 @@ export function migrateProject(proj: GameProject): GameProject {
       rawStyle === 'celToon' || rawStyle === 'softFantasy' || rawStyle === 'painterlyPBR'
         ? rawStyle
         : 'painterlyPBR';
-    const needsFloatingIslandTerrainRepair =
+    const isFloatingIslandLvl =
       (lvl.worldRadius ?? 0) >= 580 &&
       Boolean(lvl.terrain) &&
-      Boolean(lvl.entities?.some((e) => e.name === 'Skipper the Islander')) &&
+      Boolean(lvl.entities?.some((e) => e.name === 'Skipper the Islander'));
+    const hasOldHanklinArch = Boolean(
+      lvl.promotedVillagePieces?.some(
+        (p) => p.id.startsWith('rhv_') && p.pieceId === 'villageEntranceArch' && Math.abs(p.worldPos[0] - -40) < 1.0
+      )
+    );
+    const needsFloatingIslandTerrainRepair =
+      isFloatingIslandLvl &&
       ((!lvl.terrain!.freeformWorld && lvl.terrain!.size <= IslandTerrain.gridSize) ||
-        (lvl.terrain!.revision ?? 0) < 5);
+        (lvl.terrain!.revision ?? 0) < 6 ||
+        hasOldHanklinArch);
     const defaultCanopy =
       !lvl.canopyEngine && env === 'openWorld'
         ? buildCanopyConfigFromUserDefaults(undefined)
@@ -166,16 +175,39 @@ export function migrateProject(proj: GameProject): GameProject {
     const migratedObjectives = (lvl.objectives ?? []).map((o) =>
       o.text.includes('Riverhaven') ? { ...o, text: renameTownText(o.text) ?? o.text } : o
     );
+    const movedVillageEntitySpots: Record<string, { wx: number; wz: number; rot?: number }> = {
+      'Village Gate Signpost': { wx: -48.8, wz: 63.8, rot: 20 },
+      'Tavern Hitching Horses': { wx: -42.6, wz: 67.2, rot: 178 },
+      'Garrick the Lumberjack': { wx: -36.0, wz: 53.8 },
+      'Sawmill Chopping Stump': { wx: -37.6, wz: 54.6 },
+      'Split-Oak Chopping Stump': { wx: -39.8, wz: 54.8 },
+      'Timber Yard Chopping Stump': { wx: -41.4, wz: 53.6 },
+      'Alder the Town Crier': { wx: -17.6, wz: 62.6 },
+    };
     const migratedEntities = (lvl.entities ?? []).map((e) => {
       const nextName = renameTownText(e.name) ?? e.name;
       const nextDialogue = renameTownText(e.dialogue);
-      if (nextName === e.name && nextDialogue === e.dialogue) return e;
+      const relocated = needsFloatingIslandTerrainRepair ? movedVillageEntitySpots[nextName] : undefined;
+      if (nextName === e.name && nextDialogue === e.dialogue && !relocated) return e;
       return {
         ...e,
         name: nextName,
         ...(nextDialogue !== undefined ? { dialogue: nextDialogue } : {}),
+        ...(relocated
+          ? {
+              position: levelWorldToBoard(lvl, relocated.wx, relocated.wz),
+              ...(relocated.rot !== undefined ? { rotation: relocated.rot } : {}),
+            }
+          : {}),
       };
     });
+    const migratedVillagePieces =
+      needsFloatingIslandTerrainRepair && migratedTerrain && lvl.promotedVillagePieces?.some((p) => p.id.startsWith('rhv_'))
+        ? [
+            ...lvl.promotedVillagePieces.filter((p) => !p.id.startsWith('rhv_')),
+            ...buildFloatingIslandVillagePieces(migratedTerrain),
+          ]
+        : lvl.promotedVillagePieces;
     return {
       ...lvl,
       environmentType: env,
@@ -183,6 +215,7 @@ export function migrateProject(proj: GameProject): GameProject {
       cameraMode: lvl.cameraMode ?? (env === 'sideScroller' ? 'sideScroll' : 'front'),
       ...(defaultCanopy ? { canopyEngine: defaultCanopy } : {}),
       terrain: migratedTerrain,
+      ...(migratedVillagePieces !== undefined ? { promotedVillagePieces: migratedVillagePieces } : {}),
       objectives: migratedObjectives,
       entities: migratedEntities,
     };
@@ -404,7 +437,7 @@ export function loadInitialProjects(): GameProject[] {
               promotedVillagePieces: mergedPieces,
               entities: hasVillageEntities
                 ? nextLvl.entities
-                : [...nextLvl.entities, ...createFloatingIslandVillageEntities()],
+                : [...nextLvl.entities, ...createFloatingIslandVillageEntities(nextLvl.worldRadius ?? IslandTerrain.radius)],
             };
           }
           if (

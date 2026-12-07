@@ -94,15 +94,59 @@ export interface WorldMapRenderContext {
   activeRegionOrigin?: [number, number];
 }
 
+export interface RiverSwimSplineSample {
+  x: number;
+  z: number;
+  tx: number;
+  tz: number;
+  nx: number;
+  nz: number;
+  safeHalfW: number;
+  bedY: number;
+}
+
+export interface RiverSwimSpline {
+  samples: RiverSwimSplineSample[];
+  length: number;
+  isLoop: boolean;
+  levelY: number;
+  halfWidth: number;
+}
+
 export interface RiverFishHandle {
   group: THREE.Group;
+  bodyGroup: THREE.Group;
+  midBodyGroup: THREE.Group;
   tailGroup: THREE.Group;
+  pectoralL?: THREE.Object3D;
+  pectoralR?: THREE.Object3D;
+  spline: RiverSwimSpline;
   riverPoints: [number, number][];
   baseProgress: number;
   speed: number;
   lateralOffset: number;
   depthY: number;
   phase: number;
+  // Stateful smooth swimming kinematics
+  s: number;
+  dir: 1 | -1;
+  wx: number;
+  wy: number;
+  wz: number;
+  yaw: number;
+  yawRate: number;
+  pitch: number;
+  roll: number;
+  currentSpeed: number;
+  cruiseSpeed: number;
+  cyclePeriod: number;
+  swimPhase: number;
+  lat: number;
+  targetLat: number;
+  latTimer: number;
+  depthOffset: number;
+  targetDepthOffset: number;
+  lastElapsed: number;
 }
 
 export interface CaveDripRuntimeHandle {

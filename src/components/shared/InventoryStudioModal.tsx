@@ -70,6 +70,9 @@ const MESH_OPTIONS: { kind: PickupMeshKind; label: string; defaultIcon: string }
   { kind: 'gem', label: 'Crystal Gem', defaultIcon: 'gem' },
   { kind: 'blanket', label: 'Parachute Blanket', defaultIcon: 'blanket' },
   { kind: 'grapplingHook', label: 'Grappling Hook', defaultIcon: 'anchor' },
+  { kind: 'baconPlate', label: 'Plate of Bacon', defaultIcon: 'utensils' },
+  { kind: 'cheeseburger', label: 'Cheeseburger', defaultIcon: 'utensils' },
+  { kind: 'eggs', label: 'Fresh Farm Eggs', defaultIcon: 'utensils' },
 ];
 
 const QUICK_KEYS = [

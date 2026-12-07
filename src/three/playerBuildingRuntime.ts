@@ -7499,16 +7499,16 @@ export class PlayerBuildingRuntime {
 
       // Coordinate proximity fallback for known Hanklin Village buildings
       if (!shopName) {
-        if (Math.hypot(centerX - (-21), centerZ - 70) <= 9.0) shopName = 'Hanklin Lantern Tavern';
-        else if (Math.hypot(centerX - (-11), centerZ - 36) <= 9.0) shopName = 'Ironhearth Blacksmith Forge';
-        else if (Math.hypot(centerX - (-2), centerZ - 70) <= 9.0) shopName = 'Hanklin Hearth Bakery';
-        else if (Math.hypot(centerX - 15, centerZ - 68) <= 9.0) shopName = 'Hanklin Merchant Bank';
-        else if (Math.hypot(centerX - 12, centerZ - 56) <= 9.0) shopName = 'Hanklin General Mercantile';
-        else if (Math.hypot(centerX - 4, centerZ - 46) <= 9.0) shopName = 'Silverleaf Apothecary & Herbs';
-        else if (Math.hypot(centerX - (-25), centerZ - 39) <= 9.0) shopName = 'Hanklin Produce & Orchard';
-        else if (Math.hypot(centerX - (-33), centerZ - 52) <= 9.0) shopName = 'Cloverfield Butcher Shop';
-        else if (Math.hypot(centerX - (-1), centerZ - 29) <= 9.0) shopName = 'Hanklin Old Watermill';
-        else if (Math.hypot(centerX - (-36), centerZ - 26) <= 9.0) shopName = 'Whispering Woods Sawmill';
+        if (Math.hypot(centerX - (-37.9), centerZ - 70.8) <= 9.0) shopName = 'Hanklin Lantern Tavern';
+        else if (Math.hypot(centerX - (-17.4), centerZ - 49.4) <= 9.0) shopName = 'Ironhearth Blacksmith Forge';
+        else if (Math.hypot(centerX - (-27.5), centerZ - 70.8) <= 9.0) shopName = 'Hanklin Hearth Bakery';
+        else if (Math.hypot(centerX - 3.9, centerZ - 62.7) <= 9.0) shopName = 'Hanklin Merchant Bank';
+        else if (Math.hypot(centerX - (-6.2), centerZ - 67.0) <= 9.0) shopName = 'Hanklin General Mercantile';
+        else if (Math.hypot(centerX - (-9.2), centerZ - 46.8) <= 9.0) shopName = 'Silverleaf Apothecary & Herbs';
+        else if (Math.hypot(centerX - (-29.0), centerZ - 50.8) <= 9.0) shopName = 'Hanklin Produce & Orchard';
+        else if (Math.hypot(centerX - 12.0, centerZ - 57.5) <= 9.0) shopName = 'Cloverfield Butcher Shop';
+        else if (Math.hypot(centerX - (-1.3), centerZ - 42.5) <= 9.0) shopName = 'Hanklin Old Watermill';
+        else if (Math.hypot(centerX - (-38.7), centerZ - 50.8) <= 9.0) shopName = 'Whispering Woods Sawmill';
         else if (Math.hypot(centerX - (-18), centerZ - 14.5) <= 9.0) shopName = "Boatman's Hanklin Haven";
         else if (Math.hypot(centerX - 30, centerZ - 22) <= 9.0) shopName = 'Orchard Meadow Cottage';
         else if (Math.hypot(centerX - 34, centerZ - (-2)) <= 9.0) shopName = 'Pastoral Hill Cottage';

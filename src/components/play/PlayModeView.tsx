@@ -3941,7 +3941,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
 
       const choppedTreeIds = new Set<string>();
       const openedDoorIds = new Set<string>();
-      const collisionCtx: CollisionFilterContext = { choppedTreeIds, openedDoorIds };
+      const removedEntityIds = new Set<string>();
+      const collisionCtx: CollisionFilterContext = { choppedTreeIds, openedDoorIds, removedEntityIds };
 
       const pendingTravel = consumePendingPlinthTravel(activeProject.id, activeLevel.id);
       const resumeSaved =
@@ -5877,6 +5878,151 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           pickupDelay: 0.35,
           collected: false,
         });
+      };
+
+      const detectFarmAnimalKind = (rt: RuntimeEntity): 'pig' | 'cow' | 'chicken' | null => {
+        const ud = rt.mesh.userData;
+        if (ud?.rootingPig) return 'pig';
+        if (ud?.grazingCow) return 'cow';
+        if (ud?.wanderingChicken) return 'chicken';
+        if (rt.kind !== 'prop' || rt.buildingBlock || rt.doorConfig || ud?.walkInBuilding) return null;
+        const text = `${rt.name ?? ''} ${rt.propPreset ?? ''}`.toLowerCase();
+        if (
+          /\b(coop|fence|gate|pen|sign|trough|barn|house|shop|keeper|farmer|statue|plinth|bacon|burger|egg|plate)\b/.test(
+            text
+          )
+        ) {
+          return null;
+        }
+        if (text.includes('pasturepig') || /\b(pig|piglet|hog|boar)\b/.test(text)) return 'pig';
+        if (text.includes('pasturecow') || /\b(cow|calf|heifer)\b/.test(text)) return 'cow';
+        if (/\b(chicken|hen|rooster|chick)\b/.test(text)) return 'chicken';
+        return null;
+      };
+
+      const hitFarmAnimal = (
+        rt: RuntimeEntity,
+        dirX: number,
+        dirZ: number,
+        hitPosY?: number
+      ): boolean => {
+        if (!rt.alive) return false;
+        const animalKind = detectFarmAnimalKind(rt);
+        if (!animalKind) return false;
+
+        const maxHits = 3;
+        rt.propMaxHp = maxHits;
+        const remaining = (rt.propHp ?? maxHits) - 1;
+        rt.propHp = remaining;
+        rt.propShakeTimer = 0.26;
+        rt.propShakeDirX = dirX;
+        rt.propShakeDirZ = dirZ;
+
+        const animalGroundY = sampleLevelHeight(activeLevel, rt.x, rt.z) + (rt.elevationY ?? 0);
+        const fxY = hitPosY ?? animalGroundY + (animalKind === 'chicken' ? 0.42 : 0.78);
+        const sparkColor =
+          animalKind === 'pig' ? '#F9A8D4' : animalKind === 'cow' ? '#FEF08A' : '#FFFFFF';
+        spawnCombatSparks(rt.x, fxY, rt.z, sparkColor, remaining <= 0 ? 14 : 7, remaining <= 0 ? 5.2 : 3.8);
+        AudioEngine.playLevelEventSound('hit', activeLevel.audio.hit);
+
+        if (remaining > 0) {
+          const hitsDone = maxHits - remaining;
+          spawnEvaporatingDamageNumber(
+            scene,
+            evaporatingDamages,
+            rt.x,
+            fxY + 0.55,
+            rt.z,
+            `${hitsDone}/${maxHits}`,
+            '#FDE047'
+          );
+          if (animalKind === 'chicken') {
+            rt.chickenMode = 'walk';
+            rt.chickenYaw = Math.atan2(dirX, dirZ) + (Math.random() - 0.5) * 0.5;
+            rt.chickenTimer = 1.1;
+          }
+          return true;
+        }
+
+        // 3rd hit: transform animal into its food drop(s) on the ground right where it stood!
+        rt.alive = false;
+        rt.mesh.visible = false;
+        removedEntityIds.add(rt.id);
+        AudioEngine.playSound('chime');
+        spawnCombatSparks(rt.x, animalGroundY + 0.55, rt.z, '#FACC15', 14, 5.4);
+
+        if (animalKind === 'pig') {
+          spawnDroppedItem(
+            'bacon_plate',
+            1,
+            rt.x,
+            animalGroundY + 0.28,
+            rt.z,
+            (Math.random() - 0.5) * 0.45,
+            2.7,
+            (Math.random() - 0.5) * 0.45
+          );
+          spawnEvaporatingDamageNumber(
+            scene,
+            evaporatingDamages,
+            rt.x,
+            animalGroundY + 1.1,
+            rt.z,
+            'Plate of Bacon!',
+            '#FCA5A5'
+          );
+          showToast('Plate of Bacon dropped! Walk over it to collect.');
+        } else if (animalKind === 'cow') {
+          spawnDroppedItem(
+            'cheeseburger',
+            1,
+            rt.x,
+            animalGroundY + 0.28,
+            rt.z,
+            (Math.random() - 0.5) * 0.45,
+            2.7,
+            (Math.random() - 0.5) * 0.45
+          );
+          spawnEvaporatingDamageNumber(
+            scene,
+            evaporatingDamages,
+            rt.x,
+            animalGroundY + 1.25,
+            rt.z,
+            'Cheeseburger!',
+            '#FBBF24'
+          );
+          showToast('Cheeseburger dropped! Walk over it to collect.');
+        } else {
+          const eggCount = 3;
+          const baseAngle = Math.random() * Math.PI * 2;
+          for (let ei = 0; ei < eggCount; ei++) {
+            const ang = baseAngle + (ei * Math.PI * 2) / eggCount;
+            const ox = Math.cos(ang) * 0.22;
+            const oz = Math.sin(ang) * 0.22;
+            spawnDroppedItem(
+              'farm_eggs',
+              1,
+              rt.x + ox,
+              animalGroundY + 0.24,
+              rt.z + oz,
+              Math.cos(ang) * 0.58,
+              2.35 + ei * 0.14,
+              Math.sin(ang) * 0.58
+            );
+          }
+          spawnEvaporatingDamageNumber(
+            scene,
+            evaporatingDamages,
+            rt.x,
+            animalGroundY + 0.95,
+            rt.z,
+            '3× Fresh Eggs!',
+            '#FEF3C7'
+          );
+          showToast('Fresh Farm Eggs dropped! Walk over them to collect.');
+        }
+        return true;
       };
 
       // Falling tree animations (toppling from stump -> dissolving into pickupable Wood Logs)
@@ -12913,10 +13059,26 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 }
               }
 
-              // 2. Breakable placed props (pots, urns, vases, crates, barrels)
+              // 2. Farm animals (3 hits -> bacon plate / cheeseburger / eggs) & breakable placed props
               for (const rt of runtimeEntities) {
                 if (!rt.alive || rt.kind !== 'prop' || rt.buildingBlock || rt.doorConfig) continue;
                 if (attackHitFlora.has(rt.id)) continue;
+
+                const farmAnimal = detectFarmAnimalKind(rt);
+                if (farmAnimal) {
+                  const pdx = rt.x - heroX;
+                  const pdz = rt.z - heroZ;
+                  const pd = Math.hypot(pdx, pdz);
+                  const reach = farmAnimal === 'chicken' ? 2.55 : 2.95;
+                  if (pd > reach) continue;
+                  const pdot = pd > 0.01 ? (pdx / pd) * fwdX + (pdz / pd) * fwdZ : 1;
+                  if (pd > 1.3 && pdot < -0.15) continue;
+                  attackHitFlora.add(rt.id);
+                  const invPd = 1 / Math.max(0.01, pd);
+                  hitFarmAnimal(rt, pdx * invPd, pdz * invPd);
+                  continue;
+                }
+
                 const nm = rt.name.toLowerCase();
                 const pr = String(rt.propPreset ?? '').toLowerCase();
                 const isCeramic = nm.includes('pot') || nm.includes('vase') || nm.includes('urn') || nm.includes('jar');
@@ -12958,6 +13120,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 if (rt.propHp <= 0) {
                   rt.alive = false;
                   rt.mesh.visible = false;
+                  removedEntityIds.add(rt.id);
                   const roll = Math.random();
                   if (roll < 0.45) {
                     const bonus = 3 + Math.floor(Math.random() * 4);
@@ -14162,6 +14325,19 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 break;
               }
             }
+            if (!hit) {
+              for (const rt of runtimeEntities) {
+                if (!rt.alive || rt.kind !== 'prop') continue;
+                const farmKind = detectFarmAnimalKind(rt);
+                if (!farmKind) continue;
+                const hitRad = farmKind === 'chicken' ? 0.95 : 1.35;
+                if (Math.hypot(rt.x - b.mesh.position.x, rt.z - b.mesh.position.z) < hitRad) {
+                  const bLen = Math.max(0.1, Math.hypot(b.vx, b.vz));
+                  hit = hitFarmAnimal(rt, b.vx / bLen, b.vz / bLen, b.mesh.position.y);
+                  if (hit) break;
+                }
+              }
+            }
             if (hit || b.life <= 0) {
               scene.remove(b.mesh);
               disposeObject3D(b.mesh);
@@ -14979,7 +15155,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 Math.cos(rt.chickenYaw - rt.mesh.rotation.y)
               );
               rt.mesh.rotation.y += yawDiffC * Math.min(1, dt * 6.5);
-              rt.mesh.rotation.x = THREE.MathUtils.damp(rt.mesh.rotation.x, peckPitch, 12, dt);
+              if (!rt.propShakeTimer || rt.propShakeTimer <= 0) {
+                rt.mesh.rotation.x = THREE.MathUtils.damp(rt.mesh.rotation.x, peckPitch, 12, dt);
+              }
             }
 
             // Animate Blacksmith hammering & flying sparks, Tavern patrons & bartender, Villager raking yard, and Tethered horses

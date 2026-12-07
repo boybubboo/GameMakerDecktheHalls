@@ -1077,6 +1077,15 @@ export function buildEntityMesh(entity: LevelEntity): THREE.Group {
         } else if (lower.includes('potion') || lower.includes('tonic') || lower.includes('brew')) {
           meshKind = 'potion';
           colorHex = '#F43F5E';
+        } else if (lower.includes('bacon')) {
+          meshKind = 'baconPlate';
+          colorHex = '#DC4C3E';
+        } else if (lower.includes('burger') || lower.includes('cheeseburger')) {
+          meshKind = 'cheeseburger';
+          colorHex = '#D97706';
+        } else if (lower.includes('egg')) {
+          meshKind = 'eggs';
+          colorHex = '#FDE68A';
         }
       }
       group.add(buildPickupItemMesh(meshKind, colorHex));

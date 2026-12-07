@@ -1043,13 +1043,14 @@ function createGrassNodeMaterial(opts: {
             const rotZ = localX.mul(sy).add(localZ.mul(cy)).toVar();
 
             const windDir = normalize(vec2(0.84, 0.54));
-            const wSpeed = float(0.95).add(uWindStrength.mul(1.05));
-            const wAmp = float(0.21).add(uWindStrength.mul(0.46)).mul(uWindWaveStrength);
+            const windPerp = vec2(windDir.y.negate(), windDir.x);
+            const windDrive = max(float(0.0), uWindStrength).mul(clamp(uWindWaveStrength, 0.0, 2.0));
+            const wSpeed = float(0.82).add(min(uWindStrength, 3.8).mul(0.72));
 
-            // Coherent rolling wind wave fronts sweeping across the meadow & trees
-            const waveCoord = worldXZ.mul(0.055).sub(windDir.mul(uTime.mul(wSpeed).mul(0.68)));
-            const waveAlong = dot(worldXZ, windDir).mul(0.095).sub(uTime.mul(wSpeed).mul(1.95));
-            const waveCross = dot(worldXZ, vec2(windDir.y.negate(), windDir.x)).mul(0.042);
+            // Coherent rolling wind wave fronts sweeping across the meadow
+            const waveCoord = worldXZ.mul(0.055).sub(windDir.mul(uTime.mul(wSpeed).mul(0.62)));
+            const waveAlong = dot(worldXZ, windDir).mul(0.095).sub(uTime.mul(wSpeed).mul(1.75));
+            const waveCross = dot(worldXZ, windPerp).mul(0.042);
             const rollingWaveTrain = sin(waveAlong.add(sin(waveCross.add(uTime.mul(0.42))).mul(1.25)))
               .mul(0.5)
               .add(0.5);
@@ -1059,32 +1060,52 @@ function createGrassNodeMaterial(opts: {
             const wavePulse = smoothstep(0.18, 0.84, macroWave);
 
             const phase = worldXZ.x.mul(0.24).add(worldXZ.y.mul(0.19)).add(bladeRnd.mul(6.283));
-            const flutter = sin(uTime.mul(float(2.4).add(uWindStrength.mul(1.3))).add(phase)).mul(0.16);
-            const gust = macroWave.mul(1.12).add(wavePulse.mul(0.28)).add(flutter.mul(0.35)).mul(wAmp);
-
-            const windPerp = vec2(windDir.y.negate(), windDir.x);
-            const windPush = windDir
-              .mul(gust.mul(heightScale).mul(bendProfile))
-              .add(
-                windPerp.mul(
-                  sin(uTime.mul(1.75).add(phase.mul(0.7)))
-                    .mul(0.09)
-                    .mul(wAmp)
-                    .mul(heightScale)
-                    .mul(bendProfile)
-                )
-              );
-
-            rotX.addAssign(windPush.x);
-            rotZ.addAssign(windPush.y);
-            // Smooth circular-arc length conservation (\Delta y = -(\Delta x^2 + \Delta z^2) / (2.2 * L))
-            const windDeflectSq = dot(windPush, windPush);
-            rotY.subAssign(
-              min(
-                heightScale.mul(0.38).mul(bendProfile),
-                windDeflectSq.div(max(heightScale.mul(2.25), 0.08))
-              )
+            const flutter = sin(
+              uTime.mul(float(2.1).add(min(uWindStrength, 3.5).mul(1.05))).add(phase)
             );
+
+            // Smoothly saturating bend angle (radians):
+            // Light breeze (~0.5-0.9): ~6°-12° gentle lean; Rain (~1.9): ~20°-26°; Storm (~3.5+): caps at ~44°-48°
+            const baseBendAngle = float(0.78).mul(float(1.0).sub(exp(windDrive.mul(-0.28))));
+            const gustMod = float(0.46)
+              .add(macroWave.mul(0.46))
+              .add(wavePulse.mul(0.18))
+              .add(flutter.mul(0.12));
+            const idleSway = sin(uTime.mul(1.55).add(phase))
+              .mul(0.032)
+              .mul(clamp(uWindWaveStrength, 0.0, 1.5));
+            const alongAngle = clamp(baseBendAngle.mul(gustMod).add(idleSway), -0.12, 0.82);
+            const crossAngle = sin(uTime.mul(1.65).add(phase.mul(0.7)))
+              .mul(float(0.025).add(baseBendAngle.mul(0.12)));
+
+            const bendVec = windDir.mul(alongAngle).add(windPerp.mul(crossAngle));
+            const rawTheta = length(bendVec);
+            const theta = min(rawTheta, float(0.84));
+            const bendDir = select(
+              rawTheta.greaterThan(0.0001),
+              bendVec.div(max(rawTheta, 0.0001)),
+              windDir
+            );
+
+            // Exact circular-arc length conservation along blade spine (zero elongation at any wind speed):
+            // y(s) = s * sinc(alpha), d(s) = s * cosc(alpha), where alpha = theta * hT
+            const alpha = theta.mul(hT);
+            const a2 = alpha.mul(alpha);
+            const a4 = a2.mul(a2);
+            const sincA = float(1.0).sub(a2.mul(1.0 / 6.0)).add(a4.mul(1.0 / 120.0));
+            const coscA = alpha.mul(
+              float(0.5).sub(a2.mul(1.0 / 24.0)).add(a4.mul(1.0 / 720.0))
+            );
+
+            // Relax random rest-arch slightly as strong storm wind streamlines blades
+            const restRelax = float(1.0).sub(theta.mul(0.32));
+            rotX.mulAssign(restRelax);
+            rotZ.mulAssign(restRelax);
+
+            const arcHoriz = localY.mul(coscA);
+            rotX.addAssign(bendDir.x.mul(arcHoriz));
+            rotZ.addAssign(bendDir.y.mul(arcHoriz));
+            rotY.assign(localY.mul(sincA));
 
             // Persistent trampled trail compression & directional bend from trailTex
             const smoothPartProfile = hT.mul(float(0.35).add(hT.mul(0.65)));

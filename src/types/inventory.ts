@@ -70,7 +70,10 @@ export type PickupMeshKind =
   | 'bone'
   | 'gem'
   | 'blanket'
-  | 'grapplingHook';
+  | 'grapplingHook'
+  | 'baconPlate'
+  | 'cheeseburger'
+  | 'eggs';
 
 export interface InventoryCustomStat {
   label: string;

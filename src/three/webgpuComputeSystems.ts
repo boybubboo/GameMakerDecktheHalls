@@ -3,6 +3,7 @@ import { SpriteNodeMaterial, StorageTexture, type WebGPURenderer } from 'three/w
 import {
   Fn,
   If,
+  atan,
   clamp,
   cos,
   float,
@@ -17,6 +18,7 @@ import {
   min,
   mix,
   mod,
+  modelViewMatrix,
   select,
   sin,
   smoothstep,
@@ -476,16 +478,17 @@ export class GpuComputeWeatherSystem {
 
       const isRain = uMode.greaterThan(0.5).and(uMode.lessThan(1.5));
       const isStorm = uMode.greaterThan(1.5).and(uMode.lessThan(2.5));
+      const isRainLike = isRain.or(isStorm);
       const isSnow = uMode.greaterThan(2.5).and(uMode.lessThan(3.5));
       const isEmbers = uMode.greaterThan(4.5).and(uMode.lessThan(5.5));
       const isFireflies = uMode.greaterThan(5.5);
 
       const fallVel = select(
         isStorm,
-        float(-25.0).mul(speedMult),
+        float(-24.0).mul(speedMult),
         select(
           isRain,
-          float(-17.5).mul(speedMult),
+          float(-18.5).mul(speedMult),
           select(
             isSnow,
             float(-1.95).mul(speedMult),
@@ -498,15 +501,22 @@ export class GpuComputeWeatherSystem {
         )
       );
 
+      // Rain/storm drift scales with speedMult and has zero flutter so every drop travels along a crisp straight ray
+      const rainWindSpeed = select(
+        isStorm,
+        float(3.5).add(uWindStrength.mul(11.5)),
+        uWindStrength.mul(9.5)
+      ).mul(speedMult);
+
       const windDrift = select(
         isFireflies,
         float(0.35),
-        select(isRain.or(isStorm), float(3.8).add(uWindStrength.mul(5.2)), float(1.4).add(uWindStrength.mul(4.5)))
+        select(isRainLike, rainWindSpeed, float(1.4).add(uWindStrength.mul(4.5)))
       );
 
       const flutterAmp = select(
-        isRain.or(isStorm),
-        float(0.12),
+        isRainLike,
+        float(0.0),
         select(isFireflies, float(1.35), float(0.95))
       );
 
@@ -544,7 +554,22 @@ export class GpuComputeWeatherSystem {
     });
     this.material.positionNode = pAttr.xyz;
 
-    // Shape particle dynamically by weather mode: crisp elongated rain streaks vs soft snowflakes/glowing fireflies
+    // Helper: compute perspective-projected 2D screen-plane velocity of a rain/storm drop in view space
+    const computeProjectedRainScreenVel = () => {
+      const isStorm = uMode.greaterThan(1.5).and(uMode.lessThan(2.5));
+      const fallY = select(isStorm, float(-24.0), float(-18.5));
+      const driftH = select(isStorm, float(3.5).add(uWindStrength.mul(11.5)), uWindStrength.mul(9.5));
+      const vWorld = vec3(uWindX.mul(driftH), fallY, uWindZ.mul(driftH));
+      const pView = modelViewMatrix.mul(vec4(pAttr.xyz, 1.0));
+      const vView = modelViewMatrix.mul(vec4(vWorld, 0.0)).xyz;
+      const depth = max(pView.z.negate(), float(0.25));
+      const screenVel = vView.xy.mul(depth).add(pView.xy.mul(vView.z));
+      const totalSpeed = max(length(vView).mul(depth), float(0.001));
+      const foreshorten = clamp(length(screenVel).div(totalSpeed), float(0.28), float(1.0));
+      return { screenVel, foreshorten, isStorm };
+    };
+
+    // Shape particle dynamically by weather mode: crisp velocity-foreshortened rain streaks vs snowflakes/fireflies
     this.material.scaleNode = Fn(() => {
       const rank = sAttr.w;
       const baseSz = sAttr.y;
@@ -552,24 +577,35 @@ export class GpuComputeWeatherSystem {
       const isRainLike = uMode.greaterThan(0.5).and(uMode.lessThan(2.5));
       const isSnowLike = uMode.greaterThan(2.5).and(uMode.lessThan(3.5));
       const isFirefly = uMode.greaterThan(5.5);
+      const { foreshorten, isStorm } = computeProjectedRainScreenVel();
 
+      const rainLen = select(isStorm, baseSz.mul(0.46), baseSz.mul(0.36)).mul(foreshorten);
       const sx = select(
         isRainLike,
-        baseSz.mul(0.024),
+        baseSz.mul(0.022),
         select(isSnowLike, baseSz.mul(0.115), select(isFirefly, baseSz.mul(0.14), baseSz.mul(0.095)))
       ).mul(activeMask);
       const sy = select(
         isRainLike,
-        baseSz.mul(0.26),
+        rainLen,
         select(isSnowLike, baseSz.mul(0.115), select(isFirefly, baseSz.mul(0.14), baseSz.mul(0.095)))
       ).mul(activeMask);
       return vec2(sx, sy);
     })();
 
+    // Align rain/storm sprite axis strictly with its exact perspective-projected 2D fall trajectory
     this.material.rotationNode = Fn(() => {
       const isRainLike = uMode.greaterThan(0.5).and(uMode.lessThan(2.5));
-      const tilt = uWindX.mul(uWindStrength).mul(0.085);
-      return select(isRainLike, tilt.negate(), float(0.0));
+      const { screenVel } = computeProjectedRainScreenVel();
+      const sLen = length(screenVel);
+      // Sprite arrow tip is (0, -1); RotateNode maps (0, -1) -> (+sin(r), -cos(r))
+      // Setting r = atan2(screenVel.x, -screenVel.y) aligns the streak dead-on with the fall ray
+      const rainAngle = select(
+        sLen.greaterThan(0.001),
+        atan(screenVel.x, screenVel.y.negate()),
+        float(0.0)
+      );
+      return select(isRainLike, rainAngle, float(0.0));
     })();
 
     this.material.colorNode = Fn(() => {
@@ -580,7 +616,7 @@ export class GpuComputeWeatherSystem {
       const isLeaf = uMode.greaterThan(3.5).and(uMode.lessThan(4.5));
 
       const snowCol = vec3(0.95, 0.98, 1.0);
-      const rainCol = vec3(0.74, 0.84, 0.96);
+      const rainCol = vec3(0.76, 0.86, 0.98);
       const fireflyCol = vec3(1.6, 1.35, 0.45);
       const emberCol = vec3(1.85, 0.68, 0.16);
       const leafCol = mix(vec3(0.92, 0.56, 0.08), vec3(0.76, 0.18, 0.06), fract(sAttr.x));
@@ -604,10 +640,11 @@ export class GpuComputeWeatherSystem {
       const isRainLike = uMode.greaterThan(0.5).and(uMode.lessThan(2.5));
       const isFireflyOrEmber = uMode.greaterThan(4.5);
 
-      // Vertical capsule silhouette for rain streaks
-      const rainCapsuleX = float(1.0).sub(smoothstep(0.18, 0.95, vUv.x.sub(0.5).abs().mul(2.0)));
-      const rainCapsuleY = smoothstep(0.0, 0.25, vUv.y).mul(float(1.0).sub(smoothstep(0.72, 1.0, vUv.y)));
-      const rainAlpha = rainCapsuleX.mul(rainCapsuleY).mul(0.56);
+      // Tapered directional raindrop streak: crisp leading head (vUv.y -> 0) with smooth motion tail (vUv.y -> 1)
+      const rainCapsuleX = float(1.0).sub(smoothstep(0.15, 0.92, vUv.x.sub(0.5).abs().mul(2.0)));
+      const rainHead = smoothstep(0.0, 0.16, vUv.y);
+      const rainTail = float(1.0).sub(smoothstep(0.24, 1.0, vUv.y));
+      const rainAlpha = rainCapsuleX.mul(rainHead).mul(rainTail).mul(0.62);
 
       const pulse = float(0.65).add(
         float(0.35).mul(sin(uElapsed.mul(3.2).add(pAttr.w.mul(2.0))))
@@ -710,13 +747,16 @@ export class GpuComputeWeatherSystem {
     const isEmbers = mode === 5;
     const isFireflies = mode === 6;
 
-    const baseFall = isStorm ? -25.0 : isRain ? -17.5 : isSnow ? -1.95 : isEmbers ? 2.2 : isFireflies ? 0 : -1.6;
-    const windDrift = isFireflies
+    const baseFall = isStorm ? -24.0 : isRain ? -18.5 : isSnow ? -1.95 : isEmbers ? 2.2 : isFireflies ? 0 : -1.6;
+    const isRainLike = isRain || isStorm;
+    const baseWindDrift = isFireflies
       ? 0.35
-      : isRain || isStorm
-      ? 3.8 + this.uWindStrength.value * 5.2
+      : isStorm
+      ? 3.5 + this.uWindStrength.value * 11.5
+      : isRain
+      ? this.uWindStrength.value * 9.5
       : 1.4 + this.uWindStrength.value * 4.5;
-    const flutterAmp = isRain || isStorm ? 0.12 : isFireflies ? 1.35 : 0.95;
+    const flutterAmp = isRainLike ? 0.0 : isFireflies ? 1.35 : 0.95;
 
     for (let i = 0; i < activeCount; i++) {
       const o = i * 4;
@@ -726,8 +766,9 @@ export class GpuComputeWeatherSystem {
       const t = elapsed * swirlFreq + phase;
 
       const fallVel = isFireflies ? Math.sin(t * 1.7) * 0.55 : baseFall * speedMult;
-      const vx = windDirX * windDrift + Math.sin(t) * flutterAmp;
-      const vz = windDirZ * windDrift + Math.cos(t * 0.87) * flutterAmp;
+      const dropDrift = isRainLike ? baseWindDrift * speedMult : baseWindDrift;
+      const vx = windDirX * dropDrift + Math.sin(t) * flutterAmp;
+      const vz = windDirZ * dropDrift + Math.cos(t * 0.87) * flutterAmp;
 
       let nx = posArr[o] + vx * stepDt;
       let ny = posArr[o + 1] + fallVel * stepDt;

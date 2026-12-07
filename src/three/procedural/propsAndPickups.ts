@@ -1305,6 +1305,165 @@ export function buildPickupItemMesh(meshKind: PickupMeshKind, colorHex: string):
       holder.add(stick, head);
       break;
     }
+    case 'baconPlate': {
+      holder.position.y = 0.08;
+      holder.userData.floatSpin = false;
+      const plateMat = new THREE.MeshStandardMaterial({ color: '#F8F5EE', roughness: 0.28, metalness: 0.05 });
+      const plateRimMat = new THREE.MeshStandardMaterial({ color: '#C8A97E', roughness: 0.36, metalness: 0.08 });
+      const baconMeatMat = new THREE.MeshStandardMaterial({ color: '#B8332A', roughness: 0.42, metalness: 0.06 });
+      const baconFatMat = new THREE.MeshStandardMaterial({ color: '#F7DFC2', roughness: 0.36, metalness: 0.04 });
+      const herbMat = new THREE.MeshStandardMaterial({ color: '#3F9B42', roughness: 0.72 });
+
+      const plateBase = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.30, 0.045, 16), plateMat);
+      plateBase.castShadow = true;
+      plateBase.receiveShadow = true;
+      const plateRim = new THREE.Mesh(new THREE.TorusGeometry(0.365, 0.024, 6, 18), plateRimMat);
+      plateRim.rotation.x = Math.PI / 2;
+      plateRim.position.y = 0.022;
+      holder.add(plateBase, plateRim);
+
+      // 4 crisp wavy bacon strips with marbled lean/fat ribbons stacked neatly on the plate
+      for (let s = 0; s < 4; s++) {
+        const stripGroup = new THREE.Group();
+        const offsetZ = (s - 1.5) * 0.11;
+        const offsetY = 0.045 + (s % 2) * 0.022;
+        const curvePts = [
+          new THREE.Vector3(-0.24, 0.0, 0.0),
+          new THREE.Vector3(-0.11, 0.024, 0.018),
+          new THREE.Vector3(0.02, -0.008, -0.015),
+          new THREE.Vector3(0.14, 0.022, 0.014),
+          new THREE.Vector3(0.24, 0.0, 0.0),
+        ];
+        const stripCurve = new THREE.CatmullRomCurve3(curvePts);
+        const meatStrip = new THREE.Mesh(
+          new THREE.TubeGeometry(stripCurve, 12, 0.028, 6, false),
+          baconMeatMat
+        );
+        meatStrip.scale.set(1, 0.42, 1.65);
+        meatStrip.castShadow = true;
+        const fatRibbon = new THREE.Mesh(
+          new THREE.TubeGeometry(stripCurve, 12, 0.014, 5, false),
+          baconFatMat
+        );
+        fatRibbon.scale.set(0.96, 0.45, 0.72);
+        fatRibbon.position.y = 0.006;
+        stripGroup.add(meatStrip, fatRibbon);
+        stripGroup.position.set(0, offsetY, offsetZ);
+        stripGroup.rotation.y = (s - 1.5) * 0.14;
+        holder.add(stripGroup);
+      }
+
+      // Small green parsley garnish leaf on plate rim
+      const garnish = new THREE.Mesh(new THREE.DodecahedronGeometry(0.042, 0), herbMat);
+      garnish.scale.set(1.2, 0.45, 0.9);
+      garnish.position.set(0.18, 0.06, 0.15);
+      holder.add(garnish);
+      break;
+    }
+    case 'cheeseburger': {
+      holder.position.y = 0.08;
+      holder.userData.floatSpin = false;
+      const bunMat = new THREE.MeshStandardMaterial({ color: '#D88D38', roughness: 0.62 });
+      const pattyMat = new THREE.MeshStandardMaterial({ color: '#5A2C1B', roughness: 0.76 });
+      const cheeseMat = new THREE.MeshStandardMaterial({ color: '#FACC15', roughness: 0.34 });
+      const lettuceMat = new THREE.MeshStandardMaterial({ color: '#4ADE80', roughness: 0.58 });
+      const tomatoMat = new THREE.MeshStandardMaterial({ color: '#EF4444', roughness: 0.28 });
+      const sesameMat = new THREE.MeshStandardMaterial({ color: '#FEF3C7', roughness: 0.5 });
+
+      const bottomBun = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.25, 0.085, 14), bunMat);
+      bottomBun.position.y = 0.045;
+      bottomBun.castShadow = true;
+      bottomBun.receiveShadow = true;
+
+      const patty = new THREE.Mesh(new THREE.CylinderGeometry(0.285, 0.28, 0.085, 14), pattyMat);
+      patty.position.y = 0.125;
+      patty.castShadow = true;
+
+      // Melted square cheddar slice rotated so golden corners peek out around the patty
+      const cheese = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.028, 0.45), cheeseMat);
+      cheese.position.y = 0.175;
+      cheese.rotation.y = Math.PI * 0.25;
+      cheese.castShadow = true;
+
+      // Crisp ruffled lettuce ring
+      const lettuce = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.048, 6, 12), lettuceMat);
+      lettuce.rotation.x = Math.PI / 2;
+      lettuce.scale.set(1.08, 1.08, 0.45);
+      lettuce.position.y = 0.205;
+
+      // Juicy tomato slice
+      const tomato = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.036, 12), tomatoMat);
+      tomato.position.y = 0.23;
+
+      // Domed golden top bun
+      const topBun = new THREE.Mesh(
+        new THREE.SphereGeometry(0.275, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        bunMat
+      );
+      topBun.scale.set(1, 0.68, 1);
+      topBun.position.y = 0.24;
+      topBun.castShadow = true;
+
+      holder.add(bottomBun, patty, cheese, lettuce, tomato, topBun);
+
+      // Sesame seeds dotted across the top dome
+      const seedGeo = new THREE.SphereGeometry(0.017, 5, 4);
+      seedGeo.scale(1.4, 0.5, 0.85);
+      for (const [sx, sy, sz, ry] of [
+        [0, 0.42, 0, 0.3],
+        [0.09, 0.40, 0.06, 1.1],
+        [-0.09, 0.40, 0.05, -0.8],
+        [0.05, 0.39, -0.09, 0.4],
+        [-0.08, 0.39, -0.08, 1.9],
+        [0.15, 0.35, -0.02, -0.5],
+        [-0.15, 0.35, 0.01, 0.7],
+      ]) {
+        const seed = new THREE.Mesh(seedGeo, sesameMat);
+        seed.position.set(sx, sy, sz);
+        seed.rotation.y = ry;
+        holder.add(seed);
+      }
+      break;
+    }
+    case 'eggs': {
+      holder.position.y = 0.08;
+      holder.userData.floatSpin = false;
+      const eggMat = new THREE.MeshStandardMaterial({ color: '#F7EFE0', roughness: 0.38, metalness: 0.04 });
+      const speckMat = new THREE.MeshStandardMaterial({ color: '#C29B6B', roughness: 0.65 });
+
+      // Smooth ovoid egg silhouette (slightly narrower at the top pole)
+      const eggGeo = new THREE.SphereGeometry(0.13, 12, 10);
+      const posAttr = eggGeo.attributes.position as THREE.BufferAttribute;
+      for (let vi = 0; vi < posAttr.count; vi++) {
+        const vx = posAttr.getX(vi);
+        const vy = posAttr.getY(vi);
+        const vz = posAttr.getZ(vi);
+        const taper = vy > 0 ? 1 - (vy / 0.13) * 0.16 : 1 + (vy / 0.13) * 0.04;
+        posAttr.setXYZ(vi, vx * taper, vy * 1.32, vz * taper);
+      }
+      eggGeo.computeVertexNormals();
+
+      const egg = new THREE.Mesh(eggGeo, eggMat);
+      egg.position.y = 0.12;
+      egg.rotation.set(0.28, 0.4, 0.18);
+      egg.castShadow = true;
+      egg.receiveShadow = true;
+      holder.add(egg);
+
+      // Delicate warm farm-egg speckles
+      const speckGeo = new THREE.SphereGeometry(0.015, 5, 4);
+      for (const [sx, sy, sz] of [
+        [0.09, 0.16, 0.06],
+        [-0.08, 0.14, 0.07],
+        [0.03, 0.21, -0.06],
+        [-0.06, 0.09, -0.08],
+      ]) {
+        const sp = new THREE.Mesh(speckGeo, speckMat);
+        sp.position.set(sx, sy, sz);
+        holder.add(sp);
+      }
+      break;
+    }
     case 'wateringCan': {
       const canMat = new THREE.MeshStandardMaterial({ color: colorHex || '#D97706', roughness: 0.35, metalness: 0.65, flatShading: true });
       const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 0.34, 10), canMat);

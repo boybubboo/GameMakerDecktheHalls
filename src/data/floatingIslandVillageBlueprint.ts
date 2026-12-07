@@ -154,59 +154,60 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
   // =========================================================================
   // 1. GRAND VILLAGE ENTRANCE ARCH, ROADWAY LANTERNS & ROOFED NOTICE BOARD
   // =========================================================================
-  addGrounded('villageEntranceArch', 'timberPlank', -40.0, 58.0, 108);
-  addGrounded('streetLampPost', 'rustedIron', -43.5, 55.2, 108);
-  addGrounded('streetLampPost', 'rustedIron', -42.0, 62.2, 288);
+  addGrounded('villageEntranceArch', 'timberPlank', -46.0, 60.0, 88);
+  addGrounded('streetLampPost', 'rustedIron', -48.5, 56.8, 88);
+  addGrounded('streetLampPost', 'rustedIron', -48.5, 63.2, 268);
   // Rustic split-rail fencing welcoming visitors along the entry lane
-  addGrounded('rusticTimberFence', 'timberPlank', -46.2, 56.6, 18);
-  addGrounded('rusticTimberFence', 'timberPlank', -48.6, 57.4, 18);
-  addGrounded('rusticTimberFence', 'timberPlank', -44.8, 63.0, 18);
-  addGrounded('rusticTimberFence', 'timberPlank', -47.2, 63.8, 18);
-  addGrounded('wildflowerBed', 'mossyThatch', -38.8, 54.4, 18);
-  addGrounded('wildflowerBed', 'mossyThatch', -38.0, 61.8, 198);
+  addGrounded('rusticTimberFence', 'timberPlank', -51.5, 57.0, 2);
+  addGrounded('rusticTimberFence', 'timberPlank', -54.0, 57.2, 4);
+  addGrounded('rusticTimberFence', 'timberPlank', -51.5, 63.2, 2);
+  addGrounded('rusticTimberFence', 'timberPlank', -54.0, 63.4, 4);
+  addGrounded('wildflowerBed', 'mossyThatch', -44.8, 56.4, 2);
+  addGrounded('wildflowerBed', 'mossyThatch', -44.8, 63.8, 182);
 
-  // Roofed Town Notice Board at the west entrance to the Square
-  addGrounded('roofedNoticeBoard', 'cedarShingle', -27.2, 55.2, -74);
-  addGrounded('streetLampPost', 'rustedIron', -25.4, 57.4, 145);
+  // Roofed Town Notice Board on the north roadside verge just inside the Entrance Arch
+  addGrounded('roofedNoticeBoard', 'cedarShingle', -41.8, 56.2, -25);
 
   // =========================================================================
-  // 2. TOWN SQUARE — STONE FOUNTAIN, GREAT OAK, BENCHES, 4 MARKET CARTS
+  // 2. MARKET PLAZA (-16.8, 69.8) — STONE FOUNTAIN, GREAT OAK, BENCHES & 4 CARTS
   // =========================================================================
-  addGrounded('townSquareFountain', 'hewnStone', -10.0, 54.0, 0);
-  // Benches ringing the stone fountain
-  addGrounded('gardenBench', 'timberPlank', -10.0, 58.2, 180);
-  addGrounded('gardenBench', 'timberPlank', -10.0, 49.8, 0);
-  addGrounded('gardenBench', 'timberPlank', -5.7, 54.0, -90);
-  addGrounded('gardenBench', 'timberPlank', -14.3, 54.0, 90);
+  {
+    const mp = makeComposer(-16.8, 69.8, 190);
+    mp.putGrounded(0, 0, 0, 'townSquareFountain', 'hewnStone');
+    mp.putGrounded(0, 3.8, 180, 'gardenBench', 'timberPlank');
+    mp.putGrounded(0, -3.8, 0, 'gardenBench', 'timberPlank');
+    mp.putGrounded(-3.8, 0, 90, 'gardenBench', 'timberPlank');
+    mp.putGrounded(3.8, 0, -90, 'gardenBench', 'timberPlank');
 
-  // Great Oak Tree gathering spot on the west edge of the Square
-  addGrounded('greatVillageOak', 'roundLogs', -18.2, 49.6, 24);
-  addGrounded('gardenBench', 'timberPlank', -15.4, 50.8, -58);
-  addGrounded('gardenBench', 'timberPlank', -19.2, 53.0, 22);
+    // 4 Distinct Covered Market Carts (Fruit, Vegetables, Fish, Meat) framing the Market Plaza
+    mp.putGrounded(-4.0, 4.4, 145, 'coveredMarketCart', 'clayTile', 0, { variantSeed: 0 });
+    mp.putGrounded(4.0, 4.4, -145, 'coveredMarketCart', 'mossyThatch', 0, { variantSeed: 1 });
+    mp.putGrounded(-4.4, -3.2, 40, 'coveredMarketCart', 'blueScallopSlate', 0, { variantSeed: 2 });
+    mp.putGrounded(4.4, -3.2, -40, 'coveredMarketCart', 'thatchedStraw', 0, { variantSeed: 3 });
 
-  // 4 Distinct Covered Market Carts (Fruit, Vegetables, Fish, Meat)
-  addGrounded('coveredMarketCart', 'clayTile', -15.4, 58.0, 152, 0, { variantSeed: 0 });
-  addGrounded('coveredMarketCart', 'mossyThatch', -5.2, 59.4, -148, 0, { variantSeed: 1 });
-  addGrounded('coveredMarketCart', 'blueScallopSlate', -4.8, 48.2, -32, 0, { variantSeed: 2 });
-  addGrounded('coveredMarketCart', 'thatchedStraw', -13.6, 46.2, 26, 0, { variantSeed: 3 });
+    // Great Oak Tree shading the back of the Market Plaza
+    mp.putGrounded(0, -7.2, 18, 'greatVillageOak', 'roundLogs');
+    mp.putGrounded(-2.8, -6.2, -55, 'gardenBench', 'timberPlank');
+    mp.putGrounded(2.8, -6.2, 55, 'gardenBench', 'timberPlank');
+  }
 
-  // Distressed Cobblestone Footpaths & Street Lanterns throughout the Square & main lanes
+  // Cobblestone Footpaths stepping cleanly along the swinging boulevard & into Market Plaza
   const cobbleTiles: [number, number, number][] = [
-    [-34.0, 56.8, 12],
-    [-31.2, 56.3, 8],
-    [-23.2, 55.6, 6],
-    [-19.8, 55.2, 4],
-    [-16.8, 54.6, 0],
-    [-10.0, 61.2, 0],
-    [-10.0, 46.4, 0],
-    [-2.4, 54.0, 90],
-    [1.6, 52.8, 76],
-    [5.2, 50.6, 64],
-    [8.2, 47.6, 48],
-    [-10.8, 42.6, 6],
-    [-16.4, 60.8, 34],
-    [-2.2, 62.6, 12],
-    [6.8, 61.6, -24],
+    [-43.0, 60.3, 85],
+    [-38.5, 60.6, 87],
+    [-34.0, 60.7, 90],
+    [-29.5, 60.7, 92],
+    [-25.0, 60.4, 95],
+    [-20.5, 59.9, 98],
+    [-16.1, 59.1, 102],
+    [-11.7, 58.0, 106],
+    [-7.5, 56.7, 110],
+    [-3.3, 55.0, 115],
+    [0.7, 52.9, 120],
+    [4.5, 50.4, 126],
+    [7.9, 47.6, 132],
+    [-17.4, 62.6, 10],
+    [-17.0, 65.8, 10],
     [23.4, 29.8, -40],
     [25.6, 26.8, -32],
   ];
@@ -214,16 +215,22 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
     addGrounded('cobbleRoadPatch', 'randomCobble', cx, cz, rot);
   }
 
+  // Street Lanterns paired symmetrically along both sides of the swinging village boulevard
   const squareLanterns: [number, number, number][] = [
-    [-19.5, 58.2, 45],
-    [-1.4, 58.8, -135],
-    [-1.6, 48.6, -45],
-    [-14.6, 43.2, 20],
-    [6.6, 49.4, -40],
-    [9.4, 42.4, -42],
+    [-41.7, 56.4, -4],
+    [-42.3, 64.4, 176],
+    [-32.1, 56.7, 1],
+    [-32.0, 64.7, -179],
+    [-22.6, 56.1, 7],
+    [-21.6, 64.1, -173],
+    [-13.3, 54.3, 15],
+    [-11.2, 62.1, -165],
+    [-4.6, 51.2, 25],
+    [-1.2, 58.4, -155],
+    [1.7, 47.5, 35],
+    [6.3, 54.0, -145],
     [22.4, 34.4, 138],
     [23.2, 27.6, 45],
-    [-25.5, 47.6, 15],
     [-19.2, 24.4, 150],
   ];
   for (const [lx, lz, rot] of squareLanterns) {
@@ -231,10 +238,10 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
   }
 
   // =========================================================================
-  // 3. THE GOLDEN TANKARD TAVERN (-21, 70) — UNIQUE JETTED 2-STORY INN + HITCHING AREA
+  // 3. THE GOLDEN TANKARD TAVERN (-37.9, 70.8) — SOUTH ROW LOT 1
   // =========================================================================
   {
-    const t = makeComposer(-21.0, 70.0, 148);
+    const t = makeComposer(-37.9, 70.8, 178);
     // 6m × 4m Fieldstone plinth floor
     for (const fx of [-2, 0, 2]) {
       for (const fz of [-1, 1]) {
@@ -307,14 +314,14 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
     t.putGrounded(1.2, -3.8, 0, 'gardenBench', 'timberPlank');
   }
 
-  // Wooden Hitching Area with water trough & hay right in front of the Tavern (horses spawn alongside!)
-  addGrounded('horseHitchingArea', 'timberPlank', -16.6, 62.6, 148);
+  // Wooden Hitching Area with water trough & hay beside the Tavern entrance (horses spawn alongside!)
+  addGrounded('horseHitchingArea', 'timberPlank', -42.5, 68.0, 178);
 
   // =========================================================================
-  // 4. IRONHEARTH BLACKSMITH (-11, 36) — RAISED TIMBER PLATFORM, FORGE & BELLOWS
+  // 4. IRONHEARTH BLACKSMITH (-17.4, 49.4) — NORTH ROW LOT 3
   // =========================================================================
   {
-    const b = makeComposer(-11.0, 36.0, 0);
+    const b = makeComposer(-17.4, 49.4, 12);
     // Walkable raised wooden platform with front 3-step stairs, heavy corner posts & shingle shelter roof
     b.put(0, 0, 0, 0, 'blacksmithPlatform', 'cedarShingle');
     const deckY = 0.54;
@@ -327,16 +334,16 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
     b.putGrounded(2.75, 2.55, 0, 'timberBeamPost', 'timberPlank');
     b.put(2.75, 2.02, 3.05, 0, 'signBlacksmith', 'timberPlank');
     // Quench well & firewood/ore back yard behind the forge
-    b.putGrounded(-3.55, 1.5, 25, 'stoneWell', 'mossyFieldstone');
-    b.putGrounded(3.4, 1.1, -20, 'cottageTable', 'timberPlank');
+    b.putGrounded(-3.0, 1.9, 25, 'stoneWell', 'mossyFieldstone');
+    b.putGrounded(3.2, 1.1, -20, 'cottageTable', 'timberPlank');
     addBackYardFence(b, 2.7, -2.5, 3.0);
   }
 
   // =========================================================================
-  // 5. HONEYCRUST BAKERY (-2, 70) — DOMED BRICK OVEN & FRONT BREAD DISPLAY
+  // 5. HONEYCRUST BAKERY (-27.5, 70.8) — SOUTH ROW LOT 2
   // =========================================================================
   {
-    const bk = makeComposer(-2.0, 70.0, 180);
+    const bk = makeComposer(-27.5, 70.8, -177);
     for (const fx of [-2, 0, 2]) {
       for (const fz of [-1, 1]) {
         bk.put(fx, 0, fz, 0, 'cottageFoundation', 'mossyFieldstone');
@@ -381,10 +388,10 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
   }
 
   // =========================================================================
-  // 6. RIVERHAVEN TOWN BANK (15, 68) — CUT-STONE ASHLAR GUILD HALL & VAULT
+  // 6. HANKLIN TOWN BANK (3.9, 62.7) — SOUTH ROW LOT 5
   // =========================================================================
   {
-    const bn = makeComposer(15.0, 68.0, -142);
+    const bn = makeComposer(3.9, 62.7, -152);
     for (const fx of [-2, 0, 2]) {
       for (const fz of [-1, 1]) {
         bn.put(fx, 0, fz, 0, 'cottageFoundation', 'squareFlagstone');
@@ -439,10 +446,10 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
   }
 
   // =========================================================================
-  // 7. CROSSROADS MERCANTILE STORE (12, 56) — GENERAL GOODS, SCALES & CRATES
+  // 7. CROSSROADS MERCANTILE STORE (-6.2, 67.0) — SOUTH ROW LOT 4
   // =========================================================================
   {
-    const m = makeComposer(12.0, 56.0, -110);
+    const m = makeComposer(-6.2, 67.0, -162);
     for (const fx of [-2, 0, 2]) {
       for (const fz of [-1, 1]) {
         m.put(fx, 0, fz, 0, 'cottageFoundation', 'randomCobble');
@@ -487,10 +494,10 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
   }
 
   // =========================================================================
-  // 8. ELDERBERRY APOTHECARY & HERBALIST (4, 46) — TURRET, HERBS & POTIONS
+  // 8. ELDERBERRY APOTHECARY & HERBALIST (-9.2, 46.8) — NORTH ROW LOT 4
   // =========================================================================
   {
-    const ap = makeComposer(4.0, 46.0, -126);
+    const ap = makeComposer(-9.2, 46.8, 22);
     for (const fx of [-1, 1]) {
       for (const fz of [-1, 1]) {
         ap.put(fx, 0, fz, 0, 'cottageFoundation', 'mossyFieldstone');
@@ -536,10 +543,10 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
   }
 
   // =========================================================================
-  // 9. MEADOWSWEET GREENGROCER (-25, 39) — OUTDOOR & INDOOR FRUIT & VEGGIE STALLS
+  // 9. MEADOWSWEET GREENGROCER (-29.0, 50.8) — NORTH ROW LOT 2
   // =========================================================================
   {
-    const gg = makeComposer(-25.0, 39.0, 42);
+    const gg = makeComposer(-29.0, 50.8, 3);
     for (const fx of [-2, 0, 2]) {
       for (const fz of [-1, 1]) {
         gg.put(fx, 0, fz, 0, 'cottageFoundation', 'mossyFieldstone');
@@ -586,10 +593,10 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
   }
 
   // =========================================================================
-  // 10. CLEAVER & HEARTH BUTCHER (-33, 52) — CHOPPING BLOCK & SMOKEHOUSE
+  // 10. CLEAVER & HEARTH BUTCHER (12.0, 57.5) — SOUTH ROW LOT 6
   // =========================================================================
   {
-    const bu = makeComposer(-33.0, 52.0, 82);
+    const bu = makeComposer(12.0, 57.5, -142);
     for (const fx of [-1, 1]) {
       for (const fz of [-1, 1]) {
         bu.put(fx, 0, fz, 0, 'cottageFoundation', 'randomCobble');
@@ -627,10 +634,10 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
   }
 
   // =========================================================================
-  // 11. RIVERSIDE WATERMILL (-1.5, 36.5) & TALL GRAIN SILO (-6.6, 40.2)
+  // 11. RIVERSIDE WATERMILL (-1.3, 42.5) & TALL GRAIN SILO (-5.4, 39.2) — NORTH ROW LOT 5
   // =========================================================================
   {
-    const wm = makeComposer(-1.5, 36.5, -26);
+    const wm = makeComposer(-1.3, 42.5, 36);
     for (const fx of [-1, 1]) {
       for (const fz of [-1, 1]) {
         wm.put(fx, 0, fz, 0, 'cottageFoundation', 'mossyFieldstone');
@@ -656,17 +663,17 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
     wm.put(0.4, wallY, -0.9, 0, 'mercantileCounter', 'timberPlank');
     wm.put(-0.9, wallY, 0.4, 0, 'cottageTable', 'timberPlank');
 
-    // Turning Overshot Waterwheel mounted on the river-facing back flank (-Z points NE toward IslandRiver!)
+    // Turning Overshot Waterwheel mounted on the river-facing back flank (-Z points NW toward IslandRiver!)
     wm.put(0.1, 0.25, -2.95, 90, 'watermillWheel', 'timberPlank');
   }
   // Tall Cylindrical Stone & Plaster Grain Silo beside the Watermill on dry ground
-  addGrounded('grainSilo', 'wattlePlaster', -6.6, 40.2, 162);
+  addGrounded('grainSilo', 'wattlePlaster', -5.4, 39.2, 162);
 
   // =========================================================================
-  // 12. LUMBER MILL & CHOPPING YARD (-36, 26)
+  // 12. LUMBER MILL & CHOPPING YARD (-38.7, 50.8) — NORTH ROW LOT 1
   // =========================================================================
   {
-    const lm = makeComposer(-36.0, 26.0, 48);
+    const lm = makeComposer(-38.7, 50.8, -3);
     // Open Timber Sawmill Shed (4 heavy posts + pitched cedar shingle roof)
     lm.put(-2.0, 0, -1.6, 0, 'timberBeamPost', 'roundLogs');
     lm.put(2.0, 0, -1.6, 0, 'timberBeamPost', 'roundLogs');
@@ -677,13 +684,13 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
     });
     // Stacked Sawn Planks, Timber Sawhorses & Felled Log Piles
     lm.putGrounded(0, 0.0, 0, 'lumberSawmillYard', 'roundLogs');
-    lm.putGrounded(-4.2, 1.2, 28, 'lumberSawmillYard', 'timberPlank');
-    lm.putGrounded(3.6, -0.8, -18, 'streetLampPost', 'rustedIron');
+    lm.putGrounded(-1.8, -3.2, 18, 'lumberSawmillYard', 'timberPlank');
+    lm.putGrounded(2.8, 1.6, -18, 'streetLampPost', 'rustedIron');
     // Rustic Split-Rail Timber Yard Border
-    lm.putGrounded(-2.8, -3.2, 0, 'rusticTimberFence', 'roundLogs');
-    lm.putGrounded(0.0, -3.2, 0, 'rusticTimberFence', 'roundLogs');
-    lm.putGrounded(2.8, -3.2, 0, 'rusticTimberFence', 'roundLogs');
-    lm.putGrounded(-4.6, -1.8, 90, 'rusticTimberFence', 'roundLogs');
+    lm.putGrounded(-2.8, -4.6, 0, 'rusticTimberFence', 'roundLogs');
+    lm.putGrounded(0.0, -4.6, 0, 'rusticTimberFence', 'roundLogs');
+    lm.putGrounded(2.8, -4.6, 0, 'rusticTimberFence', 'roundLogs');
+    lm.putGrounded(-3.4, -2.2, 90, 'rusticTimberFence', 'roundLogs');
   }
 
   // =========================================================================
@@ -1035,9 +1042,9 @@ export function buildFloatingIslandVillagePieces(terrain: TerrainData): PlayerBu
   addWorld('woodenRowboat', 'cedarShingle', 212.5, lilypondWaterY - 0.04, 206.2, 42);
   addGrounded('streetLampPost', 'rustedIron', 206.0, 203.2, 112);
 
-  // Riverhaven Town Lane Wildflower Planters framing corners cleanly off main footpaths
-  addGrounded('wildflowerBed', 'mossyThatch', -25.8, 52.8, 12);
-  addGrounded('wildflowerBed', 'mossyThatch', 5.8, 63.8, -28);
+  // Hanklin Town Lane Wildflower Planters framing corners cleanly off main footpaths
+  addGrounded('wildflowerBed', 'mossyThatch', -33.2, 55.6, 6);
+  addGrounded('wildflowerBed', 'mossyThatch', 5.6, 56.2, -32);
 
   return pieces;
 }
@@ -1059,15 +1066,15 @@ export function createFloatingIslandVillageEntities(worldRadius = IslandTerrain.
   };
 
   return [
-    // Tethered Saddle Horses right at the Tavern Wooden Hitching Area (-16.6, 62.6)
-    place('prop', 'Tavern Hitching Horses', -16.8, 61.8, {
+    // Tethered Saddle Horses right at the Tavern Wooden Hitching Area (-42.5, 68.0)
+    place('prop', 'Tavern Hitching Horses', -42.6, 67.2, {
       notes: 'RPG Prop: tetheredHorses',
       scale: 1.0,
-      rotation: 148,
+      rotation: 178,
     }),
 
-    // Lumberjack with Axe + 3 interactive Chopping Stumps at the Lumber Mill (-36, 26)
-    place('npc', 'Garrick the Lumberjack', -33.2, 27.8, {
+    // Lumberjack with Axe + 3 interactive Chopping Stumps at the Lumber Mill (-38.7, 50.8)
+    place('npc', 'Garrick the Lumberjack', -36.0, 53.8, {
       dialogue:
         'Fresh oak timber cut daily! Grab your Wood Axe and test your swing on my chopping stumps over here—plenty of logs to split!',
       styleTint: '#9A3412',
@@ -1085,19 +1092,19 @@ export function createFloatingIslandVillageEntities(worldRadius = IslandTerrain.
         ),
       ],
     }),
-    place('prop', 'Sawmill Chopping Stump', -34.6, 29.2, {
+    place('prop', 'Sawmill Chopping Stump', -37.6, 54.6, {
       propPreset: 'choppingLog',
       scale: 1.05,
       rotation: 18,
       notes: 'Riverhaven Chopping Log',
     }),
-    place('prop', 'Split-Oak Chopping Stump', -36.8, 29.8, {
+    place('prop', 'Split-Oak Chopping Stump', -39.8, 54.8, {
       propPreset: 'choppingLog',
       scale: 1.0,
       rotation: -42,
       notes: 'Riverhaven Chopping Log',
     }),
-    place('prop', 'Timber Yard Chopping Stump', -32.6, 25.0, {
+    place('prop', 'Timber Yard Chopping Stump', -41.4, 53.6, {
       propPreset: 'choppingLog',
       scale: 0.96,
       rotation: 74,
@@ -1153,7 +1160,7 @@ export function createFloatingIslandVillageEntities(worldRadius = IslandTerrain.
     }),
 
     // Strolling Village Townsfolk & Square Greeters
-    place('npc', 'Alder the Town Crier', -12.6, 56.8, {
+    place('npc', 'Alder the Town Crier', -17.6, 62.6, {
       brain: 'wander',
       speed: 1.15,
       dialogue:
