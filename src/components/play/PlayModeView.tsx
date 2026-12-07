@@ -600,6 +600,10 @@ import {
   type RuntimeEntity,
 } from './playRuntimeHelpers';
 import { SpeechVisemeBus } from '../../utils/gibberishSpeech';
+import {
+  resolveDualInteractionMeta,
+  type DualInteractionKind,
+} from '../../data/dualInteractions';
 
 const _bubbleProjVec = new THREE.Vector3();
 
@@ -830,6 +834,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
   }));
   const [builderClusters, setBuilderClusters] = useState<PlayerCottageCluster[]>([]);
   const [villagePrompt, setVillagePrompt] = useState<string | null>(null);
+  const [dualInteractPrompt, setDualInteractPrompt] = useState<string | null>(null);
   const [villagerGreeting, setVillagerGreeting] = useState<{
     name: string;
     role: string;
@@ -6353,6 +6358,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
       let unarmedComboNext: 'punch' | 'kick' = 'punch';
       let pullAnimTimer = 0;
       let hugAnimTimer = 0;
+      let activeDualInteraction: {
+        npcId: string;
+        kind: DualInteractionKind;
+        timer: number;
+        duration: number;
+      } | null = null;
       let bowDrawCharge = 0;
       let isBowDrawing = false;
       let bowDrawWasHeld = false;
@@ -6756,6 +6767,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
       const firedCardIds = new Set<string>();
       const cardNearState = new Map<string, boolean>();
       const cardTimerNextAt = new Map<string, number>();
+      const dualCooldownUntilMap = new Map<string, number>();
       const enteredAudioZoneIds = new Set<string>();
       const firedOnceAudioZoneIds = new Set<string>();
       const baddieRuleAudioCooldowns = new Map<string, number>();
@@ -6833,6 +6845,128 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           elapsed: 0,
           duration: THREE.MathUtils.clamp(horizDist * 0.085, 0.42, 0.95),
         });
+      };
+
+      const triggerDualInteractionNow = (rt: RuntimeEntity, kind: DualInteractionKind) => {
+        const meta = resolveDualInteractionMeta(kind);
+        const nowMs = performance.now();
+        const cooldownAt = nowMs + (meta.durationSec + 2.5) * 1000;
+        dualCooldownUntilMap.set(rt.id, cooldownAt);
+        rt.dualInvite = {
+          kind: meta.id,
+          cardId: rt.dualInvite?.cardId,
+          expiresAt: nowMs + meta.durationSec * 1000,
+          phase: 'active',
+          activeTimer: meta.durationSec,
+          cooldownUntil: cooldownAt,
+        };
+        activeDualInteraction = {
+          npcId: rt.id,
+          kind: meta.id,
+          timer: meta.durationSec,
+          duration: meta.durationSec,
+        };
+        rt.behaviorFleeOrdered = false;
+        rt.behaviorChaseOrdered = false;
+        isSitting = false;
+        isSleeping = false;
+        isWarmingHearth = false;
+
+        const toNpcX = rt.x - heroX;
+        const toNpcZ = rt.z - heroZ;
+        if (Math.hypot(toNpcX, toNpcZ) > 0.04) {
+          heroYaw = Math.atan2(toNpcX, toNpcZ);
+          rt.mesh.rotation.y = Math.atan2(-toNpcX, -toNpcZ);
+        }
+
+        AudioEngine.playSound(meta.id === 'ledgeBoost' ? 'jump' : 'chime');
+        AudioEngine.playSound('sparkle');
+        const midX = (heroX + rt.x) * 0.5;
+        const midZ = (heroZ + rt.z) * 0.5;
+        spawnCombatSparks(midX, Math.max(heroY, rt.mesh.position.y) + 1.25, midZ, meta.sparkColor, 14, 4.8);
+        gameFlags.add(`dual_${meta.id}_${rt.id}`);
+        gameFlags.add(`dual_${meta.id}`);
+
+        let toastText = meta.completeToast;
+        if (meta.id === 'hug') {
+          stamina = Math.min(maxStamina, stamina + 14);
+          energy = Math.min(100, energy + 8);
+        } else if (meta.id === 'handshake') {
+          stamina = Math.min(maxStamina, stamina + 10);
+          energy = Math.min(100, energy + 6);
+        } else if (meta.id === 'backSlap') {
+          stamina = Math.min(maxStamina, stamina + 15);
+          energy = Math.min(100, energy + 10);
+        } else if (meta.id === 'partnerDance') {
+          energy = Math.min(100, energy + 15);
+          for (const other of runtimeEntities) {
+            if (!other.alive || other.kind !== 'npc') continue;
+            if (Math.hypot(other.x - heroX, other.z - heroZ) <= 7.0) {
+              other.warmedUp = true;
+              other.critterCelebrateTimer = Math.max(other.critterCelebrateTimer, 2.6);
+            }
+          }
+        } else if (meta.id === 'tickle') {
+          energy = Math.min(100, energy + 12);
+        } else if (meta.id === 'warmToast') {
+          stamina = Math.min(maxStamina, stamina + 18);
+          energy = Math.min(100, energy + 16);
+        } else if (meta.id === 'reassure') {
+          rt.warmedUp = true;
+          rt.critterCelebrateTimer = Math.max(rt.critterCelebrateTimer, 2.4);
+          energy = Math.min(100, energy + 8);
+        } else if (meta.id === 'ledgeBoost') {
+          heroVelY = Math.max(heroVelY, 12.8);
+          jumpsUsed = 0;
+        } else if (meta.id === 'heavyPush') {
+          const pushDx = Math.sin(heroYaw) * 1.1;
+          const pushDz = Math.cos(heroYaw) * 1.1;
+          const [nhx, nhz] = resolveHorizontalCollision(
+            activeLevel,
+            heroX + pushDx,
+            heroZ + pushDz,
+            0.42,
+            false,
+            collisionCtx
+          );
+          heroX = nhx;
+          heroZ = nhz;
+          stamina = Math.min(maxStamina, stamina + 8);
+        } else if (meta.id === 'carryRescue') {
+          health = Math.min(maxHealth, health + 1);
+          stamina = Math.min(maxStamina, stamina + 15);
+        } else if (meta.id === 'teamChore') {
+          coins += 3;
+          stamina = Math.min(maxStamina, stamina + 10);
+        } else if (meta.id === 'itemHandoff') {
+          if (rt.pickupItemId && !rt.giftGiven) {
+            rt.giftGiven = true;
+            const itemDef = itemByIdRef.current.get(rt.pickupItemId);
+            addItemToBag(
+              rt.pickupItemId,
+              rt.pickupQty,
+              itemDef?.category === 'tool' || itemDef?.category === 'weapon'
+            );
+            toastText = `${rt.name} handed you ${itemDef?.name ?? 'an item'}!`;
+          } else {
+            coins += 2;
+            toastText = `${rt.name} handed you +2 Coins!`;
+          }
+        } else if (meta.id === 'patchUp') {
+          health = Math.min(maxHealth, health + 2);
+          stamina = Math.min(maxStamina, stamina + 10);
+        } else if (meta.id === 'snowballCatch') {
+          energy = Math.min(100, energy + 10);
+          spawnVillagerSnowball(
+            rt.x + Math.sin(rt.mesh.rotation.y) * 0.45,
+            rt.mesh.position.y + Math.max(0.75, rt.headHeight * 0.72),
+            rt.z + Math.cos(rt.mesh.rotation.y) * 0.45,
+            heroX,
+            heroY + 1.05,
+            heroZ
+          );
+        }
+        showToast(toastText);
       };
 
       const getTransitionSeconds = (t?: CameraCutawayTransition): number => {
@@ -7815,6 +7949,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           heroAttackRecoveryTimer = Math.max(0, heroAttackRecoveryTimer - simDt);
           pullAnimTimer = Math.max(0, pullAnimTimer - simDt);
           hugAnimTimer = Math.max(0, hugAnimTimer - simDt);
+          if (activeDualInteraction) {
+            activeDualInteraction.timer = Math.max(0, activeDualInteraction.timer - simDt);
+            if (activeDualInteraction.timer <= 0) {
+              activeDualInteraction = null;
+            }
+          }
           bowFireCooldown = Math.max(0, bowFireCooldown - simDt);
           heroRecoilTimer = Math.max(0, heroRecoilTimer - dt);
           shakeTimer = Math.max(0, shakeTimer - dt);
@@ -10573,6 +10713,44 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           if (camModeNow === 'firstPerson' && !isSleeping) {
             heroYaw = Math.atan2(-Math.sin(inp.cameraYaw), -Math.cos(inp.cameraYaw));
           }
+          const dualMetaForHero = activeDualInteraction
+            ? resolveDualInteractionMeta(activeDualInteraction.kind)
+            : null;
+          const dualPartnerForHero = activeDualInteraction
+            ? runtimeEntities.find((e) => e.id === activeDualInteraction!.npcId && e.alive) ?? null
+            : null;
+          if (dualPartnerForHero && dualMetaForHero && !isDriving) {
+            const dxD = dualPartnerForHero.x - heroX;
+            const dzD = dualPartnerForHero.z - heroZ;
+            const distD = Math.hypot(dxD, dzD);
+            if (distD > 0.04) {
+              const targetYawD = Math.atan2(dxD, dzD);
+              const yawDiffD = Math.atan2(
+                Math.sin(targetYawD - heroYaw),
+                Math.cos(targetYawD - heroYaw)
+              );
+              heroYaw += yawDiffD * Math.min(1, dt * 12);
+              if (dualMetaForHero.id !== 'ledgeBoost' && Math.abs(distD - dualMetaForHero.reachDist) > 0.14) {
+                const dirToNpcX = dxD / distD;
+                const dirToNpcZ = dzD / distD;
+                const stepMag = THREE.MathUtils.clamp(
+                  (distD - dualMetaForHero.reachDist) * Math.min(1, dt * 7),
+                  -2.2 * dt,
+                  3.2 * dt
+                );
+                const [gx, gz] = resolveHorizontalCollision(
+                  activeLevel,
+                  heroX + dirToNpcX * stepMag,
+                  heroZ + dirToNpcZ * stepMag,
+                  0.42,
+                  false,
+                  collisionCtx
+                );
+                heroX = gx;
+                heroZ = gz;
+              }
+            }
+          }
           liveHeroYawRef.current = heroYaw;
           heroRoot.position.set(heroX, heroY, heroZ);
           heroRoot.rotation.order = 'XYZ';
@@ -11377,6 +11555,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               isBowDrawing ||
               pullAnimTimer > 0 ||
               hugAnimTimer > 0 ||
+              Boolean(dualMetaForHero && dualMetaForHero.heroActiveSlot === 'hug') ||
               fishingState.phase !== 'idle' ||
               Boolean(worldInteract?.carriedRock) ||
               Boolean(heroLogicResolved && RIGHT_HAND_HELD_SLOTS.has(heroLogicResolved.slot));
@@ -11386,6 +11565,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               isBowDrawing ||
               pullAnimTimer > 0 ||
               hugAnimTimer > 0 ||
+              Boolean(dualMetaForHero && dualMetaForHero.heroActiveSlot === 'hug') ||
               isShieldBlockingNow ||
               worldInteract?.carriedRock?.kind === 'boulder' ||
               Boolean(worldInteract?.isPushingStone) ||
@@ -11458,6 +11638,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             else if (isClimbing) heroCustom.setAction('climbVertical', 0.12);
             else if (pullAnimTimer > 0 || grapplingHook.phase === 'pullingItem' || grapplingHook.phase === 'pullingSwitch') heroCustom.setAction('pull', 0.08);
             else if (hugAnimTimer > 0) heroCustom.setAction('hug', 0.1);
+            else if (dualMetaForHero) heroCustom.setAction(dualMetaForHero.heroActiveSlot, 0.1);
             else if (isBowDrawing || grappleAimActive || grapplingHook.phase === 'firing') heroCustom.setAction('bowPull', 0.08);
             else if (grapplingHook.isZipping()) heroCustom.setAction('jump', 0.08);
             else if (fishingState.phase === 'casting' || fishingState.phase === 'dryWhip') {
@@ -11563,6 +11744,42 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     : isLocomotingOnGround
                     ? locoVelocityRatio
                     : 1);
+            // Hero tracks the partner NPC's head during dual interactions or nearby invitations
+            let dualLookTarget: RuntimeEntity | null = dualPartnerForHero;
+            let dualLookWeight = dualPartnerForHero ? 1.0 : 0;
+            if (!dualLookTarget && !isDriving && !isSleeping) {
+              let closestInvDist = 3.2;
+              for (const cand of runtimeEntities) {
+                if (!cand.alive || cand.kind !== 'npc' || cand.dualInvite?.phase !== 'inviting') continue;
+                const dCand = Math.hypot(cand.x - heroX, cand.z - heroZ);
+                if (dCand < closestInvDist) {
+                  closestInvDist = dCand;
+                  dualLookTarget = cand;
+                  dualLookWeight = 0.72;
+                }
+              }
+            }
+            if (dualLookTarget && dualLookWeight > 0) {
+              const ldx = dualLookTarget.x - heroX;
+              const ldz = dualLookTarget.z - heroZ;
+              const lDist = Math.hypot(ldx, ldz);
+              const wYaw = lDist > 0.05 ? Math.atan2(ldx, ldz) : heroYaw;
+              const relYaw = THREE.MathUtils.clamp(
+                Math.atan2(Math.sin(wYaw - heroYaw), Math.cos(wYaw - heroYaw)),
+                -1.06,
+                1.06
+              );
+              const partnerEyeY =
+                dualLookTarget.mesh.position.y + Math.max(0.65, dualLookTarget.headHeight * 0.85);
+              const relPitch = THREE.MathUtils.clamp(
+                -Math.atan2(partnerEyeY - (heroY + 1.42), Math.max(0.5, lDist)),
+                -0.44,
+                0.46
+              );
+              heroCustom.setHeadLookTarget(relYaw, relPitch, dualLookWeight);
+            } else {
+              heroCustom.setHeadLookTarget(0, 0, 0);
+            }
             heroCustom.update(simDt, spd);
             // Apply subtle pelvis slope drop, landing squash, breathing & turn banking additive to heroY
             const customGrounded =
@@ -11869,6 +12086,36 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 targetForearmRX = -0.78 * envW;
                 targetBodyRoll = sway;
                 targetHeadX = 0.12 * envW;
+              } else if (dualMetaForHero && activeDualInteraction) {
+                const p = 1 - activeDualInteraction.timer / Math.max(0.1, activeDualInteraction.duration);
+                const envW = p < 0.18 ? p / 0.18 : p > 0.8 ? (1 - p) / 0.2 : 1;
+                const sway = Math.sin(gameElapsed * 6.5) * 0.1 * envW;
+                if (dualMetaForHero.heroOutstretchArms) {
+                  targetArmLX = -1.24 * envW;
+                  targetArmRX = -1.24 * envW;
+                  targetArmLY = 0.34 * envW;
+                  targetArmRY = -0.34 * envW;
+                  targetArmLZ = 0.28 * envW;
+                  targetArmRZ = -0.28 * envW;
+                  targetForearmLX = -0.42 * envW;
+                  targetForearmRX = -0.42 * envW;
+                } else {
+                  targetArmLX = (-0.95 + Math.sin(gameElapsed * 8) * 0.28) * envW;
+                  targetArmRX = (-0.95 - Math.sin(gameElapsed * 8) * 0.28) * envW;
+                  targetForearmLX = -0.58 * envW;
+                  targetForearmRX = -0.58 * envW;
+                }
+                targetBodyRoll = sway;
+                if (dualPartnerForHero) {
+                  const partnerEyeY =
+                    dualPartnerForHero.mesh.position.y + Math.max(0.65, dualPartnerForHero.headHeight * 0.85);
+                  const hDist = Math.max(0.5, Math.hypot(dualPartnerForHero.x - heroX, dualPartnerForHero.z - heroZ));
+                  targetHeadX = THREE.MathUtils.clamp(
+                    -Math.atan2(partnerEyeY - (heroY + 1.42), hDist),
+                    -0.44,
+                    0.46
+                  );
+                }
               } else if (
                 grappleAimActive ||
                 grapplingHook.phase === 'firing' ||
@@ -12265,6 +12512,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               ? 'pull'
               : hugAnimTimer > 0
               ? 'hug'
+              : dualMetaForHero
+              ? dualMetaForHero.heroActiveSlot
               : isBowDrawing
               ? 'bowPull'
               : fishingState.phase === 'casting' || fishingState.phase === 'dryWhip'
@@ -15087,6 +15336,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           } | null = null;
           let nearestChestPromptDist = 999;
           let nearInteractableEntity = false;
+          let nextDualInteractPrompt: string | null = null;
           heroInsideWalkInBuilding = false;
           insideBuildingCeilingY = 999;
           insideBuildingBounds = null;
@@ -16387,7 +16637,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 rt.mesh.rotation.x = THREE.MathUtils.damp(rt.mesh.rotation.x, 0, 12, dt);
                 rt.mesh.rotation.z = THREE.MathUtils.damp(rt.mesh.rotation.z, 0, 12, dt);
               }
-              if (!skitAnimating && isNpcActivelySpeaking) {
+              if (!skitAnimating && isNpcActivelySpeaking && !rt.behaviorFleeOrdered) {
                 const speakTargetYaw = Math.atan2(heroX - rt.x, heroZ - rt.z);
                 const speakYawDiff = Math.atan2(
                   Math.sin(speakTargetYaw - rt.mesh.rotation.y),
@@ -16396,8 +16646,88 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 rt.mesh.rotation.y += speakYawDiff * Math.min(1, dt * 10);
               }
               let npcWanderMoving = false;
+              let npcFleeMoving = false;
               let strollResult: StrollStepResult | null = null;
-              if (
+              // Dual Hero + NPC Physical Interaction invite/active state tick
+              let npcDualMeta = rt.kind === 'npc' && rt.dualInvite
+                ? resolveDualInteractionMeta(rt.dualInvite.kind)
+                : null;
+              let npcDualMoving = false;
+              if (rt.kind === 'npc' && rt.dualInvite && npcDualMeta) {
+                const nowMs = performance.now();
+                if (rt.dualInvite.phase === 'active') {
+                  rt.dualInvite.activeTimer -= dt;
+                  if (rt.dualInvite.activeTimer <= 0) {
+                    rt.dualInvite = null;
+                    npcDualMeta = null;
+                  }
+                } else if (nowMs > rt.dualInvite.expiresAt || dist > 14.5) {
+                  rt.dualInvite = null;
+                  npcDualMeta = null;
+                }
+              }
+              const dualActiveForNpc = Boolean(rt.dualInvite && npcDualMeta && !skitAnimating);
+
+              if (!skitAnimating && dualActiveForNpc && rt.dualInvite && npcDualMeta) {
+                const toHeroYaw = Math.atan2(heroX - rt.x, heroZ - rt.z);
+                const yDiff = Math.atan2(
+                  Math.sin(toHeroYaw - rt.mesh.rotation.y),
+                  Math.cos(toHeroYaw - rt.mesh.rotation.y)
+                );
+                rt.mesh.rotation.y += yDiff * Math.min(1, dt * 11);
+                if (rt.dualInvite.phase === 'inviting' && dist > npcDualMeta.reachDist + 0.08 && dist > 0.25) {
+                  const walkSpd = Math.max(2.6, Math.min(4.2, rt.speed * 0.95));
+                  const stepD = Math.min(dist - npcDualMeta.reachDist, walkSpd * dt);
+                  const [resDX, resDZ] = resolveNpcCollision(
+                    rt.x + ((heroX - rt.x) / dist) * stepD,
+                    rt.z + ((heroZ - rt.z) / dist) * stepD,
+                    rt.mesh.position.y,
+                    0.46,
+                    false
+                  );
+                  if (Math.hypot(resDX - rt.x, resDZ - rt.z) > 0.002) {
+                    rt.x = resDX;
+                    rt.z = resDZ;
+                    npcDualMoving = true;
+                    rt.walkPhase += dt * (walkSpd * 3.0);
+                  }
+                }
+                rt.mesh.position.set(
+                  rt.x,
+                  sampleNpcGroundY(rt.x, rt.z, rt.mesh.position.y) + (rt.elevationY ?? 0),
+                  rt.z
+                );
+              } else if (rt.kind === 'npc' && rt.behaviorFleeOrdered && !skitAnimating) {
+                if (dist < 22 && dist > 0.15) {
+                  const awayX = (rt.x - heroX) / dist;
+                  const awayZ = (rt.z - heroZ) / dist;
+                  const fleeSpeed = Math.max(3.6, rt.speed * 1.15);
+                  const [resFX, resFZ] = resolveNpcCollision(
+                    rt.x + awayX * fleeSpeed * dt,
+                    rt.z + awayZ * fleeSpeed * dt,
+                    rt.mesh.position.y,
+                    0.46,
+                    false
+                  );
+                  if (Math.hypot(resFX - rt.x, resFZ - rt.z) > 0.002) {
+                    rt.x = resFX;
+                    rt.z = resFZ;
+                    npcFleeMoving = true;
+                    rt.walkPhase += dt * (fleeSpeed * 3.0);
+                  }
+                  const fleeYaw = Math.atan2(awayX, awayZ);
+                  const yDiff = Math.atan2(
+                    Math.sin(fleeYaw - rt.mesh.rotation.y),
+                    Math.cos(fleeYaw - rt.mesh.rotation.y)
+                  );
+                  rt.mesh.rotation.y += yDiff * Math.min(1, dt * 10);
+                }
+                rt.mesh.position.set(
+                  rt.x,
+                  sampleNpcGroundY(rt.x, rt.z, rt.mesh.position.y) + (rt.elevationY ?? 0),
+                  rt.z
+                );
+              } else if (
                 rt.kind === 'npc' &&
                 rt.strollSkillEnabled &&
                 !skitAnimating &&
@@ -16624,7 +16954,13 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               if (rt.kind === 'npc') {
                 const existingNpcSpeech = activeSpeechesRef.current.find((s) => s.key === rt.id);
                 const isNpcSpeaking = Boolean(existingNpcSpeech && !existingNpcSpeech.isProximity);
-                const isMovingNpc = buddyMoving || critterMoving || npcWanderMoving || Boolean(rt.skitMoving);
+                const isMovingNpc =
+                  buddyMoving ||
+                  critterMoving ||
+                  npcWanderMoving ||
+                  npcFleeMoving ||
+                  npcDualMoving ||
+                  Boolean(rt.skitMoving);
                 const npcCategory: 'buddy' | 'npc' =
                   rt.isBuddy || rt.sourceEntity?.creatureType ? 'buddy' : 'npc';
                 const logicTarget =
@@ -16638,12 +16974,21 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                       })
                     : null;
                 let npcSlot: CustomClipSlot = 'idle';
-                if (logicTarget) {
+                if (dualActiveForNpc && rt.dualInvite && npcDualMeta) {
+                  npcSlot =
+                    rt.dualInvite.phase === 'active'
+                      ? npcDualMeta.npcActiveSlot
+                      : npcDualMoving
+                      ? 'walk'
+                      : npcDualMeta.inviteSlot;
+                } else if (logicTarget) {
                   npcSlot = logicTarget.slot;
                 } else if (rt.skitEmote && rt.skitEmote !== 'none') {
                   npcSlot = rt.skitEmote as CustomClipSlot;
                 } else if (tavernCelebrated || rt.critterCelebrateTimer > 0) {
                   npcSlot = 'cheer';
+                } else if (npcFleeMoving) {
+                  npcSlot = 'run';
                 } else if (!rt.warmedUp && rt.critterAttitude === 'nervous') {
                   npcSlot = critterMoving ? 'run' : 'shy';
                 } else if (!rt.warmedUp && (rt.critterAttitude === 'grumpy' || rt.critterAttitude === 'teasing')) {
@@ -17070,7 +17415,24 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     rt.customInst.setTestOverride(null);
                   }
                   rt.customInst.setAction(npcSlot, 0.14);
-                  if (rt.autoHeadFocus && !skitAnimating) {
+                  if (dualActiveForNpc) {
+                    const hWorldYaw = dist > 0.05 ? Math.atan2(heroX - rt.x, heroZ - rt.z) : rt.mesh.rotation.y;
+                    const hRelYaw = THREE.MathUtils.clamp(
+                      Math.atan2(
+                        Math.sin(hWorldYaw - rt.mesh.rotation.y),
+                        Math.cos(hWorldYaw - rt.mesh.rotation.y)
+                      ),
+                      -1.06,
+                      1.06
+                    );
+                    const npcEyeY = rt.mesh.position.y + Math.max(0.65, rt.headHeight * 0.82);
+                    const hRelPitch = THREE.MathUtils.clamp(
+                      -Math.atan2(heroY + 1.42 - npcEyeY, Math.max(0.5, dist)),
+                      -0.44,
+                      0.46
+                    );
+                    rt.customInst.setHeadLookTarget(hRelYaw, hRelPitch, 1.0);
+                  } else if (rt.autoHeadFocus && !skitAnimating) {
                     const focus = computeAutoHeadFocus({
                       selfId: rt.id,
                       selfX: rt.x,
@@ -17106,36 +17468,95 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   if (rt.motionBlend <= 0.02) rt.motionKey = '';
                 }
 
-                // Auto Head Focus for procedural NPC & creature rigs as well
-                if (rt.autoHeadFocus && !skitAnimating && (rt.npcRig || rt.creatureHeroRig)) {
-                  const focus = computeAutoHeadFocus({
-                    selfId: rt.id,
-                    selfX: rt.x,
-                    selfY: rt.mesh.position.y,
-                    selfZ: rt.z,
-                    selfYaw: rt.mesh.rotation.y,
-                    selfEyeHeight: Math.max(0.65, rt.headHeight * 0.82),
-                    actors: strollActorsBuffer,
-                    radius: 13.5,
-                  });
+                // Auto Head Focus & Dual Interaction Hero tracking for procedural NPC & creature rigs
+                if ((dualActiveForNpc || rt.autoHeadFocus) && !skitAnimating && (rt.npcRig || rt.creatureHeroRig)) {
                   const headNode = rt.npcRig?.head ?? rt.creatureHeroRig?.head;
                   if (headNode && !simpleDrinkPose) {
-                    const targetYaw =
-                      focus.weight > 0.01
-                        ? focus.yaw * focus.weight
-                        : strollResult && strollResult.ambientGazeWeight > 0.01
-                        ? strollResult.ambientGazeYaw * strollResult.ambientGazeWeight
-                        : 0;
-                    const targetPitch =
-                      focus.weight > 0.01
-                        ? focus.pitch * focus.weight
-                        : strollResult && strollResult.ambientGazeWeight > 0.01
-                        ? strollResult.ambientGazePitch * strollResult.ambientGazeWeight
-                        : 0;
-                    headNode.rotation.y = THREE.MathUtils.damp(headNode.rotation.y, targetYaw, 7, dt);
-                    headNode.rotation.x = THREE.MathUtils.damp(headNode.rotation.x, targetPitch, 7, dt);
+                    if (dualActiveForNpc) {
+                      const hWorldYaw = dist > 0.05 ? Math.atan2(heroX - rt.x, heroZ - rt.z) : rt.mesh.rotation.y;
+                      const hRelYaw = THREE.MathUtils.clamp(
+                        Math.atan2(
+                          Math.sin(hWorldYaw - rt.mesh.rotation.y),
+                          Math.cos(hWorldYaw - rt.mesh.rotation.y)
+                        ),
+                        -1.06,
+                        1.06
+                      );
+                      const npcEyeY = rt.mesh.position.y + Math.max(0.65, rt.headHeight * 0.82);
+                      const hRelPitch = THREE.MathUtils.clamp(
+                        -Math.atan2(heroY + 1.42 - npcEyeY, Math.max(0.5, dist)),
+                        -0.44,
+                        0.46
+                      );
+                      headNode.rotation.y = THREE.MathUtils.damp(headNode.rotation.y, hRelYaw, 10, dt);
+                      headNode.rotation.x = THREE.MathUtils.damp(headNode.rotation.x, hRelPitch, 10, dt);
+                    } else {
+                      const focus = computeAutoHeadFocus({
+                        selfId: rt.id,
+                        selfX: rt.x,
+                        selfY: rt.mesh.position.y,
+                        selfZ: rt.z,
+                        selfYaw: rt.mesh.rotation.y,
+                        selfEyeHeight: Math.max(0.65, rt.headHeight * 0.82),
+                        actors: strollActorsBuffer,
+                        radius: 13.5,
+                      });
+                      const targetYaw =
+                        focus.weight > 0.01
+                          ? focus.yaw * focus.weight
+                          : strollResult && strollResult.ambientGazeWeight > 0.01
+                          ? strollResult.ambientGazeYaw * strollResult.ambientGazeWeight
+                          : 0;
+                      const targetPitch =
+                        focus.weight > 0.01
+                          ? focus.pitch * focus.weight
+                          : strollResult && strollResult.ambientGazeWeight > 0.01
+                          ? strollResult.ambientGazePitch * strollResult.ambientGazeWeight
+                          : 0;
+                      headNode.rotation.y = THREE.MathUtils.damp(headNode.rotation.y, targetYaw, 7, dt);
+                      headNode.rotation.x = THREE.MathUtils.damp(headNode.rotation.x, targetPitch, 7, dt);
+                    }
                   }
                 }
+              }
+
+              // Dual physical interaction prompt & Use-press capture (priority over generic talk)
+              let dualUseActionDetail: string | undefined;
+              const hasDualUseCard =
+                rt.kind === 'npc' &&
+                (rt.cards ?? []).some((c) => {
+                  if (!c.isEnabled || (c.isOnce && firedCardIds.has(c.id))) return false;
+                  if (c.when?.key !== 'playerUses' && c.when?.key !== 'playerTalks') return false;
+                  const foundAct = (c.actions ?? []).find((a) => a.key === 'dualInteract');
+                  if (foundAct) {
+                    dualUseActionDetail = foundAct.detail;
+                    return true;
+                  }
+                  return false;
+                });
+
+              if (
+                rt.kind === 'npc' &&
+                rt.dualInvite?.phase === 'inviting' &&
+                npcDualMeta &&
+                dist <= Math.max(3.4, npcDualMeta.reachDist + 1.2) &&
+                !heroNearPriorityChestOrDoor
+              ) {
+                nearInteractableEntity = true;
+                nextDualInteractPrompt = `Press [E] · ${npcDualMeta.promptVerb} ${rt.name}`;
+                if (didInteract && !interactConsumed) {
+                  interactConsumed = true;
+                  triggerDualInteractionNow(rt, rt.dualInvite.kind);
+                }
+              } else if (
+                hasDualUseCard &&
+                !rt.dualInvite &&
+                dist <= 3.4 &&
+                !heroNearPriorityChestOrDoor
+              ) {
+                const useMeta = resolveDualInteractionMeta(dualUseActionDetail);
+                nearInteractableEntity = true;
+                nextDualInteractPrompt = nextDualInteractPrompt ?? `Press [E] · ${useMeta.promptVerb} ${rt.name}`;
               }
 
               const existingSpeech = activeSpeechesRef.current.find((s) => s.key === rt.id);
@@ -17160,7 +17581,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               if (canTalkToNpcNow) {
                 nearInteractableEntity = true;
               }
-              if (didInteract && !interactConsumed && canTalkToNpcNow) {
+              if (didInteract && !interactConsumed && canTalkToNpcNow && !hasDualUseCard) {
                 interactConsumed = true;
                 if (rt.sourceEntity?.notes?.includes('orchardMerchant')) {
                   if (!gameFlags.has('orchard_paid')) {
@@ -18007,7 +18428,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   // Recalibrate toward hero after attack concludes
                   rt.aiState = heroDetected || rt.behaviorChaseOrdered ? 'chase' : 'patrol';
                 }
-              } else if (rt.behaviorFleeOrdered && dist < aggroRange * 1.1) {
+              } else if (rt.behaviorFleeOrdered && dist < Math.max(aggroRange * 1.5, 16)) {
                 const awayX = dist > 0.05 ? -dxToHero * invDist : 0;
                 const awayZ = dist > 0.05 ? -dzToHero * invDist : 1;
                 const [bx, bz] = resolveHorizontalCollision(
@@ -18732,7 +19153,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                       rt.customInst.setAction('stagger', 0.08);
                     } else if (rt.aiState === 'strike' || rt.aiState === 'windup') {
                       rt.customInst.setAction('attack', 0.08);
-                    } else if (rt.aiState === 'chase') {
+                    } else if (rt.aiState === 'chase' || (movingBaddie && rt.behaviorFleeOrdered)) {
                       rt.customInst.setAction('run', 0.12);
                     } else {
                       rt.customInst.setAction(movingBaddie ? 'walk' : 'idle', 0.16);
@@ -19221,6 +19642,48 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     const chosen =
                       act.detail?.trim() || pool[Math.floor(Math.random() * pool.length)];
                     triggerEntityMotionSlot(rt, chosen);
+                  } else if (act.key === 'dualInteract') {
+                    const meta = resolveDualInteractionMeta(act.detail);
+                    if (wk === 'playerUses' || wk === 'playerTalks') {
+                      interactConsumed = true;
+                      triggerDualInteractionNow(rt, meta.id);
+                    } else {
+                      const nowMs = performance.now();
+                      const cdUntil = dualCooldownUntilMap.get(rt.id) ?? 0;
+                      if (
+                        nowMs >= cdUntil &&
+                        (!rt.dualInvite ||
+                          (rt.dualInvite.phase === 'inviting' && rt.dualInvite.kind !== meta.id))
+                      ) {
+                        rt.dualInvite = {
+                          kind: meta.id,
+                          cardId: card.id,
+                          expiresAt: nowMs + 14000,
+                          phase: 'inviting',
+                          activeTimer: 0,
+                          cooldownUntil: cdUntil,
+                        };
+                        if (!activeSpeechesRef.current.some((s) => s.key === rt.id)) {
+                          pushCharacterSpeech(
+                            {
+                              key: rt.id,
+                              entityId: rt.id,
+                              speaker: rt.name,
+                              roleLabel: EntityKindMeta[rt.kind as EntityKind]?.title ?? 'Character',
+                              kind: rt.kind as EntityKind,
+                              lines: [meta.npcInviteLine],
+                              lineIndex: 0,
+                              style: rt.chatStyle,
+                              voiceConfig: rt.voiceConfig,
+                              isProximity: true,
+                              expiresAt: nowMs + 4200,
+                            },
+                            false,
+                            false
+                          );
+                        }
+                      }
+                    }
                   } else if (act.key === 'playSound') {
                     if (act.audioClipId) {
                       void AudioEngine.playClip(act.audioClipId, {
@@ -19257,6 +19720,18 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     activeZoneMusicZoneId = null;
                     AudioEngine.stopMusic(act.audioFadeOutSec ?? 0.35);
                     AudioEngine.stopAllChannels(act.audioFadeOutSec ?? 0.2);
+                  } else if (act.key === 'flee') {
+                    rt.behaviorFleeOrdered = true;
+                    rt.behaviorChaseOrdered = false;
+                  } else if (act.key === 'chase') {
+                    rt.behaviorChaseOrdered = true;
+                    rt.behaviorFleeOrdered = false;
+                  } else if (act.key === 'patrol') {
+                    rt.behaviorChaseOrdered = false;
+                    rt.behaviorFleeOrdered = false;
+                  } else if (act.key === 'destroySelf') {
+                    rt.alive = false;
+                    rt.mesh.visible = false;
                   }
                 }
               }
@@ -20078,6 +20553,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             }
           }
 
+          setDualInteractPrompt((cur) => (cur === nextDualInteractPrompt ? cur : nextDualInteractPrompt));
+
           hasNearbyInteractablePrev = Boolean(
             isSitting ||
               isWarmingHearth ||
@@ -20091,6 +20568,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               nearestChestPrompt ||
               nearestScatter ||
               nearInteractableEntity ||
+              nextDualInteractPrompt ||
               fishingState.phase !== 'idle'
           );
           if (interactConsumed) {
@@ -24532,6 +25010,22 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           }}
         >
           {villagePrompt}
+        </div>
+      )}
+
+      {/* Dual Hero + NPC Physical Interaction Prompt */}
+      {dualInteractPrompt && !builderHud.active && !showTitle && !dead && !finished && !paused && (
+        <div
+          className={`pointer-events-none fixed left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-lg border text-xs font-semibold shadow-lg ${
+            villagePrompt ? 'bottom-36' : 'bottom-24'
+          }`}
+          style={{
+            backgroundColor: 'rgba(28, 22, 18, 0.92)',
+            borderColor: 'rgba(244, 114, 182, 0.55)',
+            color: '#FDF2F8',
+          }}
+        >
+          {dualInteractPrompt}
         </div>
       )}
 

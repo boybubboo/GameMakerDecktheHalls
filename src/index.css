@@ -126,7 +126,8 @@ html.dark .maker-scroll::-webkit-scrollbar-thumb:hover {
   .maker-bubble-float,
   .maker-bubble-fade,
   .maker-panel-rise,
-  [class*="pm-"] {
+  [class*="pm-"],
+  [class*="tpl-scene-"] {
     animation: none !important;
   }
 }
@@ -447,5 +448,66 @@ html.dark .maker-scroll::-webkit-scrollbar-thumb:hover {
 .pm-echo-lag { animation: pmEchoLag 2.6s ease-in-out infinite; }
 .pm-size-hero { animation: pmSizeHero 2.2s ease-in-out infinite; }
 .pm-secret-fade { animation: pmSecretFade 2.6s ease-in-out infinite; }
+
+/* Template card animated scene previews (transform + opacity only) */
+@keyframes tplPanDrift {
+  0%, 100% { transform: scale(1.04) translate(0px, 0px); }
+  50% { transform: scale(1.09) translate(-6px, -4px); }
+}
+@keyframes tplFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes tplPencilSketch {
+  0%, 100% { transform: translate(0px, 0px) rotate(-6deg); }
+  25% { transform: translate(5px, -3px) rotate(-3deg); }
+  55% { transform: translate(10px, 1px) rotate(-8deg); }
+  80% { transform: translate(3px, 2px) rotate(-5deg); }
+}
+@keyframes tplBannerWave {
+  0%, 100% { transform: skewX(0deg) scaleX(1); }
+  50% { transform: skewX(-6deg) scaleX(0.94); }
+}
+@keyframes tplFlameFlicker {
+  0%, 100% { transform: scaleY(1) scaleX(1); opacity: 0.92; }
+  35% { transform: scaleY(1.14) scaleX(0.92); opacity: 1; }
+  70% { transform: scaleY(0.9) scaleX(1.06); opacity: 0.85; }
+}
+@keyframes tplDroneHover {
+  0%, 100% { transform: translate(-18px, 0px); }
+  50% { transform: translate(18px, -7px); }
+}
+@keyframes tplBatFly {
+  0%, 100% { transform: translate(-16px, 4px) scaleY(1); }
+  25% { transform: translate(-4px, -6px) scaleY(0.82); }
+  50% { transform: translate(16px, 2px) scaleY(1); }
+  75% { transform: translate(4px, -5px) scaleY(0.84); }
+}
+@keyframes tplBlockDrop {
+  0%, 20% { transform: translateY(-14px); opacity: 0.25; }
+  45%, 85% { transform: translateY(0px); opacity: 1; }
+  100% { transform: translateY(0px); opacity: 0.9; }
+}
+@keyframes tplSmokeRise {
+  0% { transform: translate(0px, 4px) scale(0.75); opacity: 0; }
+  25% { opacity: 0.7; }
+  100% { transform: translate(8px, -22px) scale(1.3); opacity: 0; }
+}
+@keyframes tplSparkleFloat {
+  0%, 100% { transform: translateY(2px) scale(0.85); opacity: 0.35; }
+  50% { transform: translateY(-8px) scale(1.15); opacity: 0.95; }
+}
+
+.tpl-scene-pan { animation: tplPanDrift 11s ease-in-out infinite; }
+.tpl-scene-float { animation: tplFloatSlow 3.4s ease-in-out infinite; }
+.tpl-scene-pencil { animation: tplPencilSketch 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 20% 80%; }
+.tpl-scene-banner { animation: tplBannerWave 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: left center; }
+.tpl-scene-flame { animation: tplFlameFlicker 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center bottom; }
+.tpl-scene-drone { animation: tplDroneHover 4.2s ease-in-out infinite; }
+.tpl-scene-bat { animation: tplBatFly 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.tpl-scene-block { animation: tplBlockDrop 3.2s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+.tpl-scene-smoke { animation: tplSmokeRise 3.4s ease-out infinite; }
+.tpl-scene-sparkle { animation: tplSparkleFloat 2.8s ease-in-out infinite; }
+
 
 

@@ -546,6 +546,7 @@ export const BehaviorVocabulary = {
     { key: 'eatOrDrink', label: 'have a snack or warm drink', needsDetail: true, detailHint: 'eat / drink', symbol: 'heart.fill' },
     { key: 'restAtHome', label: 'rest, bask, or sleep at home', needsDetail: true, detailHint: 'sitObserve / bask / sleep / stretchYawn', symbol: 'moon.stars.fill' },
     { key: 'chatWithNeighbor', label: 'greet and chat with nearby villager', needsDetail: true, detailHint: 'wave / talk / listenNod / laugh', symbol: 'bubble.left.fill' },
+    { key: 'dualInteract', label: 'invite hero for physical interaction', needsDetail: true, detailHint: 'hug / handshake / partnerDance / ledgeBoost / carryRescue', symbol: 'figure.2.arms.open' },
     { key: 'say', label: 'say something', needsDetail: true, detailHint: 'Welcome, traveller!', symbol: 'bubble.left.fill' },
     { key: 'playSound', label: 'play a sound', needsDetail: true, detailHint: 'coin chime', symbol: 'speaker.wave.2.fill' },
     { key: 'playMusic', label: 'play or switch music', needsDetail: true, detailHint: 'battle / victory', symbol: 'speaker.wave.2.fill' },
@@ -699,18 +700,20 @@ export function defaultStorybookConfig(): StorybookConfig {
 }
 
 export function ruleSentence(card: BehaviorCard): string {
-  const phrase = (def: ClauseDefinition | undefined, detail: string, fallback: string) => {
+  const phrase = (def: ClauseDefinition | undefined, detail: string | undefined, fallback: string) => {
     if (!def) return fallback;
-    return detail.trim() ? `${def.label} (${detail.trim()})` : def.label;
+    const trimmed = (detail ?? '').trim();
+    return trimmed ? `${def.label} (${trimmed})` : def.label;
   };
   const when = phrase(
-    BehaviorVocabulary.events.find((e) => e.key === card.when.key),
-    card.when.detail,
+    BehaviorVocabulary.events.find((e) => e.key === card.when?.key),
+    card.when?.detail,
     'something happens'
   );
   const pieces = [`When ${when}`];
-  if (card.conditions.length > 0) {
-    const words = card.conditions.map((c) =>
+  const conditions = card.conditions ?? [];
+  if (conditions.length > 0) {
+    const words = conditions.map((c) =>
       phrase(
         BehaviorVocabulary.conditions.find((d) => d.key === c.key),
         c.detail,
@@ -719,10 +722,11 @@ export function ruleSentence(card: BehaviorCard): string {
     );
     pieces.push(`if ${joinList(words)}`);
   }
-  if (card.actions.length === 0) {
+  const actions = card.actions ?? [];
+  if (actions.length === 0) {
     pieces.push('then nothing yet');
   } else {
-    const words = card.actions.map((a) => {
+    const words = actions.map((a) => {
       const base = phrase(
         BehaviorVocabulary.actions.find((d) => d.key === a.key),
         a.detail,
@@ -927,8 +931,19 @@ export const SoundEffectOptions: { id: SoundEffect; title: string; symbol: strin
 
 export const TemplateLibrary: GameTemplate[] = [
   {
+    id: 'blank',
+    name: 'Start from Scratch',
+    symbol: 'pencil',
+    colorHex: '#2BB673',
+    blurb: 'A fresh blank world with a piece of paper and pencil ready for your own islands, characters, and rules.',
+    category: 'worlds',
+    prototypeType: 'Clean Canvas',
+    biomeLabel: 'Meadow',
+    highlights: ['Full 312m terrain & river', 'Hero start & portal', 'Empty entity palette'],
+  },
+  {
     id: 'floatingIsland',
-    name: 'Floating Island',
+    name: 'Open World',
     symbol: 'sun.max.fill',
     colorHex: '#20B46A',
     blurb: '312m forested sky island with emerald lagoon, stone lifts, river crossing & cliff summit.',
@@ -1075,17 +1090,6 @@ export const TemplateLibrary: GameTemplate[] = [
     prototypeType: 'Sci-Fi Arena',
     biomeLabel: 'Crater Outpost',
     highlights: ['Metallic crater perimeter', 'Patrol drones & Pilot Vega', 'Night sky & glowing beacons'],
-  },
-  {
-    id: 'blank',
-    name: 'Blank Island',
-    symbol: 'cube.fill',
-    colorHex: '#8E8E93',
-    blurb: 'A clean sculpted island canvas ready for your own world and rules.',
-    category: 'worlds',
-    prototypeType: 'Clean Canvas',
-    biomeLabel: 'Meadow',
-    highlights: ['Full 312m terrain & river', 'Hero start & portal', 'Empty entity palette'],
   },
 ];
 

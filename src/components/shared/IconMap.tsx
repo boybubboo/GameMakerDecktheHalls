@@ -53,6 +53,7 @@ import {
   Paperclip,
   Pause,
   PawPrint,
+  Pencil,
   Play,
   PlusCircle,
   RefreshCw,
@@ -273,6 +274,8 @@ export const MakerIcon: React.FC<MakerIconProps> = ({
       return <Diamond {...props} />;
     case 'paperclip':
       return <Paperclip {...props} />;
+    case 'pencil':
+      return <Pencil {...props} />;
     case 'motion.studio':
       return <Film {...props} />;
     case 'interaction.designer':

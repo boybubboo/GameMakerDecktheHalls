@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { DualInteractionKind } from '../../data/dualInteractions';
 import type {
   BaddieAIConfig,
   BehaviorCard,
@@ -274,6 +275,14 @@ export interface RuntimeEntity {
   lastCombatActivityAt?: number;
   knockdownTimer?: number;
   lastKnockdownAt?: number;
+  dualInvite?: {
+    kind: DualInteractionKind;
+    cardId?: string;
+    expiresAt: number;
+    phase: 'inviting' | 'active';
+    activeTimer: number;
+    cooldownUntil: number;
+  } | null;
 }
 
 export interface WeaponCombatProfile {

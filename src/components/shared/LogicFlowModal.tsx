@@ -21,10 +21,10 @@ import {
   EntityKindMeta,
   ruleSentence,
 } from '../../data/registries';
-import { BADDIE_ACTION_LIBRARY, FLIGHT_PATTERN_OPTIONS } from '../../data/baddieActionLibrary';
 import type { MakerStore } from '../../store/useMakerStore';
 import type { BehaviorCard, CardClause, LevelEntity } from '../../types/maker';
 import { uid } from '../../utils/terrain';
+import { ClauseDetailControl } from './ClauseDetailControl';
 import { IconBadge } from './MakerUI';
 
 interface LogicFlowModalProps {
@@ -108,18 +108,21 @@ const COL_X = {
 
 function clauseLabel(
   list: typeof BehaviorVocabulary.events,
-  clause: CardClause
+  clause: CardClause | undefined
 ): { label: string; detail: string; needsDetail: boolean } {
+  if (!clause) {
+    return { label: 'Trigger', detail: '', needsDetail: false };
+  }
   const def = list.find((d) => d.key === clause.key);
   return {
     label: def?.label ?? clause.key,
-    detail: clause.detail?.trim() ?? '',
+    detail: (clause.detail ?? '').trim(),
     needsDetail: Boolean(def?.needsDetail),
   };
 }
 
-function normalizeFlagKey(raw: string): string {
-  return raw.trim().toLowerCase();
+function normalizeFlagKey(raw: string | undefined): string {
+  return (raw ?? '').trim().toLowerCase();
 }
 
 export const LogicFlowModal: React.FC<LogicFlowModalProps> = ({ store, onClose }) => (
@@ -172,19 +175,26 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
 
   const entities = useMemo(() => currentLevel?.entities ?? [], [currentLevel]);
 
+  const effectiveScopeEntityId =
+    scopeEntityId === 'all' || entities.some((e) => e.id === scopeEntityId)
+      ? scopeEntityId
+      : 'all';
+
   // Discover all flags referenced in the level so users can toggle them live in the simulator
   const discoveredFlags = useMemo(() => {
     const flags = new Map<string, string>();
     for (const ent of entities) {
-      for (const card of ent.cards) {
-        for (const c of card.conditions) {
-          if (c.key === 'flagSet' && c.detail.trim()) {
-            flags.set(normalizeFlagKey(c.detail), c.detail.trim());
+      for (const card of ent.cards ?? []) {
+        for (const c of card.conditions ?? []) {
+          const detail = (c.detail ?? '').trim();
+          if (c.key === 'flagSet' && detail) {
+            flags.set(normalizeFlagKey(detail), detail);
           }
         }
-        for (const a of card.actions) {
-          if (a.key === 'setFlag' && a.detail.trim()) {
-            flags.set(normalizeFlagKey(a.detail), a.detail.trim());
+        for (const a of card.actions ?? []) {
+          const detail = (a.detail ?? '').trim();
+          if (a.key === 'setFlag' && detail) {
+            flags.set(normalizeFlagKey(detail), detail);
           }
         }
       }
@@ -196,8 +206,8 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
   const presentEventKeys = useMemo(() => {
     const set = new Set<string>();
     for (const ent of entities) {
-      for (const card of ent.cards) {
-        set.add(card.when.key);
+      for (const card of ent.cards ?? []) {
+        if (card.when?.key) set.add(card.when.key);
       }
     }
     return Array.from(set);
@@ -209,11 +219,12 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
     const setFlags = new Set<string>();
 
     for (const ent of entities) {
-      for (const card of ent.cards) {
+      for (const card of ent.cards ?? []) {
         if (!card.isEnabled) continue;
-        for (const act of card.actions) {
-          if (act.key === 'setFlag' && act.detail.trim()) {
-            setFlags.add(normalizeFlagKey(act.detail));
+        for (const act of card.actions ?? []) {
+          const detail = (act.detail ?? '').trim();
+          if (act.key === 'setFlag' && detail) {
+            setFlags.add(normalizeFlagKey(detail));
           }
         }
       }
@@ -221,7 +232,11 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
 
     for (const ent of entities) {
       const unconditionalWhenCounts = new Map<string, number>();
-      for (const card of ent.cards) {
+      for (const card of ent.cards ?? []) {
+        const whenKey = card.when?.key ?? 'levelStarts';
+        const whenDetail = (card.when?.detail ?? '').trim();
+        const conditions = card.conditions ?? [];
+        const actions = card.actions ?? [];
         const whenNodeId = `when:${ent.id}:${card.id}`;
         if (!card.isEnabled) {
           list.push({
@@ -234,7 +249,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
             detail: 'This rule is turned off and will never fire during play.',
           });
         }
-        if (card.actions.length === 0) {
+        if (actions.length === 0) {
           list.push({
             id: `noact:${card.id}`,
             severity: 'error',
@@ -245,9 +260,9 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
             detail: 'Add at least one action so this trigger produces an effect.',
           });
         }
-        const optionalWhenDetail = card.when.key === 'seesPlayer' || card.when.key === 'playerNear';
-        const whenDef = BehaviorVocabulary.events.find((e) => e.key === card.when.key);
-        if (whenDef?.needsDetail && !optionalWhenDetail && !card.when.detail.trim()) {
+        const optionalWhenDetail = whenKey === 'seesPlayer' || whenKey === 'playerNear';
+        const whenDef = BehaviorVocabulary.events.find((e) => e.key === whenKey);
+        if (whenDef?.needsDetail && !optionalWhenDetail && !whenDetail) {
           list.push({
             id: `wdetail:${card.id}`,
             severity: 'warning',
@@ -259,9 +274,9 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
           });
         }
 
-        if (card.conditions.length === 0 && card.isEnabled) {
-          const prev = unconditionalWhenCounts.get(card.when.key) ?? 0;
-          unconditionalWhenCounts.set(card.when.key, prev + 1);
+        if (conditions.length === 0 && card.isEnabled) {
+          const prev = unconditionalWhenCounts.get(whenKey) ?? 0;
+          unconditionalWhenCounts.set(whenKey, prev + 1);
           if (prev >= 1) {
             list.push({
               id: `dup:${card.id}`,
@@ -275,10 +290,11 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
           }
         }
 
-        for (const cond of card.conditions) {
+        for (const cond of conditions) {
           const condNodeId = `if:${ent.id}:${card.id}:${cond.id}`;
+          const condDetail = (cond.detail ?? '').trim();
           const condDef = BehaviorVocabulary.conditions.find((c) => c.key === cond.key);
-          if (condDef?.needsDetail && !cond.detail.trim()) {
+          if (condDef?.needsDetail && !condDetail) {
             list.push({
               id: `cdetail:${cond.id}`,
               severity: 'error',
@@ -289,8 +305,8 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
               detail: `Specify "${condDef.detailHint}" so this condition can match.`,
             });
           }
-          if (cond.key === 'flagSet' && cond.detail.trim()) {
-            const norm = normalizeFlagKey(cond.detail);
+          if (cond.key === 'flagSet' && condDetail) {
+            const norm = normalizeFlagKey(condDetail);
             if (!setFlags.has(norm)) {
               list.push({
                 id: `orphanflag:${cond.id}`,
@@ -298,21 +314,22 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                 entityId: ent.id,
                 cardId: card.id,
                 nodeId: condNodeId,
-                title: `${ent.name}: Flag "${cond.detail.trim()}" is never set`,
+                title: `${ent.name}: Flag "${condDetail}" is never set`,
                 detail: 'No active rule in this level has a "remember something happened" action matching this flag.',
               });
             }
           }
         }
 
-        for (const act of card.actions) {
+        for (const act of actions) {
           const actNodeId = `then:${ent.id}:${card.id}:${act.id}`;
+          const actDetail = (act.detail ?? '').trim();
           const optionalActDetail =
             act.key === 'attack' || act.key === 'flyPattern' || act.key === 'landAndAttack';
           const actDef = BehaviorVocabulary.actions.find((a) => a.key === act.key);
           const hasAudioClip =
             (act.key === 'playSound' || act.key === 'playMusic') && Boolean(act.audioClipId);
-          if (actDef?.needsDetail && !optionalActDetail && !act.detail.trim() && !hasAudioClip) {
+          if (actDef?.needsDetail && !optionalActDetail && !actDetail && !hasAudioClip) {
             list.push({
               id: `adetail:${act.id}`,
               severity: 'warning',
@@ -334,12 +351,12 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
 
   // Visible entities filtered by selector
   const visibleEntities = useMemo(() => {
-    if (scopeEntityId === 'all') {
-      const withRules = entities.filter((e) => e.cards.length > 0);
+    if (effectiveScopeEntityId === 'all') {
+      const withRules = entities.filter((e) => (e.cards?.length ?? 0) > 0);
       return withRules.length > 0 ? withRules : entities.slice(0, 6);
     }
-    return entities.filter((e) => e.id === scopeEntityId);
-  }, [entities, scopeEntityId]);
+    return entities.filter((e) => e.id === effectiveScopeEntityId);
+  }, [entities, effectiveScopeEntityId]);
 
   // Build deterministic, collision-free node & edge layout
   const { nodes, edges, bounds } = useMemo(() => {
@@ -360,14 +377,16 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
     for (const ent of visibleEntities) {
       const entityNodeId = `entity:${ent.id}`;
       const entStartY = cursorY;
+      const cards = ent.cards ?? [];
+      const entMeta = EntityKindMeta[ent.kind] ?? EntityKindMeta.prop;
 
-      if (ent.cards.length === 0) {
+      if (cards.length === 0) {
         builtNodes.push({
           id: entityNodeId,
           role: 'entity',
           entityId: ent.id,
           title: ent.name,
-          subtitle: `${EntityKindMeta[ent.kind].title} · 0 rules`,
+          subtitle: `${entMeta.title} · 0 rules`,
           x: COL_X.entity,
           y: cursorY,
           width: ENTITY_W,
@@ -380,10 +399,12 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
 
       const cardRowCenters: number[] = [];
 
-      for (let rIdx = 0; rIdx < ent.cards.length; rIdx++) {
-        const card = ent.cards[rIdx];
-        const condCount = card.conditions.length;
-        const actCount = Math.max(1, card.actions.length);
+      for (let rIdx = 0; rIdx < cards.length; rIdx++) {
+        const card = cards[rIdx];
+        const conditions = card.conditions ?? [];
+        const actions = card.actions ?? [];
+        const condCount = conditions.length;
+        const actCount = Math.max(1, actions.length);
         const condBlockH = condCount > 0 ? condCount * CLAUSE_H + (condCount - 1) * CLAUSE_GAP : 0;
         const actBlockH = actCount * CLAUSE_H + (actCount - 1) * CLAUSE_GAP;
         const rowH = Math.max(82, condBlockH, actBlockH);
@@ -424,7 +445,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
         const condNodeIds: string[] = [];
         if (condCount > 0) {
           const startCondY = rowCenterY - condBlockH / 2;
-          card.conditions.forEach((cond, cIdx) => {
+          conditions.forEach((cond, cIdx) => {
             const cInfo = clauseLabel(BehaviorVocabulary.conditions, cond);
             const cNodeId = `if:${ent.id}:${card.id}:${cond.id}`;
             condNodeIds.push(cNodeId);
@@ -455,8 +476,9 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
               entityId: ent.id,
             });
 
-            if (cond.key === 'flagSet' && cond.detail.trim()) {
-              flagReaders.push({ norm: normalizeFlagKey(cond.detail), nodeId: cNodeId });
+            const condDetail = (cond.detail ?? '').trim();
+            if (cond.key === 'flagSet' && condDetail) {
+              flagReaders.push({ norm: normalizeFlagKey(condDetail), nodeId: cNodeId });
             }
             if (cond.key === 'hasKey') {
               keyReaders.push({ nodeId: cNodeId });
@@ -465,9 +487,9 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
         }
 
         // THEN nodes
-        if (card.actions.length > 0) {
+        if (actions.length > 0) {
           const startActY = rowCenterY - actBlockH / 2;
-          card.actions.forEach((act, aIdx) => {
+          actions.forEach((act, aIdx) => {
             const aInfo = clauseLabel(BehaviorVocabulary.actions, act);
             const aNodeId = `then:${ent.id}:${card.id}:${act.id}`;
             builtNodes.push({
@@ -511,16 +533,17 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
               });
             }
 
-            if (act.key === 'setFlag' && act.detail.trim()) {
+            const actDetail = (act.detail ?? '').trim();
+            if (act.key === 'setFlag' && actDetail) {
               flagSetters.push({
-                norm: normalizeFlagKey(act.detail),
+                norm: normalizeFlagKey(actDetail),
                 nodeId: aNodeId,
-                label: act.detail.trim(),
+                label: actDetail,
               });
             }
             if (
               (act.key === 'giveItem' || act.key === 'giveTreasure') &&
-              act.detail.toLowerCase().includes('key')
+              actDetail.toLowerCase().includes('key')
             ) {
               keyGivers.push({ nodeId: aNodeId });
             }
@@ -540,7 +563,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
         role: 'entity',
         entityId: ent.id,
         title: ent.name,
-        subtitle: `${EntityKindMeta[ent.kind].title} · ${ent.cards.length} rule${ent.cards.length === 1 ? '' : 's'}`,
+        subtitle: `${entMeta.title} · ${cards.length} rule${cards.length === 1 ? '' : 's'}`,
         x: COL_X.entity,
         y: entCenterY - 38,
         width: ENTITY_W,
@@ -845,14 +868,14 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
 
   if (!currentLevel) return null;
 
-  const totalRules = entities.reduce((s, e) => s + e.cards.length, 0);
+  const totalRules = entities.reduce((s, e) => s + (e.cards?.length ?? 0), 0);
   const selectedNode = selectedNodeId ? positionedNodes.get(selectedNodeId) ?? null : null;
   const selectedEntity = selectedNode
     ? entities.find((e) => e.id === selectedNode.entityId) ?? null
     : null;
   const selectedCard =
     selectedEntity && selectedNode?.cardId
-      ? selectedEntity.cards.find((c) => c.id === selectedNode.cardId) ?? null
+      ? (selectedEntity.cards ?? []).find((c) => c.id === selectedNode.cardId) ?? null
       : null;
 
   const updateSelectedCard = (
@@ -866,7 +889,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
       'edit rule in logic flow',
       (ent) => ({
         ...ent,
-        cards: ent.cards.map((c) => (c.id === cardId ? updater(c) : c)),
+        cards: (ent.cards ?? []).map((c) => (c.id === cardId ? updater(c) : c)),
       }),
       recordUndo
     );
@@ -907,7 +930,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
           {/* Graph Controls */}
           <div className="flex items-center gap-2 flex-wrap">
             <select
-              value={scopeEntityId}
+              value={effectiveScopeEntityId}
               onChange={(e) => {
                 setScopeEntityId(e.target.value);
                 setNodeOffsets({});
@@ -915,10 +938,10 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
               aria-label="Filter graph by entity"
               className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]"
             >
-              <option value="all">All entities ({entities.filter((e) => e.cards.length > 0).length} with rules)</option>
+              <option value="all">All entities ({entities.filter((e) => (e.cards?.length ?? 0) > 0).length} with rules)</option>
               {entities.map((ent) => (
                 <option key={ent.id} value={ent.id}>
-                  {ent.name} ({ent.cards.length} rule{ent.cards.length === 1 ? '' : 's'})
+                  {ent.name} ({ent.cards?.length ?? 0} rule{(ent.cards?.length ?? 0) === 1 ? '' : 's'})
                 </option>
               ))}
             </select>
@@ -994,7 +1017,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
         {/* Main Workspace Split: Node Graph Canvas + Debugger Sidebar */}
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
           {/* Interactive Node Canvas */}
-          <div className="relative flex-1 min-h-[340px] overflow-hidden bg-[#F7F8FB] dark:bg-[#0D1017] select-none">
+          <div className="relative flex-1 min-h-[340px] flex flex-col overflow-hidden bg-[#F7F8FB] dark:bg-[#0D1017] select-none">
             {/* Subtle column guide legend bar */}
             <div className="absolute top-3 left-3 z-10 flex items-center gap-4 px-3 py-1.5 rounded-xl bg-white/95 dark:bg-[#171A23]/95 border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-semibold text-slate-600 dark:text-[#A3ACBF] pointer-events-none">
               <span className="text-slate-900 dark:text-slate-100 font-bold">Entity</span>
@@ -1038,7 +1061,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
             )}
 
             {totalRules === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-3">
+              <div className="flex-1 h-full flex flex-col items-center justify-center text-center p-8 space-y-3">
                 <div className="w-12 h-12 rounded-2xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center">
                   <Workflow size={22} />
                 </div>
@@ -1085,7 +1108,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                   const factor = e.deltaY < 0 ? 1.08 : 0.92;
                   setZoom((z) => Math.max(0.45, Math.min(1.6, Number((z * factor).toFixed(3)))));
                 }}
-                className="w-full h-full cursor-grab active:cursor-grabbing relative"
+                className="flex-1 w-full h-full cursor-grab active:cursor-grabbing relative overflow-hidden"
                 style={{
                   backgroundImage:
                     'radial-gradient(circle, rgba(148,163,184,0.28) 1px, transparent 1px)',
@@ -1321,8 +1344,8 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                         {node.role === 'entity' && node.entityKind ? (
                           <div className="flex items-center gap-2.5">
                             <IconBadge
-                              symbol={EntityKindMeta[node.entityKind].symbol}
-                              tint={EntityKindMeta[node.entityKind].tint}
+                              symbol={(EntityKindMeta[node.entityKind] ?? EntityKindMeta.prop).symbol}
+                              tint={(EntityKindMeta[node.entityKind] ?? EntityKindMeta.prop).tint}
                               size={36}
                             />
                             <div className="min-w-0 flex-1">
@@ -1638,9 +1661,9 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                         <div className="min-w-0">
                           <div className="text-sm font-extrabold truncate">{selectedEntity.name}</div>
                           <div className="text-[11px] text-slate-500 dark:text-[#949BB0]">
-                            {EntityKindMeta[selectedEntity.kind].title} ·{' '}
-                            {selectedEntity.cards.length} rule
-                            {selectedEntity.cards.length === 1 ? '' : 's'}
+                            {(EntityKindMeta[selectedEntity.kind] ?? EntityKindMeta.prop).title} ·{' '}
+                            {selectedEntity.cards?.length ?? 0} rule
+                            {(selectedEntity.cards?.length ?? 0) === 1 ? '' : 's'}
                           </div>
                         </div>
                         <button
@@ -1740,22 +1763,24 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                             </select>
                             {BehaviorVocabulary.events.find((e) => e.key === selectedCard.when.key)
                               ?.needsDetail && (
-                              <input
-                                type="text"
-                                value={selectedCard.when.detail}
+                              <ClauseDetailControl
+                                clauseKey={selectedCard.when.key}
+                                value={selectedCard.when.detail ?? ''}
                                 placeholder="Trigger detail…"
-                                onChange={(e) =>
+                                motionPresets={store.currentProject?.customMotionLibrary}
+                                onChange={(nextDetail, isDiscrete) =>
                                   updateSelectedCard(
                                     selectedEntity.id,
                                     selectedCard.id,
                                     (c) => ({
                                       ...c,
-                                      when: { ...c.when, detail: e.target.value },
+                                      when: { ...c.when, detail: nextDetail },
                                     }),
-                                    false
+                                    isDiscrete
                                   )
                                 }
-                                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-mono"
+                                selectClassName="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                                inputClassName="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-mono"
                               />
                             )}
                           </div>
@@ -1832,11 +1857,12 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                                     </button>
                                   </div>
                                   {def?.needsDetail && (
-                                    <input
-                                      type="text"
-                                      value={cond.detail}
+                                    <ClauseDetailControl
+                                      clauseKey={cond.key}
+                                      value={cond.detail ?? ''}
                                       placeholder={def.detailHint}
-                                      onChange={(e) =>
+                                      motionPresets={store.currentProject?.customMotionLibrary}
+                                      onChange={(nextDetail, isDiscrete) =>
                                         updateSelectedCard(
                                           selectedEntity.id,
                                           selectedCard.id,
@@ -1844,14 +1870,15 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                                             ...c,
                                             conditions: c.conditions.map((x) =>
                                               x.id === cond.id
-                                                ? { ...x, detail: e.target.value }
+                                                ? { ...x, detail: nextDetail }
                                                 : x
                                             ),
                                           }),
-                                          false
+                                          isDiscrete
                                         )
                                       }
-                                      className="w-full px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-mono"
+                                      selectClassName="w-full px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                                      inputClassName="w-full px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-mono"
                                     />
                                   )}
                                 </div>
@@ -1927,18 +1954,12 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                                     </button>
                                   </div>
                                   {def?.needsDetail && (
-                                    <input
-                                      type="text"
-                                      value={act.detail}
+                                    <ClauseDetailControl
+                                      clauseKey={act.key}
+                                      value={act.detail ?? ''}
                                       placeholder={def.detailHint}
-                                      list={
-                                        act.key === 'attack' || act.key === 'landAndAttack'
-                                          ? 'flow-baddie-action-list'
-                                          : act.key === 'flyPattern'
-                                            ? 'flow-baddie-flight-list'
-                                            : undefined
-                                      }
-                                      onChange={(e) =>
+                                      motionPresets={store.currentProject?.customMotionLibrary}
+                                      onChange={(nextDetail, isDiscrete) =>
                                         updateSelectedCard(
                                           selectedEntity.id,
                                           selectedCard.id,
@@ -1946,33 +1967,20 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                                             ...c,
                                             actions: c.actions.map((x) =>
                                               x.id === act.id
-                                                ? { ...x, detail: e.target.value }
+                                                ? { ...x, detail: nextDetail }
                                                 : x
                                             ),
                                           }),
-                                          false
+                                          isDiscrete
                                         )
                                       }
-                                      className="w-full px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-mono"
+                                      selectClassName="w-full px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                                      inputClassName="w-full px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-mono"
                                     />
                                   )}
                                 </div>
                               );
                             })}
-                            <datalist id="flow-baddie-action-list">
-                              {BADDIE_ACTION_LIBRARY.map((a) => (
-                                <option key={a.id} value={a.id}>
-                                  {a.label}
-                                </option>
-                              ))}
-                            </datalist>
-                            <datalist id="flow-baddie-flight-list">
-                              {FLIGHT_PATTERN_OPTIONS.map((f) => (
-                                <option key={f.id} value={f.id}>
-                                  {f.label}
-                                </option>
-                              ))}
-                            </datalist>
                           </div>
                         </>
                       )}
@@ -1999,7 +2007,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                           key={issue.id}
                           type="button"
                           onClick={() => {
-                            if (scopeEntityId !== 'all' && scopeEntityId !== issue.entityId) {
+                            if (effectiveScopeEntityId !== 'all' && effectiveScopeEntityId !== issue.entityId) {
                               setScopeEntityId('all');
                             }
                             setTimeout(() => focusNode(issue.nodeId), 30);
