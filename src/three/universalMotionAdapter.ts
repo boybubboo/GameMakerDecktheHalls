@@ -813,7 +813,7 @@ export function instantiateStudioActor(
     modelNode = heroRig.group;
     shadowDisc = heroRig.shadowDisc;
   } else if (target.kind === 'proceduralNpc') {
-    heroRig = buildProceduralNpcRig(resolved.entity?.styleTint);
+    heroRig = buildProceduralNpcRig(resolved.entity?.styleTint, resolved.entity?.name);
     rootGroup = heroRig.group;
     modelNode = heroRig.group;
     shadowDisc = heroRig.shadowDisc;

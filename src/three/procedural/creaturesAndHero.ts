@@ -1176,15 +1176,60 @@ export function buildHeroModel(
  * Builds an articulated Townsperson NPC rig (classic scarf, brimmed cap, robe/tunic silhouette)
  * with full shoulder, elbow, waist, head, and foot joints so NPCs can wave, talk, emote, and animate cleanly.
  */
-export function buildProceduralNpcRig(styleTint?: string): HeroRig {
-  const group = new THREE.Group();
-  group.name = 'ProceduralNpcRoot';
+export function buildProceduralNpcRig(styleTint?: string, entityName?: string): HeroRig {
+  let seed = 1337;
+  const keyStr = (entityName || '') + (styleTint || '');
+  for (let i = 0; i < keyStr.length; i++) {
+    seed = (seed * 31 + keyStr.charCodeAt(i)) >>> 0;
+  }
 
-  const robeColor = styleTint || '#3AA0FF';
-  const robeMat = new THREE.MeshStandardMaterial({ color: robeColor, roughness: 0.65 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: '#F3C7A4', roughness: 0.65 });
-  const hatMat = new THREE.MeshStandardMaterial({ color: '#FF9F1C', roughness: 0.6 });
-  const bootMat = new THREE.MeshStandardMaterial({ color: '#3E2B22', roughness: 0.8 });
+  const hairOptions = [
+    'messyLayers',
+    'wavyLocks',
+    'braidedCrown',
+    'shortCrop',
+    'surferCurtains',
+    'longStraight',
+    'undercut',
+    'highBun',
+    'ponytail',
+    'wavyShoulder',
+  ] as const;
+  const hairStyle = hairOptions[seed % hairOptions.length];
+  const isOlderMan = seed % 6 === 0;
+  const hasBeard = seed % 4 === 0 && !isOlderMan;
+  const hasHat = seed % 5 === 1;
+
+  const doc = createCharacterPresetDoc('standardHumanoid');
+  doc.hairStyle = hairStyle;
+  doc.hairColor = styleTint || (seed % 2 === 0 ? '#4A3121' : '#B8860B');
+  if (hasBeard) {
+    doc.facialHair = {
+      beardStyle: seed % 2 === 0 ? 'fullBeard' : 'goatee',
+      mustacheStyle: 'classic',
+      stubbleEnabled: false,
+      beardColor: doc.hairColor,
+    };
+  }
+  if (isOlderMan) {
+    doc.addons = {
+      ...(doc.addons || {}),
+      eyewear: 'classicGlasses',
+      eyewearColor: '#1A1A1A',
+      eyewearLensColor: '#335577',
+      headGear: 'beret',
+    };
+  } else if (hasHat) {
+    doc.addons = {
+      ...(doc.addons || {}),
+      headGear: seed % 2 === 0 ? 'cap' : 'wizardHat',
+    };
+  }
+
+  const built = buildCharacterRigAndMesh(doc, 44, false);
+  const group = new THREE.Group();
+  group.name = 'HumanoidNpcRoot';
+  group.add(built.root);
 
   const shadowDisc = new THREE.Mesh(
     new THREE.CircleGeometry(0.45, 20),
@@ -1194,106 +1239,35 @@ export function buildProceduralNpcRig(styleTint?: string): HeroRig {
   shadowDisc.position.y = 0.02;
   group.add(shadowDisc);
 
-  const bodyPivot = new THREE.Group();
-  bodyPivot.name = 'Hips';
-  bodyPivot.position.set(0, 0.72, 0);
-  const bodyRoot = new THREE.Group();
-  bodyRoot.position.set(0, -0.72, 0);
-  bodyPivot.add(bodyRoot);
-  group.add(bodyPivot);
+  const bones = built.bonesByName;
+  const bodyPivot = bones.Hips ?? group;
+  const spinePivot = bones.Spine ?? bodyPivot;
+  const head = bones.Head ?? group;
+  const torso = built.skinnedMesh;
+  const armL = bones.LeftArm ?? bones.LeftShoulder ?? group;
+  const armR = bones.RightArm ?? bones.RightShoulder ?? group;
+  const legL = bones.LeftUpLeg ?? group;
+  const legR = bones.RightUpLeg ?? group;
 
-  const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.66, 12), robeMat);
-  skirt.position.y = 0.36;
-  skirt.castShadow = true;
-  bodyRoot.add(skirt);
-
-  const makeFoot = (x: number, name: string) => {
-    const legPivot = new THREE.Group();
-    legPivot.name = name;
-    legPivot.position.set(x, 0.32, 0);
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.24), bootMat);
-    shoe.position.set(0, -0.26, 0.05);
-    shoe.castShadow = true;
-    legPivot.add(shoe);
-    bodyRoot.add(legPivot);
-    return legPivot;
+  const toGroup = (obj: THREE.Object3D): THREE.Group => {
+    if (obj instanceof THREE.Group) return obj;
+    const g = new THREE.Group();
+    g.name = `${obj.name}_Group`;
+    g.add(obj);
+    return g;
   };
-  const legL = makeFoot(0.12, 'LeftUpperLeg');
-  const legR = makeFoot(-0.12, 'RightUpperLeg');
-
-  const spinePivot = new THREE.Group();
-  spinePivot.name = 'Spine';
-  spinePivot.position.set(0, 0.62, 0);
-  const upperBody = new THREE.Group();
-  upperBody.position.set(0, -0.62, 0);
-  spinePivot.add(upperBody);
-  bodyRoot.add(spinePivot);
-
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.45, 12), robeMat);
-  torso.position.y = 0.84;
-  torso.castShadow = true;
-  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.06, 8, 16), hatMat);
-  scarf.rotation.x = Math.PI / 2;
-  scarf.position.y = 1.07;
-  upperBody.add(torso, scarf);
-
-  const makeArm = (x: number, upperName: string, lowerName: string) => {
-    const pivot = new THREE.Group();
-    pivot.name = upperName;
-    pivot.position.set(x, 0.99, 0);
-    const upperSleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.1, 6, 8), robeMat);
-    upperSleeve.position.y = -0.09;
-    upperSleeve.castShadow = true;
-
-    const forearm = new THREE.Group();
-    forearm.name = lowerName;
-    forearm.position.set(0, -0.17, 0);
-    const lowerSleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.09, 6, 8), robeMat);
-    lowerSleeve.position.y = -0.08;
-    lowerSleeve.castShadow = true;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), skinMat);
-    hand.position.y = -0.16;
-    const handGrip = new THREE.Object3D();
-    handGrip.position.set(0, -0.16, 0.02);
-    forearm.add(lowerSleeve, hand, handGrip);
-    pivot.add(upperSleeve, forearm);
-    upperBody.add(pivot);
-    return { pivot, forearm, handGrip };
-  };
-  const { pivot: armL, forearm: forearmL, handGrip: handGripL } = makeArm(0.29, 'LeftUpperArm', 'LeftLowerArm');
-  const { pivot: armR, forearm: forearmR, handGrip: handGripR } = makeArm(-0.29, 'RightUpperArm', 'RightLowerArm');
-
-  const head = new THREE.Group();
-  head.name = 'Head';
-  head.position.set(0, 1.28, 0);
-  const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 14), skinMat);
-  headSphere.castShadow = true;
-  const eyeMat = new THREE.MeshStandardMaterial({ color: '#1C1C1E', roughness: 0.3 });
-  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eyeMat);
-  eyeL.position.set(-0.075, 0.02, 0.2);
-  const eyeR = eyeL.clone();
-  eyeR.position.x = 0.075;
-  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 0.18, 12), hatMat);
-  hat.position.y = 0.2;
-  hat.castShadow = true;
-  head.add(headSphere, eyeL, eyeR, hat);
-  upperBody.add(head);
 
   const npcRig: HeroRig = {
     group,
-    bodyPivot,
-    spinePivot,
+    bodyPivot: toGroup(bodyPivot),
+    spinePivot: toGroup(spinePivot),
     shadowDisc,
-    head,
+    head: toGroup(head),
     torso,
-    armL,
-    armR,
-    forearmL,
-    forearmR,
-    handGripL,
-    handGripR,
-    legL,
-    legR,
+    armL: toGroup(armL),
+    armR: toGroup(armR),
+    legL: toGroup(legL),
+    legR: toGroup(legR),
   };
   group.userData.heroRig = npcRig;
   group.userData.npcRig = npcRig;
