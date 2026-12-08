@@ -160,6 +160,9 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const live = useRef({ words, library, selChipShape: selShape as MouthShape | null, face, head, keys, env, playing, time });
   live.current = { words, library, selChipShape: selShape, face, head, keys, env, playing, time };
 
+  const pcmRef = useRef<{ data: Float32Array; rate: number } | null>(null);
+  const [cutRange, setCutRange] = useState<{ t0: number; t1: number } | null>(null);
+
   const loadAudio = useCallback(async (file: File) => {
     const url = URL.createObjectURL(file);
     setAudioUrl((old) => {
@@ -173,6 +176,7 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       const ctx = new AudioContext();
       const buf = await ctx.decodeAudioData(await file.arrayBuffer());
       setDuration(buf.duration);
+      pcmRef.current = { data: buf.getChannelData(0).slice(), rate: buf.sampleRate };
       setEnv(computeEnvelope(buf.getChannelData(0), buf.sampleRate));
       void ctx.close();
     } catch {
@@ -377,7 +381,56 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   };
 
   const selectedIds = multiSel.length ? multiSel : selWordId ? [selWordId] : [];
+  const cutAudio = (t0: number, t1: number) => {
+    const pcm = pcmRef.current;
+    if (!pcm) return;
+    const a = Math.max(0, Math.floor(t0 * pcm.rate));
+    const b = Math.min(pcm.data.length, Math.ceil(t1 * pcm.rate));
+    if (b <= a) return;
+    const out = new Float32Array(pcm.data.length - (b - a));
+    out.set(pcm.data.subarray(0, a), 0);
+    out.set(pcm.data.subarray(b), a);
+    const s = a / pcm.rate;
+    const gap = (b - a) / pcm.rate;
+    setWords((ws) =>
+      ws.flatMap((w) => {
+        if (w.end <= s) return [w];
+        if (w.start >= s + gap) return [{ ...w, start: w.start - gap, end: w.end - gap }];
+        const ns = w.start < s ? w.start : s;
+        const ne = w.end > s + gap ? w.end - gap : s;
+        return ne - ns > 0.03 ? [{ ...w, start: ns, end: ne }] : [];
+      }),
+    );
+    // Encode as 16-bit mono WAV so the cut audio loads like any other file
+    const view = new DataView(new ArrayBuffer(44 + out.length * 2));
+    const str = (o: number, v: string) => [...v].forEach((ch, i) => view.setUint8(o + i, ch.charCodeAt(0)));
+    str(0, 'RIFF');
+    view.setUint32(4, 36 + out.length * 2, true);
+    str(8, 'WAVEfmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, pcm.rate, true);
+    view.setUint32(28, pcm.rate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    str(36, 'data');
+    view.setUint32(40, out.length * 2, true);
+    for (let i = 0; i < out.length; i++) {
+      view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, out[i])) * 0x7fff, true);
+    }
+    void loadAudio(new File([view.buffer], audioName || 'Recording.wav', { type: 'audio/wav' }));
+    setCutRange(null);
+    setMarquee(null);
+    setMultiSel([]);
+    setSelWordId(null);
+    setSelChipId(null);
+  };
   const deleteSelected = () => {
+    if (cutRange && cutRange.t1 - cutRange.t0 > 0.02) {
+      cutAudio(cutRange.t0, cutRange.t1);
+      return;
+    }
     if (!selectedIds.length) return;
     const chipWord = selChipId && selectedIds.length === 1 ? words.find((w) => w.id === selectedIds[0]) : undefined;
     if (chipWord && chipWord.chips.length > 1 && chipWord.chips.some((c) => c.id === selChipId)) {
@@ -450,6 +503,7 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       const t0 = Math.min(x0, x1) / zoom;
       const t1 = Math.max(x0, x1) / zoom;
       const hit = live.current.words.filter((w) => w.end >= t0 && w.start <= t1).map((w) => w.id);
+      setCutRange(t1 - t0 > 0.05 ? { t0, t1 } : null);
       setMultiSel(hit);
       setSelWordId(hit[0] ?? null);
       setSelChipId(null);
@@ -795,7 +849,7 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             <ClipboardPaste className="size-4" aria-hidden="true" />
             Paste
           </button>
-          <button type="button" className={btn} disabled={!selectedIds.length} onClick={deleteSelected}>
+          <button type="button" className={btn} disabled={!selectedIds.length && !cutRange} onClick={deleteSelected}>
             <Trash2 className="size-4" aria-hidden="true" />
             Delete
           </button>
@@ -912,6 +966,8 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 return;
               }
               setMultiSel([]);
+              setCutRange(null);
+              setMarquee(null);
               e.currentTarget.setPointerCapture(e.pointerId);
               scrubbingRef.current = true;
               const r = e.currentTarget.getBoundingClientRect();

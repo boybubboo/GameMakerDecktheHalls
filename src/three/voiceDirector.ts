@@ -434,6 +434,105 @@ export function findVoicedSpans(env: Float32Array): [number, number][] {
   return merged.filter((s) => s[1] - s[0] > 0.06);
 }
 
+function syllableCount(token: string): number {
+  const clean = token.toLowerCase().replace(/[^a-z]/g, '');
+  return Math.max(1, clean.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '').match(/[aeiouy]+/g)?.length ?? 1);
+}
+
+/**
+ * Finds the loudness peak of every syllable in the recording, hands them out to the typed words
+ * by syllable count, and puts each word boundary at the quietest point between two words.
+ */
+function alignBySyllables(tokens: string[], env: Float32Array, spans: [number, number][]): DialogueWord[] | null {
+  const n = env.length;
+  const sm = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let s = 0;
+    let c = 0;
+    for (let k = -3; k <= 3; k++) {
+      const v = env[i + k];
+      if (v !== undefined) {
+        s += v;
+        c++;
+      }
+    }
+    sm[i] = s / c;
+  }
+  const sorted = Array.from(sm).sort((a, b) => a - b);
+  const top = sorted[Math.floor(sorted.length * 0.95)] || 1e-4;
+  const inVoiced = (i: number) => spans.length === 0 || spans.some(([a, b]) => i / 100 >= a && i / 100 <= b);
+
+  let peaks: number[] = [];
+  for (let i = 4; i < n - 4; i++) {
+    if (sm[i] < top * 0.2 || !inVoiced(i)) continue;
+    let isMax = true;
+    for (let k = -4; k <= 4 && isMax; k++) if (k !== 0 && sm[i + k] > sm[i]) isMax = false;
+    if (isMax && sm[i] >= sm[i - 1]) peaks.push(i);
+  }
+  // Merge peaks that are not separated by a real dip
+  let merged = true;
+  while (merged && peaks.length > 1) {
+    merged = false;
+    for (let p = 0; p < peaks.length - 1; p++) {
+      const a = peaks[p];
+      const b = peaks[p + 1];
+      let low = Infinity;
+      for (let i = a; i <= b; i++) low = Math.min(low, sm[i]);
+      const lower = Math.min(sm[a], sm[b]);
+      if (b - a < 8 || low > lower * 0.8) {
+        peaks.splice(sm[a] >= sm[b] ? p + 1 : p, 1);
+        merged = true;
+        break;
+      }
+    }
+  }
+  if (peaks.length < tokens.length) return null;
+
+  const counts = tokens.map(syllableCount);
+  const total = counts.reduce((a, b) => a + b, 0);
+  const P = peaks.length;
+  const firstPeak: number[] = [];
+  const lastPeak: number[] = [];
+  let cs = 0;
+  tokens.forEach((_, j) => {
+    let first = Math.floor((cs * P) / total);
+    let last = Math.ceil(((cs + counts[j]) * P) / total) - 1;
+    first = Math.max(first, j === 0 ? 0 : lastPeak[j - 1] + 1);
+    first = Math.min(first, P - (tokens.length - j));
+    last = Math.max(first, Math.min(last, P - (tokens.length - j - 1) - 1));
+    firstPeak.push(first);
+    lastPeak.push(last);
+    cs += counts[j];
+  });
+
+  const dips: number[] = [];
+  for (let j = 0; j < tokens.length - 1; j++) {
+    let best = peaks[lastPeak[j]];
+    let low = Infinity;
+    for (let i = peaks[lastPeak[j]]; i <= peaks[firstPeak[j + 1]]; i++) {
+      if (sm[i] < low) {
+        low = sm[i];
+        best = i;
+      }
+    }
+    dips.push(best);
+  }
+  return tokens.map((text, j) => {
+    const pStart = peaks[firstPeak[j]];
+    const pEnd = peaks[lastPeak[j]];
+    const limitL = j === 0 ? 0 : dips[j - 1];
+    const limitR = j === tokens.length - 1 ? n - 1 : dips[j];
+    const cutL = sm[pStart] * 0.18;
+    const cutR = sm[pEnd] * 0.18;
+    let s = pStart;
+    while (s > limitL && sm[s] > cutL) s--;
+    let e = pEnd;
+    while (e < limitR && sm[e] > cutR) e++;
+    // Give consonant onsets a little lead
+    return makeWord(text, Math.max(0, s - 2) / 100, Math.max(e, s + 5) / 100);
+  });
+}
+
 /** Spreads the words of a script across the voiced parts of the recording. */
 export function autoTimeWords(
   script: string,
@@ -445,6 +544,10 @@ export function autoTimeWords(
   if (tokens.length === 0) return [];
   const fallbackLen = duration > 0.5 ? duration : tokens.length * 0.45;
   const usable: [number, number][] = spans.length ? spans : [[0, fallbackLen]];
+  if (env && env.length > 20) {
+    const aligned = alignBySyllables(tokens, env, spans);
+    if (aligned) return aligned;
+  }
   const total = usable.reduce((s, [a, b]) => s + (b - a), 0);
   // Spoken length follows syllables far better than letters
   const weights = tokens.map((t) => {
