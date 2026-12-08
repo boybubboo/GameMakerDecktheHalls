@@ -100,6 +100,8 @@ export function StudioShell({
   const [mannequin, setMannequin] = useState(true);
   const [leftEl, setLeftEl] = useState<HTMLElement | null>(null);
   const [rightEl, setRightEl] = useState<HTMLElement | null>(null);
+  const [topEl, setTopEl] = useState<HTMLElement | null>(null);
+  const [bottomEl, setBottomEl] = useState<HTMLElement | null>(null);
   const [toolsOpen, setToolsOpen] = useState(true);
   const formatRef = useRef(format);
 
@@ -163,6 +165,7 @@ export function StudioShell({
   const ratio = STUDIO_FORMATS.find((f) => f.id === format)?.ratio ?? 16 / 9;
 
   const showStarter = !inWorld && !inCharacters && (area === 'pages' || !hasProject);
+  const framed = (inWorld || inCharacters || inLife) && !showStarter;
 
   const formatButtons = STUDIO_FORMATS.map((f) => {
     const Icon = FORMAT_ICONS[f.id];
@@ -260,6 +263,45 @@ export function StudioShell({
 
       {magicTopic && <MagicDrawer store={store} open={magicOpen} topic={magicTopic} onClose={() => setMagicOpen(false)} />}
 
+      {framed ? (
+        <div className="relative z-10 flex h-[9.5rem] shrink-0 flex-col justify-center gap-1.5 overflow-y-auto px-4 pt-2">
+          {inLife ? (
+            <div className="flex shrink-0 items-center justify-center gap-2" role="group" aria-label="Life tools">
+              {([['motion', 'Motion', Zap], ['voice', 'Voice', Mic], ['audio', 'Sound', Sparkles]] as const).map(([id, label, Icon]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={lifeTab === id}
+                  onClick={() => setLifeTab(id)}
+                  className={`flex w-36 items-center justify-center gap-2 rounded-xl px-4 py-1.5 text-sm font-black shadow-lg transition focus-visible:outline-2 focus-visible:outline-[#f2b84b] ${
+                    lifeTab === id ? 'bg-[#f2b84b] text-[#0e1d18]' : 'bg-[#16302a] text-[#f3ead3] hover:ring-2 hover:ring-[#f2b84b]'
+                  }`}
+                >
+                  <Icon className="size-4" aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="flex shrink-0 items-center justify-center gap-1.5" role="group" aria-label="Screen format">
+              {formatButtons}
+              <button
+                type="button"
+                aria-pressed={mannequin}
+                onClick={() => setMannequin((v) => !v)}
+                className={`ml-3 flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-[#f2b84b] ${
+                  mannequin ? 'bg-[#f2b84b] text-[#0e1d18]' : 'bg-[#16302a] text-[#f3ead3] hover:ring-2 hover:ring-[#f2b84b]'
+                }`}
+              >
+                <PersonStanding className="size-4" aria-hidden="true" />
+                Stand-in {mannequin ? 'on' : 'off'}
+              </button>
+            </div>
+          )}
+          <div ref={setTopEl} className="shrink-0 empty:hidden" />
+        </div>
+      ) : null}
+
       <div className="relative z-10 flex min-h-0 flex-1 gap-3 px-4 py-3">
         <aside
           aria-label="Context tools"
@@ -289,23 +331,6 @@ export function StudioShell({
         </aside>
 
         <section aria-label="World view" className="relative flex min-w-0 flex-1 flex-col gap-2">
-          <div className={`flex shrink-0 items-center justify-center gap-1.5 ${showStarter ? 'hidden' : inLife || inLook ? 'invisible' : ''}`} role="group" aria-label="Screen format" aria-hidden={inLife || inLook}>
-            {!showStarter && formatButtons}
-            {hasProject && (
-              <button
-                type="button"
-                aria-pressed={mannequin}
-                onClick={() => setMannequin((v) => !v)}
-                className={`ml-3 flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-[#f2b84b] ${
-                  mannequin ? 'bg-[#f2b84b] text-[#0e1d18]' : 'bg-[#16302a] text-[#f3ead3] hover:ring-2 hover:ring-[#f2b84b]'
-                }`}
-              >
-                <PersonStanding className="size-4" aria-hidden="true" />
-                Stand-in {mannequin ? 'on' : 'off'}
-              </button>
-            )}
-          </div>
-
           <div className="relative min-h-0 flex-1 overflow-hidden rounded-3xl bg-[#0e1d18]/60">
             <div key={`${area}-${embedMaker ? 'maker' : 'page'}`} className="studio-page-fade relative size-full">
             {embedMaker ? (
@@ -314,6 +339,8 @@ export function StudioShell({
                   key={`character-${makerLoadCount}`}
                   embedded
                   leftDockEl={charDockEl}
+                  topDockEl={topEl}
+                  ratio={ratio}
                   store={store}
                   initialAssetId={store.characterMakerTargetAssetId}
                   initialPresetId={characterPreset}
@@ -331,24 +358,8 @@ export function StudioShell({
               )
             ) : inLife ? (
               <div className="relative size-full">
-                <div className="absolute right-3 top-2 z-20 flex w-[28rem] items-center justify-center gap-3" role="group" aria-label="Life tools">
-                  {([['motion', 'Motion', Zap], ['voice', 'Voice', Mic], ['audio', 'Sound', Sparkles]] as const).map(([id, label, Icon]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={lifeTab === id}
-                      onClick={() => setLifeTab(id)}
-                      className={`flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3 text-base font-black shadow-lg transition focus-visible:outline-2 focus-visible:outline-[#f2b84b] ${
-                        lifeTab === id ? 'bg-[#f2b84b] text-[#0e1d18]' : 'bg-[#16302a] text-[#f3ead3] hover:ring-2 hover:ring-[#f2b84b]'
-                      }`}
-                    >
-                      <Icon className="size-5" aria-hidden="true" />
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <div className={`dark size-full overflow-hidden rounded-3xl bg-[#0e1d18]/90 ${lifeTab === 'motion' ? 'lg:[&>div>div:first-child]:pr-[21rem]' : ''}`}>
-                  {lifeTab === 'motion' ? <MotionStage store={store} /> : lifeTab === 'voice' ? <VoiceStage store={store} /> : <AudioStage store={store} />}
+                <div className="dark size-full overflow-hidden rounded-3xl bg-[#0e1d18]/90">
+                  {lifeTab === 'motion' ? <MotionStage store={store} topEl={topEl} bottomEl={bottomEl} ratio={ratio} /> : lifeTab === 'voice' ? <VoiceStage store={store} /> : <AudioStage store={store} />}
                 </div>
               </div>
             ) : inLook ? (
@@ -380,7 +391,7 @@ export function StudioShell({
         <aside
           aria-label="Painting tools"
           className={`relative shrink-0 rounded-3xl bg-[#16302a]/95 shadow-xl shadow-black/40 transition-[width] duration-300 ${
-            inWorld ? (toolsOpen ? 'w-24' : 'w-12') : 'w-0 overflow-hidden'
+            inWorld ? 'w-80' : 'w-0 overflow-hidden'
           }`}
         >
           <button
@@ -396,7 +407,8 @@ export function StudioShell({
         </aside>
       </div>
 
-      <footer className="relative z-10 shrink-0 px-6 pb-4">
+      <footer className={`relative z-10 shrink-0 px-6 pb-4 ${framed ? 'flex h-[14rem] flex-col overflow-hidden' : ''}`}>
+        <div ref={setBottomEl} className={inLife ? 'min-h-0 flex-1 overflow-y-auto' : 'hidden'} />
         {inWorld ? (
           <section aria-labelledby="dock-heading">
             <h2 id="dock-heading" className="sr-only">

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   ArrowDown,
@@ -479,7 +480,14 @@ function createBlankMotionDraft(slot: CustomClipSlot): CustomMotionPreset {
   };
 }
 
-export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
+export const MotionStage: React.FC<{
+  store: MakerStore;
+  topEl?: HTMLElement | null;
+  bottomEl?: HTMLElement | null;
+  ratio?: number;
+}> = ({ store, topEl = null, bottomEl = null, ratio = 16 / 9 }) => {
+  const inTop = (node: React.ReactElement) => (topEl ? createPortal(node, topEl) : node);
+  const inBottom = (node: React.ReactElement) => (bottomEl ? createPortal(node, bottomEl) : node);
   const aiPanelState = useContextualAiPanelState();
   // Universal Cast & Monster List (Built-in Hero, NPCs, Buddies, Monsters/Dragons, and uploaded GLBs)
   const studioActors = useMemo(
@@ -3247,6 +3255,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   return (
     <div className="h-full w-full flex flex-col bg-[#F4F5F8] dark:bg-[#0F1117] overflow-hidden">
       {/* TOP MOTION STUDIO HEADER BAR */}
+      {inTop(
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 bg-white dark:bg-[#16302A] border-b border-slate-200/80 dark:border-white/[0.08]">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <div className="flex items-center gap-2 pr-2 border-r border-slate-200/80 dark:border-white/[0.08]">
@@ -3565,6 +3574,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           )}
         </div>
       </div>
+      )}
 
       {studioMode === 'actions' ? (
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
@@ -3602,10 +3612,10 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       ) : (
         <>
           {/* MAIN 3-COLUMN WORKSPACE */}
-          <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden maker-scroll">
+          <div className="relative flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden maker-scroll">
         {/* LEFT SIDEBAR: AI CREATOR OR ACTOR PICKER + REVEALED MOVES + SAVED POSES */}
         {aiPanelState.isOpen ? (
-          <aside className="w-full lg:w-72 xl:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#16302A] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] overflow-hidden flex flex-col">
+          <aside className="w-full lg:absolute lg:inset-y-0 lg:left-0 lg:z-30 lg:w-80 shadow-2xl shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#16302A] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] overflow-hidden flex flex-col">
             <ContextualAiPanel
               store={store}
               initialContext={aiPanelState.preferredContext}
@@ -3617,8 +3627,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         <aside
           className={`w-full shrink-0 lg:h-full bg-white dark:bg-[#16302A] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] p-3.5 ${
             studioMode === 'pose' && boneNames.length > 0
-              ? 'lg:w-80 xl:w-[360px] lg:overflow-hidden flex flex-col gap-3'
-              : 'lg:w-72 xl:w-80 lg:overflow-y-auto maker-scroll space-y-3.5'
+              ? 'lg:w-[21rem] lg:overflow-hidden flex flex-col gap-3'
+              : 'lg:w-[21rem] lg:overflow-y-auto maker-scroll space-y-3.5'
           }`}
         >
           {/* Category Filter Tabs + Character Picker */}
@@ -4824,8 +4834,9 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         )}
 
         {/* CENTER HUGE 3D STAGE */}
-        <main className="flex-1 min-w-0 h-[400px] sm:h-[460px] lg:h-auto lg:min-h-0 flex flex-col bg-[#111521]">
+        <main className="flex-1 min-w-0 h-[400px] sm:h-[460px] lg:h-auto lg:min-h-0 flex items-center justify-center overflow-hidden bg-[#111521] [container-type:size]">
           {/* BOLD SIDE-BY-SIDE STAGING BAR: ANIMATION | HELD OBJECT | INTERACTED OBJECT */}
+          {inTop(
           <div className="shrink-0 px-3 py-2 bg-[#16302A] border-b border-white/[0.1] flex flex-wrap items-end gap-2.5 z-10">
             <label className="flex flex-col gap-0.5 min-w-[175px] flex-1 max-w-[260px]">
               <span className="text-[10px] font-black tracking-[0.12em] uppercase text-[#F7D98B]">
@@ -5072,8 +5083,12 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               </button>
             )}
           </div>
+          )}
 
-          <div className="relative flex-1 min-h-0">
+          <div
+            className="relative shrink-0 overflow-hidden rounded-[28px] border-4 border-[#f2b84b] bg-[#0B0F1A] shadow-2xl shadow-black/50"
+            style={{ width: `min(100cqw, calc(100cqh * ${ratio}))`, height: `min(100cqh, calc(100cqw / ${ratio}))` }}
+          >
           {!store.isPlaying && (
           <RigPreviewStage
             asset={stageAsset ?? selectedAsset}
@@ -5411,8 +5426,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         <aside
           className={`w-full shrink-0 bg-white dark:bg-[#16302A] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] ${
             boneNames.length > 0 && studioMode === 'pose'
-              ? 'lg:w-72 xl:w-80 lg:h-full lg:overflow-hidden p-3 flex flex-col'
-              : 'lg:w-80 xl:w-[340px] lg:h-full lg:overflow-y-auto maker-scroll p-4 space-y-4'
+              ? 'lg:w-80 lg:h-full lg:overflow-hidden p-3 flex flex-col'
+              : 'lg:w-80 lg:h-full lg:overflow-y-auto maker-scroll p-4 space-y-4'
           }`}
         >
           {boneNames.length === 0 ? (
@@ -5970,7 +5985,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       </div>
 
       {/* BOTTOM FULL-WIDTH KEYFRAME TIMELINE DOCK */}
-      {studioMode === 'pose' && boneNames.length > 0 && (
+      {studioMode === 'pose' && boneNames.length > 0 && inBottom(
         <section className="shrink-0 bg-white dark:bg-[#16302A] border-t border-slate-200/80 dark:border-white/[0.08] px-4 py-3 space-y-2.5">
           {/* Row 1: Transport, Keyframe Actions, Pose Utilities, Timing (single non-wrapping row so timeline height never shifts during playback) */}
           <div className="flex flex-nowrap items-center justify-between gap-2 overflow-x-auto maker-scroll pb-0.5">
@@ -6752,7 +6767,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       )}
 
       {/* BOTTOM CHAIINED LOGIC TIMELINE DOCK */}
-      {studioMode === 'chain' && boneNames.length > 0 && chainSteps.length > 0 && (
+      {studioMode === 'chain' && boneNames.length > 0 && chainSteps.length > 0 && inBottom(
         <section className="shrink-0 bg-white dark:bg-[#16302A] border-t border-slate-200/80 dark:border-white/[0.08] px-4 py-3 space-y-2.5">
           <div className="flex flex-nowrap items-center justify-between gap-2 overflow-x-auto maker-scroll pb-0.5">
             <div className="flex flex-nowrap items-center gap-1.5 shrink-0">

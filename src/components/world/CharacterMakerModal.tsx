@@ -132,6 +132,8 @@ export interface CharacterMakerModalProps {
   onClose: () => void;
   embedded?: boolean;
   leftDockEl?: HTMLElement | null;
+  topDockEl?: HTMLElement | null;
+  ratio?: number;
 }
 
 function computeWholeBodyFit(
@@ -164,8 +166,11 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
   onClose,
   embedded = false,
   leftDockEl = null,
+  topDockEl = null,
+  ratio = 16 / 9,
 }) => {
   const dockInStudio = embedded && !!leftDockEl;
+  const renderTopDock = (node: React.ReactElement) => (embedded && topDockEl ? createPortal(node, topDockEl) : node);
   const renderLeftDock = (node: React.ReactElement) => (dockInStudio ? createPortal(node, leftDockEl as HTMLElement) : node);
   const [editingAssetId, setEditingAssetId] = useState<string | null>(initialAssetId);
   const [charName, setCharName] = useState<string>(
@@ -1677,7 +1682,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
     <div className={embedded ? 'dark size-full' : 'fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-3'}>
       <div className={`w-full h-full rounded-2xl bg-white dark:bg-[#132620] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden ${embedded ? '' : 'max-w-[1680px]'}`}>
         {/* TOP HEADER */}
-        <header className="shrink-0 min-h-14 py-1.5 px-3 sm:px-4 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50/90 dark:bg-[#10221C] flex flex-wrap items-center justify-between gap-2 relative z-30">
+        {renderTopDock(<header className="shrink-0 min-h-14 py-1.5 px-3 sm:px-4 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50/90 dark:bg-[#10221C] flex flex-wrap items-center justify-between gap-2 relative z-30">
           <input
             ref={fileInputRef}
             type="file"
@@ -1923,7 +1928,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
               <X size={15} />
             </button>
           </div>
-        </header>
+        </header>)}
 
         {/* BODY: LEFT ANATOMY DOCK + CENTER 3D STUDIO + RIGHT INSPECTOR */}
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
@@ -2067,7 +2072,11 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
           </aside>)}
 
           {/* CENTER 3D CHARACTER VIEWPORT */}
-          <main className="flex-1 min-w-0 min-h-[280px] relative flex flex-col bg-[#122821]">
+          <main className={`flex-1 min-w-0 min-h-[280px] relative flex bg-[#122821] ${embedded ? 'items-center justify-center overflow-hidden [container-type:size]' : 'flex-col'}`}>
+            <div
+              className={embedded ? 'relative shrink-0 overflow-hidden rounded-[28px] border-4 border-[#f2b84b] shadow-2xl shadow-black/50' : 'contents'}
+              style={embedded ? { width: `min(100cqw, calc(100cqh * ${ratio}))`, height: `min(100cqh, calc(100cqw / ${ratio}))` } : undefined}
+            >
             <div ref={viewportRef} className="w-full h-full flex-1" />
 
             {/* Top Floating Viewport Controls: Animation Test + Blink + Skeleton + Camera */}
@@ -2196,10 +2205,11 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                 {toast}
               </div>
             )}
+            </div>
           </main>
 
           {/* RIGHT CONTEXTUAL INSPECTOR */}
-          <aside className="w-full lg:w-[325px] xl:w-[355px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#142A22] flex flex-col min-h-0 max-h-80 lg:max-h-none">
+          <aside className="w-full lg:w-80 shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#142A22] flex flex-col min-h-0 max-h-80 lg:max-h-none">
             <div className="shrink-0 p-1.5 border-b border-slate-200/80 dark:border-white/[0.08] grid grid-cols-6 gap-1 bg-slate-50/70 dark:bg-[#10241E]">
               {(
                 [
