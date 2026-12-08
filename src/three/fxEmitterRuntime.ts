@@ -24,6 +24,11 @@ import { getFxPresetMeta } from '../data/fxEmitterPresets';
 import type { FxEmitterConfig, FxEmitterPresetId } from '../types/maker';
 import { ArcaneVfxController, isArcanePreset } from './arcaneVfxSystem';
 import { getCachedAssetSync, loadCustomAssetToCache } from './gltfAssetManager';
+import {
+  polygonizeSdfToGeometry,
+  SdfFieldEvaluator,
+  type SdfPrimitive,
+} from './sdfMarchingCubes';
 
 type SpriteKind = 'puff' | 'flame' | 'spark' | 'star' | 'glow' | 'droplet' | 'snowflake';
 
@@ -464,226 +469,228 @@ function mirrorGeometryX(src: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 
 function buildSculptedBirdBodyGeometry(): THREE.BufferGeometry {
-  // Streamlined bird body facing +Z (beak at +Z, fanned tail at -Z)
-  const positions: number[] = [];
-  const pushTri = (
-    a: [number, number, number],
-    b: [number, number, number],
-    c: [number, number, number]
-  ) => {
-    positions.push(...a, ...b, ...c);
-  };
-
-  // Cross-sections along Z: beak tip -> head -> chest -> belly -> tail base -> fanned tail
-  const nose: [number, number, number] = [0, 0.08, 0.72];
-  const headRing: [number, number, number][] = [
-    [0, 0.2, 0.44],
-    [0.12, 0.09, 0.42],
-    [0, -0.02, 0.44],
-    [-0.12, 0.09, 0.42],
+  // Organic SDF streamlined bird body facing +Z (beak at +Z, fanned tail at -Z)
+  const white: [number, number, number] = [1, 1, 1];
+  const prims: SdfPrimitive[] = [
+    {
+      kind: 'capsule',
+      a: [0, 0.02, -0.32],
+      b: [0, 0.05, 0.28],
+      oval: [0.95, 1.02],
+      startRadius: 0.1,
+      midRadius: 0.185,
+      endRadius: 0.135,
+      curvature: 0.02,
+      blendScale: 0.45,
+      color: white,
+      boneA: 0,
+    },
+    {
+      kind: 'ellipsoid',
+      a: [0, 0.09, 0.4],
+      b: [0.125, 0.12, 0.14],
+      startRadius: 0.12,
+      midRadius: 0.12,
+      endRadius: 0.12,
+      curvature: 0,
+      blendScale: 0.35,
+      color: white,
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 0.085, 0.48],
+      b: [0, 0.075, 0.72],
+      startRadius: 0.055,
+      midRadius: 0.036,
+      endRadius: 0.015,
+      curvature: 0,
+      blendScale: 0.2,
+      color: white,
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 0.02, -0.32],
+      b: [-0.18, 0.05, -0.74],
+      oval: [1.35, 0.32],
+      startRadius: 0.07,
+      midRadius: 0.08,
+      endRadius: 0.032,
+      curvature: 0,
+      blendScale: 0.25,
+      color: white,
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 0.02, -0.32],
+      b: [0.18, 0.05, -0.74],
+      oval: [1.35, 0.32],
+      startRadius: 0.07,
+      midRadius: 0.08,
+      endRadius: 0.032,
+      curvature: 0,
+      blendScale: 0.25,
+      color: white,
+      boneA: 0,
+    },
   ];
-  const chestRing: [number, number, number][] = [
-    [0, 0.19, 0.12],
-    [0.2, 0.03, 0.1],
-    [0, -0.15, 0.12],
-    [-0.2, 0.03, 0.1],
-  ];
-  const hipRing: [number, number, number][] = [
-    [0, 0.11, -0.34],
-    [0.12, 0.0, -0.34],
-    [0, -0.08, -0.34],
-    [-0.12, 0.0, -0.34],
-  ];
-  const tailTipL: [number, number, number] = [-0.24, 0.07, -0.78];
-  const tailTipC: [number, number, number] = [0, 0.05, -0.7];
-  const tailTipR: [number, number, number] = [0.24, 0.07, -0.78];
-
-  const stitchRing = (
-    r1: [number, number, number][],
-    r2: [number, number, number][]
-  ) => {
-    for (let i = 0; i < 4; i++) {
-      const j = (i + 1) % 4;
-      pushTri(r1[i], r2[i], r2[j]);
-      pushTri(r1[i], r2[j], r1[j]);
-    }
-  };
-
-  for (let i = 0; i < 4; i++) {
-    const j = (i + 1) % 4;
-    pushTri(nose, headRing[i], headRing[j]);
-  }
-  stitchRing(headRing, chestRing);
-  stitchRing(chestRing, hipRing);
-
-  // Fanned tail feathers (double-sided)
-  pushTri(hipRing[0], tailTipR, tailTipC);
-  pushTri(hipRing[0], tailTipC, tailTipL);
-  pushTri(hipRing[2], tailTipC, tailTipR);
-  pushTri(hipRing[2], tailTipL, tailTipC);
-  pushTri(hipRing[1], tailTipR, hipRing[0]);
-  pushTri(hipRing[3], hipRing[0], tailTipL);
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.computeVertexNormals();
+  const geo = polygonizeSdfToGeometry(new SdfFieldEvaluator(prims, 0.055), 1, 22, false).geometry;
+  geo.deleteAttribute('color');
   return geo;
-}
-
-function buildSculptedInsectRingTube(
-  rings: { z: number; rx: number; ry: number; yOff: number; col: [number, number, number] }[],
-  radialSegs: number,
-  positions: number[],
-  colors: number[]
-): void {
-  const pushV = (p: [number, number, number], c: [number, number, number]) => {
-    positions.push(p[0], p[1], p[2]);
-    colors.push(c[0], c[1], c[2]);
-  };
-  const ringPts: [number, number, number][][] = rings.map((rg) => {
-    const pts: [number, number, number][] = [];
-    for (let s = 0; s < radialSegs; s++) {
-      const a = (s / radialSegs) * Math.PI * 2;
-      pts.push([Math.cos(a) * rg.rx, rg.yOff + Math.sin(a) * rg.ry, rg.z]);
-    }
-    return pts;
-  });
-
-  // Front cap
-  const frontC: [number, number, number] = [0, rings[0].yOff, rings[0].z + rings[0].rx * 0.75];
-  for (let s = 0; s < radialSegs; s++) {
-    const n = (s + 1) % radialSegs;
-    pushV(frontC, rings[0].col);
-    pushV(ringPts[0][s], rings[0].col);
-    pushV(ringPts[0][n], rings[0].col);
-  }
-  // Body segments
-  for (let r = 0; r < rings.length - 1; r++) {
-    const rA = ringPts[r];
-    const rB = ringPts[r + 1];
-    const cA = rings[r].col;
-    const cB = rings[r + 1].col;
-    for (let s = 0; s < radialSegs; s++) {
-      const n = (s + 1) % radialSegs;
-      pushV(rA[s], cA);
-      pushV(rB[s], cB);
-      pushV(rB[n], cB);
-      pushV(rA[s], cA);
-      pushV(rB[n], cB);
-      pushV(rA[n], cA);
-    }
-  }
-  // Tail tip cap
-  const last = rings.length - 1;
-  const tailC: [number, number, number] = [0, rings[last].yOff, rings[last].z - rings[last].rx * 0.9];
-  for (let s = 0; s < radialSegs; s++) {
-    const n = (s + 1) % radialSegs;
-    pushV(tailC, rings[last].col);
-    pushV(ringPts[last][n], rings[last].col);
-    pushV(ringPts[last][s], rings[last].col);
-  }
 }
 
 function buildDragonflyBodyGeometry(): THREE.BufferGeometry {
-  const positions: number[] = [];
-  const colors: number[] = [];
-  // Sculpted dragonfly: wide compound-eye head (+Z) -> muscular thorax -> long needle-slender segmented abdomen (-Z)
-  buildSculptedInsectRingTube(
-    [
-      { z: 0.44, rx: 0.088, ry: 0.068, yOff: 0.015, col: [0.22, 0.28, 0.34] }, // head + twin compound eyes
-      { z: 0.36, rx: 0.048, ry: 0.044, yOff: 0.01, col: [0.35, 0.45, 0.5] },   // neck
-      { z: 0.22, rx: 0.095, ry: 0.095, yOff: 0.02, col: [0.88, 0.96, 1.0] },   // thorax
-      { z: 0.06, rx: 0.056, ry: 0.055, yOff: 0.005, col: [0.82, 0.94, 0.98] }, // waist
-      { z: -0.14, rx: 0.036, ry: 0.034, yOff: 0.0, col: [0.95, 1.0, 1.0] },    // abdomen segs
-      { z: -0.36, rx: 0.031, ry: 0.029, yOff: -0.004, col: [0.72, 0.85, 0.9] },
-      { z: -0.58, rx: 0.026, ry: 0.025, yOff: -0.006, col: [0.95, 1.0, 1.0] },
-      { z: -0.78, rx: 0.022, ry: 0.021, yOff: -0.005, col: [0.42, 0.54, 0.62] },
-      { z: -0.92, rx: 0.03, ry: 0.016, yOff: -0.004, col: [0.32, 0.4, 0.48] }, // tail clasper fan
-    ],
-    8,
-    positions,
-    colors
-  );
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  return geo;
+  // Organic SDF dragonfly: compound-eye head (+Z) -> muscular thorax -> slender segmented abdomen (-Z)
+  const headCol: [number, number, number] = [0.24, 0.3, 0.36];
+  const thoraxCol: [number, number, number] = [0.88, 0.96, 1.0];
+  const tailCol: [number, number, number] = [0.42, 0.56, 0.66];
+  const prims: SdfPrimitive[] = [
+    {
+      kind: 'ellipsoid',
+      a: [0, 0.015, 0.42],
+      b: [0.09, 0.068, 0.075],
+      startRadius: 0.075,
+      midRadius: 0.075,
+      endRadius: 0.075,
+      curvature: 0,
+      blendScale: 0.2,
+      color: headCol,
+      boneA: 0,
+    },
+    {
+      kind: 'ellipsoid',
+      a: [0, 0.02, 0.22],
+      b: [0.096, 0.092, 0.135],
+      startRadius: 0.095,
+      midRadius: 0.095,
+      endRadius: 0.095,
+      curvature: 0,
+      blendScale: 0.25,
+      color: thoraxCol,
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 0.005, 0.08],
+      b: [0, -0.005, -0.88],
+      startRadius: 0.052,
+      midRadius: 0.032,
+      endRadius: 0.022,
+      curvature: 0,
+      blendScale: 0.2,
+      color: tailCol,
+      boneA: 0,
+    },
+  ];
+  return polygonizeSdfToGeometry(new SdfFieldEvaluator(prims, 0.04), 1, 24, false).geometry;
 }
 
 function buildButterflyBodyGeometry(): THREE.BufferGeometry {
-  const positions: number[] = [];
-  const colors: number[] = [];
-  // Slender dark velvety body with gently curved clubbed antennae
-  buildSculptedInsectRingTube(
-    [
-      { z: 0.25, rx: 0.044, ry: 0.04, yOff: 0.02, col: [0.22, 0.2, 0.24] },
-      { z: 0.11, rx: 0.056, ry: 0.056, yOff: 0.01, col: [0.28, 0.25, 0.28] },
-      { z: -0.04, rx: 0.036, ry: 0.036, yOff: 0.0, col: [0.24, 0.22, 0.26] },
-      { z: -0.22, rx: 0.042, ry: 0.04, yOff: -0.008, col: [0.3, 0.27, 0.3] },
-      { z: -0.38, rx: 0.018, ry: 0.018, yOff: -0.01, col: [0.22, 0.2, 0.24] },
-    ],
-    6,
-    positions,
-    colors
-  );
-
-  // Twin delicate thread antennae rising forward-outward from head (+Z, +Y)
-  for (const side of [-1, 1]) {
-    const a0: [number, number, number] = [side * 0.02, 0.045, 0.26];
-    const a1: [number, number, number] = [side * 0.085, 0.14, 0.41];
-    const a2: [number, number, number] = [side * 0.16, 0.21, 0.52];
-    const w0 = 0.009;
-    const w1 = 0.008;
-    const w2 = 0.017; // delicate clubbed tip
-    const pushAnt = (
-      pA: [number, number, number],
-      rA: number,
-      pB: [number, number, number],
-      rB: number
-    ) => {
-      positions.push(
-        pA[0] - rA, pA[1], pA[2],
-        pA[0] + rA, pA[1], pA[2],
-        pB[0] + rB, pB[1], pB[2],
-        pA[0] - rA, pA[1], pA[2],
-        pB[0] + rB, pB[1], pB[2],
-        pB[0] - rB, pB[1], pB[2]
-      );
-      for (let k = 0; k < 6; k++) colors.push(0.18, 0.16, 0.2);
-    };
-    pushAnt(a0, w0, a1, w1);
-    pushAnt(a1, w1, a2, w2);
+  // Organic SDF velvety butterfly body + delicate clubbed antennae
+  const darkVelvet: [number, number, number] = [0.24, 0.22, 0.26];
+  const thoraxCol: [number, number, number] = [0.3, 0.27, 0.32];
+  const prims: SdfPrimitive[] = [
+    {
+      kind: 'ellipsoid',
+      a: [0, 0.02, 0.24],
+      b: [0.046, 0.044, 0.05],
+      startRadius: 0.045,
+      midRadius: 0.045,
+      endRadius: 0.045,
+      curvature: 0,
+      blendScale: 0.16,
+      color: darkVelvet,
+      boneA: 0,
+    },
+    {
+      kind: 'ellipsoid',
+      a: [0, 0.01, 0.08],
+      b: [0.058, 0.056, 0.105],
+      startRadius: 0.058,
+      midRadius: 0.058,
+      endRadius: 0.058,
+      curvature: 0,
+      blendScale: 0.2,
+      color: thoraxCol,
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 0.0, -0.02],
+      b: [0, -0.01, -0.36],
+      startRadius: 0.042,
+      midRadius: 0.046,
+      endRadius: 0.022,
+      curvature: 0,
+      blendScale: 0.18,
+      color: darkVelvet,
+      boneA: 0,
+    },
+  ];
+  for (const side of [-1, 1] as const) {
+    prims.push({
+      kind: 'capsule',
+      a: [side * 0.02, 0.045, 0.26],
+      b: [side * 0.16, 0.2, 0.5],
+      startRadius: 0.014,
+      midRadius: 0.012,
+      endRadius: 0.02,
+      curvature: 0.04,
+      blendScale: 0.1,
+      color: darkVelvet,
+      boneA: 0,
+    });
   }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  return geo;
+  return polygonizeSdfToGeometry(new SdfFieldEvaluator(prims, 0.035), 1, 22, false).geometry;
 }
 
 function buildFireflyBodyGeometry(): THREE.BufferGeometry {
-  const positions: number[] = [];
-  const colors: number[] = [];
-  // Delicate nocturnal beetle: hooded pronotum -> dark elytra shell -> luminous golden-lime tail tip (-Z)
-  buildSculptedInsectRingTube(
-    [
-      { z: 0.24, rx: 0.044, ry: 0.036, yOff: 0.005, col: [0.22, 0.22, 0.26] },
-      { z: 0.14, rx: 0.068, ry: 0.052, yOff: 0.015, col: [0.35, 0.28, 0.26] }, // pronotum hood
-      { z: -0.02, rx: 0.064, ry: 0.05, yOff: 0.012, col: [0.26, 0.28, 0.26] }, // wing-cover thorax
-      { z: -0.17, rx: 0.052, ry: 0.044, yOff: 0.0, col: [0.85, 1.0, 0.55] },  // glowing abdomen segment
-      { z: -0.29, rx: 0.028, ry: 0.026, yOff: -0.006, col: [1.0, 1.0, 0.72] }, // lantern tip
-    ],
-    7,
-    positions,
-    colors
-  );
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  return geo;
+  // Organic SDF firefly beetle: hooded pronotum -> elytra -> luminous golden-lime abdomen tip
+  const darkHead: [number, number, number] = [0.24, 0.24, 0.28];
+  const shellCol: [number, number, number] = [0.34, 0.28, 0.26];
+  const lanternCol: [number, number, number] = [0.95, 1.0, 0.65];
+  const prims: SdfPrimitive[] = [
+    {
+      kind: 'ellipsoid',
+      a: [0, 0.012, 0.16],
+      b: [0.068, 0.052, 0.085],
+      startRadius: 0.06,
+      midRadius: 0.06,
+      endRadius: 0.06,
+      curvature: 0,
+      blendScale: 0.18,
+      color: darkHead,
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 0.01, 0.08],
+      b: [0, 0.005, -0.14],
+      oval: [1.1, 0.85],
+      startRadius: 0.066,
+      midRadius: 0.062,
+      endRadius: 0.052,
+      curvature: 0,
+      blendScale: 0.18,
+      color: shellCol,
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 0.0, -0.14],
+      b: [0, -0.006, -0.29],
+      startRadius: 0.052,
+      midRadius: 0.044,
+      endRadius: 0.026,
+      curvature: 0,
+      blendScale: 0.14,
+      color: lanternCol,
+      boneA: 0,
+    },
+  ];
+  return polygonizeSdfToGeometry(new SdfFieldEvaluator(prims, 0.032), 1, 22, false).geometry;
 }
 
 function buildButterflyRightWingGeometry(): THREE.BufferGeometry {
@@ -1301,11 +1308,7 @@ export class FxEmitterRuntime {
       ? buildButterflyBodyGeometry()
       : isFirefly
       ? buildFireflyBodyGeometry()
-      : (() => {
-          const g = new THREE.CapsuleGeometry(0.11, 0.32, 4, 6);
-          g.rotateX(Math.PI / 2);
-          return g;
-        })();
+      : buildButterflyBodyGeometry();
 
     const bodyMat = new THREE.MeshStandardMaterial({
       color: '#FFFFFF',

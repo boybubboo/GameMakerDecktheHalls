@@ -9,6 +9,7 @@ import {
   Eye,
   Flame,
   Layers,
+  Paintbrush,
   Pencil,
   Play,
   Plus,
@@ -21,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { CreatureSketchModal } from './CreatureSketchModal';
+import { VertexPaintInspector } from '../world/VertexPaintInspector';
 import {
   requestOpenContextualAiModal,
   useRegisterStudioAiBridge,
@@ -29,7 +31,10 @@ import { sanitizeMonsterResult } from '../../ai/aiAppliers';
 import type { MakerStore } from '../../store/useMakerStore';
 import type {
   BaddieWindupClueStyle,
+  CharacterBeakStyle,
+  CharacterBellyPatchShape,
   CharacterEyePupilStyle,
+  CharacterFurDensityStamp,
   CharacterMaterialFinish,
   CharacterSurfaceCoatMode,
   CreatureExpressionMood,
@@ -49,6 +54,7 @@ import type {
   MonsterTailStyle,
   MonsterTeethStyle,
   MonsterWingStyle,
+  VertexPaintStroke,
 } from '../../types/maker';
 import { WINDUP_CLUE_OPTIONS } from '../../data/baddieActionLibrary';
 import {
@@ -81,6 +87,20 @@ import {
   createMonsterSegmentOverlay,
   type MonsterSegmentOverlayController,
 } from '../../three/monsterSegmentOverlay';
+import {
+  applyVertexPaintStrokesToObject,
+  generateOrganicDappleStroke,
+  prepareObjectForVertexPainting,
+  resetObjectVertexPaint,
+  type VertexPaintBrushSettings,
+} from '../../three/vertexPainter';
+import { MakerVertexPaintSession } from '../../three/vertexPaintViewportHelper';
+import {
+  applyFurDensityHeatmapPreview,
+  clearFurDensityHeatmapPreview,
+  MakerFurDensityPaintSession,
+  type FurDensityBrushSettings,
+} from '../../three/furDensityPainter';
 import { AudioEngine } from '../../utils/audio';
 
 export interface MonsterBuilderModalProps {
@@ -110,13 +130,17 @@ const BODY_PART_GROUPS: {
     group: 'Head & Face',
     items: [
       { key: 'neck', label: 'Neck(s) & Spread' },
-      { key: 'head', label: 'Head, Cranium & Jaw' },
+      { key: 'head', label: 'Head, Cheeks & Tilt' },
+      { key: 'headCrown', label: 'Head Crown Dome' },
+      { key: 'headJaw', label: 'Lower Jaw Segment' },
       { key: 'muzzle', label: 'Snout & Muzzle' },
+      { key: 'beak', label: 'Sculpted Beak' },
       { key: 'nose', label: 'Nose & Nostrils' },
       { key: 'mouth', label: 'Mouth & Expressions' },
       { key: 'teeth', label: 'Teeth & Fangs' },
-      { key: 'eyes', label: 'Eyes & Eyelids' },
+      { key: 'eyes', label: 'Eyes, Pupils & Eyelids' },
       { key: 'eyebrows', label: 'Eyebrows & Moods' },
+      { key: 'browRidge', label: 'Supraorbital Brow Ridge' },
       { key: 'ears', label: 'Ears & Frills' },
       { key: 'horns', label: 'Horns & Crests' },
     ],
@@ -135,13 +159,31 @@ const BODY_PART_GROUPS: {
     group: 'Surface & Combat',
     items: [
       { key: 'spikes', label: 'Dorsal Spikes & Armor' },
-      { key: 'coat', label: 'Skin, Fur & Scales Coat' },
+      { key: 'coat', label: 'Skin, Fur, Density & Scales' },
+      { key: 'paint', label: '3D Paint & Weathering Brush' },
       { key: 'combat', label: 'Special Attacks & Ability' },
     ],
   },
 ];
 
 const ALL_PART_KEYS: MonsterPartKey[] = BODY_PART_GROUPS.flatMap((g) => g.items.map((i) => i.key));
+
+const BELLY_PATCH_SHAPES: { id: CharacterBellyPatchShape; label: string }[] = [
+  { id: 'oval', label: 'Oval' },
+  { id: 'chestBib', label: 'Chest Bib' },
+  { id: 'teardrop', label: 'Teardrop' },
+  { id: 'shield', label: 'Shield' },
+  { id: 'hourglass', label: 'Hourglass' },
+];
+
+const BEAK_OPTIONS: { id: CharacterBeakStyle; label: string }[] = [
+  { id: 'songbird', label: 'Songbird' },
+  { id: 'duck', label: 'Duck / Platypus' },
+  { id: 'owl', label: 'Owl Hook' },
+  { id: 'eagleHawk', label: 'Eagle / Griffin' },
+  { id: 'storkCrane', label: 'Stork / Crane' },
+  { id: 'pelican', label: 'Pelican Pouch' },
+];
 
 const HEAD_OPTIONS: { id: MonsterHeadStyle; label: string }[] = [
   { id: 'wolf', label: 'Wolf / Fox' },
@@ -423,6 +465,49 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
     startedAt: number;
   } | null>(null);
 
+  const [paintStrokes, setPaintStrokes] = useState<VertexPaintStroke[]>(
+    () => initialBlueprint?.vertexPaintStrokes ?? []
+  );
+  const [paintRedoStack, setPaintRedoStack] = useState<VertexPaintStroke[]>([]);
+  const [paintTool, setPaintTool] = useState<'paint' | 'orbit'>('paint');
+  const [paintBrush, setPaintBrush] = useState<VertexPaintBrushSettings>({
+    radius: 0.24,
+    opacity: 0.72,
+    softness: 0.7,
+    mode: 'paint',
+    target: 'all',
+    color: '#D95F28',
+    hueShift: 0,
+    saturationShift: 0,
+    valueShift: 0,
+    hueJitter: 14,
+    degradeForm: 'cracked',
+    degradeChipDepth: 0.45,
+  });
+
+  const [densityPaintActive, setDensityPaintActive] = useState(false);
+  const [densityPaintTool, setDensityPaintTool] = useState<'paint' | 'orbit'>('paint');
+  const [densityHeatmapVisible, setDensityHeatmapVisible] = useState(true);
+  const [densityBrush, setDensityBrush] = useState<FurDensityBrushSettings>({
+    mode: 'add',
+    radius: 0.16,
+    strength: 0.75,
+    mirrorX: true,
+  });
+  const [densityRedoStack, setDensityRedoStack] = useState<CharacterFurDensityStamp[]>([]);
+  const [spaceOrbiting, setSpaceOrbiting] = useState(false);
+
+  const isFurCoatMode =
+    bp.surfaceCoat.mode.startsWith('fur') || bp.surfaceCoat.mode.startsWith('feathers');
+  const isDensityBrushActive =
+    activePart === 'coat' &&
+    isFurCoatMode &&
+    densityPaintActive &&
+    densityPaintTool === 'paint';
+
+  const paintStrokesRef = useRef(paintStrokes);
+  paintStrokesRef.current = paintStrokes;
+
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const studioRef = useRef<{
     scene: THREE.Scene;
@@ -434,6 +519,10 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
     skeletonHelper: THREE.SkeletonHelper | null;
     segmentOverlay: MonsterSegmentOverlayController | null;
     vfx: MonsterAttackVfxController;
+    paintSession: MakerVertexPaintSession;
+    furDensitySession: MakerFurDensityPaintSession;
+    paintableMeshes: THREE.Mesh[];
+    densityPaintMeshes: THREE.Mesh[];
     cameraFocusAnim: { targetPos: THREE.Vector3; targetLook: THREE.Vector3 } | null;
   } | null>(null);
 
@@ -450,6 +539,14 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
     mouthMood: bp.mouth.mood,
     eyebrowMood: bp.eyebrows.mood,
     windupClueStyle: bp.baddieAI?.windupClueStyle,
+    paintTool,
+    paintBrush,
+    isDensityBrushActive,
+    densityPaintActive,
+    densityHeatmapVisible,
+    densityBrush,
+    furDensityStrokes: bp.surfaceCoat.furDensityStrokes ?? [],
+    spaceOrbiting,
   });
   latestRef.current = {
     action: previewAction,
@@ -462,10 +559,18 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
     mouthMood: bp.mouth.mood,
     eyebrowMood: bp.eyebrows.mood,
     windupClueStyle: bp.baddieAI?.windupClueStyle,
+    paintTool,
+    paintBrush,
+    isDensityBrushActive,
+    densityPaintActive,
+    densityHeatmapVisible,
+    densityBrush,
+    furDensityStrokes: bp.surfaceCoat.furDensityStrokes ?? [],
+    spaceOrbiting,
   };
 
   const pushHistoryUpdate = useCallback(
-    (updater: (prev: ResolvedMonsterBlueprint) => ResolvedMonsterBlueprint, recordUndo = true) => {
+    (updater: (prev: ResolvedMonsterBlueprint) => MonsterBlueprint, recordUndo = true) => {
       setBp((prev) => {
         const next = resolveMonsterBlueprint(updater(prev));
         if (recordUndo) {
@@ -491,6 +596,8 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
       const last = prev[prev.length - 1];
       setRedoStack((r) => [bp, ...r.slice(0, 24)]);
       setBp(last);
+      setPaintStrokes(last.vertexPaintStrokes ?? []);
+      setPaintRedoStack([]);
       return prev.slice(0, -1);
     });
   };
@@ -501,6 +608,8 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
       const next = prev[0];
       setUndoStack((u) => [...u, bp]);
       setBp(next);
+      setPaintStrokes(next.vertexPaintStrokes ?? []);
+      setPaintRedoStack([]);
       return prev.slice(1);
     });
   };
@@ -627,6 +736,8 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
       return c;
     };
     let controls = createControls(renderer.domElement);
+    const paintSession = new MakerVertexPaintSession(scene);
+    const furDensitySession = new MakerFurDensityPaintSession(scene);
 
     const state = {
       scene,
@@ -638,12 +749,154 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
       skeletonHelper: null as THREE.SkeletonHelper | null,
       segmentOverlay: null as MonsterSegmentOverlayController | null,
       vfx,
+      paintSession,
+      furDensitySession,
+      paintableMeshes: [] as THREE.Mesh[],
+      densityPaintMeshes: [] as THREE.Mesh[],
       cameraFocusAnim: null as { targetPos: THREE.Vector3; targetLook: THREE.Vector3 } | null,
     };
     controls.addEventListener('start', () => {
       state.cameraFocusAnim = null;
     });
     studioRef.current = state;
+
+    const onPointerDown = (e: PointerEvent) => {
+      const cur = latestRef.current;
+      const paintRoot = state.rig?.root;
+      if (e.button !== 0 || !paintRoot || cur.spaceOrbiting) return;
+
+      if (cur.activePart === 'paint' && cur.paintTool === 'paint') {
+        const started = state.paintSession.handlePointerDown({
+          event: e,
+          domEl: state.renderer.domElement,
+          camera,
+          paintRoot,
+          paintableMeshes: state.paintableMeshes,
+          brush: cur.paintBrush,
+        });
+        if (started) e.stopPropagation();
+        return;
+      }
+
+      if (cur.isDensityBrushActive) {
+        const started = state.furDensitySession.handlePointerDown({
+          event: e,
+          domEl: state.renderer.domElement,
+          camera,
+          paintRoot,
+          targetMeshes: state.densityPaintMeshes,
+          existingStrokes: cur.furDensityStrokes,
+          brush: cur.densityBrush,
+          showPreview: cur.densityHeatmapVisible,
+        });
+        if (started) e.stopPropagation();
+      }
+    };
+
+    const onPointerHoverCursor = (e: PointerEvent) => {
+      const cur = latestRef.current;
+      const paintRoot = state.rig?.root;
+      const isPaintingNow = cur.activePart === 'paint' && cur.paintTool === 'paint' && !cur.spaceOrbiting;
+      if (isPaintingNow && paintRoot && !state.paintSession.brushing) {
+        state.paintSession.updateHoverCursor({
+          event: e,
+          domEl: state.renderer.domElement,
+          camera,
+          paintRoot,
+          paintableMeshes: state.paintableMeshes,
+          brush: cur.paintBrush,
+        });
+      } else if (!state.paintSession.brushing) {
+        state.paintSession.hideCursor();
+      }
+
+      if (
+        cur.isDensityBrushActive &&
+        !cur.spaceOrbiting &&
+        paintRoot &&
+        !state.furDensitySession.brushing
+      ) {
+        state.furDensitySession.updateHoverCursor({
+          event: e,
+          domEl: state.renderer.domElement,
+          camera,
+          paintRoot,
+          targetMeshes: state.densityPaintMeshes,
+          brush: cur.densityBrush,
+        });
+      } else if (!state.furDensitySession.brushing) {
+        state.furDensitySession.hideCursor();
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const cur = latestRef.current;
+      const paintRoot = state.rig?.root;
+      if (!paintRoot || cur.spaceOrbiting) return;
+
+      if (cur.activePart === 'paint' && cur.paintTool === 'paint') {
+        state.paintSession.handlePointerMove({
+          event: e,
+          domEl: state.renderer.domElement,
+          camera,
+          paintRoot,
+          paintableMeshes: state.paintableMeshes,
+          brush: cur.paintBrush,
+        });
+      } else if (cur.isDensityBrushActive) {
+        state.furDensitySession.handlePointerMove({
+          event: e,
+          domEl: state.renderer.domElement,
+          camera,
+          paintRoot,
+          targetMeshes: state.densityPaintMeshes,
+          existingStrokes: cur.furDensityStrokes,
+          brush: cur.densityBrush,
+          showPreview: cur.densityHeatmapVisible,
+        });
+      }
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (state.paintSession.brushing) {
+        const completed = state.paintSession.finishStroke(state.renderer.domElement, e.pointerId);
+        if (completed) {
+          setPaintStrokes((prev) => [...prev, completed]);
+          setPaintRedoStack([]);
+        }
+      }
+      if (state.furDensitySession.brushing) {
+        const completed = state.furDensitySession.finishStroke(state.renderer.domElement, e.pointerId);
+        if (completed) {
+          pushHistoryUpdate((prev) => {
+            const prevStrokes = prev.surfaceCoat.furDensityStrokes ?? [];
+            return {
+              ...prev,
+              surfaceCoat: {
+                ...prev.surfaceCoat,
+                furDensityStrokes: [...prevStrokes, completed],
+              },
+            };
+          }, true);
+          setDensityRedoStack([]);
+        }
+      }
+    };
+
+    const attachCanvasPointerListeners = (domEl: HTMLElement) => {
+      domEl.style.touchAction = 'none';
+      domEl.addEventListener('pointerdown', onPointerDown);
+      domEl.addEventListener('pointermove', onPointerHoverCursor);
+    };
+    const detachCanvasPointerListeners = (domEl: HTMLElement) => {
+      domEl.removeEventListener('pointerdown', onPointerDown);
+      domEl.removeEventListener('pointermove', onPointerHoverCursor);
+    };
+
+    attachCanvasPointerListeners(renderer.domElement);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
 
     const handleLost = (e: Event) => {
       e.preventDefault();
@@ -720,18 +973,22 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
             }
           }
 
+          const holdRestForPaint =
+            cur.activePart === 'paint' ||
+            (cur.activePart === 'coat' && cur.densityPaintActive);
+
           animateQuadrupedMonster(
             rig,
             dt,
-            elapsed,
-            walkPhase,
-            speedNorm,
-            qState,
-            prog,
+            holdRestForPaint ? 0 : elapsed,
+            holdRestForPaint ? 0 : walkPhase,
+            holdRestForPaint ? 0 : speedNorm,
+            holdRestForPaint ? 'idle' : qState,
+            holdRestForPaint ? 0 : prog,
             0,
             0,
             0,
-            attackForFrame,
+            holdRestForPaint ? undefined : attackForFrame,
             cur.mouthMood,
             cur.eyebrowMood,
             0,
@@ -775,6 +1032,7 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
       if (disposed) return false;
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
+      detachCanvasPointerListeners(renderer.domElement);
       renderer.domElement.removeEventListener('webglcontextlost', handleLost);
       renderer.domElement.removeEventListener('webglcontextrestored', handleRestored);
       controls.dispose();
@@ -795,6 +1053,7 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
       host.appendChild(renderer.domElement);
       renderer.domElement.addEventListener('webglcontextlost', handleLost);
       renderer.domElement.addEventListener('webglcontextrestored', handleRestored);
+      attachCanvasPointerListeners(renderer.domElement);
       controls = createControls(renderer.domElement);
       controls.addEventListener('start', () => {
         state.cameraFocusAnim = null;
@@ -845,6 +1104,12 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       ro.disconnect();
+      detachCanvasPointerListeners(renderer.domElement);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      paintSession.dispose(scene);
+      furDensitySession.dispose(scene);
       state.segmentOverlay?.dispose();
       state.segmentOverlay = null;
       if (state.skeletonHelper) {
@@ -894,10 +1159,13 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
       disposeObject3D(st.holder);
       st.holder.clear();
 
-      const built = buildQuadrupedMonsterMesh(bp, {
-        resolution: targetRes,
-        includeGuides: true,
-      });
+      const built = buildQuadrupedMonsterMesh(
+        { ...bp, vertexPaintStrokes: [] },
+        {
+          resolution: targetRes,
+          includeGuides: true,
+        }
+      );
       st.holder.add(built);
 
       if (!initialCamAppliedRef.current) {
@@ -921,6 +1189,32 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
 
       const rig = (built.userData.quadrupedRig as QuadrupedMonsterRig) ?? null;
       st.rig = rig;
+
+      st.paintableMeshes = prepareObjectForVertexPainting(built);
+      const densityTargets: THREE.Mesh[] = [];
+      if (rig?.skinnedMesh) densityTargets.push(rig.skinnedMesh);
+      built.traverse((obj) => {
+        if (
+          obj !== rig?.skinnedMesh &&
+          obj instanceof THREE.Mesh &&
+          Boolean(obj.userData?.isSculptedEar)
+        ) {
+          densityTargets.push(obj);
+        }
+      });
+      st.densityPaintMeshes = densityTargets;
+
+      if (paintStrokesRef.current.length > 0) {
+        applyVertexPaintStrokesToObject(built, paintStrokesRef.current);
+      }
+      const curLatest = latestRef.current;
+      if (
+        curLatest.activePart === 'coat' &&
+        curLatest.densityPaintActive &&
+        curLatest.densityHeatmapVisible
+      ) {
+        applyFurDensityHeatmapPreview(densityTargets, curLatest.furDensityStrokes);
+      }
 
       if (rig) {
         const helper = new THREE.SkeletonHelper(rig.root);
@@ -947,6 +1241,130 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
     st.segmentOverlay.setVisible(showPartHighlights);
   }, [activePart, showPartHighlights]);
 
+  // Replay non-destructive vertex paint strokes without rebuilding Marching Cubes
+  useEffect(() => {
+    const st = studioRef.current;
+    const root = st?.rig?.root;
+    if (!st || !root || st.paintSession.brushing) return;
+    resetObjectVertexPaint(root);
+    if (paintStrokes.length > 0) {
+      applyVertexPaintStrokesToObject(root, paintStrokes);
+    }
+  }, [paintStrokes]);
+
+  // Live Fur Density Map heatmap preview toggle
+  useEffect(() => {
+    const st = studioRef.current;
+    const root = st?.rig?.root;
+    if (!st || !root || st.furDensitySession.brushing) return;
+    const showMap =
+      activePart === 'coat' &&
+      isFurCoatMode &&
+      densityPaintActive &&
+      densityHeatmapVisible;
+    if (showMap) {
+      applyFurDensityHeatmapPreview(
+        st.densityPaintMeshes,
+        bp.surfaceCoat.furDensityStrokes ?? []
+      );
+    } else {
+      const restored = clearFurDensityHeatmapPreview(st.densityPaintMeshes);
+      if (restored && paintStrokesRef.current.length > 0) {
+        applyVertexPaintStrokesToObject(root, paintStrokesRef.current);
+      }
+    }
+  }, [
+    activePart,
+    isFurCoatMode,
+    densityPaintActive,
+    densityHeatmapVisible,
+    bp.surfaceCoat.furDensityStrokes,
+  ]);
+
+  useEffect(() => {
+    if (!isFurCoatMode && densityPaintActive) {
+      setDensityPaintActive(false);
+    }
+  }, [isFurCoatMode, densityPaintActive]);
+
+  // Toggle OrbitControls left-button delegation while painting in 3D
+  useEffect(() => {
+    const st = studioRef.current;
+    if (!st) return;
+    const paintBrushingActive =
+      !spaceOrbiting &&
+      ((activePart === 'paint' && paintTool === 'paint') || isDensityBrushActive);
+    st.controls.mouseButtons = {
+      LEFT: paintBrushingActive ? (null as unknown as THREE.MOUSE) : THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.ROTATE,
+    };
+    st.controls.touches = {
+      ONE: paintBrushingActive ? (null as unknown as THREE.TOUCH) : THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN,
+    };
+    if (!(activePart === 'paint' && paintTool === 'paint' && !spaceOrbiting)) {
+      st.paintSession.hideCursor();
+    }
+    if (!isDensityBrushActive || spaceOrbiting) {
+      st.furDensitySession.hideCursor();
+    }
+  }, [activePart, paintTool, spaceOrbiting, isDensityBrushActive]);
+
+  // Paint & Fur Density keyboard shortcuts: Space to temporarily orbit, [ / ] to resize brush
+  useEffect(() => {
+    const anyPaintMode =
+      activePart === 'paint' || (activePart === 'coat' && densityPaintActive && isFurCoatMode);
+    if (!anyPaintMode) {
+      setSpaceOrbiting(false);
+      return;
+    }
+    const isTextInput = (el: EventTarget | null) =>
+      el instanceof HTMLInputElement ||
+      el instanceof HTMLTextAreaElement ||
+      el instanceof HTMLSelectElement;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isTextInput(e.target)) return;
+      if (e.code === 'Space' && !e.repeat) {
+        e.preventDefault();
+        setSpaceOrbiting(true);
+      } else if (e.key === '[') {
+        if (activePart === 'coat' && densityPaintActive) {
+          setDensityBrush((prev) => ({
+            ...prev,
+            radius: Math.max(0.04, Number((prev.radius - 0.02).toFixed(2))),
+          }));
+        } else {
+          setPaintBrush((prev) => ({
+            ...prev,
+            radius: Math.max(0.04, Number((prev.radius - 0.04).toFixed(2))),
+          }));
+        }
+      } else if (e.key === ']') {
+        if (activePart === 'coat' && densityPaintActive) {
+          setDensityBrush((prev) => ({
+            ...prev,
+            radius: Math.min(0.45, Number((prev.radius + 0.02).toFixed(2))),
+          }));
+        } else {
+          setPaintBrush((prev) => ({
+            ...prev,
+            radius: Math.min(2.4, Number((prev.radius + 0.04).toFixed(2))),
+          }));
+        }
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') setSpaceOrbiting(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [activePart, densityPaintActive, isFurCoatMode]);
+
   const savedMonsters = useMemo(
     () => store.currentProject?.customMonsters ?? [],
     [store.currentProject?.customMonsters]
@@ -958,6 +1376,7 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
       ...bp,
       id: bp.id || `mon_${Date.now().toString(36)}`,
       name: cleanName,
+      vertexPaintStrokes: paintStrokes,
     };
     store.saveCustomMonster(finalBp);
     if (editingEntityId) {
@@ -1000,6 +1419,8 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
       );
       setUndoStack((u) => [...u.slice(-24), bp]);
       setBp(blueprint);
+      setPaintStrokes(blueprint.vertexPaintStrokes ?? []);
+      setPaintRedoStack([]);
       setPreviewAction(blueprint.canFly && blueprint.wingStyle !== 'none' ? 'fly' : 'idle');
       setActivePart('torso');
       if (editingEntityId) {
@@ -1024,6 +1445,7 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
         ...bp,
         id: bp.id || `mon_${Date.now().toString(36)}`,
         name: cleanName,
+        vertexPaintStrokes: paintStrokes,
       };
       store.saveCustomMonster(finalBp);
       return `Saved beast "${cleanName}"`;
@@ -1037,7 +1459,7 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
   };
 
   const updateSegmentPart = (
-    key: 'chest' | 'torso' | 'hips' | 'belly' | 'neck' | 'head' | 'tail',
+    key: 'chest' | 'torso' | 'hips' | 'belly' | 'neck' | 'head' | 'headCrown' | 'headJaw' | 'tail',
     patch: Partial<ResolvedMonsterBlueprint[typeof key]>
   ) => {
     pushHistoryUpdate((prev) => ({
@@ -1057,7 +1479,7 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
   };
 
   const renderSegmentSculptControls = (
-    key: 'chest' | 'torso' | 'hips' | 'belly' | 'neck' | 'head' | 'tail',
+    key: 'chest' | 'torso' | 'hips' | 'belly' | 'neck' | 'head' | 'headCrown' | 'headJaw' | 'tail',
     prof: MonsterSegmentProfile,
     opts?: { maxLen?: number; maxRad?: number; allowXOffset?: boolean }
   ) => {
@@ -1168,6 +1590,10 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
               <SliderRow label="Upper Length" value={legCfg.upper.length} min={0.08} max={0.65} step={0.01} unit="m" onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { upper: { ...legCfg.upper, length: v } })} />
               <SliderRow label="Curvature" value={legCfg.upper.curvature} min={-1} max={1} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { upper: { ...legCfg.upper, curvature: v } })} />
               <SliderRow label="Joint Blend" value={legCfg.upper.blendScale} min={0.2} max={1.5} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { upper: { ...legCfg.upper, blendScale: v } })} />
+              <SliderRow label="Width Squash X" value={legCfg.upper.squashX} min={0.5} max={1.8} step={0.02} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { upper: { ...legCfg.upper, squashX: v } })} />
+              <SliderRow label="Depth Squash Z" value={legCfg.upper.squashZ} min={0.5} max={1.8} step={0.02} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { upper: { ...legCfg.upper, squashZ: v } })} />
+              <SliderRow label="Hip Offset X" value={legCfg.upper.offsetX} min={-0.18} max={0.18} step={0.005} unit="m" onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { upper: { ...legCfg.upper, offsetX: v } })} />
+              <SliderRow label="Hip Offset Y" value={legCfg.upper.offsetY} min={-0.18} max={0.18} step={0.005} unit="m" onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { upper: { ...legCfg.upper, offsetY: v } })} />
             </div>
             <ColorField label="Upper Limb Color" value={legCfg.upper.color} onChange={(c) => updateLegPair(pairKey, { upper: { ...legCfg.upper, color: c } })} />
           </div>
@@ -1183,6 +1609,8 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
               <SliderRow label="Lower Length" value={legCfg.lower.length} min={0.08} max={0.65} step={0.01} unit="m" onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { lower: { ...legCfg.lower, length: v } })} />
               <SliderRow label="Curvature" value={legCfg.lower.curvature} min={-1} max={1} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { lower: { ...legCfg.lower, curvature: v } })} />
               <SliderRow label="Joint Blend" value={legCfg.lower.blendScale} min={0.2} max={1.5} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { lower: { ...legCfg.lower, blendScale: v } })} />
+              <SliderRow label="Width Squash X" value={legCfg.lower.squashX} min={0.5} max={1.8} step={0.02} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { lower: { ...legCfg.lower, squashX: v } })} />
+              <SliderRow label="Depth Squash Z" value={legCfg.lower.squashZ} min={0.5} max={1.8} step={0.02} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { lower: { ...legCfg.lower, squashZ: v } })} />
             </div>
             <ColorField label="Lower Limb Color" value={legCfg.lower.color} onChange={(c) => updateLegPair(pairKey, { lower: { ...legCfg.lower, color: c } })} />
           </div>
@@ -1206,7 +1634,15 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
                 </button>
               ))}
             </div>
-            <SliderRow label="Paw / Foot Scale" value={legCfg.pawScale} min={0.5} max={1.85} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { pawScale: v })} />
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+              <SliderRow label="Paw / Foot Scale" value={legCfg.pawScale} min={0.5} max={1.85} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { pawScale: v })} />
+              <SliderRow label="Paw Length" value={legCfg.pawLength ?? 1.0} min={0.45} max={2.0} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { pawLength: v })} />
+              <SliderRow label="Paw Width" value={legCfg.pawWidth ?? 1.0} min={0.45} max={2.0} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { pawWidth: v })} />
+              <SliderRow label="Paw Height" value={legCfg.pawHeight ?? 1.0} min={0.45} max={2.0} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { pawHeight: v })} />
+              {(legCfg.pawStyle === 'claw' || legCfg.pawStyle === 'talon') && (
+                <SliderRow label="Toe / Claw Spread" value={legCfg.toeSpread ?? 1.0} min={0.45} max={1.85} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateLegPair(pairKey, { toeSpread: v })} />
+              )}
+            </div>
             <ColorField label="Claw / Hoof Color" value={legCfg.clawColor} onChange={(c) => updateLegPair(pairKey, { clawColor: c })} />
           </div>
         )}
@@ -1251,7 +1687,36 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
                 className="w-4 h-4 accent-[#7C5CFF]"
               />
             </label>
-            {bp.belly.enabled && renderSegmentSculptControls('belly', bp.belly, { maxLen: 0.95, maxRad: 0.42 })}
+            {bp.belly.enabled && (
+              <>
+                <div>
+                  <div className="text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1">
+                    Belly Patch Shape
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {BELLY_PATCH_SHAPES.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => updateSegmentPart('belly', { patchShape: opt.id })}
+                        className={`px-2 py-1.5 rounded-lg text-[11px] font-medium border whitespace-nowrap ${
+                          bp.belly.patchShape === opt.id
+                            ? 'bg-[#7C5CFF] border-[#7C5CFF] text-white'
+                            : 'bg-slate-50 dark:bg-white/[0.04] border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                  <SliderRow label="Front Chest Reach" value={bp.belly.topReach} min={0.5} max={1.65} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('belly', { topReach: v })} />
+                  <SliderRow label="Rear Belly Reach" value={bp.belly.bottomReach} min={0.5} max={1.65} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('belly', { bottomReach: v })} />
+                </div>
+                {renderSegmentSculptControls('belly', bp.belly, { maxLen: 0.95, maxRad: 0.42 })}
+              </>
+            )}
           </div>
         );
       case 'neck':
@@ -1310,13 +1775,37 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
               </div>
             </div>
             <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-              <SliderRow label="Crown Dome" value={bp.head.crownHeight} min={0} max={0.14} step={0.004} unit="m" onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('head', { crownHeight: v })} />
-              <SliderRow label="Brow Fierce" value={bp.head.browFierce} min={0} max={1} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('head', { browFierce: v })} />
-              <SliderRow label="Jaw Width" value={bp.head.jawWidth} min={0.45} max={1.45} step={0.02} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('head', { jawWidth: v })} />
-              <SliderRow label="Jaw Drop" value={bp.head.jawDrop} min={0} max={0.12} step={0.004} unit="m" onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('head', { jawDrop: v })} />
+              <SliderRow label="Crown Lift" value={bp.head.crownHeight} min={0} max={0.14} step={0.004} unit="m" onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('head', { crownHeight: v })} />
               <SliderRow label="Skull Tilt" value={bp.head.craniumTiltDeg} min={-35} max={35} step={1} unit="°" decimals={0} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('head', { craniumTiltDeg: v })} />
+              <SliderRow label="Jaw Drop" value={bp.head.jawDrop} min={0} max={0.12} step={0.004} unit="m" onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('head', { jawDrop: v })} />
+              <SliderRow label="Cheek Puff" value={bp.head.cheekPuff} min={0} max={1.0} step={0.04} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('head', { cheekPuff: v })} />
+              {bp.head.cheekPuff > 0.02 && (
+                <>
+                  <SliderRow label="Cheek Spread X" value={bp.head.cheekPosX} min={-0.06} max={0.08} step={0.004} unit="m" decimals={3} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('head', { cheekPosX: v })} />
+                  <SliderRow label="Cheek Height Y" value={bp.head.cheekPosY} min={-0.06} max={0.06} step={0.004} unit="m" decimals={3} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('head', { cheekPosY: v })} />
+                  <SliderRow label="Cheek Forward Z" value={bp.head.cheekPosZ} min={-0.06} max={0.08} step={0.004} unit="m" decimals={3} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('head', { cheekPosZ: v })} />
+                </>
+              )}
             </div>
             {renderSegmentSculptControls('head', bp.head, { maxLen: 0.6, maxRad: 0.32 })}
+          </div>
+        );
+      case 'headCrown':
+        return (
+          <div className="space-y-3">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              Sculpt upper cranium dome curvature, ridge slope, and blend into the forehead.
+            </div>
+            {renderSegmentSculptControls('headCrown', bp.headCrown, { maxLen: 0.55, maxRad: 0.32 })}
+          </div>
+        );
+      case 'headJaw':
+        return (
+          <div className="space-y-3">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              Sculpt the articulated lower jaw bone length, chin taper, and squash width.
+            </div>
+            {renderSegmentSculptControls('headJaw', bp.headJaw, { maxLen: 0.65, maxRad: 0.25 })}
           </div>
         );
       case 'muzzle':
@@ -1363,6 +1852,55 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
                 >
                   Customize Teeth &amp; Fangs &rarr;
                 </button>
+              </>
+            )}
+          </div>
+        );
+      case 'beak':
+        return (
+          <div className="space-y-3">
+            <label className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] px-3 py-2 cursor-pointer">
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Enable Sculpted Beak
+              </span>
+              <input
+                type="checkbox"
+                checked={bp.beak.enabled}
+                onChange={(e) => patchBp({ beak: { ...bp.beak, enabled: e.target.checked } }, true)}
+                className="w-4 h-4 accent-[#7C5CFF]"
+              />
+            </label>
+            {bp.beak.enabled && (
+              <>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {BEAK_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => patchBp({ beak: { ...bp.beak, style: opt.id } }, true)}
+                      className={`px-2 py-1.5 rounded-lg text-[11px] font-medium border whitespace-nowrap ${
+                        bp.beak.style === opt.id
+                          ? 'bg-[#7C5CFF] border-[#7C5CFF] text-white'
+                          : 'bg-slate-50 dark:bg-white/[0.04] border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                  <SliderRow label="Beak Length" value={bp.beak.length} min={0.05} max={0.42} step={0.005} unit="m" decimals={3} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ beak: { ...bp.beak, length: v } })} />
+                  <SliderRow label="Beak Width" value={bp.beak.width} min={0.03} max={0.22} step={0.005} unit="m" decimals={3} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ beak: { ...bp.beak, width: v } })} />
+                  <SliderRow label="Beak Height" value={bp.beak.height} min={0.025} max={0.2} step={0.005} unit="m" decimals={3} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ beak: { ...bp.beak, height: v } })} />
+                  <SliderRow label="Vertical Pos Y" value={bp.beak.posY} min={-0.08} max={0.08} step={0.004} unit="m" decimals={3} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ beak: { ...bp.beak, posY: v } })} />
+                  <SliderRow label="Beak Pitch" value={bp.beak.pitchDeg} min={-40} max={40} step={1} unit="°" decimals={0} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ beak: { ...bp.beak, pitchDeg: v } })} />
+                  <SliderRow label="Tip Hook" value={bp.beak.hook} min={0} max={1.3} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ beak: { ...bp.beak, hook: v } })} />
+                  <SliderRow label="Beak Open" value={bp.beak.open} min={0} max={1} step={0.04} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ beak: { ...bp.beak, open: v } })} />
+                </div>
+                <div className="space-y-1.5">
+                  <ColorField label="Upper Mandible Color" value={bp.beak.color} onChange={(c) => patchBp({ beak: { ...bp.beak, color: c } })} />
+                  <ColorField label="Lower Mandible Color" value={bp.beak.lowerColor} onChange={(c) => patchBp({ beak: { ...bp.beak, lowerColor: c } })} />
+                </div>
               </>
             )}
           </div>
@@ -1420,6 +1958,10 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
               <SliderRow label="Aspect X" value={bp.eyes.aspectX} min={0.6} max={1.5} step={0.02} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ eyes: { ...bp.eyes, aspectX: v } })} />
               <SliderRow label="Aspect Y" value={bp.eyes.aspectY} min={0.6} max={1.5} step={0.02} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ eyes: { ...bp.eyes, aspectY: v } })} />
               <SliderRow label="Eyelid Fierce" value={bp.eyes.eyelidRest} min={0} max={0.75} step={0.02} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ eyes: { ...bp.eyes, eyelidRest: v } })} />
+              <SliderRow label="Eyelid Tilt" value={bp.eyes.eyelidTiltDeg ?? 0} min={-35} max={35} step={1} unit="°" decimals={0} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ eyes: { ...bp.eyes, eyelidTiltDeg: v } })} />
+              <SliderRow label="Pupil Size" value={bp.eyes.pupilSize ?? 1.0} min={0.4} max={1.7} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ eyes: { ...bp.eyes, pupilSize: v } })} />
+              <SliderRow label="Gaze Look X" value={bp.eyes.pupilOffsetX ?? 0} min={-0.25} max={0.25} step={0.02} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ eyes: { ...bp.eyes, pupilOffsetX: v } })} />
+              <SliderRow label="Gaze Look Y" value={bp.eyes.pupilOffsetY ?? 0} min={-0.25} max={0.25} step={0.02} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ eyes: { ...bp.eyes, pupilOffsetY: v } })} />
               <SliderRow label="Eye Glow" value={bp.eyes.glowEmissive} min={0} max={1.4} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ eyes: { ...bp.eyes, glowEmissive: v } })} />
             </div>
             <div className="space-y-1.5">
@@ -1677,6 +2219,40 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
             )}
           </div>
         );
+      case 'browRidge':
+        return (
+          <div className="space-y-3">
+            <label className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] px-3 py-2 cursor-pointer">
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Enable Supraorbital Brow Ridge
+              </span>
+              <input
+                type="checkbox"
+                checked={bp.browRidge.enabled}
+                onChange={(e) => patchBp({ browRidge: { ...bp.browRidge, enabled: e.target.checked } }, true)}
+                className="w-4 h-4 accent-[#7C5CFF]"
+              />
+            </label>
+            {bp.browRidge.enabled && (
+              <>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                  <SliderRow label="Eye Hug Size" value={bp.browRidge.size} min={0.65} max={1.55} step={0.02} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ browRidge: { ...bp.browRidge, size: v } })} />
+                  <SliderRow label="Forward Overhang" value={bp.browRidge.depth} min={0.2} max={2.2} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ browRidge: { ...bp.browRidge, depth: v } })} />
+                  <SliderRow label="Ridge Height Y" value={bp.browRidge.posY} min={-0.04} max={0.04} step={0.002} unit="m" decimals={3} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ browRidge: { ...bp.browRidge, posY: v } })} />
+                  <SliderRow label="Hood Thickness" value={bp.browRidge.thickness} min={0.3} max={2.0} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ browRidge: { ...bp.browRidge, thickness: v } })} />
+                  <SliderRow label="Edge Roll" value={bp.browRidge.edgeThickness} min={0.25} max={2.0} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ browRidge: { ...bp.browRidge, edgeThickness: v } })} />
+                  <SliderRow label="Horizontal Width" value={bp.browRidge.width} min={0.65} max={1.7} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ browRidge: { ...bp.browRidge, width: v } })} />
+                  <SliderRow label="Arc Span" value={bp.browRidge.span} min={0.45} max={1.55} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ browRidge: { ...bp.browRidge, span: v } })} />
+                  <SliderRow label="Forehead Blend" value={bp.browRidge.backTaper} min={0.35} max={2.0} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ browRidge: { ...bp.browRidge, backTaper: v } })} />
+                  <SliderRow label="Corner Taper" value={bp.browRidge.tipTaper} min={0.25} max={1.65} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ browRidge: { ...bp.browRidge, tipTaper: v } })} />
+                  <SliderRow label="Crest Sharpness" value={bp.browRidge.sharpness} min={0} max={1} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ browRidge: { ...bp.browRidge, sharpness: v } })} />
+                  <SliderRow label="Fierce Tilt" value={bp.browRidge.tiltDeg} min={-32} max={32} step={1} unit="°" decimals={0} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ browRidge: { ...bp.browRidge, tiltDeg: v } })} />
+                </div>
+                <ColorField label="Brow Ridge Color" value={bp.browRidge.color} onChange={(c) => patchBp({ browRidge: { ...bp.browRidge, color: c } })} />
+              </>
+            )}
+          </div>
+        );
       case 'ears':
         return (
           <div className="space-y-3">
@@ -1700,10 +2276,17 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
               <>
                 <div className="grid grid-cols-2 gap-x-3 gap-y-2">
                   <SliderRow label="Ear Size" value={bp.ears.size} min={0.4} max={2.0} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ ears: { ...bp.ears, size: v } })} />
+                  <SliderRow label="Ear Length" value={bp.ears.lengthScale ?? 1.0} min={0.45} max={2.0} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ ears: { ...bp.ears, lengthScale: v } })} />
                   <SliderRow label="Ear Thickness" value={bp.ears.thickness ?? 1.0} min={0.4} max={2.4} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ ears: { ...bp.ears, thickness: v } })} />
+                  <SliderRow label="Base Width" value={bp.ears.baseScale ?? 1.0} min={0.5} max={1.85} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ ears: { ...bp.ears, baseScale: v } })} />
+                  <SliderRow label="Tip Width" value={bp.ears.tipScale ?? 1.0} min={0.3} max={1.85} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ ears: { ...bp.ears, tipScale: v } })} />
+                  <SliderRow label="Pointiness" value={bp.ears.pointiness ?? 0.5} min={0} max={1} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ ears: { ...bp.ears, pointiness: v } })} />
+                  <SliderRow label="Inner Canal Size" value={bp.ears.innerScale ?? 0.65} min={0.25} max={0.95} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ ears: { ...bp.ears, innerScale: v } })} />
+                  <SliderRow label="Inner Cup Depth" value={bp.ears.innerDepth ?? 0.28} min={0} max={0.85} step={0.04} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ ears: { ...bp.ears, innerDepth: v } })} />
                   <SliderRow label="Curve Softening" value={bp.ears.softness ?? 0.2} min={0} max={1} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ ears: { ...bp.ears, softness: v } })} />
                   <SliderRow label="Tilt Forward" value={bp.ears.tiltDeg} min={-45} max={45} step={1} unit="°" decimals={0} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ ears: { ...bp.ears, tiltDeg: v } })} />
                   <SliderRow label="Outward Spread" value={bp.ears.spreadDeg} min={0} max={70} step={1} unit="°" decimals={0} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ ears: { ...bp.ears, spreadDeg: v } })} />
+                  <SliderRow label="Offset X" value={bp.ears.offsetX ?? 0} min={-0.1} max={0.12} step={0.005} unit="m" onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ ears: { ...bp.ears, offsetX: v } })} />
                   <SliderRow label="Offset Y" value={bp.ears.offsetY} min={-0.12} max={0.14} step={0.005} unit="m" onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ ears: { ...bp.ears, offsetY: v } })} />
                   <SliderRow label="Offset Z" value={bp.ears.offsetZ} min={-0.14} max={0.14} step={0.005} unit="m" onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => patchBp({ ears: { ...bp.ears, offsetZ: v } })} />
                 </div>
@@ -1831,7 +2414,10 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
               <>
                 <div className="grid grid-cols-2 gap-x-3 gap-y-2">
                   <SliderRow label="Segments" value={bp.tail.segments} min={2} max={5} step={1} decimals={0} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('tail', { segments: v })} />
+                  <SliderRow label="Tail Pitch" value={bp.tail.pitchDeg ?? 0} min={-55} max={75} step={1} unit="°" decimals={0} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('tail', { pitchDeg: v })} />
                   <SliderRow label="Curl Up" value={bp.tail.curlUp} min={-0.6} max={1.4} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('tail', { curlUp: v })} />
+                  <SliderRow label="S-Curve Sway" value={bp.tail.sCurve ?? 0} min={-1} max={1} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('tail', { sCurve: v })} />
+                  <SliderRow label="Tip Curl" value={bp.tail.tipCurl ?? 0} min={-1} max={1.2} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('tail', { tipCurl: v })} />
                   <SliderRow label="Tip Feature Scale" value={bp.tail.tipScale} min={0.5} max={2.0} step={0.05} onDragStart={() => setIsSliderActive(true)} onDragEnd={() => setIsSliderActive(false)} onChange={(v) => updateSegmentPart('tail', { tipScale: v })} />
                 </div>
                 <ColorField label="Tail Tip Color" value={bp.tail.tipColor} onChange={(c) => updateSegmentPart('tail', { tipColor: c })} />
@@ -2056,7 +2642,223 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
                         onDragEnd={() => setIsSliderActive(false)}
                         onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, tailLengthScale: v } })}
                       />
+                      <SliderRow
+                        label="Belly Fur Length"
+                        value={bp.surfaceCoat.bellyFurLength ?? bp.surfaceCoat.torsoLengthScale ?? 1.0}
+                        min={0.1}
+                        max={2.2}
+                        step={0.05}
+                        decimals={2}
+                        onDragStart={() => setIsSliderActive(true)}
+                        onDragEnd={() => setIsSliderActive(false)}
+                        onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, bellyFurLength: v } })}
+                      />
+                      <SliderRow
+                        label="Belly Fur Density"
+                        value={bp.surfaceCoat.bellyFurDensity ?? 1.0}
+                        min={0.0}
+                        max={2.2}
+                        step={0.05}
+                        decimals={2}
+                        onDragStart={() => setIsSliderActive(true)}
+                        onDragEnd={() => setIsSliderActive(false)}
+                        onChange={(v) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, bellyFurDensity: v } })}
+                      />
                     </div>
+
+                    {/* Fur Density Map 3D Brush */}
+                    {(() => {
+                      const densityStrokes = bp.surfaceCoat.furDensityStrokes ?? [];
+                      return (
+                        <div className="mt-2 p-2.5 rounded-xl bg-emerald-500/8 border border-emerald-500/30 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-300 flex items-center gap-1.5">
+                                <Paintbrush size={12} />
+                                <span>Fur Density Map Brush</span>
+                                {densityStrokes.length > 0 && (
+                                  <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-[9.5px]">
+                                    {densityStrokes.length}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                                Paint over body to thicken coat or expose bare skin
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDensityPaintTool('paint');
+                                setDensityPaintActive((v) => !v);
+                              }}
+                              className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition-colors shrink-0 ${
+                                densityPaintActive
+                                  ? 'bg-emerald-500 text-white shadow-xs'
+                                  : 'bg-white dark:bg-[#191E2B] border border-slate-200 dark:border-white/10 hover:border-emerald-400 text-slate-700 dark:text-slate-200'
+                              }`}
+                            >
+                              {densityPaintActive ? 'Brushing Active' : 'Paint Map'}
+                            </button>
+                          </div>
+
+                          {densityPaintActive && (
+                            <div className="space-y-2 pt-1.5 border-t border-emerald-500/20">
+                              <div className="grid grid-cols-2 gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDensityPaintTool('paint');
+                                    setDensityBrush((b) => ({ ...b, mode: 'add' }));
+                                  }}
+                                  className={`py-1 px-2 rounded-lg text-[10.5px] font-bold border ${
+                                    densityPaintTool === 'paint' && densityBrush.mode === 'add'
+                                      ? 'bg-emerald-500 text-white border-emerald-500'
+                                      : 'bg-white dark:bg-[#191E2B] border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200'
+                                  }`}
+                                >
+                                  + Add Fur (Fill Gaps)
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDensityPaintTool('paint');
+                                    setDensityBrush((b) => ({ ...b, mode: 'remove' }));
+                                  }}
+                                  className={`py-1 px-2 rounded-lg text-[10.5px] font-bold border ${
+                                    densityPaintTool === 'paint' && densityBrush.mode === 'remove'
+                                      ? 'bg-amber-500 text-white border-amber-500'
+                                      : 'bg-white dark:bg-[#191E2B] border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200'
+                                  }`}
+                                >
+                                  - Thin / Bare Skin
+                                </button>
+                              </div>
+
+                              <div className="grid grid-cols-2 gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDensityPaintTool((t) => (t === 'paint' ? 'orbit' : 'paint'))
+                                  }
+                                  className={`py-1 px-2 rounded-lg text-[10px] font-bold border ${
+                                    densityPaintTool === 'orbit'
+                                      ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
+                                      : 'bg-white dark:bg-[#191E2B] border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200'
+                                  }`}
+                                >
+                                  {densityPaintTool === 'orbit' ? 'Orbiting (Click to Brush)' : 'Rotate View / Orbit'}
+                                </button>
+                                <label className="flex items-center justify-center gap-1.5 py-1 px-2 rounded-lg bg-white dark:bg-[#191E2B] border border-slate-200 dark:border-white/10 text-[10px] font-bold cursor-pointer text-slate-700 dark:text-slate-200">
+                                  <input
+                                    type="checkbox"
+                                    checked={densityHeatmapVisible}
+                                    onChange={(e) => setDensityHeatmapVisible(e.target.checked)}
+                                    className="accent-emerald-500"
+                                  />
+                                  <span>Density Heatmap</span>
+                                </label>
+                              </div>
+
+                              <SliderRow
+                                label="Brush Size"
+                                value={densityBrush.radius}
+                                min={0.04}
+                                max={0.45}
+                                step={0.01}
+                                unit="m"
+                                onChange={(val) => setDensityBrush((b) => ({ ...b, radius: val }))}
+                              />
+                              <SliderRow
+                                label="Brush Strength"
+                                value={densityBrush.strength}
+                                min={0.15}
+                                max={1.0}
+                                step={0.05}
+                                onChange={(val) => setDensityBrush((b) => ({ ...b, strength: val }))}
+                              />
+
+                              <div className="flex items-center justify-between gap-1.5 pt-0.5">
+                                <label className="flex items-center gap-1.5 text-[10.5px] font-bold cursor-pointer text-slate-700 dark:text-slate-200">
+                                  <input
+                                    type="checkbox"
+                                    checked={densityBrush.mirrorX}
+                                    onChange={(e) =>
+                                      setDensityBrush((b) => ({ ...b, mirrorX: e.target.checked }))
+                                    }
+                                    className="accent-emerald-500"
+                                  />
+                                  <span>Mirror Left ↔ Right</span>
+                                </label>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    disabled={densityStrokes.length === 0}
+                                    onClick={() => {
+                                      if (densityStrokes.length === 0) return;
+                                      const popped = densityStrokes[densityStrokes.length - 1];
+                                      setDensityRedoStack((r) => [...r, popped]);
+                                      patchBp(
+                                        {
+                                          surfaceCoat: {
+                                            ...bp.surfaceCoat,
+                                            furDensityStrokes: densityStrokes.slice(0, -1),
+                                          },
+                                        },
+                                        true
+                                      );
+                                    }}
+                                    className="px-2 py-1 rounded-lg bg-white dark:bg-[#191E2B] border border-slate-200 dark:border-white/10 text-[10px] font-bold disabled:opacity-40"
+                                  >
+                                    Undo
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={densityRedoStack.length === 0}
+                                    onClick={() => {
+                                      if (densityRedoStack.length === 0) return;
+                                      const restored = densityRedoStack[densityRedoStack.length - 1];
+                                      setDensityRedoStack((r) => r.slice(0, -1));
+                                      patchBp(
+                                        {
+                                          surfaceCoat: {
+                                            ...bp.surfaceCoat,
+                                            furDensityStrokes: [...densityStrokes, restored],
+                                          },
+                                        },
+                                        true
+                                      );
+                                    }}
+                                    className="px-2 py-1 rounded-lg bg-white dark:bg-[#191E2B] border border-slate-200 dark:border-white/10 text-[10px] font-bold disabled:opacity-40"
+                                  >
+                                    Redo
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={densityStrokes.length === 0}
+                                    onClick={() => {
+                                      setDensityRedoStack([]);
+                                      patchBp(
+                                        {
+                                          surfaceCoat: {
+                                            ...bp.surfaceCoat,
+                                            furDensityStrokes: [],
+                                          },
+                                        },
+                                        true
+                                      );
+                                    }}
+                                    className="px-2 py-1 rounded-lg bg-white dark:bg-[#191E2B] border border-slate-200 dark:border-white/10 text-[10px] font-bold text-red-500 disabled:opacity-40"
+                                  >
+                                    Clear
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
 
@@ -2075,12 +2877,23 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
                     </span>
                     <input
                       type="checkbox"
-                      checked={bp.surfaceCoat.customBaseColorEnabled ?? false}
-                      onChange={(e) => patchBp({ surfaceCoat: { ...bp.surfaceCoat, customBaseColorEnabled: e.target.checked } }, true)}
+                      checked={Boolean(bp.surfaceCoat.useCustomBaseColor || bp.surfaceCoat.customBaseColorEnabled)}
+                      onChange={(e) =>
+                        patchBp(
+                          {
+                            surfaceCoat: {
+                              ...bp.surfaceCoat,
+                              useCustomBaseColor: e.target.checked,
+                              customBaseColorEnabled: e.target.checked,
+                            },
+                          },
+                          true
+                        )
+                      }
                       className="w-4 h-4 accent-[#7C5CFF]"
                     />
                   </label>
-                  {bp.surfaceCoat.customBaseColorEnabled && (
+                  {(bp.surfaceCoat.useCustomBaseColor || bp.surfaceCoat.customBaseColorEnabled) && (
                     <ColorField
                       label="Undercoat Base Color"
                       value={bp.surfaceCoat.baseColor ?? '#6B5744'}
@@ -2100,6 +2913,52 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
               </div>
             </div>
           </div>
+        );
+      }
+      case 'paint': {
+        return (
+          <VertexPaintInspector
+            brush={paintBrush}
+            onChangeBrush={setPaintBrush}
+            interactionTool={paintTool}
+            onChangeInteractionTool={setPaintTool}
+            strokeCount={paintStrokes.length}
+            canRedo={paintRedoStack.length > 0}
+            onUndoStroke={() => {
+              setPaintStrokes((prev) => {
+                if (prev.length === 0) return prev;
+                const popped = prev[prev.length - 1];
+                setPaintRedoStack((r) => [popped, ...r]);
+                return prev.slice(0, -1);
+              });
+            }}
+            onRedoStroke={() => {
+              setPaintRedoStack((prev) => {
+                if (prev.length === 0) return prev;
+                const [first, ...rest] = prev;
+                setPaintStrokes((s) => [...s, first]);
+                return rest;
+              });
+            }}
+            onClearAllPaint={() => {
+              setPaintStrokes([]);
+              setPaintRedoStack([]);
+            }}
+            onAutoDapple={() => {
+              const root = studioRef.current?.rig?.root;
+              if (!root) return;
+              const stroke = generateOrganicDappleStroke(
+                root,
+                paintBrush,
+                Math.floor(Math.random() * 999999) + 1
+              );
+              if (stroke) {
+                setPaintStrokes((prev) => [...prev, stroke]);
+                setPaintRedoStack([]);
+              }
+            }}
+            accentColor="#7C5CFF"
+          />
         );
       }
       case 'combat': {
@@ -2409,7 +3268,10 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
               type="button"
               onClick={() => {
                 setUndoStack((u) => [...u.slice(-24), bp]);
-                setBp(resolveMonsterBlueprint(createRandomMonsterBlueprint()));
+                const randBp = resolveMonsterBlueprint(createRandomMonsterBlueprint());
+                setBp(randBp);
+                setPaintStrokes(randBp.vertexPaintStrokes ?? []);
+                setPaintRedoStack([]);
               }}
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.05] hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0"
             >
@@ -2581,7 +3443,10 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
                       type="button"
                       onClick={() => {
                         setUndoStack((u) => [...u.slice(-24), bp]);
-                        setBp(resolveMonsterBlueprint(createDefaultMonsterBlueprint(preset.id)));
+                        const nextPresetBp = resolveMonsterBlueprint(createDefaultMonsterBlueprint(preset.id));
+                        setBp(nextPresetBp);
+                        setPaintStrokes(nextPresetBp.vertexPaintStrokes ?? []);
+                        setPaintRedoStack([]);
                         setPreviewAction(preset.blueprint.canFly ? 'fly' : 'idle');
                       }}
                       title={preset.blurb}
@@ -2605,7 +3470,10 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
                     type="button"
                     onClick={() => {
                       setUndoStack((u) => [...u.slice(-24), bp]);
-                      setBp(resolveMonsterBlueprint({ ...sm }));
+                      const nextSaved = resolveMonsterBlueprint({ ...sm });
+                      setBp(nextSaved);
+                      setPaintStrokes(nextSaved.vertexPaintStrokes ?? []);
+                      setPaintRedoStack([]);
                     }}
                     className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border shrink-0 ${
                       bp.id === sm.id
@@ -2708,14 +3576,24 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
                   <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#7C5CFF]">
                     Sculpt Body Part &amp; Controls
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setActivePart('combat')}
-                    className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-amber-600 dark:text-amber-300 hover:underline whitespace-nowrap"
-                  >
-                    <Flame className="w-3 h-3" />
-                    Moves &amp; Ability
-                  </button>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setActivePart('paint')}
+                      className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-300 hover:underline whitespace-nowrap"
+                    >
+                      <Paintbrush className="w-3 h-3" />
+                      3D Paint
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActivePart('combat')}
+                      className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-amber-600 dark:text-amber-300 hover:underline whitespace-nowrap"
+                    >
+                      <Flame className="w-3 h-3" />
+                      Moves &amp; Ability
+                    </button>
+                  </div>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -2767,7 +3645,10 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
           blueprint={bp}
           onSave={(updatedBp) => {
             setUndoStack((u) => [...u.slice(-24), bp]);
-            setBp(resolveMonsterBlueprint(updatedBp));
+            const resolved = resolveMonsterBlueprint(updatedBp);
+            setBp(resolved);
+            setPaintStrokes(resolved.vertexPaintStrokes ?? []);
+            setPaintRedoStack([]);
           }}
           onClose={() => setShowingSketchModal(false)}
         />

@@ -40,6 +40,7 @@ export type BaddieAIState =
   | 'strike'
   | 'recover'
   | 'stagger'
+  | 'getup'
   | 'dying';
 
 export interface ActiveCharacterSpeech {
@@ -294,6 +295,8 @@ export interface RuntimeEntity {
   lastCombatActivityAt?: number;
   knockdownTimer?: number;
   lastKnockdownAt?: number;
+  wasKnockedDown?: boolean;
+  getUpTimer?: number;
   dualInvite?: {
     kind: DualInteractionKind;
     cardId?: string;

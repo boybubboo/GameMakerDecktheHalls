@@ -36,12 +36,61 @@ import {
   buildDorsalSpikes,
   buildEarAttachment,
   buildHornAttachment,
+  buildMonsterBeakAttachment,
+  buildMonsterBrowRidgeAttachment,
   buildMonsterWingSide,
   createConformingDiscGeo,
   createConformingStarGeo,
   createSculptedPinGeometry,
+  getCachedOrganicSdfSphereGeo,
   snapToSdfSurface,
 } from './quadruped/attachments';
+import {
+  applyVertexPaintStrokesToObject,
+  prepareObjectForVertexPainting,
+} from './vertexPainter';
+
+function createOrganicEyelidDomeGeo(
+  radius: number,
+  segTheta = 18,
+  segPhi = 12,
+  halfPhi = Math.PI * 0.5
+): THREE.BufferGeometry {
+  const verts: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  for (let p = 0; p <= segPhi; p++) {
+    const vf = p / segPhi;
+    const phi = vf * halfPhi;
+    const sinP = Math.sin(phi);
+    const cosP = Math.cos(phi);
+    for (let t = 0; t <= segTheta; t++) {
+      const uf = t / segTheta;
+      const theta = uf * Math.PI * 2;
+      const x = -radius * Math.cos(theta) * sinP;
+      const y = radius * cosP;
+      const z = radius * Math.sin(theta) * sinP;
+      verts.push(x, y, z);
+      uvs.push(uf, 1 - vf);
+    }
+  }
+  const stride = segTheta + 1;
+  for (let p = 0; p < segPhi; p++) {
+    for (let t = 0; t < segTheta; t++) {
+      const a = p * stride + t;
+      const b = a + stride;
+      const c = a + 1;
+      const d = b + 1;
+      indices.push(a, b, c, c, b, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
 
 export type {
   MonsterEarRig,
@@ -191,9 +240,33 @@ export function buildQuadrupedMonsterMesh(
   addCapsuleWithGuide('hips', hipsBack, hipsFront, bp.hips, bones.indexOf(hipsBone), bones.indexOf(torsoBone), 0.35);
 
   if (bp.belly.enabled) {
-    const bellyBack = bodyPivotPos.clone().add(new THREE.Vector3(bp.belly.offsetX, bp.belly.offsetY, bp.belly.offsetZ - bp.belly.length * 0.5));
-    const bellyFront = bodyPivotPos.clone().add(new THREE.Vector3(bp.belly.offsetX, bp.belly.offsetY + 0.02, bp.belly.offsetZ + bp.belly.length * 0.5));
-    addCapsuleWithGuide('belly', bellyBack, bellyFront, bp.belly, bones.indexOf(torsoBone), bones.indexOf(chestBone), 0.5);
+    const topR = THREE.MathUtils.clamp(bp.belly.topReach ?? 1.0, 0.4, 1.8);
+    const botR = THREE.MathUtils.clamp(bp.belly.bottomReach ?? 1.0, 0.4, 1.8);
+    const pShape = bp.belly.patchShape ?? 'oval';
+    const shapeStartMult =
+      pShape === 'teardrop' ? 1.15 : pShape === 'chestBib' ? 0.72 : pShape === 'shield' ? 0.78 : 1.0;
+    const shapeMidMult = pShape === 'hourglass' ? 0.74 : pShape === 'shield' ? 1.12 : 1.0;
+    const shapeEndMult =
+      pShape === 'chestBib' ? 1.24 : pShape === 'shield' ? 1.22 : pShape === 'teardrop' ? 0.68 : 1.0;
+    const shapeSqX = pShape === 'chestBib' || pShape === 'shield' ? 1.14 : 1.0;
+    const bellyBack = bodyPivotPos.clone().add(
+      new THREE.Vector3(bp.belly.offsetX, bp.belly.offsetY, bp.belly.offsetZ - bp.belly.length * 0.5 * botR)
+    );
+    const bellyFront = bodyPivotPos.clone().add(
+      new THREE.Vector3(
+        bp.belly.offsetX,
+        bp.belly.offsetY + (pShape === 'chestBib' ? 0.05 : 0.02),
+        bp.belly.offsetZ + bp.belly.length * 0.5 * topR
+      )
+    );
+    const bellyProf: MonsterSegmentProfile = {
+      ...bp.belly,
+      startRadius: bp.belly.startRadius * shapeStartMult,
+      midRadius: bp.belly.midRadius * shapeMidMult,
+      endRadius: bp.belly.endRadius * shapeEndMult,
+      squashX: bp.belly.squashX * shapeSqX,
+    };
+    addCapsuleWithGuide('belly', bellyBack, bellyFront, bellyProf, bones.indexOf(torsoBone), bones.indexOf(chestBone), 0.5);
   }
 
   // ---------------------------------------------------------------------------
@@ -282,57 +355,62 @@ export function buildQuadrupedMonsterMesh(
     const skullFront = headAnchorPos.clone().addScaledVector(headFwd, bp.head.length * 0.52);
     addCapsuleWithGuide('head', skullBack, skullFront, bp.head, headIdx, bones.indexOf(neckBones[segs - 1]), 0.15);
 
-    // Sculpted Crown & Brow Ridge
-    if (bp.head.crownHeight > 0.005 || bp.head.browFierce > 0.05) {
-      prims.push({
-        kind: 'ellipsoid',
-        a: [
-          headAnchorPos.x + headFwd.x * 0.02,
-          headAnchorPos.y + bp.head.midRadius * 0.55 + bp.head.crownHeight * 0.4,
-          headAnchorPos.z + headFwd.z * 0.02,
-        ],
-        b: [
-          bp.head.midRadius * bp.head.squashX * 0.88,
-          bp.head.midRadius * 0.58 + bp.head.crownHeight,
-          bp.head.midRadius * bp.head.squashZ * 0.92,
-        ],
-        startRadius: bp.head.midRadius * 0.65,
-        midRadius: bp.head.midRadius * 0.65,
-        endRadius: bp.head.midRadius * 0.65,
-        curvature: 0,
-        blendScale: 0.72,
-        color: hexToRgbTuple(bp.head.color),
-        boneA: headIdx,
-        partIndex: MONSTER_SDF_PART_INDEX.head,
+    // Sculpted Crown Dome Segment with live guide rings
+    const crownAnchor = headAnchorPos.clone().add(
+      new THREE.Vector3(
+        bp.headCrown.offsetX,
+        bp.headCrown.offsetY + bp.head.crownHeight * 0.35 + (bp.head.browFierce > 0.05 ? 0.008 : 0),
+        bp.headCrown.offsetZ
+      )
+    );
+    const crownBack = crownAnchor.clone().addScaledVector(headFwd, -bp.headCrown.length * 0.45);
+    const crownFront = crownAnchor.clone().addScaledVector(headFwd, bp.headCrown.length * 0.45);
+    addCapsuleWithGuide('headCrown', crownBack, crownFront, bp.headCrown, headIdx);
+
+    // Bilateral Sculpted Cheek Puffs
+    if ((bp.head.cheekPuff ?? 0) > 0.02) {
+      const cheekSideRight = new THREE.Vector3(fwdDirZ, 0, -sideDirX).normalize();
+      const cheekAmt = THREE.MathUtils.clamp(bp.head.cheekPuff, 0, 1);
+      const cheekRad = bp.head.midRadius * (0.28 + cheekAmt * 0.32);
+      const cheekSpreadX = bp.head.midRadius * bp.head.squashX * 0.72 + (bp.head.cheekPosX ?? 0);
+      const cheekOffY = -bp.head.midRadius * 0.14 + (bp.head.cheekPosY ?? 0);
+      const cheekOffZ = bp.head.length * 0.24 + (bp.head.cheekPosZ ?? 0);
+      ([-1, 1] as const).forEach((s) => {
+        const cPos = headAnchorPos
+          .clone()
+          .addScaledVector(cheekSideRight, s * cheekSpreadX)
+          .add(new THREE.Vector3(0, cheekOffY, 0))
+          .addScaledVector(headFwd, cheekOffZ);
+        prims.push({
+          kind: 'ellipsoid',
+          a: tupleVec(cPos),
+          b: [cheekRad * 1.05, cheekRad * 0.88, cheekRad * 1.12],
+          startRadius: cheekRad,
+          midRadius: cheekRad,
+          endRadius: cheekRad,
+          curvature: 0,
+          blendScale: 0.48,
+          color: hexToRgbTuple(bp.head.color),
+          boneA: headIdx,
+          partIndex: MONSTER_SDF_PART_INDEX.head,
+        });
       });
     }
 
     // Articulated Lower Jaw Bone (for roaring, breathing fire, and gentle panting)
     const jawPivotPos = headAnchorPos.clone().add(
-      new THREE.Vector3(0, -bp.head.midRadius * 0.48 - bp.head.jawDrop * 0.35, 0)
+      new THREE.Vector3(
+        bp.headJaw.offsetX,
+        bp.headJaw.offsetY - bp.head.jawDrop * 0.35,
+        bp.headJaw.offsetZ
+      )
     );
     const jawBone = registerBone(`MonsterJaw_${h}`, headBone, jawPivotPos);
     const jawIdx = bones.indexOf(jawBone);
 
-    const jawReach = bp.muzzle.enabled ? bp.muzzle.length * 0.86 + bp.head.length * 0.32 : bp.head.length * 0.42;
-    const jawEnd = jawPivotPos.clone().addScaledVector(headFwd, jawReach);
+    const jawEnd = jawPivotPos.clone().addScaledVector(headFwd, bp.headJaw.length);
     jawEnd.y -= bp.head.jawDrop * 0.65;
-    prims.push({
-      kind: 'capsule',
-      a: tupleVec(jawPivotPos),
-      b: tupleVec(jawEnd),
-      oval: [bp.head.jawWidth, 0.62],
-      startRadius: bp.head.midRadius * 0.62,
-      midRadius: (bp.muzzle.enabled ? bp.muzzle.width * 0.88 : bp.head.midRadius * 0.52),
-      endRadius: (bp.muzzle.enabled ? bp.muzzle.width * bp.muzzle.taper * 0.86 : bp.head.endRadius * 0.45),
-      curvature: 0.08,
-      blendScale: 0.52,
-      color: hexToRgbTuple(bp.muzzle.enabled ? bp.muzzle.color : bp.head.color),
-      boneA: jawIdx,
-      boneB: headIdx,
-      boneLerp: 0.25,
-      partIndex: MONSTER_SDF_PART_INDEX.muzzle,
-    });
+    addCapsuleWithGuide('headJaw', jawPivotPos, jawEnd, bp.headJaw, jawIdx, headIdx, 0.25);
 
     // Upper Sculpted Snout / Muzzle
     let muzzleTip = skullFront.clone();
@@ -491,15 +569,19 @@ export function buildQuadrupedMonsterMesh(
 
       // Sculpted Paws / Hooves / Claws / Arachnid Tarsi integrated into SDF clay
       const ps = legCfg.pawScale;
+      const pawLen = THREE.MathUtils.clamp(legCfg.pawLength ?? 1.0, 0.45, 2.2);
+      const pawWid = THREE.MathUtils.clamp(legCfg.pawWidth ?? 1.0, 0.45, 2.2);
+      const pawHgt = THREE.MathUtils.clamp(legCfg.pawHeight ?? 1.0, 0.45, 2.2);
+      const toeSp = THREE.MathUtils.clamp(legCfg.toeSpread ?? 1.0, 0.4, 2.0);
       const footR = legCfg.lower.endRadius * ps;
       if (legCfg.pawStyle === 'hoof') {
         prims.push({
           kind: 'capsule',
           a: tupleVec(pawPos),
-          b: [pawPos.x, Math.max(0.02, pawPos.y - footR * 0.85), pawPos.z + footR * 0.42],
-          oval: [1.08, 1.15],
+          b: [pawPos.x, Math.max(0.02, pawPos.y - footR * 0.85 * pawHgt), pawPos.z + footR * 0.42 * pawLen],
+          oval: [1.08 * pawWid, 1.15 * pawLen],
           startRadius: footR * 0.98,
-          midRadius: footR * 1.18,
+          midRadius: footR * 1.18 * pawHgt,
           endRadius: footR * 1.24,
           curvature: 0.05,
           blendScale: 0.35,
@@ -508,11 +590,12 @@ export function buildQuadrupedMonsterMesh(
           partIndex: MONSTER_SDF_PART_INDEX[partKey],
         });
       } else if (legCfg.pawStyle === 'arachnid') {
-        const tipPt = pawPos.clone().add(new THREE.Vector3(side * footR * 2.2, -footR * 0.75, 0));
+        const tipPt = pawPos.clone().add(new THREE.Vector3(side * footR * 2.2 * pawLen, -footR * 0.75 * pawHgt, 0));
         prims.push({
           kind: 'capsule',
           a: tupleVec(pawPos),
           b: tupleVec(tipPt),
+          oval: [pawWid, 1.0],
           startRadius: footR * 0.95,
           midRadius: footR * 0.65,
           endRadius: Math.max(0.012, footR * 0.25),
@@ -523,12 +606,12 @@ export function buildQuadrupedMonsterMesh(
           partIndex: MONSTER_SDF_PART_INDEX[partKey],
         });
       } else if (legCfg.pawStyle !== 'stump') {
-        const pawFront = pawPos.clone().add(new THREE.Vector3(0, -footR * 0.18, footR * 1.35));
+        const pawFront = pawPos.clone().add(new THREE.Vector3(0, -footR * 0.18 * pawHgt, footR * 1.35 * pawLen));
         prims.push({
           kind: 'capsule',
           a: tupleVec(pawPos),
           b: tupleVec(pawFront),
-          oval: [1.28, 0.82],
+          oval: [1.28 * pawWid, 0.82 * pawHgt],
           startRadius: footR * 1.08,
           midRadius: footR * 1.26,
           endRadius: footR * 1.05,
@@ -542,8 +625,8 @@ export function buildQuadrupedMonsterMesh(
         // Sculpted Claws / Toes
         if (legCfg.pawStyle === 'claw' || legCfg.pawStyle === 'talon') {
           for (const cIdx of [-1, 0, 1]) {
-            const cStart = pawFront.clone().add(new THREE.Vector3(cIdx * footR * 0.55, -footR * 0.12, footR * 0.35));
-            const cEnd = cStart.clone().add(new THREE.Vector3(cIdx * footR * 0.22, -footR * 0.22, footR * 1.05));
+            const cStart = pawFront.clone().add(new THREE.Vector3(cIdx * footR * 0.55 * pawWid * toeSp, -footR * 0.12 * pawHgt, footR * 0.35 * pawLen));
+            const cEnd = cStart.clone().add(new THREE.Vector3(cIdx * footR * 0.22 * toeSp, -footR * 0.22 * pawHgt, footR * 1.05 * pawLen));
             prims.push({
               kind: 'capsule',
               a: tupleVec(cStart),
@@ -586,14 +669,22 @@ export function buildQuadrupedMonsterMesh(
       new THREE.Vector3(bp.tail.offsetX, bp.tail.offsetY, bp.tail.offsetZ + 0.03)
     );
     const tailPts: THREE.Vector3[] = [tailBasePos];
+    const tailPitchRad = THREE.MathUtils.degToRad(bp.tail.pitchDeg ?? 0);
+    const tailSCurve = bp.tail.sCurve ?? 0;
+    const tailTipCurl = bp.tail.tipCurl ?? 0;
     let parentTail: THREE.Object3D = hipsBone;
     for (let i = 0; i < segCount; i++) {
       const f = (i + 1) / segCount;
+      const forwardZ = -f * bp.tail.length * Math.cos(tailPitchRad);
+      const pitchY = f * bp.tail.length * Math.sin(tailPitchRad);
       const segPos = tailBasePos.clone().add(
         new THREE.Vector3(
-          0,
-          Math.sin(f * Math.PI * 0.85) * bp.tail.length * 0.28 * bp.tail.curlUp + f * bp.tail.curlUp * bp.tail.length * 0.35,
-          -f * bp.tail.length
+          Math.sin(f * Math.PI * 2) * tailSCurve * bp.tail.length * 0.18,
+          pitchY +
+            Math.sin(f * Math.PI * 0.85) * bp.tail.length * 0.28 * bp.tail.curlUp +
+            f * bp.tail.curlUp * bp.tail.length * 0.35 +
+            Math.pow(f, 2.2) * tailTipCurl * bp.tail.length * 0.3,
+          forwardZ
         )
       );
       tailPts.push(segPos);
@@ -776,6 +867,7 @@ export function buildQuadrupedMonsterMesh(
 
   const skinnedMesh = new THREE.SkinnedMesh(sdfResult.geometry, clayMat);
   skinnedMesh.name = 'MonsterClaySkinnedMesh';
+  skinnedMesh.userData.isMonsterBody = true;
   skinnedMesh.castShadow = true;
   skinnedMesh.receiveShadow = true;
   skinnedMesh.frustumCulled = false;
@@ -803,9 +895,11 @@ export function buildQuadrupedMonsterMesh(
   const partMeshes: Partial<Record<MonsterPartKey, THREE.Object3D[]>> = {
     eyes: [],
     eyebrows: [],
+    browRidge: [],
     mouth: [],
     teeth: [],
     nose: [],
+    beak: [],
     ears: [],
     horns: [],
     wings: [],
@@ -997,6 +1091,11 @@ export function buildQuadrupedMonsterMesh(
       }
     }
 
+    const pScale = THREE.MathUtils.clamp(eyeCfg.pupilSize ?? 1.0, 0.35, 1.85);
+    const pOffX = THREE.MathUtils.clamp(eyeCfg.pupilOffsetX ?? 0, -0.35, 0.35);
+    const pOffY = THREE.MathUtils.clamp(eyeCfg.pupilOffsetY ?? 0, -0.35, 0.35);
+    const eyelidTiltRad = THREE.MathUtils.degToRad(eyeCfg.eyelidTiltDeg ?? 0);
+
     for (const slot of eyeSlots) {
       const eyeSocket = new THREE.Group();
       const r = eyeCfg.size * slot.scale;
@@ -1004,24 +1103,27 @@ export function buildQuadrupedMonsterMesh(
       scaled.scale.set(r * eyeCfg.aspectX, r * eyeCfg.aspectY, r * eyeCfg.flatness);
       eyeSocket.add(scaled);
 
-      const sclera = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), scleraMat);
+      const sclera = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), scleraMat);
       scaled.add(sclera);
 
-      const irisGeo = createConformingDiscGeo(0.56, 0.56, 1.022, 18, 5);
+      const irisGeo = createConformingDiscGeo(0.56, 0.56, 1.022, 18, 5, pOffX * 0.55, pOffY * 0.55);
       const iris = new THREE.Mesh(irisGeo, irisMat);
       scaled.add(iris);
 
       const pStyle = eyeCfg.pupilStyle;
       const pRx =
-        pStyle === 'catSlit' ? 0.11 : pStyle === 'oval' ? 0.21 : pStyle === 'glow' ? 0.28 : 0.34;
+        (pStyle === 'catSlit' ? 0.11 : pStyle === 'oval' ? 0.21 : pStyle === 'glow' ? 0.28 : 0.34) * pScale;
       const pRy =
-        pStyle === 'catSlit' ? 0.52 : pStyle === 'oval' ? 0.49 : pStyle === 'glow' ? 0.28 : 0.34;
-      const pupil = new THREE.Mesh(createConformingDiscGeo(pRx, pRy, 1.038, 18, 4), pupilMat);
+        (pStyle === 'catSlit' ? 0.52 : pStyle === 'oval' ? 0.49 : pStyle === 'glow' ? 0.28 : 0.34) * pScale;
+      const pupil = new THREE.Mesh(
+        createConformingDiscGeo(pRx, pRy, 1.038, 18, 4, pOffX, pOffY),
+        pupilMat
+      );
       scaled.add(pupil);
 
       if (pStyle === 'glow') {
         const ringRim = new THREE.Mesh(
-          createConformingDiscGeo(0.45, 0.45, 1.032, 18, 4),
+          createConformingDiscGeo(0.45 * pScale, 0.45 * pScale, 1.032, 18, 4, pOffX, pOffY),
           new THREE.MeshBasicMaterial({ color: '#111827' })
         );
         scaled.add(ringRim);
@@ -1029,33 +1131,34 @@ export function buildQuadrupedMonsterMesh(
 
       if (pStyle === 'starry') {
         const starMain = new THREE.Mesh(
-          createConformingStarGeo(0.24, 0.24, 4, 0.3, 1.056, 0.08, 0.09),
+          createConformingStarGeo(0.24, 0.24, 4, 0.3, 1.056, 0.08 + pOffX * 0.5, 0.09 + pOffY * 0.5),
           catchlightMat
         );
         const starSub = new THREE.Mesh(
-          createConformingDiscGeo(0.085, 0.085, 1.056, 10, 2, -0.17, -0.17),
+          createConformingDiscGeo(0.085, 0.085, 1.056, 10, 2, -0.17 + pOffX * 0.5, -0.17 + pOffY * 0.5),
           catchlightMat
         );
         const spec = new THREE.Mesh(
-          createConformingDiscGeo(0.11, 0.11, 1.058, 10, 2, 0.21, 0.22),
+          createConformingDiscGeo(0.11, 0.11, 1.058, 10, 2, 0.21 + pOffX * 0.5, 0.22 + pOffY * 0.5),
           catchlightMat
         );
         scaled.add(starMain, starSub, spec);
       } else {
         const spec = new THREE.Mesh(
-          createConformingDiscGeo(0.14, 0.14, 1.055, 12, 3, 0.17, 0.2),
+          createConformingDiscGeo(0.14, 0.14, 1.055, 12, 3, 0.17 + pOffX * 0.5, 0.2 + pOffY * 0.5),
           catchlightMat
         );
         scaled.add(spec);
       }
 
-      // Animated blinking upper eyelid
+      // Animated blinking upper eyelid (custom organic dome shell)
       const topMinOpen = -Math.PI * 0.44;
       const topMaxClose = Math.PI * 0.48;
       const lidPivot = new THREE.Group();
       lidPivot.rotation.x = THREE.MathUtils.lerp(topMinOpen, topMaxClose, eyeCfg.eyelidRest);
+      lidPivot.rotation.z = (slot.ox >= 0 ? -1 : 1) * eyelidTiltRad;
       const lidMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(1.088, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        createOrganicEyelidDomeGeo(1.088, 18, 12, Math.PI * 0.5),
         eyelidMat
       );
       lidPivot.add(lidMesh);
@@ -1083,6 +1186,33 @@ export function buildQuadrupedMonsterMesh(
         0.55
       );
       partMeshes.eyes?.push(eyeSocket);
+
+      // Sculpted Supraorbital Brow Ridge conforming cleanly to eye socket & SDF forehead
+      if (bp.browRidge.enabled) {
+        hi.headBone.updateMatrixWorld(true);
+        const headWorldInverse = hi.headBone.matrixWorld.clone().invert();
+        const slotSide: 'left' | 'right' | 'center' =
+          Math.abs(slot.ox) < 0.004 ? 'center' : slot.ox > 0 ? 'left' : 'right';
+        const browMesh = buildMonsterBrowRidgeAttachment({
+          slotSide,
+          r,
+          ex: r * eyeCfg.aspectX,
+          ey: r * eyeCfg.aspectY,
+          ez: r * eyeCfg.flatness,
+          eyelidEnabled: true,
+          cfg: bp.browRidge,
+          headColorHex: bp.head.color,
+          eyeSocket,
+          headWorldInverse,
+          headInteriorCenter: hi.headCenter,
+          evaluator,
+          slotIndex: eyeSlots.indexOf(slot),
+        });
+        if (browMesh) {
+          hi.headBone.add(browMesh);
+          partMeshes.browRidge?.push(browMesh);
+        }
+      }
     }
 
     // Expressive Sculpted Eyebrows conformed across 5 SDF surface samples
@@ -1138,9 +1268,10 @@ export function buildQuadrupedMonsterMesh(
         const browMesh = new THREE.Mesh(browGeo, eyebrowMat);
         browMesh.castShadow = true;
         browPivot.add(browMesh);
-        // Smooth spherical end caps matching surface endpoints
+        // Smooth organic SDF end caps matching surface endpoints
         for (const endPt of [samplePts[0], samplePts[samplePts.length - 1]]) {
-          const cap = new THREE.Mesh(new THREE.SphereGeometry(eb.thickness * 0.74, 10, 8), eyebrowMat);
+          const cap = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), eyebrowMat);
+          cap.scale.setScalar(eb.thickness * 0.74);
           cap.position.copy(endPt);
           browPivot.add(cap);
         }
@@ -1251,12 +1382,12 @@ export function buildQuadrupedMonsterMesh(
 
         const earRay = sideRight
           .clone()
-          .multiplyScalar(s * 0.78)
+          .multiplyScalar(s * (0.78 + (bp.ears.offsetX ?? 0) * 3.5))
           .addScaledVector(worldUp, 0.64 + bp.ears.offsetY * 3.5)
           .addScaledVector(fwdDir, -0.22 + bp.ears.offsetZ * 3.5);
         const earFallback = hi.headCenter
           .clone()
-          .addScaledVector(sideRight, s * bp.head.midRadius * 0.78)
+          .addScaledVector(sideRight, s * (bp.head.midRadius * 0.78 + (bp.ears.offsetX ?? 0)))
           .addScaledVector(worldUp, bp.head.midRadius * 0.65 + bp.ears.offsetY)
           .addScaledVector(fwdDir, -bp.head.length * 0.12 + bp.ears.offsetZ);
         const earHit = snapToSdfSurface(evaluator, hi.headCenter, earRay, earFallback, 0.82);
@@ -1386,8 +1517,9 @@ export function buildQuadrupedMonsterMesh(
             .addScaledVector(nRight, s * nw * 0.52)
             .addScaledVector(nUp, 0);
           const sHit = snapToSdfSurface(evaluator, noseOrigin, worldTarget.clone().sub(noseOrigin), worldTarget, 0.78);
-          const pit = new THREE.Mesh(new THREE.SphereGeometry(0.011 * ns, 10, 8), nostrilMat);
-          pit.scale.set(0.84, 1.15, THREE.MathUtils.clamp(depth3D * 0.65, 0.18, 0.65));
+          const pit = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), nostrilMat);
+          const pitR = 0.011 * ns;
+          pit.scale.set(pitR * 0.84, pitR * 1.15, pitR * THREE.MathUtils.clamp(depth3D * 0.65, 0.18, 0.65));
           pit.position.copy(
             nosePivot.worldToLocal(sHit.point.clone().addScaledVector(sHit.normal, 0.0018 + embed))
           );
@@ -1449,8 +1581,9 @@ export function buildQuadrupedMonsterMesh(
             const ny = nc.style === 'snoutPad' ? 0.0 : -nh * 0.16;
             const rfApprox = nc.style === 'snoutPad' ? 0.42 : 0.45;
             const nProj = projectNosePt(nx, ny, rfApprox);
-            const pit = new THREE.Mesh(new THREE.SphereGeometry(0.0075 * ns, 10, 8), nostrilMat);
-            pit.scale.set(0.75, 1.08, 0.45);
+            const pit = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), nostrilMat);
+            const pitR = 0.0075 * ns;
+            pit.scale.set(pitR * 0.75, pitR * 1.08, pitR * 0.45);
             pit.position.copy(nProj.local);
             const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), nProj.normalWorld);
             pit.quaternion.copy(q);
@@ -1460,6 +1593,23 @@ export function buildQuadrupedMonsterMesh(
       }
 
       partMeshes.nose?.push(nosePivot);
+    }
+
+    // Optional Sculpted Avian / Griffin Beak
+    if (bp.beak.enabled) {
+      const beakGrp = buildMonsterBeakAttachment(
+        bp,
+        evaluator,
+        hi.headBone,
+        hi.headCenter,
+        hi.muzzleTip,
+        hi.headFwd,
+        hi.muzzleDir,
+        hi.yawRad
+      );
+      if (beakGrp) {
+        partMeshes.beak?.push(beakGrp);
+      }
     }
 
     // Surface-Conformed 5-Mood Expressive Mouth (Black Void + Inner/Stick-Out Tongue + Separate Teeth Rig)
@@ -1622,7 +1772,8 @@ export function buildQuadrupedMonsterMesh(
         mesh.castShadow = true;
         const capRad = maxRad * 0.22;
         for (const endPt of [pts[0], pts[pts.length - 1]]) {
-          const cap = new THREE.Mesh(new THREE.SphereGeometry(capRad, 8, 6), lipMat);
+          const cap = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), lipMat);
+          cap.scale.setScalar(capRad);
           cap.position.copy(endPt);
           mesh.add(cap);
         }
@@ -1992,8 +2143,9 @@ export function buildQuadrupedMonsterMesh(
       tGeo.computeVertexNormals();
       const stickTongue = new THREE.Mesh(tGeo, tongueMat);
       stickTongue.castShadow = true;
-      const tipCap = new THREE.Mesh(new THREE.SphereGeometry(mw * 0.125, 10, 8), tongueMat);
-      tipCap.scale.set(1.0, 0.34, 0.95);
+      const tipCap = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), tongueMat);
+      const tipR = mw * 0.125;
+      tipCap.scale.set(tipR * 1.0, tipR * 0.34, tipR * 0.95);
       tipCap.position.copy(lipGrp.worldToLocal(tipWorld));
       stickTongue.add(tipCap);
       lipGrp.add(stickTongue);
@@ -2095,6 +2247,11 @@ export function buildQuadrupedMonsterMesh(
     eyebrowMood: bp.eyebrows.mood,
     blueprint: bp,
   };
+
+  if (bp.vertexPaintStrokes && bp.vertexPaintStrokes.length > 0) {
+    prepareObjectForVertexPainting(root);
+    applyVertexPaintStrokesToObject(root, bp.vertexPaintStrokes);
+  }
 
   root.userData.quadrupedRig = rig;
   return root;

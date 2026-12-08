@@ -1,5 +1,12 @@
 import type { CustomClipSlot, CustomMotionPreset } from '../motion';
-import type { CharacterSurfaceCoatConfig, CharacterEyePupilStyle, CharacterMaterialFinish } from './character';
+import type { VertexPaintStroke } from './assets';
+import type {
+  CharacterBeakStyle,
+  CharacterBellyPatchShape,
+  CharacterEyePupilStyle,
+  CharacterMaterialFinish,
+  CharacterSurfaceCoatConfig,
+} from './character';
 
 // Quadruped / Multi-Legged Animal & Fantastical Monster Builder
 // ============================================================================
@@ -57,12 +64,16 @@ export type MonsterPartKey =
   | 'belly'
   | 'neck'
   | 'head'
+  | 'headCrown'
+  | 'headJaw'
   | 'muzzle'
+  | 'beak'
   | 'nose'
   | 'mouth'
   | 'teeth'
   | 'eyes'
   | 'eyebrows'
+  | 'browRidge'
   | 'ears'
   | 'horns'
   | 'frontLegs'
@@ -72,6 +83,7 @@ export type MonsterPartKey =
   | 'tail'
   | 'spikes'
   | 'coat'
+  | 'paint'
   | 'combat';
 
 export type MonsterAttackType =
@@ -152,6 +164,10 @@ export interface MonsterLegPairConfig {
   spiderSplay: number;
   pawStyle: MonsterPawStyle;
   pawScale: number;
+  pawLength?: number;
+  pawWidth?: number;
+  pawHeight?: number;
+  toeSpread?: number;
   clawColor: string;
 }
 
@@ -236,11 +252,48 @@ export interface MonsterEyebrowsConfig {
   color: string;
 }
 
+export interface MonsterBrowRidgeConfig {
+  enabled: boolean;
+  size: number;
+  depth: number;
+  posY: number;
+  thickness: number;
+  edgeThickness: number;
+  width: number;
+  span: number;
+  backTaper: number;
+  tipTaper: number;
+  sharpness: number;
+  tiltDeg: number;
+  color: string;
+}
+
+export interface MonsterBeakConfig {
+  enabled: boolean;
+  style: CharacterBeakStyle;
+  length: number;
+  width: number;
+  height: number;
+  posY: number;
+  pitchDeg: number;
+  hook: number;
+  open: number;
+  color: string;
+  lowerColor: string;
+}
+
 export interface MonsterEarsConfig {
   style: MonsterEarStyle;
   size: number;
   thickness?: number;
   softness?: number;
+  baseScale?: number;
+  tipScale?: number;
+  lengthScale?: number;
+  pointiness?: number;
+  innerScale?: number;
+  innerDepth?: number;
+  offsetX?: number;
   tiltDeg: number;
   spreadDeg: number;
   offsetY: number;
@@ -260,6 +313,10 @@ export interface MonsterEyesConfig {
   height: number;
   depthOffset: number;
   eyelidRest: number;
+  eyelidTiltDeg?: number;
+  pupilSize?: number;
+  pupilOffsetX?: number;
+  pupilOffsetY?: number;
   scleraColor: string;
   irisColor: string;
   pupilColor: string;
@@ -392,7 +449,12 @@ export interface MonsterBlueprint {
   chest?: MonsterSegmentProfile;
   torso?: MonsterSegmentProfile & { archY: number };
   hips?: MonsterSegmentProfile;
-  belly?: MonsterSegmentProfile & { enabled: boolean };
+  belly?: MonsterSegmentProfile & {
+    enabled: boolean;
+    patchShape?: CharacterBellyPatchShape;
+    topReach?: number;
+    bottomReach?: number;
+  };
   neck?: MonsterSegmentProfile & { segments: number; pitchDeg: number; spreadDeg: number };
   head?: MonsterSegmentProfile & {
     crownHeight: number;
@@ -400,22 +462,39 @@ export interface MonsterBlueprint {
     jawWidth: number;
     jawDrop: number;
     craniumTiltDeg: number;
+    cheekPuff?: number;
+    cheekPosX?: number;
+    cheekPosY?: number;
+    cheekPosZ?: number;
   };
+  headCrown?: MonsterSegmentProfile;
+  headJaw?: MonsterSegmentProfile;
   muzzle?: MonsterMuzzleConfig;
+  beak?: MonsterBeakConfig;
   nose?: MonsterNoseConfig;
   mouth?: MonsterMouthConfig;
   teeth?: MonsterTeethConfig;
   eyes?: MonsterEyesConfig;
   eyebrows?: MonsterEyebrowsConfig;
+  browRidge?: MonsterBrowRidgeConfig;
   ears?: MonsterEarsConfig;
   horns?: MonsterHornsConfig;
   frontLegs?: MonsterLegPairConfig;
   rearLegs?: MonsterLegPairConfig;
   midLegs?: MonsterLegPairConfig;
   wings?: MonsterWingsConfig;
-  tail?: MonsterSegmentProfile & { segments: number; curlUp: number; tipScale: number; tipColor: string };
+  tail?: MonsterSegmentProfile & {
+    segments: number;
+    curlUp: number;
+    sCurve?: number;
+    tipCurl?: number;
+    pitchDeg?: number;
+    tipScale: number;
+    tipColor: string;
+  };
   spikes?: MonsterSpikesConfig;
   surfaceCoat?: CharacterSurfaceCoatConfig;
+  vertexPaintStrokes?: VertexPaintStroke[];
 
   /** 3D Orthogonal Sketch Extrusion Profiles (legacy) */
   sketchProfiles?: Record<string, MonsterSketchProfiles>;

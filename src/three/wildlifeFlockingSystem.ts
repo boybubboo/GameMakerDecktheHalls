@@ -14,6 +14,11 @@ import {
   IslandTerrain,
   sampleLevelHeight,
 } from '../utils/terrain';
+import {
+  polygonizeSdfToGeometry,
+  SdfFieldEvaluator,
+  type SdfPrimitive,
+} from './sdfMarchingCubes';
 
 /**
  * Living GPU-Instanced Wildlife Flocking & Cave Ambient System.
@@ -106,68 +111,76 @@ function mirrorGeometryX(src: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 
 function buildSculptedBirdBodyGeometry(): THREE.BufferGeometry {
-  // Streamlined bird body facing +Z (beak at +Z, fanned tail at -Z), matching FX spawner birds
-  const positions: number[] = [];
-  const pushTri = (
-    a: [number, number, number],
-    b: [number, number, number],
-    c: [number, number, number]
-  ) => {
-    positions.push(...a, ...b, ...c);
-  };
-
-  const nose: [number, number, number] = [0, 0.08, 0.72];
-  const headRing: [number, number, number][] = [
-    [0, 0.2, 0.44],
-    [0.12, 0.09, 0.42],
-    [0, -0.02, 0.44],
-    [-0.12, 0.09, 0.42],
+  // Organic SDF streamlined bird body facing +Z (beak at +Z, fanned tail at -Z)
+  const white: [number, number, number] = [1, 1, 1];
+  const prims: SdfPrimitive[] = [
+    {
+      kind: 'capsule',
+      a: [0, 0.02, -0.32],
+      b: [0, 0.05, 0.28],
+      oval: [0.95, 1.02],
+      startRadius: 0.1,
+      midRadius: 0.185,
+      endRadius: 0.135,
+      curvature: 0.02,
+      blendScale: 0.45,
+      color: white,
+      boneA: 0,
+    },
+    {
+      kind: 'ellipsoid',
+      a: [0, 0.09, 0.4],
+      b: [0.125, 0.12, 0.14],
+      startRadius: 0.12,
+      midRadius: 0.12,
+      endRadius: 0.12,
+      curvature: 0,
+      blendScale: 0.35,
+      color: white,
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 0.085, 0.48],
+      b: [0, 0.075, 0.72],
+      startRadius: 0.055,
+      midRadius: 0.036,
+      endRadius: 0.015,
+      curvature: 0,
+      blendScale: 0.2,
+      color: white,
+      boneA: 0,
+    },
+    // Fanned aerodynamic tail feathers (-Z)
+    {
+      kind: 'capsule',
+      a: [0, 0.02, -0.32],
+      b: [-0.18, 0.05, -0.74],
+      oval: [1.35, 0.32],
+      startRadius: 0.07,
+      midRadius: 0.08,
+      endRadius: 0.032,
+      curvature: 0,
+      blendScale: 0.25,
+      color: white,
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 0.02, -0.32],
+      b: [0.18, 0.05, -0.74],
+      oval: [1.35, 0.32],
+      startRadius: 0.07,
+      midRadius: 0.08,
+      endRadius: 0.032,
+      curvature: 0,
+      blendScale: 0.25,
+      color: white,
+      boneA: 0,
+    },
   ];
-  const chestRing: [number, number, number][] = [
-    [0, 0.19, 0.12],
-    [0.2, 0.03, 0.1],
-    [0, -0.15, 0.12],
-    [-0.2, 0.03, 0.1],
-  ];
-  const hipRing: [number, number, number][] = [
-    [0, 0.11, -0.34],
-    [0.12, 0.0, -0.34],
-    [0, -0.08, -0.34],
-    [-0.12, 0.0, -0.34],
-  ];
-  const tailTipL: [number, number, number] = [-0.24, 0.07, -0.78];
-  const tailTipC: [number, number, number] = [0, 0.05, -0.7];
-  const tailTipR: [number, number, number] = [0.24, 0.07, -0.78];
-
-  const stitchRing = (
-    r1: [number, number, number][],
-    r2: [number, number, number][]
-  ) => {
-    for (let i = 0; i < 4; i++) {
-      const j = (i + 1) % 4;
-      pushTri(r1[i], r2[i], r2[j]);
-      pushTri(r1[i], r2[j], r1[j]);
-    }
-  };
-
-  for (let i = 0; i < 4; i++) {
-    const j = (i + 1) % 4;
-    pushTri(nose, headRing[i], headRing[j]);
-  }
-  stitchRing(headRing, chestRing);
-  stitchRing(chestRing, hipRing);
-
-  // Fanned tail feathers (double-sided)
-  pushTri(hipRing[0], tailTipR, tailTipC);
-  pushTri(hipRing[0], tailTipC, tailTipL);
-  pushTri(hipRing[2], tailTipC, tailTipR);
-  pushTri(hipRing[2], tailTipL, tailTipC);
-  pushTri(hipRing[1], tailTipR, hipRing[0]);
-  pushTri(hipRing[3], hipRing[0], tailTipL);
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.computeVertexNormals();
+  const geo = polygonizeSdfToGeometry(new SdfFieldEvaluator(prims, 0.055), 1, 22, false).geometry;
+  geo.deleteAttribute('color');
   geo.computeBoundingSphere();
   return geo;
 }
@@ -189,19 +202,64 @@ function buildBirdRightWingGeometry(): THREE.BufferGeometry {
 }
 
 function createStylizedFishGeometry(): THREE.BufferGeometry {
-  // Sleek diamond body + forked tail (tail Z < 0 drives TSL sinusoidal swim wiggle)
-  const positions = new Float32Array([
-    // Top dorsal diamond
-    0, 0.09, 0.26, -0.08, 0, -0.06, 0.08, 0, -0.06,
-    0, 0.09, 0.26, 0.08, 0, -0.06, 0, 0.02, -0.26,
-    0, 0.09, 0.26, 0, 0.02, -0.26, -0.08, 0, -0.06,
-    // Tail fin
-    0, 0.02, -0.22, 0, 0.12, -0.44, 0, -0.1, -0.44,
-    0, 0.02, -0.22, 0, -0.1, -0.44, 0, 0.12, -0.44,
-  ]);
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geo.computeVertexNormals();
+  // Organic SDF fish body + dorsal & forked tail fin (tail Z < 0 drives TSL swim wiggle)
+  const white: [number, number, number] = [1, 1, 1];
+  const prims: SdfPrimitive[] = [
+    {
+      kind: 'capsule',
+      a: [0, 0.0, -0.2],
+      b: [0, 0.01, 0.24],
+      oval: [0.65, 1.05],
+      startRadius: 0.032,
+      midRadius: 0.095,
+      endRadius: 0.055,
+      curvature: 0.01,
+      blendScale: 0.35,
+      color: white,
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 0.08, 0.02],
+      b: [0, 0.14, -0.08],
+      oval: [0.28, 1.1],
+      startRadius: 0.03,
+      midRadius: 0.026,
+      endRadius: 0.014,
+      curvature: 0,
+      blendScale: 0.2,
+      color: white,
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 0.01, -0.2],
+      b: [0, 0.1, -0.41],
+      oval: [0.24, 1.1],
+      startRadius: 0.028,
+      midRadius: 0.036,
+      endRadius: 0.016,
+      curvature: 0.02,
+      blendScale: 0.18,
+      color: white,
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 0.01, -0.2],
+      b: [0, -0.09, -0.4],
+      oval: [0.24, 1.1],
+      startRadius: 0.028,
+      midRadius: 0.034,
+      endRadius: 0.015,
+      curvature: -0.02,
+      blendScale: 0.18,
+      color: white,
+      boneA: 0,
+    },
+  ];
+  const geo = polygonizeSdfToGeometry(new SdfFieldEvaluator(prims, 0.045), 1, 22, false).geometry;
+  geo.deleteAttribute('color');
   geo.computeBoundingSphere();
   return geo;
 }
@@ -473,7 +531,15 @@ export class WildlifeFlockingSystem {
     if (anchors.length === 0) return;
 
     const count = Math.min(maxCount, anchors.length * 5);
-    const geo = new THREE.SphereGeometry(0.042, 6, 5);
+    const geo = polygonizeSdfToGeometry(
+      new SdfFieldEvaluator(
+        [{ kind: 'ellipsoid', a: [0, 0, 0], b: [0.042, 0.042, 0.042], startRadius: 0.042, midRadius: 0.042, endRadius: 0.042, curvature: 0, blendScale: 1, color: [1, 1, 1], boneA: 0 }],
+        0.008
+      ),
+      0,
+      8,
+      false
+    ).geometry;
     const mat = new MeshBasicNodeMaterial({
       color: '#FFFFFF',
       transparent: true,

@@ -3,6 +3,7 @@ import type {
   CharacterMaterialFinish,
   CharacterSurfaceCoatConfig,
 } from '../../types/maker';
+import { evaluateFurDensityMultiplierAt } from '../furDensityPainter';
 import type { ResolvedMonsterBlueprint } from './types';
 
 export function hexToRgbTuple(hex: string): [number, number, number] {
@@ -311,21 +312,35 @@ export function buildMonsterSurfaceCoat(
     const wChest = partWeights[base + 0] / 255;
     const wTorso = partWeights[base + 1] / 255;
     const wHips = partWeights[base + 2] / 255;
+    const wBelly = partWeights[base + 3] / 255;
     const wNeck = partWeights[base + 4] / 255;
     const wHead = partWeights[base + 5] / 255;
     const wMuzzle = partWeights[base + 6] / 255;
     const wLegs = (partWeights[base + 7] + partWeights[base + 8] + partWeights[base + 9]) / 255;
     const wTail = partWeights[base + 10] / 255;
+    const wHeadExtra = (partWeights[base + 11] + partWeights[base + 12]) / 255;
 
-    const totalW = Math.max(1e-4, wChest + wTorso + wHips + wNeck + wHead + wMuzzle + wLegs + wTail);
-    const nHead = (wHead + wMuzzle) / totalW;
-    const nBody = (wChest + wTorso + wHips + wNeck) / totalW;
+    const totalW = Math.max(
+      1e-4,
+      wChest + wTorso + wHips + wBelly + wNeck + wHead + wMuzzle + wLegs + wTail + wHeadExtra
+    );
+    const nHead = (wHead + wMuzzle + wHeadExtra) / totalW;
+    const nBody = (wChest + wTorso + wHips + wBelly + wNeck) / totalW;
+    const nBelly = wBelly / totalW;
     const nLegs = wLegs / totalW;
     const nTail = wTail / totalW;
 
-    const lenMult = nHead * faceLenScale + nBody * torsoLenScale + nLegs * limbLenScale + nTail * tailLenScale;
+    const bellyLenMult = THREE.MathUtils.clamp(coat.bellyFurLength ?? torsoLenScale, 0.1, 2.4);
+    const bellyDensMult = THREE.MathUtils.clamp(coat.bellyFurDensity ?? 1.0, 0.0, 2.5);
+    const lenMult =
+      nHead * faceLenScale +
+      Math.max(0, nBody - nBelly) * torsoLenScale +
+      nBelly * bellyLenMult +
+      nLegs * limbLenScale +
+      nTail * tailLenScale;
     const thickMult = nHead * 0.72 + (nBody + nLegs + nTail) * 1.0;
-    return { lenMult, thickMult, densityMult: 1.0 };
+    const regionalDensityMult = Math.max(0.05, 1 - nBelly + nBelly * bellyDensMult);
+    return { lenMult, thickMult, densityMult: regionalDensityMult };
   };
 
   const triCount = indexAttr.count / 3;
@@ -346,6 +361,8 @@ export function buildMonsterSurfaceCoat(
   }
   const candidates: QuadTri[] = [];
   let totalAreaWeight = 0;
+  const densityStrokes = coat.furDensityStrokes;
+  const hasDensityMap = Boolean(densityStrokes && densityStrokes.length > 0);
 
   for (let t = 0; t < triCount; t++) {
     const i0 = indexAttr.getX(t * 3);
@@ -365,7 +382,21 @@ export function buildMonsterSurfaceCoat(
     const m0 = getQuadrupedRegionMetrics(i0);
     const m1 = getQuadrupedRegionMetrics(i1);
     const m2 = getQuadrupedRegionMetrics(i2);
-    const weight = area;
+    const regDens = (m0.densityMult + m1.densityMult + m2.densityMult) / 3;
+    let mapMult = 1.0;
+    if (hasDensityMap) {
+      const cx = (pA.x + pB.x + pC.x) / 3;
+      const cy = (pA.y + pB.y + pC.y) / 3;
+      const cz = (pA.z + pB.z + pC.z) / 3;
+      mapMult = THREE.MathUtils.clamp(
+        evaluateFurDensityMultiplierAt(cx, cy, cz, densityStrokes).multiplier,
+        0,
+        3.8
+      );
+      if (mapMult < 0.04) continue;
+    }
+
+    const weight = area * regDens * mapMult;
     totalAreaWeight += weight;
     candidates.push({
       i0,
@@ -410,7 +441,10 @@ export function buildMonsterSurfaceCoat(
   const sideDir = new THREE.Vector3();
   const bladeNorm = new THREE.Vector3();
   const coatTipCol = new THREE.Color(coat.tipColor || '#FDE68A');
-  const customBaseCol = coat.useCustomBaseColor && coat.baseColor ? new THREE.Color(coat.baseColor) : null;
+  const customBaseCol =
+    (coat.useCustomBaseColor || coat.customBaseColorEnabled) && coat.baseColor
+      ? new THREE.Color(coat.baseColor)
+      : null;
 
   let acc = hashInt01(73) * (totalAreaWeight / targetClusters);
   const stepWeight = totalAreaWeight / targetClusters;

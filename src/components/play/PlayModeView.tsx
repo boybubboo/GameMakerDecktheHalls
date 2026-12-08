@@ -4774,9 +4774,11 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
         }
         targetRt.hostileTriggered = true;
         targetRt.kind = 'baddie';
-        targetRt.aiState = 'chase';
+        if (targetRt.aiState !== 'stagger' && targetRt.aiState !== 'getup') {
+          targetRt.aiState = 'chase';
+        }
         targetRt.behaviorChaseOrdered = true;
-        targetRt.attackCooldown = 0.65;
+        targetRt.attackCooldown = Math.max(targetRt.attackCooldown, 0.85);
         targetRt.aggroShouted = true;
         if (!targetRt.baddieAI) {
           targetRt.baddieAI = resolveBaddieAIConfig({
@@ -8802,7 +8804,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             fromY: number,
             dirX: number,
             dirZ: number,
-            maxShallowWater = 0.72
+            maxShallowWater = 1.45
           ): {
             ok: boolean;
             reason: 'ok' | 'slope' | 'water' | 'obstacle';
@@ -12530,17 +12532,17 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               targetHeadX = 0.02;
               targetLegLX = -0.78;
               targetLegRX = -0.78;
-              targetArmLX = -0.75 + bounceR * 0.8;
-              targetArmRX = -0.75 + bounceR * 0.8;
-              targetArmLY = -0.42;
-              targetArmRY = 0.42;
-              targetArmLZ = 0.58;
-              targetArmRZ = -0.58;
-              targetForearmLX = -1.15;
-              targetForearmRX = -1.15;
-              targetForearmLY = 0.58;
-              targetForearmRY = -0.58;
-              targetForearmRZ = 0.18;
+              targetArmLX = -0.92 + bounceR * 0.8;
+              targetArmRX = -0.92 + bounceR * 0.8;
+              targetArmLY = 0.32;
+              targetArmRY = -0.32;
+              targetArmLZ = 0.12;
+              targetArmRZ = -0.12;
+              targetForearmLX = -1.32;
+              targetForearmRX = -1.32;
+              targetForearmLY = -0.24;
+              targetForearmRY = 0.24;
+              targetForearmRZ = 0;
             } else if (isSitting) {
               targetBodyY = -0.43;
               targetLegLX = -1.26;
@@ -14354,13 +14356,13 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 const powerStrikeBonus = heroSkillSet.has('powerStrike') ? 1.25 : 1;
                 const directionalMult = isRearHit ? 1.24 : isFlankHit ? 1.12 : 1.0;
                 const knockSpeed =
-                  (rt.isBoss ? 8.2 : 14.2) *
+                  (rt.isBoss ? 5.2 : 7.8) *
                   powerStrikeBonus *
                   directionalMult *
-                  (rt.monsterAbility === 'thickFat' ? 0.58 : 1);
-                rt.vx = nx * knockSpeed + (isFlankHit ? -bRightX * Math.sign(hitSideDot) * 2.2 : 0);
-                rt.vz = nz * knockSpeed + (isFlankHit ? -bRightZ * Math.sign(hitSideDot) * 2.2 : 0);
-                rt.vy = (rt.isBoss ? 2.9 : 4.8) * (rt.monsterAbility === 'thickFat' ? 0.68 : 1);
+                  (rt.monsterAbility === 'thickFat' ? 0.6 : 1);
+                rt.vx = nx * knockSpeed + (isFlankHit ? -bRightX * Math.sign(hitSideDot) * 1.4 : 0);
+                rt.vz = nz * knockSpeed + (isFlankHit ? -bRightZ * Math.sign(hitSideDot) * 1.4 : 0);
+                rt.vy = (rt.isBoss ? 1.8 : 2.5) * (rt.monsterAbility === 'thickFat' ? 0.65 : 1);
                 rt.hitFlashTimer = 0.22;
                 rt.recoilPitch = isRearHit ? 0.72 : -0.74;
                 rt.recoilRoll = isFlankHit
@@ -14423,12 +14425,13 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   gameElapsed - (rt.lastKnockdownAt ?? -10) >= 2.6
                 ) {
                   didKnockdownEnemy = true;
-                  rt.knockdownTimer = rt.isBoss ? 0.72 : 1.05;
+                  rt.knockdownTimer = rt.isBoss ? 0.68 : 0.95;
                   rt.lastKnockdownAt = gameElapsed;
                   rt.aiState = 'stagger';
                   rt.stateTimer = rt.knockdownTimer;
-                  rt.recoilPitch = -1.18;
-                  rt.attackCooldown = Math.max(rt.attackCooldown, rt.knockdownTimer + 0.45);
+                  rt.wasKnockedDown = true;
+                  rt.recoilPitch = -1.22;
+                  rt.attackCooldown = Math.max(rt.attackCooldown, rt.knockdownTimer + 0.85);
                 }
                 pulseGamepadRumble(
                   didKnockdownEnemy ? 140 : 75,
@@ -14460,8 +14463,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   // Stagger enemy and interrupt windup (boss keeps poise only during active strike)
                   if (!(rt.isBoss && rt.aiState === 'strike') && !didKnockdownEnemy) {
                     rt.aiState = 'stagger';
-                    rt.stateTimer = rt.isBoss ? 0.32 : 0.48;
-                    rt.attackCooldown = Math.max(rt.attackCooldown, 0.58);
+                    rt.stateTimer = rt.isBoss ? 0.32 : 0.46;
+                    rt.wasKnockedDown = false;
+                    rt.attackCooldown = Math.max(rt.attackCooldown, 0.72);
                   }
                   if (rt.isBoss && rt.health === Math.ceil(rt.maxHealth / 2)) {
                     shakeTimer = 0.4;
@@ -15827,11 +15831,11 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 const hitFrontDot = dirX * bFwdX + dirZ * bFwdZ;
                 const hitSideDot = dirX * bRightX + dirZ * bRightZ;
                 const kbForce =
-                  (kind === 'boulder' ? (rt.isBoss ? 11.5 : 18.5) : rt.isBoss ? 7.0 : 12.2) *
+                  (kind === 'boulder' ? (rt.isBoss ? 6.5 : 9.5) : rt.isBoss ? 4.2 : 6.8) *
                   (rt.monsterAbility === 'thickFat' ? 0.65 : 1);
                 rt.vx = dirX * kbForce;
                 rt.vz = dirZ * kbForce;
-                rt.vy = kind === 'boulder' ? (rt.isBoss ? 4.2 : 6.4) : rt.isBoss ? 2.6 : 4.2;
+                rt.vy = kind === 'boulder' ? (rt.isBoss ? 2.2 : 3.0) : rt.isBoss ? 1.4 : 2.2;
                 rt.hitFlashTimer = 0.25;
                 rt.recoilPitch = hitFrontDot > 0.35 ? 0.85 : -0.85;
                 rt.recoilRoll = hitSideDot > 0 ? -0.62 : 0.62;
@@ -15852,8 +15856,13 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   beginBaddieDeath(rt, dirX, dirZ);
                 } else if (!(rt.isBoss && rt.aiState === 'strike')) {
                   rt.aiState = 'stagger';
-                  rt.stateTimer = kind === 'boulder' ? 0.85 : 0.52;
-                  rt.attackCooldown = Math.max(rt.attackCooldown, 0.75);
+                  rt.stateTimer = kind === 'boulder' ? 0.85 : 0.48;
+                  rt.wasKnockedDown = kind === 'boulder';
+                  if (kind === 'boulder') {
+                    rt.knockdownTimer = 0.85;
+                    rt.recoilPitch = -1.22;
+                  }
+                  rt.attackCooldown = Math.max(rt.attackCooldown, kind === 'boulder' ? 1.5 : 0.75);
                 }
               },
               onRockImpactGround: (kind, ix, iy, iz) => {
@@ -18885,9 +18894,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               if (rt.talkBeforeFight && !rt.hostileTriggered) {
                 if (rt.health < rt.maxHealth) {
                   rt.hostileTriggered = true;
-                  rt.aiState = 'chase';
                   rt.behaviorChaseOrdered = true;
                   if (rt.hpBar) rt.hpBar.group.visible = true;
+                  if (rt.aiState !== 'stagger' && rt.aiState !== 'getup') {
+                    rt.aiState = 'chase';
+                  }
+                  rt.attackCooldown = Math.max(rt.attackCooldown, 1.0);
                 } else {
                   const baseGY = sampleLevelHeight(activeLevel, rt.x, rt.z, rt.mesh.position.y) + (rt.elevationY ?? 0);
                   rt.mesh.position.set(rt.x, baseGY, rt.z);
@@ -18948,13 +18960,15 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 }
               }
 
-              if ((rt.knockdownTimer ?? 0) > 0) {
+              if ((rt.knockdownTimer ?? 0) > 0 && rt.aiState === 'stagger') {
                 rt.knockdownTimer = Math.max(0, (rt.knockdownTimer ?? 0) - simDt);
-                rt.recoilPitch = -1.15;
-              } else {
+                rt.recoilPitch = -1.18;
+              } else if (rt.aiState !== 'getup') {
                 rt.recoilPitch = THREE.MathUtils.damp(rt.recoilPitch, 0, 9.5, dt);
               }
-              rt.recoilRoll = THREE.MathUtils.damp(rt.recoilRoll, 0, 9.5, dt);
+              if (rt.aiState !== 'getup') {
+                rt.recoilRoll = THREE.MathUtils.damp(rt.recoilRoll, 0, 9.5, dt);
+              }
 
               const aiCfg =
                 rt.baddieAI ??
@@ -18977,7 +18991,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 );
                 rt.x = kx;
                 rt.z = kz;
-                const drag = rt.aiState === 'strike' ? 5.2 : 7.4;
+                const drag =
+                  rt.aiState === 'stagger' || rt.aiState === 'getup'
+                    ? 9.5
+                    : rt.aiState === 'strike'
+                    ? 5.2
+                    : 7.4;
                 rt.vx = THREE.MathUtils.damp(rt.vx, 0, drag, dt);
                 rt.vz = THREE.MathUtils.damp(rt.vz, 0, drag, dt);
               } else {
@@ -18999,6 +19018,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 rt.alive &&
                 rt.aiState !== 'dying' &&
                 rt.aiState !== 'stagger' &&
+                rt.aiState !== 'getup' &&
                 rt.health < rt.maxHealth
               ) {
                 rt.regenTimer += simDt;
@@ -19023,15 +19043,16 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
 
               const dxToHero = heroX - rt.x;
               const dzToHero = heroZ - rt.z;
-              const invDist = dist > 0.01 ? 1 / dist : 0;
+              const curDistToHero = Math.hypot(dxToHero, dzToHero);
+              const invDist = curDistToHero > 0.01 ? 1 / curDistToHero : 0;
               const faceX = Math.sin(rt.mesh.rotation.y);
               const faceZ = Math.cos(rt.mesh.rotation.y);
-              const sightDot = dist > 0.01 ? (dxToHero * invDist) * faceX + (dzToHero * invDist) * faceZ : 1;
+              const sightDot = curDistToHero > 0.01 ? (dxToHero * invDist) * faceX + (dzToHero * invDist) * faceZ : 1;
               const sightCos = Math.cos((((aiCfg.sightAngleDeg ?? 120) * 0.5) * Math.PI) / 180);
               const aggroRange = aiCfg.aggroRange;
-              const inSpatial = sameInterior && dist <= aggroRange;
-              const inSight = sameInterior && dist <= aggroRange * 1.22 && sightDot >= sightCos;
-              const damagedAggro = sameInterior && rt.health < rt.maxHealth && dist <= aggroRange * 1.35;
+              const inSpatial = sameInterior && curDistToHero <= aggroRange;
+              const inSight = sameInterior && curDistToHero <= aggroRange * 1.22 && sightDot >= sightCos;
+              const damagedAggro = sameInterior && rt.health < rt.maxHealth && curDistToHero <= aggroRange * 1.35;
               const heroDetected = sameInterior && (
                 aiCfg.detectionMode === 'spatial'
                   ? inSpatial || damagedAggro
@@ -19297,8 +19318,33 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 }
               } else if (rt.aiState === 'stagger') {
                 rt.stateTimer -= simDt;
+                // Wait for both the stagger timer to expire AND the baddie to touch the ground
+                if (rt.stateTimer <= 0 && rt.yOffset <= 0.05) {
+                  if (rt.wasKnockedDown) {
+                    rt.aiState = 'getup';
+                    rt.stateTimer = 0.75;
+                    rt.wasKnockedDown = false;
+                    rt.attackCooldown = Math.max(rt.attackCooldown, 0.95);
+                  } else {
+                    rt.aiState = heroDetected || rt.behaviorChaseOrdered ? 'chase' : 'patrol';
+                  }
+                }
+              } else if (rt.aiState === 'getup') {
+                rt.stateTimer -= simDt;
+                rt.vx = 0;
+                rt.vz = 0;
+                const getUpProg = THREE.MathUtils.clamp(1 - rt.stateTimer / 0.75, 0, 1);
+                rt.recoilPitch = THREE.MathUtils.lerp(-1.18, 0, getUpProg);
+                rt.recoilRoll = THREE.MathUtils.lerp(rt.recoilRoll, 0, getUpProg);
+                if (curDistToHero > 0.1) {
+                  const targetYaw = Math.atan2(dxToHero, dzToHero);
+                  const yDiff = Math.atan2(Math.sin(targetYaw - rt.mesh.rotation.y), Math.cos(targetYaw - rt.mesh.rotation.y));
+                  rt.mesh.rotation.y += yDiff * Math.min(1, dt * 6.5);
+                }
                 if (rt.stateTimer <= 0) {
-                  rt.aiState = heroDetected ? 'chase' : 'patrol';
+                  rt.recoilPitch = 0;
+                  rt.recoilRoll = 0;
+                  rt.aiState = heroDetected || rt.behaviorChaseOrdered ? 'chase' : 'patrol';
                 }
               } else if (rt.aiState === 'landing') {
                 rt.stateTimer -= simDt;
@@ -19773,8 +19819,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     rt.targetFlightY = aiCfg.hoverAttackHeight;
                   }
                 }
-                const dx = dist > 0.01 ? dxToHero * invDist : Math.sin(rt.mesh.rotation.y);
-                const dz = dist > 0.01 ? dzToHero * invDist : Math.cos(rt.mesh.rotation.y);
+                const dx = curDistToHero > 0.01 ? dxToHero * invDist : Math.sin(rt.mesh.rotation.y);
+                const dz = curDistToHero > 0.01 ? dzToHero * invDist : Math.cos(rt.mesh.rotation.y);
                 rt.mesh.rotation.y = Math.atan2(dx, dz);
 
                 if (rt.behaviorAttackQueue) {
@@ -19787,7 +19833,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 const wantReach = attackReach;
 
                 if (
-                  dist <= wantReach &&
+                  curDistToHero <= wantReach &&
                   rt.attackCooldown <= 0 &&
                   !(enforceAirLand && rt.mustLandBeforeAttack)
                 ) {
@@ -19842,7 +19888,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     canFly && (actionDef.category === 'breath' || actionDef.category === 'spell')
                       ? 4.6
                       : 1.15;
-                  if (dist > idealStopDist) {
+                  if (curDistToHero > idealStopDist) {
                     const flyChaseMult = canFly && rt.flightY > 0.35 ? 1.18 : 1.0;
                     let steerX = dx;
                     let steerZ = dz;
@@ -20138,10 +20184,14 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     : 'windup_headSway3';
                 const bSlot: CustomClipSlot = bLogicTarget
                   ? bLogicTarget.slot
-                  : rt.aiState === 'dying' || (rt.knockdownTimer ?? 0) > 0
+                  : rt.aiState === 'dying'
                   ? 'dying'
+                  : rt.aiState === 'stagger' && ((rt.knockdownTimer ?? 0) > 0 || rt.wasKnockedDown)
+                  ? 'knockdown'
                   : rt.aiState === 'stagger'
                   ? 'stagger'
+                  : rt.aiState === 'getup'
+                  ? 'getUp'
                   : rt.aiState === 'windup' || rt.aiState === 'landing'
                   ? bWindupSlot
                   : rt.aiState === 'strike'
@@ -20246,6 +20296,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   qProg = 1 - Math.max(0, rt.stateTimer / Math.max(0.1, rt.dyingDuration));
                 } else if (rt.aiState === 'stagger') {
                   qState = 'stagger';
+                } else if (rt.aiState === 'getup') {
+                  qState = 'stagger';
+                  qProg = THREE.MathUtils.clamp(1 - rt.stateTimer / 0.75, 0, 1);
                 } else if (rt.aiState === 'windup') {
                   qState = 'windup';
                   qProg = 1 - Math.max(0, rt.stateTimer / Math.max(0.05, windupTotal));
@@ -20261,7 +20314,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 }
                 const spdNorm = rt.aiState === 'chase' ? 0.92 : movingBaddie ? 0.54 : 0;
                 const bMood: CreatureExpressionMood =
-                  rt.aiState === 'strike' || rt.aiState === 'stagger'
+                  rt.aiState === 'strike' || rt.aiState === 'stagger' || rt.aiState === 'getup'
                     ? 'open'
                     : rt.aiState === 'windup' || rt.aiState === 'chase'
                       ? 'angry'
@@ -20406,7 +20459,13 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     if (rt.aiState === 'dying') {
                       rt.customInst.setAction('dying', 0.08);
                     } else if (rt.aiState === 'stagger') {
-                      rt.customInst.setAction('stagger', 0.08);
+                      if (rt.wasKnockedDown || (rt.knockdownTimer ?? 0) > 0) {
+                        rt.customInst.setAction('knockdown', 0.1);
+                      } else {
+                        rt.customInst.setAction('hurt', 0.08);
+                      }
+                    } else if (rt.aiState === 'getup') {
+                      rt.customInst.setAction('getUp', 0.12);
                     } else if (rt.aiState === 'strike' || rt.aiState === 'windup') {
                       rt.customInst.setAction('attack', 0.08);
                     } else if (rt.aiState === 'chase' || (movingBaddie && rt.behaviorFleeOrdered)) {

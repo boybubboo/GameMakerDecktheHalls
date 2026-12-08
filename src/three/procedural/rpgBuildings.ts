@@ -1301,7 +1301,7 @@ export function buildRpgCustomPropOrBuildingMesh(entity: LevelEntity): THREE.Gro
     return root;
   }
 
-  // 3b. Free-Roaming River-Pasture Horse (Sculpted, Un-tethered, Articulated Legs & Flowing Mane)
+  // 3b. Free-Roaming River-Pasture Horse (Organic SDF Marching Cubes SkinnedMesh + Articulated Legs & Flowing Mane)
   if (
     lowerNotes.includes('freepasturehorse') ||
     lowerNotes.includes('pasturehorse') ||
@@ -1312,244 +1312,19 @@ export function buildRpgCustomPropOrBuildingMesh(entity: LevelEntity): THREE.Gro
     const isLight = tint && tint.toLowerCase().includes('b8');
     const coatHex = tint || '#7A3E1D';
     const maneHex = isDark ? '#F3E5AB' : isLight ? '#F8FAFC' : '#24140B';
-    const coatMat = new THREE.MeshStandardMaterial({ color: coatHex, roughness: 0.68 });
-    const maneMat = new THREE.MeshStandardMaterial({ color: maneHex, roughness: 0.85 });
-    const blazeMat = new THREE.MeshStandardMaterial({ color: '#F8FAFC', roughness: 0.72 });
-    const muzzleMat = new THREE.MeshStandardMaterial({ color: '#3F2A22', roughness: 0.65 });
-    const hoofMat = new THREE.MeshStandardMaterial({ color: '#1C1917', roughness: 0.55 });
-    const eyeMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.14 });
-    const specMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
-
-    const bodyGrp = new THREE.Group();
-    bodyGrp.position.set(0, 1.12, 0);
-
-    // Sculpted ribcage barrel, muscular chest, sloped shoulder & rounded hindquarters
-    const barrel = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.92, 8, 14), coatMat);
-    barrel.rotation.x = Math.PI * 0.5;
-    barrel.scale.set(0.95, 1.0, 1.06);
-    barrel.castShadow = true;
-    barrel.receiveShadow = true;
-
-    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), coatMat);
-    chest.position.set(0, 0.02, 0.44);
-    chest.scale.set(0.92, 1.04, 1.06);
-    chest.castShadow = true;
-
-    const rump = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 10), coatMat);
-    rump.position.set(0, 0.04, -0.46);
-    rump.scale.set(0.96, 1.05, 1.08);
-    rump.castShadow = true;
-
-    bodyGrp.add(barrel, chest, rump);
-
-    // Four articulated leg pivots facing +Z forward (FL, FR, BL, BR)
-    const buildHorseLeg = (lx: number, lz: number, isBack: boolean): THREE.Group => {
-      const legPivot = new THREE.Group();
-      legPivot.position.set(lx, -0.08, lz);
-      const thigh = new THREE.Mesh(
-        new THREE.CapsuleGeometry(isBack ? 0.105 : 0.085, 0.34, 6, 8),
-        coatMat
-      );
-      thigh.position.set(0, -0.22, isBack ? -0.02 : 0.01);
-      thigh.rotation.x = isBack ? -0.14 : 0.06;
-      thigh.castShadow = true;
-
-      const cannon = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.052, 0.044, 0.52, 8),
-        coatMat
-      );
-      cannon.position.set(0, -0.64, isBack ? -0.04 : 0.02);
-      cannon.castShadow = true;
-
-      const sock = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.047, 0.048, 0.16, 8),
-        isBack && lx < 0 ? blazeMat : coatMat
-      );
-      sock.position.set(0, -0.84, isBack ? -0.04 : 0.02);
-
-      const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.062, 0.10, 8), hoofMat);
-      hoof.position.set(0, -0.96, isBack ? -0.04 : 0.02);
-      hoof.castShadow = true;
-
-      legPivot.add(thigh, cannon, sock, hoof);
-      return legPivot;
-    };
-
-    const legFL = buildHorseLeg(-0.18, 0.45, false);
-    const legFR = buildHorseLeg(0.18, 0.45, false);
-    const legBL = buildHorseLeg(-0.20, -0.46, true);
-    const legBR = buildHorseLeg(0.20, -0.46, true);
-    bodyGrp.add(legFL, legFR, legBL, legBR);
-
-    // Graceful arched Neck Pivot (+Z forward)
-    const neckPivot = new THREE.Group();
-    neckPivot.position.set(0, 0.18, 0.52);
-    const neck = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.58, 7, 10), coatMat);
-    neck.position.set(0, 0.32, 0.18);
-    neck.rotation.x = 0.52;
-    neck.scale.set(0.84, 1.0, 1.06);
-    neck.castShadow = true;
-    neckPivot.add(neck);
-
-    // Flowing layered mane tufts down the neck crest
-    for (let mi = 0; mi < 6; mi++) {
-      const f = mi / 5;
-      const tuft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 0.15), maneMat);
-      tuft.position.set(0.03, 0.14 + f * 0.46, 0.02 + f * 0.24);
-      tuft.rotation.set(0.52, 0, -0.22);
-      tuft.castShadow = true;
-      neckPivot.add(tuft);
-    }
-
-    // Articulated Head Pivot with tapered muzzle, nostrils, blaze, eyes & perked ears
-    const headPivot = new THREE.Group();
-    headPivot.position.set(0, 0.62, 0.36);
-
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.165, 10, 9), coatMat);
-    cranium.scale.set(0.88, 0.96, 1.22);
-    cranium.castShadow = true;
-
-    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.13, 0.36, 10), coatMat);
-    snout.rotation.x = Math.PI * 0.64;
-    snout.position.set(0, -0.14, 0.22);
-    snout.castShadow = true;
-
-    const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.088, 9, 8), muzzleMat);
-    noseTip.position.set(0, -0.24, 0.36);
-    noseTip.scale.set(0.95, 0.85, 0.92);
-
-    const foreBlaze = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.032, 0.28), blazeMat);
-    foreBlaze.position.set(0, -0.02, 0.21);
-    foreBlaze.rotation.x = 0.44;
-
-    const forelock = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.2, 6), maneMat);
-    forelock.position.set(0, 0.12, 0.12);
-    forelock.rotation.x = 2.4;
-
-    for (const side of [-1, 1] as const) {
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.16, 6), coatMat);
-      ear.position.set(side * 0.085, 0.19, -0.02);
-      ear.rotation.set(0.16, 0, -side * 0.14);
-      ear.castShadow = true;
-
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), eyeMat);
-      eye.position.set(side * 0.125, 0.02, 0.09);
-      const spec = new THREE.Mesh(new THREE.SphereGeometry(0.011, 5, 5), specMat);
-      spec.position.set(side * 0.008, 0.01, 0.022);
-      eye.add(spec);
-      headPivot.add(ear, eye);
-    }
-
-    headPivot.add(cranium, snout, noseTip, foreBlaze, forelock);
-    neckPivot.add(headPivot);
-    bodyGrp.add(neckPivot);
-
-    // Full flowing swishing tail (-Z backward)
-    const tailPivot = new THREE.Group();
-    tailPivot.position.set(0, 0.16, -0.78);
-    const tailDock = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.28, 6, 8), maneMat);
-    tailDock.position.set(0, -0.14, -0.11);
-    tailDock.rotation.x = -0.58;
-    const tailFlow = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.62, 8), maneMat);
-    tailFlow.position.set(0, -0.44, -0.20);
-    tailFlow.rotation.x = Math.PI - 0.18;
-    tailFlow.castShadow = true;
-    tailPivot.add(tailDock, tailFlow);
-    bodyGrp.add(tailPivot);
-
-    // Optional Fitted Leather Saddle & Reins (shown smoothly whenever rider mounts)
-    const saddleGrp = new THREE.Group();
-    saddleGrp.visible = false;
-    const saddleMat = new THREE.MeshStandardMaterial({ color: '#4B2816', roughness: 0.56 });
-    const saddlePadMat = new THREE.MeshStandardMaterial({ color: '#8C2D19', roughness: 0.78 });
-    const brassMat = new THREE.MeshStandardMaterial({ color: '#D4A843', roughness: 0.35, metalness: 0.6 });
-
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.56), saddlePadMat);
-    pad.position.set(0, 0.305, -0.02);
-    pad.castShadow = true;
-    const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.44), saddleMat);
-    seatBase.position.set(0, 0.335, -0.03);
-    const pommel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.12, 8), saddleMat);
-    pommel.rotation.z = Math.PI * 0.5;
-    pommel.position.set(0, 0.38, 0.16);
-    const cantle = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.11, 0.09), saddleMat);
-    cantle.position.set(0, 0.39, -0.22);
-    cantle.rotation.x = -0.25;
-    for (const side of [-1, 1] as const) {
-      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.42, 0.05), saddleMat);
-      strap.position.set(side * 0.32, 0.09, 0.02);
-      const stirrup = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 10), brassMat);
-      stirrup.position.set(side * 0.32, -0.14, 0.02);
-      stirrup.rotation.y = Math.PI * 0.5;
-      saddleGrp.add(strap, stirrup);
-
-      // Contoured leather reins running from the rider's hands in front of the pommel forward over the withers
-      const reinCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(side * 0.09, 0.46, 0.18),
-        new THREE.Vector3(side * 0.11, 0.45, 0.34),
-        new THREE.Vector3(side * 0.13, 0.54, 0.52),
-      ]);
-      const reinTube = new THREE.Mesh(
-        new THREE.TubeGeometry(reinCurve, 10, 0.015, 6, false),
-        saddleMat
-      );
-      reinTube.castShadow = true;
-      saddleGrp.add(reinTube);
-    }
-    // Reins loop resting in the rider's hands above the saddle pommel
-    const reinLoop = new THREE.Mesh(
-      new THREE.TorusGeometry(0.10, 0.014, 6, 12, Math.PI),
-      saddleMat
-    );
-    reinLoop.rotation.x = -Math.PI * 0.35;
-    reinLoop.position.set(0, 0.46, 0.22);
-    saddleGrp.add(pad, seatBase, pommel, cantle, reinLoop);
-    bodyGrp.add(saddleGrp);
-
-    // Subtle bridle noseband & reins attached cleanly to head & neck
-    const bridleGrp = new THREE.Group();
-    bridleGrp.visible = false;
-    const noseBand = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.015, 6, 12), saddleMat);
-    noseBand.position.set(0, -0.18, 0.27);
-    noseBand.rotation.x = Math.PI * 0.16;
-    const cheekStrapL = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.26, 0.025), saddleMat);
-    cheekStrapL.position.set(-0.125, -0.04, 0.14);
-    cheekStrapL.rotation.x = 0.62;
-    const cheekStrapR = cheekStrapL.clone();
-    cheekStrapR.position.x = 0.125;
-    bridleGrp.add(noseBand, cheekStrapL, cheekStrapR);
-
-    // Bit rings and upper reins running from the horse's mouth toward the neck
-    for (const side of [-1, 1] as const) {
-      const bitRing = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.009, 6, 10), brassMat);
-      bitRing.position.set(side * 0.12, -0.18, 0.26);
-      bitRing.rotation.y = Math.PI * 0.5;
-      const headRein = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.02, 0.32), saddleMat);
-      headRein.position.set(side * 0.125, -0.09, 0.10);
-      headRein.rotation.x = -0.58;
-      bridleGrp.add(bitRing, headRein);
-    }
-    headPivot.add(bridleGrp);
-
-    root.add(bodyGrp);
     const seedPhase = ((entity.id?.charCodeAt(0) ?? 7) % 13) * 0.51;
-    root.userData.freePastureHorse = {
-      bodyGrp,
-      saddleGrp,
-      bridleGrp,
-      neckPivot,
-      headPivot,
-      tailPivot,
-      legFL,
-      legFR,
-      legBL,
-      legBR,
+    return populateOrganicSdfHorse(root, {
+      coatHex,
+      maneHex,
+      hasBlaze: true,
+      hasSock: true,
       phase: seedPhase,
-    };
-    return root;
+      showEquipment: false,
+      mode: 'pasture',
+    }).root;
   }
 
-  // 3c. Roaming Friendly Village Dog (Articulated Legs, Wagging Tail, Collar & Expressive Face)
+  // 3c. Roaming Friendly Village Dog (Organic SDF Marching Cubes SkinnedMesh + Wagging Tail, Collar & Expressive Face)
   if (lowerNotes.includes('villagedog') || lowerName.includes('dog')) {
     const tintLow = (entity.styleTint ?? '').toLowerCase();
     const isCollie = tintLow.includes('1f2937') || lowerName.includes('collie') || lowerName.includes('pip');
@@ -1557,105 +1332,15 @@ export function buildRpgCustomPropOrBuildingMesh(entity: LevelEntity): THREE.Gro
     const coatHex = isCollie ? '#1F2937' : isTerrier ? '#9A6338' : entity.styleTint || '#D99B4E';
     const patchHex = isCollie ? '#F8FAFC' : isTerrier ? '#E2B478' : '#F6E3BA';
     const collarHex = isCollie ? '#3B82F6' : isTerrier ? '#10B981' : '#EF4444';
-
-    const coatMat = new THREE.MeshStandardMaterial({ color: coatHex, roughness: 0.78 });
-    const patchMat = new THREE.MeshStandardMaterial({ color: patchHex, roughness: 0.8 });
-    const collarMat = new THREE.MeshStandardMaterial({ color: collarHex, roughness: 0.45 });
-    const tagMat = new THREE.MeshStandardMaterial({ color: '#FACC15', metalness: 0.8, roughness: 0.25 });
-    const noseMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.22 });
-    const eyeMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.14 });
-    const specMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
-
-    const dogRoot = new THREE.Group();
-    dogRoot.position.set(0, 0.36, 0);
-
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.42, 7, 10), coatMat);
-    torso.rotation.x = Math.PI * 0.5;
-    torso.castShadow = true;
-    const chestBib = new THREE.Mesh(new THREE.SphereGeometry(0.15, 9, 8), isCollie ? patchMat : coatMat);
-    chestBib.position.set(0, -0.02, 0.19);
-    chestBib.scale.set(0.92, 0.96, 0.9);
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.022, 6, 14), collarMat);
-    collar.rotation.x = Math.PI * 0.38;
-    collar.position.set(0, 0.08, 0.25);
-    const tag = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 6), tagMat);
-    tag.position.set(0, -0.02, 0.33);
-    dogRoot.add(torso, chestBib, collar, tag);
-
-    const makeDogLeg = (lx: number, lz: number): THREE.Group => {
-      const piv = new THREE.Group();
-      piv.position.set(lx, -0.04, lz);
-      const limb = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.22, 5, 7), coatMat);
-      limb.position.set(0, -0.15, 0);
-      limb.castShadow = true;
-      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.048, 7, 6), patchMat);
-      paw.scale.set(0.95, 0.65, 1.25);
-      paw.position.set(0, -0.30, 0.02);
-      piv.add(limb, paw);
-      return piv;
-    };
-    const legFL = makeDogLeg(-0.095, 0.18);
-    const legFR = makeDogLeg(0.095, 0.18);
-    const legBL = makeDogLeg(-0.095, -0.18);
-    const legBR = makeDogLeg(0.095, -0.18);
-    dogRoot.add(legFL, legFR, legBL, legBR);
-
-    const headPivot = new THREE.Group();
-    headPivot.position.set(0, 0.15, 0.28);
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 9), coatMat);
-    skull.scale.set(0.96, 0.95, 1.04);
-    skull.castShadow = true;
-    const muzzle = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.11, 6, 8), patchMat);
-    muzzle.rotation.x = Math.PI * 0.5;
-    muzzle.position.set(0, -0.035, 0.13);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.03, 7, 6), noseMat);
-    nose.position.set(0, -0.015, 0.205);
-    headPivot.add(skull, muzzle, nose);
-
-    for (const side of [-1, 1] as const) {
-      const ear = new THREE.Mesh(
-        isCollie ? new THREE.ConeGeometry(0.045, 0.12, 5) : new THREE.BoxGeometry(0.045, 0.12, 0.075),
-        coatMat
-      );
-      if (isCollie) {
-        ear.position.set(side * 0.085, 0.135, -0.01);
-        ear.rotation.z = -side * 0.24;
-      } else {
-        ear.position.set(side * 0.115, 0.02, 0.0);
-        ear.rotation.z = side * 0.25;
-      }
-      ear.castShadow = true;
-
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.023, 7, 6), eyeMat);
-      eye.position.set(side * 0.068, 0.035, 0.105);
-      const spec = new THREE.Mesh(new THREE.SphereGeometry(0.008, 5, 5), specMat);
-      spec.position.set(side * 0.006, 0.007, 0.018);
-      eye.add(spec);
-      headPivot.add(ear, eye);
-    }
-    dogRoot.add(headPivot);
-
-    const tailPivot = new THREE.Group();
-    tailPivot.position.set(0, 0.08, -0.25);
-    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, 0.22, 5, 7), isCollie ? patchMat : coatMat);
-    tail.position.set(0, 0.12, -0.08);
-    tail.rotation.x = -0.68;
-    tail.castShadow = true;
-    tailPivot.add(tail);
-    dogRoot.add(tailPivot);
-
-    root.add(dogRoot);
+    const breed: SdfDogBreed = isCollie ? 'collie' : isTerrier ? 'terrier' : 'golden';
     const seedPhase = ((entity.id?.charCodeAt(0) ?? 5) % 11) * 0.62;
-    root.userData.wanderingDog = {
-      headPivot,
-      tailPivot,
-      legFL,
-      legFR,
-      legBL,
-      legBR,
+    return populateOrganicSdfVillageDog(root, {
+      coatHex,
+      patchHex,
+      collarHex,
+      breed,
       phase: seedPhase,
-    };
-    return root;
+    });
   }
 
   // 4. Tethered Saddle Horses at Hitching Post & Water Trough (Outside Tavern)
@@ -1680,84 +1365,38 @@ export function buildRpgCustomPropOrBuildingMesh(entity: LevelEntity): THREE.Gro
     troughWater.position.set(0, 0.39, -1.18);
     root.add(hRail, trough, troughWater);
 
-    // Build two sculpted horses (Bay & Chestnut) with saddle, bridle, mane & tail
+    // Build two organic SDF horses (Bay & Chestnut) facing -Z toward the hitching rail
     const horseAnims: { headPivot: THREE.Group; tailPivot: THREE.Group; phase: number }[] = [];
     const horseSpecs = [
-      { x: -0.78, coat: '#6B3410', mane: '#1F1209', saddle: '#3F2312', phase: 0 },
-      { x: 0.78, coat: '#9A5B2C', mane: '#F3E5AB', saddle: '#4A2511', phase: 1.9 },
+      { x: -0.78, coat: '#6B3410', mane: '#1F1209', saddle: '#3F2312', phase: 0, hasBlaze: true, hasSock: false },
+      { x: 0.78, coat: '#9A5B2C', mane: '#F3E5AB', saddle: '#4A2511', phase: 1.9, hasBlaze: true, hasSock: true },
     ];
     for (const hs of horseSpecs) {
       const hGroup = new THREE.Group();
       hGroup.position.set(hs.x, 0, 0.15);
-      const coatMat = new THREE.MeshStandardMaterial({ color: hs.coat, roughness: 0.74 });
-      const maneMat = new THREE.MeshStandardMaterial({ color: hs.mane, roughness: 0.85 });
-      const saddleMat = new THREE.MeshStandardMaterial({ color: hs.saddle, roughness: 0.65 });
-      const hoofMat = new THREE.MeshStandardMaterial({ color: '#1C1917', roughness: 0.6 });
+      hGroup.rotation.y = Math.PI; // SDF horse rig faces +Z; flip so tethered horse faces -Z rail
+      const tetheredData = populateOrganicSdfHorse(hGroup, {
+        coatHex: hs.coat,
+        maneHex: hs.mane,
+        saddleHex: hs.saddle,
+        hasBlaze: hs.hasBlaze,
+        hasSock: hs.hasSock,
+        phase: hs.phase,
+        showEquipment: true,
+        mode: 'tethered',
+      });
 
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 1.28, 10), coatMat);
-      barrel.rotation.x = Math.PI / 2;
-      barrel.position.set(0, 1.05, 0);
-      barrel.castShadow = true;
-      const chest = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 10), coatMat);
-      chest.position.set(0, 1.06, -0.52);
-      const rump = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 10), coatMat);
-      rump.position.set(0, 1.07, 0.52);
-
-      const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.18, 0.56), saddleMat);
-      saddle.position.set(0, 1.36, -0.04);
-      hGroup.add(barrel, chest, rump, saddle);
-
-      // Four horse legs & hooves
-      for (const [lx, lz] of [
-        [-0.19, -0.48],
-        [0.19, -0.48],
-        [-0.2, 0.48],
-        [0.2, 0.48],
-      ]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.055, 0.88, 8), coatMat);
-        leg.position.set(lx, 0.48, lz);
-        leg.castShadow = true;
-        const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.12, 8), hoofMat);
-        hoof.position.set(lx, 0.06, lz);
-        hGroup.add(leg, hoof);
-      }
-
-      // Neck & Head Pivot (facing -Z toward the hitching rail)
-      const headPivot = new THREE.Group();
-      headPivot.position.set(0, 1.24, -0.62);
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.68, 8), coatMat);
-      neck.position.set(0, 0.26, -0.18);
-      neck.rotation.x = -0.55;
-      const mane = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.58, 0.16), maneMat);
-      mane.position.set(0, 0.3, -0.05);
-      mane.rotation.x = -0.55;
-      const skull = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.48), coatMat);
-      skull.position.set(0, 0.52, -0.44);
-      skull.rotation.x = 0.35;
-      for (const ex of [-0.09, 0.09]) {
-        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.15, 5), coatMat);
-        ear.position.set(ex, 0.69, -0.28);
-        headPivot.add(ear);
-      }
-      headPivot.add(neck, mane, skull);
-      hGroup.add(headPivot);
-
-      // Swishing Tail Pivot
-      const tailPivot = new THREE.Group();
-      tailPivot.position.set(0, 1.18, 0.82);
-      const tailMesh = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.68, 7), maneMat);
-      tailMesh.position.set(0, -0.28, 0.14);
-      tailMesh.rotation.x = 2.65;
-      tailPivot.add(tailMesh);
-      hGroup.add(tailPivot);
-
-      // Rope lead tying horse to hitching rail
+      // Rope lead tying horse muzzle toward hitching rail
       const ropeLead = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.72, 6), ropeMat);
-      ropeLead.position.set(hs.x, 1.22, -0.68);
+      ropeLead.position.set(hs.x, 1.24, -0.68);
       ropeLead.rotation.x = 0.75;
       root.add(hGroup, ropeLead);
 
-      horseAnims.push({ headPivot, tailPivot, phase: hs.phase });
+      horseAnims.push({
+        headPivot: tetheredData.headPivot,
+        tailPivot: tetheredData.tailPivot,
+        phase: hs.phase,
+      });
     }
     root.userData.tetheredHorses = horseAnims;
     return root;
@@ -2315,6 +1954,50 @@ export function buildRpgCustomPropOrBuildingMesh(entity: LevelEntity): THREE.Gro
   return null;
 }
 
+const sdfAnimalOrbCache = new Map<string, THREE.BufferGeometry>();
+function getOrBuildSdfAnimalOrbGeo(radius: number, res = 10): THREE.BufferGeometry {
+  const key = `${radius.toFixed(4)}_${res}`;
+  const cached = sdfAnimalOrbCache.get(key);
+  if (cached) return cached;
+  const r = Math.max(0.004, radius);
+  const evalFn = new SdfFieldEvaluator(
+    [
+      {
+        kind: 'ellipsoid',
+        a: [0, 0, 0],
+        b: [r, r, r],
+        startRadius: r,
+        midRadius: r,
+        endRadius: r,
+        curvature: 0,
+        blendScale: 1,
+        color: [1, 1, 1],
+        boneA: 0,
+      },
+    ],
+    r * 0.1
+  );
+  const geo = polygonizeSdfToGeometry(evalFn, 0, res, false).geometry;
+  sdfAnimalOrbCache.set(key, geo);
+  return geo;
+}
+
+const sdfHorseGearGeoCache = new Map<string, THREE.BufferGeometry>();
+function getOrBuildSdfHorseGearGeo(
+  key: string,
+  prims: SdfPrimitive[],
+  _halfExtents: [number, number, number],
+  k = 0.025,
+  res = 16
+): THREE.BufferGeometry {
+  const cached = sdfHorseGearGeoCache.get(key);
+  if (cached) return cached;
+  const evalFn = new SdfFieldEvaluator(prims, k);
+  const geo = polygonizeSdfToGeometry(evalFn, 0, res, false).geometry;
+  sdfHorseGearGeoCache.set(key, geo);
+  return geo;
+}
+
 type SdfPigVariant = 'rosy' | 'saddleback' | 'peaches';
 const sdfPigGeometryCache = new Map<SdfPigVariant, THREE.BufferGeometry>();
 let sharedSdfPigClayMat: THREE.MeshStandardMaterial | null = null;
@@ -2695,8 +2378,8 @@ function populateOrganicSdfPasturePig(root: THREE.Group, entity: LevelEntity): T
   root.add(bodyBone);
 
   // Glossy dark-brown bead eyes + white specular catchlights parented to headBone so they move with head rooting
-  const eyeGeo = new THREE.SphereGeometry(0.023, 10, 8);
-  const specGeo = new THREE.SphereGeometry(0.0085, 6, 6);
+  const eyeGeo = getOrBuildSdfAnimalOrbGeo(0.023, 10);
+  const specGeo = getOrBuildSdfAnimalOrbGeo(0.0085, 8);
   for (const side of [-1, 1] as const) {
     const eye = new THREE.Mesh(eyeGeo, sharedSdfPigEyeMat);
     // World socket is [side * 0.104, 0.468, 0.505]; headBone world rest pos is [0, 0.425, 0.30]
@@ -3191,8 +2874,8 @@ function populateOrganicSdfPastureCow(root: THREE.Group, entity: LevelEntity): T
   root.add(bodyBone);
 
   // Dark glossy bead eyes with white specular catchlights on headBone
-  const eyeGeo = new THREE.SphereGeometry(0.028, 10, 8);
-  const specGeo = new THREE.SphereGeometry(0.009, 6, 6);
+  const eyeGeo = getOrBuildSdfAnimalOrbGeo(0.028, 10);
+  const specGeo = getOrBuildSdfAnimalOrbGeo(0.009, 8);
   for (const side of [-1, 1] as const) {
     const eye = new THREE.Mesh(eyeGeo, sharedSdfCowEyeMat);
     eye.position.set(side * 0.155, 0.035, 0.185);
@@ -3534,8 +3217,8 @@ function populateOrganicSdfChicken(root: THREE.Group, entity: LevelEntity): THRE
   mesh.receiveShadow = true;
 
   // Glossy bead eyes with white specular catchlight
-  const eyeGeo = new THREE.SphereGeometry(0.016, 8, 6);
-  const specGeo = new THREE.SphereGeometry(0.0055, 5, 5);
+  const eyeGeo = getOrBuildSdfAnimalOrbGeo(0.016, 10);
+  const specGeo = getOrBuildSdfAnimalOrbGeo(0.0055, 8);
   for (const side of [-1, 1] as const) {
     const eye = new THREE.Mesh(eyeGeo, sharedSdfChickenEyeMat);
     eye.position.set(side * 0.068, 0.465, 0.205);
@@ -3555,6 +3238,1133 @@ function populateOrganicSdfChicken(root: THREE.Group, entity: LevelEntity): THRE
   root.userData.wanderPhase = (seedHash % 17) * 0.37;
   return root;
 }
+
+// ------------------------------------------------------------------------------------------------
+// ORGANIC SDF PASTURE & TETHERED HORSE (9-bone Marching Cubes SkinnedMesh + Saddle/Bridle Props)
+// ------------------------------------------------------------------------------------------------
+const sdfHorseGeometryCache = new Map<string, THREE.BufferGeometry>();
+let sharedSdfHorseMat: THREE.MeshStandardMaterial | null = null;
+let sharedSdfHorseEyeMat: THREE.MeshStandardMaterial | null = null;
+let sharedSdfHorseSpecMat: THREE.MeshBasicMaterial | null = null;
+
+function getOrBuildOrganicSdfHorseGeometry(
+  coatHex: string,
+  maneHex: string,
+  hasBlaze: boolean,
+  hasSock: boolean
+): THREE.BufferGeometry {
+  const key = `${coatHex.toLowerCase()}|${maneHex.toLowerCase()}|${hasBlaze ? 1 : 0}|${hasSock ? 1 : 0}`;
+  const cached = sdfHorseGeometryCache.get(key);
+  if (cached) return cached;
+
+  const hexToRgb = (hex: string): [number, number, number] => {
+    const c = new THREE.Color(hex);
+    return [c.r, c.g, c.b];
+  };
+
+  const coat = hexToRgb(coatHex);
+  const coatShade = hexToRgb(new THREE.Color(coatHex).multiplyScalar(0.84).getStyle());
+  const mane = hexToRgb(maneHex);
+  const blaze = hexToRgb('#F8FAFC');
+  const muzzle = hexToRgb('#3F2A22');
+  const nostrilDark = hexToRgb('#1E130E');
+  const hoofDark = hexToRgb('#1C1917');
+  const innerEar = hexToRgb('#6E493A');
+
+  // Bones: 0=Body, 1=Neck, 2=Head, 3=Tail, 4=LegFL, 5=LegFR, 6=LegBL, 7=LegBR
+  const prims: SdfPrimitive[] = [
+    // 1. Barrel ribcage, muscular chest & rounded equine hindquarters (bound to HorseBody = 0)
+    {
+      kind: 'capsule',
+      a: [0, 1.12, -0.38],
+      b: [0, 1.13, 0.40],
+      oval: [0.92, 1.07],
+      startRadius: 0.305,
+      midRadius: 0.325,
+      endRadius: 0.315,
+      curvature: 0.03,
+      blendScale: 0.9,
+      color: coat,
+      boneA: 0,
+    },
+    {
+      kind: 'ellipsoid',
+      a: [0, 1.15, 0.45],
+      b: [0.30, 0.34, 0.35],
+      startRadius: 0.33,
+      midRadius: 0.33,
+      endRadius: 0.33,
+      curvature: 0,
+      blendScale: 0.85,
+      color: coat,
+      boneA: 0,
+    },
+    {
+      kind: 'ellipsoid',
+      a: [0, 1.16, -0.46],
+      b: [0.33, 0.35, 0.37],
+      startRadius: 0.34,
+      midRadius: 0.34,
+      endRadius: 0.34,
+      curvature: 0,
+      blendScale: 0.88,
+      color: coat,
+      boneA: 0,
+    },
+    // Subtle belly shadow tinting
+    {
+      kind: 'ellipsoid',
+      a: [0, 0.86, 0.02],
+      b: [0.24, 0.14, 0.46],
+      startRadius: 0.25,
+      midRadius: 0.25,
+      endRadius: 0.25,
+      curvature: 0,
+      color: coatShade,
+      boneA: 0,
+      colorOnly: true,
+    },
+
+    // 2. Graceful arched neck bridging HorseBody (0) -> HorseNeck (1)
+    {
+      kind: 'capsule',
+      a: [0, 1.24, 0.47],
+      b: [0, 1.88, 0.84],
+      oval: [0.76, 1.1],
+      startRadius: 0.245,
+      midRadius: 0.19,
+      endRadius: 0.142,
+      curvature: 0.08,
+      blendScale: 0.72,
+      color: coat,
+      boneA: 0,
+      boneB: 1,
+      boneLerp: 0.72,
+    },
+
+    // 3. Head cranium, cheek jowls & tapered equine muzzle (bound to HorseHead = 2)
+    {
+      kind: 'ellipsoid',
+      a: [0, 1.91, 0.86],
+      b: [0.142, 0.156, 0.188],
+      startRadius: 0.16,
+      midRadius: 0.16,
+      endRadius: 0.16,
+      curvature: 0,
+      blendScale: 0.65,
+      color: coat,
+      boneA: 1,
+      boneB: 2,
+      boneLerp: 0.86,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 1.88, 0.94],
+      b: [0, 1.67, 1.24],
+      oval: [0.88, 1.04],
+      startRadius: 0.128,
+      midRadius: 0.104,
+      endRadius: 0.086,
+      curvature: -0.02,
+      blendScale: 0.56,
+      color: coat,
+      boneA: 2,
+    },
+    {
+      kind: 'ellipsoid',
+      a: [0, 1.66, 1.25],
+      b: [0.084, 0.075, 0.078],
+      startRadius: 0.08,
+      midRadius: 0.08,
+      endRadius: 0.08,
+      curvature: 0,
+      blendScale: 0.45,
+      color: muzzle,
+      boneA: 2,
+    },
+    // Subtle mouth line & under-lip groove
+    {
+      kind: 'capsule',
+      op: 'sub',
+      a: [-0.048, 1.635, 1.28],
+      b: [0.048, 1.635, 1.28],
+      startRadius: 0.012,
+      midRadius: 0.014,
+      endRadius: 0.012,
+      curvature: -0.02,
+      blendScale: 0.16,
+      color: nostrilDark,
+      boneA: 2,
+    },
+    // Sweeping mane forelock between ears
+    {
+      kind: 'capsule',
+      a: [0, 2.04, 0.84],
+      b: [0, 1.96, 1.03],
+      oval: [0.85, 1.2],
+      startRadius: 0.048,
+      midRadius: 0.056,
+      endRadius: 0.022,
+      curvature: 0.08,
+      blendScale: 0.25,
+      color: mane,
+      boneA: 2,
+    },
+  ];
+
+  // Forehead white blaze paint
+  if (hasBlaze) {
+    prims.push({
+      kind: 'capsule',
+      a: [0, 1.95, 1.00],
+      b: [0, 1.74, 1.22],
+      startRadius: 0.036,
+      midRadius: 0.03,
+      endRadius: 0.024,
+      curvature: 0,
+      color: blaze,
+      boneA: 2,
+      colorOnly: true,
+    });
+  }
+
+  // Flowing organic SDF mane locks draping smoothly along the neck crest
+  for (let mi = 0; mi < 7; mi++) {
+    const t = mi / 6;
+    const ny = 1.38 + t * 0.56;
+    const nz = 0.44 + t * 0.36;
+    prims.push({
+      kind: 'capsule',
+      a: [0.015, ny, nz],
+      b: [0.115, ny - 0.12, nz - 0.055],
+      oval: [0.58, 1.35],
+      startRadius: 0.048,
+      midRadius: 0.058,
+      endRadius: 0.026,
+      curvature: -0.14,
+      blendScale: 0.28,
+      color: mane,
+      boneA: 1,
+    });
+  }
+
+  // Symmetrical jowls, eye sockets, flared nostrils & perked equine ears
+  for (const side of [-1, 1] as const) {
+    prims.push(
+      {
+        kind: 'ellipsoid',
+        a: [side * 0.068, 1.84, 0.90],
+        b: [0.09, 0.102, 0.112],
+        startRadius: 0.095,
+        midRadius: 0.095,
+        endRadius: 0.095,
+        curvature: 0,
+        blendScale: 0.52,
+        color: coat,
+        boneA: 2,
+      },
+      {
+        kind: 'ellipsoid',
+        op: 'sub',
+        a: [side * 0.122, 1.935, 0.968],
+        b: [0.026, 0.026, 0.024],
+        startRadius: 0.024,
+        midRadius: 0.024,
+        endRadius: 0.024,
+        curvature: 0,
+        blendScale: 0.14,
+        color: coatShade,
+        boneA: 2,
+      },
+      {
+        kind: 'ellipsoid',
+        op: 'sub',
+        a: [side * 0.042, 1.69, 1.292],
+        b: [0.018, 0.024, 0.022],
+        startRadius: 0.02,
+        midRadius: 0.02,
+        endRadius: 0.02,
+        curvature: 0,
+        blendScale: 0.14,
+        color: nostrilDark,
+        boneA: 2,
+      },
+      {
+        kind: 'capsule',
+        a: [side * 0.082, 2.02, 0.835],
+        b: [side * 0.11, 2.18, 0.865],
+        oval: [0.75, 1.15],
+        startRadius: 0.044,
+        midRadius: 0.036,
+        endRadius: 0.016,
+        curvature: 0.06,
+        blendScale: 0.28,
+        color: coat,
+        boneA: 2,
+      },
+      {
+        kind: 'ellipsoid',
+        a: [side * 0.095, 2.10, 0.875],
+        b: [0.018, 0.042, 0.016],
+        startRadius: 0.02,
+        midRadius: 0.02,
+        endRadius: 0.02,
+        curvature: 0,
+        color: innerEar,
+        boneA: 2,
+        colorOnly: true,
+      }
+    );
+  }
+
+  // 4. Four contoured legs (upper thigh/shoulder -> knee/hock -> slender cannon -> fetlock -> hoof)
+  const horseLegs: { boneIdx: number; lx: number; lz: number; isBack: boolean }[] = [
+    { boneIdx: 4, lx: -0.18, lz: 0.45, isBack: false },
+    { boneIdx: 5, lx: 0.18, lz: 0.45, isBack: false },
+    { boneIdx: 6, lx: -0.20, lz: -0.46, isBack: true },
+    { boneIdx: 7, lx: 0.20, lz: -0.46, isBack: true },
+  ];
+  for (const leg of horseLegs) {
+    const zKnee = leg.lz + (leg.isBack ? -0.05 : 0.02);
+    const zHoof = leg.lz + (leg.isBack ? -0.035 : 0.025);
+    prims.push(
+      {
+        kind: 'capsule',
+        a: [leg.lx, 1.04, leg.lz],
+        b: [leg.lx, 0.64, zKnee],
+        oval: [0.88, 1.08],
+        startRadius: leg.isBack ? 0.132 : 0.112,
+        midRadius: 0.092,
+        endRadius: 0.066,
+        curvature: leg.isBack ? -0.04 : 0.02,
+        blendScale: 0.48,
+        color: coat,
+        boneA: leg.boneIdx,
+        boneB: 0,
+        boneLerp: 0.18,
+      },
+      {
+        kind: 'capsule',
+        a: [leg.lx, 0.64, zKnee],
+        b: [leg.lx, 0.12, zHoof],
+        startRadius: 0.064,
+        midRadius: 0.05,
+        endRadius: 0.048,
+        curvature: 0,
+        blendScale: 0.3,
+        color: coat,
+        boneA: leg.boneIdx,
+      },
+      {
+        kind: 'capsule',
+        a: [leg.lx, 0.115, zHoof],
+        b: [leg.lx, 0.028, zHoof + 0.022],
+        oval: [1.0, 1.16],
+        startRadius: 0.052,
+        midRadius: 0.058,
+        endRadius: 0.064,
+        curvature: 0,
+        blendScale: 0.22,
+        color: hoofDark,
+        boneA: leg.boneIdx,
+      }
+    );
+    if (hasSock && leg.isBack && leg.lx < 0) {
+      prims.push({
+        kind: 'capsule',
+        a: [leg.lx, 0.29, zHoof],
+        b: [leg.lx, 0.11, zHoof + 0.008],
+        startRadius: 0.066,
+        midRadius: 0.064,
+        endRadius: 0.064,
+        curvature: 0,
+        color: blaze,
+        boneA: leg.boneIdx,
+        colorOnly: true,
+      });
+    }
+  }
+
+  // 5. Sweeping multi-strand SDF Horse Tail (bound to HorseTail = 3)
+  prims.push(
+    {
+      kind: 'capsule',
+      a: [0, 1.27, -0.78],
+      b: [0, 1.08, -0.94],
+      startRadius: 0.072,
+      midRadius: 0.078,
+      endRadius: 0.068,
+      curvature: 0.08,
+      blendScale: 0.34,
+      color: mane,
+      boneA: 3,
+      boneB: 0,
+      boneLerp: 0.18,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 1.08, -0.94],
+      b: [0, 0.56, -1.03],
+      oval: [1.12, 0.94],
+      startRadius: 0.072,
+      midRadius: 0.105,
+      endRadius: 0.044,
+      curvature: -0.08,
+      blendScale: 0.26,
+      color: mane,
+      boneA: 3,
+    },
+    {
+      kind: 'capsule',
+      a: [-0.035, 1.02, -0.95],
+      b: [-0.065, 0.62, -1.04],
+      startRadius: 0.045,
+      midRadius: 0.065,
+      endRadius: 0.028,
+      curvature: -0.06,
+      blendScale: 0.22,
+      color: mane,
+      boneA: 3,
+    },
+    {
+      kind: 'capsule',
+      a: [0.035, 1.02, -0.95],
+      b: [0.065, 0.62, -1.04],
+      startRadius: 0.045,
+      midRadius: 0.065,
+      endRadius: 0.028,
+      curvature: -0.06,
+      blendScale: 0.22,
+      color: mane,
+      boneA: 3,
+    }
+  );
+
+  const evaluator = new SdfFieldEvaluator(prims, 0.055);
+  const sdfResult = polygonizeSdfToGeometry(evaluator, 12, 54, false);
+  sdfHorseGeometryCache.set(key, sdfResult.geometry);
+  return sdfResult.geometry;
+}
+
+function populateOrganicSdfHorse(
+  root: THREE.Group,
+  opts: {
+    coatHex: string;
+    maneHex: string;
+    saddleHex?: string;
+    hasBlaze: boolean;
+    hasSock: boolean;
+    phase: number;
+    showEquipment: boolean;
+    mode: 'pasture' | 'tethered';
+  }
+): {
+  root: THREE.Group;
+  headPivot: THREE.Group;
+  tailPivot: THREE.Group;
+} {
+  if (!sharedSdfHorseMat) {
+    sharedSdfHorseMat = new THREE.MeshStandardMaterial({
+      color: '#FFFFFF',
+      vertexColors: true,
+      roughness: 0.66,
+      metalness: 0.02,
+    });
+  }
+  if (!sharedSdfHorseEyeMat) {
+    sharedSdfHorseEyeMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.14 });
+  }
+  if (!sharedSdfHorseSpecMat) {
+    sharedSdfHorseSpecMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
+  }
+
+  const horseGeo = getOrBuildOrganicSdfHorseGeometry(
+    opts.coatHex,
+    opts.maneHex,
+    opts.hasBlaze,
+    opts.hasSock
+  );
+
+  // Build 8-bone articulated equine skeleton matching exact world-space rest poses
+  const bodyBone = new THREE.Bone();
+  bodyBone.name = 'HorseBody';
+  bodyBone.position.set(0, 1.12, 0);
+
+  const neckBone = new THREE.Bone();
+  neckBone.name = 'HorseNeck';
+  neckBone.position.set(0, 0.18, 0.52);
+
+  const headBone = new THREE.Bone();
+  headBone.name = 'HorseHead';
+  headBone.position.set(0, 0.62, 0.36);
+
+  const tailBone = new THREE.Bone();
+  tailBone.name = 'HorseTail';
+  tailBone.position.set(0, 0.16, -0.78);
+
+  const legFL = new THREE.Bone();
+  legFL.name = 'HorseLegFL';
+  legFL.position.set(-0.18, -0.08, 0.45);
+
+  const legFR = new THREE.Bone();
+  legFR.name = 'HorseLegFR';
+  legFR.position.set(0.18, -0.08, 0.45);
+
+  const legBL = new THREE.Bone();
+  legBL.name = 'HorseLegBL';
+  legBL.position.set(-0.20, -0.08, -0.46);
+
+  const legBR = new THREE.Bone();
+  legBR.name = 'HorseLegBR';
+  legBR.position.set(0.20, -0.08, -0.46);
+
+  neckBone.add(headBone);
+  bodyBone.add(neckBone, tailBone, legFL, legFR, legBL, legBR);
+  root.add(bodyBone);
+
+  // Glossy eyes & specular catchlights attached to HorseHead (rest world [0, 1.92, 0.88])
+  const eyeGeo = getOrBuildSdfAnimalOrbGeo(0.032, 10);
+  const specGeo = getOrBuildSdfAnimalOrbGeo(0.011, 8);
+  for (const side of [-1, 1] as const) {
+    const eye = new THREE.Mesh(eyeGeo, sharedSdfHorseEyeMat);
+    eye.position.set(side * 0.122, 0.015, 0.09);
+    const spec = new THREE.Mesh(specGeo, sharedSdfHorseSpecMat);
+    spec.position.set(side * 0.008, 0.01, 0.022);
+    eye.add(spec);
+    headBone.add(eye);
+  }
+
+  // Fitted Organic SDF Leather Saddle & Reins (toggled cleanly when riding or tethered)
+  const saddleGrp = new THREE.Group();
+  saddleGrp.visible = opts.showEquipment;
+  const saddleMat = new THREE.MeshStandardMaterial({
+    color: opts.saddleHex || '#4B2816',
+    roughness: 0.56,
+  });
+  const saddlePadMat = new THREE.MeshStandardMaterial({ color: '#8C2D19', roughness: 0.78 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: '#D4A843', roughness: 0.35, metalness: 0.6 });
+
+  const padGeo = getOrBuildSdfHorseGearGeo(
+    'horse_pad',
+    [
+      {
+        kind: 'capsule',
+        a: [-0.26, 0, 0],
+        b: [0.26, 0, 0],
+        startRadius: 0.25,
+        midRadius: 0.28,
+        endRadius: 0.25,
+        oval: [0.2, 1.0],
+        curvature: 0,
+        blendScale: 1,
+        color: [1, 1, 1],
+        boneA: 0,
+      },
+    ],
+    [0.42, 0.12, 0.36],
+    0.03,
+    18
+  );
+  const seatGeo = getOrBuildSdfHorseGearGeo(
+    'horse_seat',
+    [
+      {
+        kind: 'ellipsoid',
+        a: [0, 0, 0],
+        b: [0.23, 0.055, 0.22],
+        startRadius: 0.1,
+        midRadius: 0.1,
+        endRadius: 0.1,
+        curvature: 0,
+        blendScale: 1,
+        color: [1, 1, 1],
+        boneA: 0,
+      },
+      {
+        kind: 'capsule',
+        a: [-0.14, 0.055, -0.19],
+        b: [0.14, 0.055, -0.19],
+        startRadius: 0.048,
+        midRadius: 0.062,
+        endRadius: 0.048,
+        curvature: 0.02,
+        blendScale: 1,
+        color: [1, 1, 1],
+        boneA: 0,
+      },
+      {
+        kind: 'capsule',
+        a: [-0.11, 0.048, 0.19],
+        b: [0.11, 0.048, 0.19],
+        startRadius: 0.052,
+        midRadius: 0.068,
+        endRadius: 0.052,
+        curvature: 0.02,
+        blendScale: 1,
+        color: [1, 1, 1],
+        boneA: 0,
+      },
+    ],
+    [0.32, 0.18, 0.32],
+    0.035,
+    18
+  );
+  const strapGeo = getOrBuildSdfHorseGearGeo(
+    'horse_stirrup_strap',
+    [
+      {
+        kind: 'capsule',
+        a: [0, -0.19, 0],
+        b: [0, 0.19, 0],
+        startRadius: 0.022,
+        midRadius: 0.026,
+        endRadius: 0.022,
+        oval: [0.78, 1.05],
+        curvature: 0,
+        blendScale: 1,
+        color: [1, 1, 1],
+        boneA: 0,
+      },
+    ],
+    [0.06, 0.25, 0.06],
+    0.015,
+    12
+  );
+  const cheekStrapGeo = getOrBuildSdfHorseGearGeo(
+    'horse_cheek_strap',
+    [
+      {
+        kind: 'capsule',
+        a: [0, -0.12, 0],
+        b: [0, 0.12, 0],
+        startRadius: 0.014,
+        midRadius: 0.016,
+        endRadius: 0.014,
+        curvature: 0,
+        blendScale: 1,
+        color: [1, 1, 1],
+        boneA: 0,
+      },
+    ],
+    [0.04, 0.18, 0.04],
+    0.01,
+    10
+  );
+  const headReinGeo = getOrBuildSdfHorseGearGeo(
+    'horse_head_rein',
+    [
+      {
+        kind: 'capsule',
+        a: [0, 0, -0.15],
+        b: [0, 0, 0.15],
+        startRadius: 0.014,
+        midRadius: 0.015,
+        endRadius: 0.014,
+        curvature: 0,
+        blendScale: 1,
+        color: [1, 1, 1],
+        boneA: 0,
+      },
+    ],
+    [0.04, 0.04, 0.21],
+    0.01,
+    10
+  );
+
+  const pad = new THREE.Mesh(padGeo, saddlePadMat);
+  pad.position.set(0, 0.305, -0.02);
+  pad.castShadow = true;
+  const seatBase = new THREE.Mesh(seatGeo, saddleMat);
+  seatBase.position.set(0, 0.34, -0.03);
+  seatBase.castShadow = true;
+  for (const side of [-1, 1] as const) {
+    const strap = new THREE.Mesh(strapGeo, saddleMat);
+    strap.position.set(side * 0.32, 0.09, 0.02);
+    const stirrup = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 10), brassMat);
+    stirrup.position.set(side * 0.32, -0.14, 0.02);
+    stirrup.rotation.y = Math.PI * 0.5;
+    saddleGrp.add(strap, stirrup);
+
+    const reinCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side * 0.09, 0.46, 0.18),
+      new THREE.Vector3(side * 0.11, 0.45, 0.34),
+      new THREE.Vector3(side * 0.13, 0.54, 0.52),
+    ]);
+    const reinTube = new THREE.Mesh(
+      new THREE.TubeGeometry(reinCurve, 10, 0.015, 6, false),
+      saddleMat
+    );
+    reinTube.castShadow = true;
+    saddleGrp.add(reinTube);
+  }
+  const reinLoop = new THREE.Mesh(
+    new THREE.TorusGeometry(0.10, 0.014, 6, 12, Math.PI),
+    saddleMat
+  );
+  reinLoop.rotation.x = -Math.PI * 0.35;
+  reinLoop.position.set(0, 0.46, 0.22);
+  saddleGrp.add(pad, seatBase, reinLoop);
+  bodyBone.add(saddleGrp);
+
+  const bridleGrp = new THREE.Group();
+  bridleGrp.visible = opts.showEquipment;
+  const noseBand = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.015, 6, 12), saddleMat);
+  noseBand.position.set(0, -0.18, 0.27);
+  noseBand.rotation.x = Math.PI * 0.16;
+  const cheekStrapL = new THREE.Mesh(cheekStrapGeo, saddleMat);
+  cheekStrapL.position.set(-0.125, -0.04, 0.14);
+  cheekStrapL.rotation.x = 0.62;
+  const cheekStrapR = cheekStrapL.clone();
+  cheekStrapR.position.x = 0.125;
+  bridleGrp.add(noseBand, cheekStrapL, cheekStrapR);
+  for (const side of [-1, 1] as const) {
+    const bitRing = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.009, 6, 10), brassMat);
+    bitRing.position.set(side * 0.12, -0.18, 0.26);
+    bitRing.rotation.y = Math.PI * 0.5;
+    const headRein = new THREE.Mesh(headReinGeo, saddleMat);
+    headRein.position.set(side * 0.125, -0.09, 0.10);
+    headRein.rotation.x = -0.58;
+    bridleGrp.add(bitRing, headRein);
+  }
+  headBone.add(bridleGrp);
+
+  const skinnedMesh = new THREE.SkinnedMesh(horseGeo, sharedSdfHorseMat);
+  skinnedMesh.name = 'OrganicSdfHorse';
+  skinnedMesh.castShadow = true;
+  skinnedMesh.receiveShadow = true;
+  skinnedMesh.frustumCulled = false;
+  root.add(skinnedMesh);
+
+  root.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton([
+    bodyBone,
+    neckBone,
+    headBone,
+    tailBone,
+    legFL,
+    legFR,
+    legBL,
+    legBR,
+  ]);
+  skeleton.calculateInverses();
+  skinnedMesh.bind(skeleton);
+
+  if (opts.mode === 'pasture') {
+    root.userData.freePastureHorse = {
+      bodyGrp: bodyBone as unknown as THREE.Group,
+      saddleGrp,
+      bridleGrp,
+      neckPivot: neckBone as unknown as THREE.Group,
+      headPivot: headBone as unknown as THREE.Group,
+      tailPivot: tailBone as unknown as THREE.Group,
+      legFL: legFL as unknown as THREE.Group,
+      legFR: legFR as unknown as THREE.Group,
+      legBL: legBL as unknown as THREE.Group,
+      legBR: legBR as unknown as THREE.Group,
+      phase: opts.phase,
+    };
+  }
+
+  return {
+    root,
+    headPivot: (opts.mode === 'tethered' ? neckBone : headBone) as unknown as THREE.Group,
+    tailPivot: tailBone as unknown as THREE.Group,
+  };
+}
+
+// ------------------------------------------------------------------------------------------------
+// ORGANIC SDF VILLAGE DOG (7-bone Marching Cubes SkinnedMesh for Collie, Terrier & Golden)
+// ------------------------------------------------------------------------------------------------
+type SdfDogBreed = 'collie' | 'terrier' | 'golden';
+const sdfDogGeometryCache = new Map<string, THREE.BufferGeometry>();
+let sharedSdfDogMat: THREE.MeshStandardMaterial | null = null;
+let sharedSdfDogEyeMat: THREE.MeshStandardMaterial | null = null;
+let sharedSdfDogSpecMat: THREE.MeshBasicMaterial | null = null;
+
+function getOrBuildOrganicSdfDogGeometry(
+  coatHex: string,
+  patchHex: string,
+  breed: SdfDogBreed
+): THREE.BufferGeometry {
+  const key = `${coatHex.toLowerCase()}|${patchHex.toLowerCase()}|${breed}`;
+  const cached = sdfDogGeometryCache.get(key);
+  if (cached) return cached;
+
+  const hexToRgb = (hex: string): [number, number, number] => {
+    const c = new THREE.Color(hex);
+    return [c.r, c.g, c.b];
+  };
+
+  const coat = hexToRgb(coatHex);
+  const patch = hexToRgb(patchHex);
+  const noseDark = hexToRgb('#111827');
+  const innerEar = hexToRgb('#D99A9E');
+  const mouthDark = hexToRgb('#2A1215');
+
+  // Bones: 0=Body, 1=Head, 2=Tail, 3=LegFL, 4=LegFR, 5=LegBL, 6=LegBR
+  const prims: SdfPrimitive[] = [
+    // 1. Torso ribcage -> tucked waist -> rounded hindquarters (bound to DogBody = 0)
+    {
+      kind: 'capsule',
+      a: [0, 0.36, -0.18],
+      b: [0, 0.36, 0.19],
+      oval: [0.95, 1.04],
+      startRadius: 0.135,
+      midRadius: 0.145,
+      endRadius: 0.15,
+      curvature: 0.01,
+      blendScale: 0.72,
+      color: coat,
+      boneA: 0,
+    },
+    {
+      kind: 'ellipsoid',
+      a: [0, 0.35, 0.185],
+      b: [0.142, 0.148, 0.14],
+      startRadius: 0.142,
+      midRadius: 0.142,
+      endRadius: 0.142,
+      curvature: 0,
+      blendScale: 0.65,
+      color: breed === 'collie' ? patch : coat,
+      boneA: 0,
+    },
+    // Smooth neck bridge DogBody (0) -> DogHead (1)
+    {
+      kind: 'capsule',
+      a: [0, 0.39, 0.18],
+      b: [0, 0.49, 0.27],
+      startRadius: 0.115,
+      midRadius: 0.108,
+      endRadius: 0.105,
+      curvature: 0.02,
+      blendScale: 0.6,
+      color: breed === 'collie' ? patch : coat,
+      boneA: 0,
+      boneB: 1,
+      boneLerp: 0.72,
+    },
+
+    // 2. Sculpted skull, cheek puffs, tapered muzzle & wet nose (bound to DogHead = 1)
+    {
+      kind: 'ellipsoid',
+      a: [0, 0.51, 0.28],
+      b: [0.132, 0.128, 0.142],
+      startRadius: 0.132,
+      midRadius: 0.132,
+      endRadius: 0.132,
+      curvature: 0,
+      blendScale: 0.56,
+      color: coat,
+      boneA: 1,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 0.475, 0.35],
+      b: [0, 0.472, 0.465],
+      oval: [1.05, 0.9],
+      startRadius: 0.072,
+      midRadius: 0.06,
+      endRadius: 0.052,
+      curvature: 0,
+      blendScale: 0.4,
+      color: patch,
+      boneA: 1,
+    },
+    {
+      kind: 'ellipsoid',
+      a: [0, 0.492, 0.488],
+      b: [0.032, 0.026, 0.026],
+      startRadius: 0.028,
+      midRadius: 0.028,
+      endRadius: 0.028,
+      curvature: 0,
+      blendScale: 0.2,
+      color: noseDark,
+      boneA: 1,
+    },
+    // Friendly carved smile recess below muzzle
+    {
+      kind: 'capsule',
+      op: 'sub',
+      a: [-0.034, 0.448, 0.43],
+      b: [0.034, 0.448, 0.43],
+      startRadius: 0.012,
+      midRadius: 0.014,
+      endRadius: 0.012,
+      curvature: -0.02,
+      blendScale: 0.14,
+      color: mouthDark,
+      boneA: 1,
+    },
+  ];
+
+  // Collie facial blaze stripe
+  if (breed === 'collie') {
+    prims.push({
+      kind: 'capsule',
+      a: [0, 0.56, 0.35],
+      b: [0, 0.50, 0.43],
+      startRadius: 0.024,
+      midRadius: 0.026,
+      endRadius: 0.028,
+      curvature: 0,
+      color: patch,
+      boneA: 1,
+      colorOnly: true,
+    });
+  }
+
+  // Symmetrical dog cheek puffs, eye socket dimples & breed-distinct ears
+  for (const side of [-1, 1] as const) {
+    prims.push(
+      {
+        kind: 'ellipsoid',
+        a: [side * 0.072, 0.468, 0.325],
+        b: [0.068, 0.062, 0.068],
+        startRadius: 0.065,
+        midRadius: 0.065,
+        endRadius: 0.065,
+        curvature: 0,
+        blendScale: 0.45,
+        color: breed === 'collie' ? patch : coat,
+        boneA: 1,
+      },
+      {
+        kind: 'ellipsoid',
+        op: 'sub',
+        a: [side * 0.068, 0.545, 0.382],
+        b: [0.022, 0.022, 0.02],
+        startRadius: 0.02,
+        midRadius: 0.02,
+        endRadius: 0.02,
+        curvature: 0,
+        blendScale: 0.14,
+        color: coat,
+        boneA: 1,
+      }
+    );
+
+    if (breed === 'collie') {
+      // Perked semi-tipped shepherd ears
+      prims.push(
+        {
+          kind: 'capsule',
+          a: [side * 0.078, 0.585, 0.255],
+          b: [side * 0.105, 0.695, 0.29],
+          oval: [0.75, 1.15],
+          startRadius: 0.042,
+          midRadius: 0.036,
+          endRadius: 0.016,
+          curvature: 0.08,
+          blendScale: 0.26,
+          color: coat,
+          boneA: 1,
+        },
+        {
+          kind: 'ellipsoid',
+          a: [side * 0.088, 0.635, 0.29],
+          b: [0.016, 0.036, 0.014],
+          startRadius: 0.018,
+          midRadius: 0.018,
+          endRadius: 0.018,
+          curvature: 0,
+          color: innerEar,
+          boneA: 1,
+          colorOnly: true,
+        }
+      );
+    } else {
+      // Soft folded/floppy terrier & golden retriever ears
+      prims.push({
+        kind: 'capsule',
+        a: [side * 0.105, 0.56, 0.27],
+        b: [side * 0.132, 0.445, 0.305],
+        oval: [0.65, 1.25],
+        startRadius: 0.038,
+        midRadius: 0.045,
+        endRadius: 0.028,
+        curvature: -0.08,
+        blendScale: 0.24,
+        color: coat,
+        boneA: 1,
+      });
+    }
+  }
+
+  // 3. Four contoured canine legs + sculpted paws (bones 3..6)
+  const dogLegs: { boneIdx: number; lx: number; lz: number; isBack: boolean }[] = [
+    { boneIdx: 3, lx: -0.095, lz: 0.18, isBack: false },
+    { boneIdx: 4, lx: 0.095, lz: 0.18, isBack: false },
+    { boneIdx: 5, lx: -0.095, lz: -0.18, isBack: true },
+    { boneIdx: 6, lx: 0.095, lz: -0.18, isBack: true },
+  ];
+  for (const leg of dogLegs) {
+    prims.push(
+      {
+        kind: 'capsule',
+        a: [leg.lx, 0.33, leg.lz],
+        b: [leg.lx, 0.068, leg.lz],
+        startRadius: leg.isBack ? 0.058 : 0.048,
+        midRadius: 0.042,
+        endRadius: 0.036,
+        curvature: leg.isBack ? -0.025 : 0.01,
+        blendScale: 0.36,
+        color: coat,
+        boneA: leg.boneIdx,
+        boneB: 0,
+        boneLerp: 0.18,
+      },
+      {
+        kind: 'ellipsoid',
+        a: [leg.lx, 0.045, leg.lz + 0.022],
+        b: [0.046, 0.032, 0.056],
+        startRadius: 0.042,
+        midRadius: 0.042,
+        endRadius: 0.042,
+        curvature: 0,
+        blendScale: 0.24,
+        color: patch,
+        boneA: leg.boneIdx,
+      }
+    );
+  }
+
+  // 4. Sweeping happy wagging canine tail (bound to DogTail = 2)
+  prims.push({
+    kind: 'capsule',
+    a: [0, 0.435, -0.25],
+    b: [0, 0.62, -0.42],
+    startRadius: 0.04,
+    midRadius: 0.048,
+    endRadius: 0.028,
+    curvature: 0.14,
+    blendScale: 0.3,
+    color: breed === 'collie' ? patch : coat,
+    boneA: 2,
+    boneB: 0,
+    boneLerp: 0.15,
+  });
+
+  const evaluator = new SdfFieldEvaluator(prims, 0.055);
+  const sdfResult = polygonizeSdfToGeometry(evaluator, 7, 42, false);
+  sdfDogGeometryCache.set(key, sdfResult.geometry);
+  return sdfResult.geometry;
+}
+
+function populateOrganicSdfVillageDog(
+  root: THREE.Group,
+  opts: {
+    coatHex: string;
+    patchHex: string;
+    collarHex: string;
+    breed: SdfDogBreed;
+    phase: number;
+  }
+): THREE.Group {
+  if (!sharedSdfDogMat) {
+    sharedSdfDogMat = new THREE.MeshStandardMaterial({
+      color: '#FFFFFF',
+      vertexColors: true,
+      roughness: 0.72,
+      metalness: 0.02,
+    });
+  }
+  if (!sharedSdfDogEyeMat) {
+    sharedSdfDogEyeMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.14 });
+  }
+  if (!sharedSdfDogSpecMat) {
+    sharedSdfDogSpecMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
+  }
+
+  const dogGeo = getOrBuildOrganicSdfDogGeometry(opts.coatHex, opts.patchHex, opts.breed);
+
+  // 7-bone canine skeleton matching world rest poses
+  const bodyBone = new THREE.Bone();
+  bodyBone.name = 'DogBody';
+  bodyBone.position.set(0, 0.36, 0);
+
+  const headBone = new THREE.Bone();
+  headBone.name = 'DogHead';
+  headBone.position.set(0, 0.15, 0.28);
+
+  const tailBone = new THREE.Bone();
+  tailBone.name = 'DogTail';
+  tailBone.position.set(0, 0.08, -0.25);
+
+  const legFL = new THREE.Bone();
+  legFL.name = 'DogLegFL';
+  legFL.position.set(-0.095, -0.04, 0.18);
+
+  const legFR = new THREE.Bone();
+  legFR.name = 'DogLegFR';
+  legFR.position.set(0.095, -0.04, 0.18);
+
+  const legBL = new THREE.Bone();
+  legBL.name = 'DogLegBL';
+  legBL.position.set(-0.095, -0.04, -0.18);
+
+  const legBR = new THREE.Bone();
+  legBR.name = 'DogLegBR';
+  legBR.position.set(0.095, -0.04, -0.18);
+
+  bodyBone.add(headBone, tailBone, legFL, legFR, legBL, legBR);
+  root.add(bodyBone);
+
+  // Leather collar + shiny brass tag parented to DogBody
+  const collarMat = new THREE.MeshStandardMaterial({ color: opts.collarHex, roughness: 0.45 });
+  const tagMat = new THREE.MeshStandardMaterial({ color: '#FACC15', metalness: 0.8, roughness: 0.25 });
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.122, 0.022, 6, 14), collarMat);
+  collar.rotation.x = Math.PI * 0.38;
+  collar.position.set(0, 0.08, 0.25);
+  const tag = new THREE.Mesh(getOrBuildSdfAnimalOrbGeo(0.024, 9), tagMat);
+  tag.position.set(0, -0.02, 0.33);
+  bodyBone.add(collar, tag);
+
+  // Glossy dark eyes + specular catchlights parented to DogHead (rest world [0, 0.51, 0.28])
+  const eyeGeo = getOrBuildSdfAnimalOrbGeo(0.023, 10);
+  const specGeo = getOrBuildSdfAnimalOrbGeo(0.008, 8);
+  for (const side of [-1, 1] as const) {
+    const eye = new THREE.Mesh(eyeGeo, sharedSdfDogEyeMat);
+    eye.position.set(side * 0.068, 0.035, 0.105);
+    const spec = new THREE.Mesh(specGeo, sharedSdfDogSpecMat);
+    spec.position.set(side * 0.006, 0.007, 0.018);
+    eye.add(spec);
+    headBone.add(eye);
+  }
+
+  const skinnedMesh = new THREE.SkinnedMesh(dogGeo, sharedSdfDogMat);
+  skinnedMesh.name = 'OrganicSdfVillageDog';
+  skinnedMesh.castShadow = true;
+  skinnedMesh.receiveShadow = true;
+  skinnedMesh.frustumCulled = false;
+  root.add(skinnedMesh);
+
+  root.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton([
+    bodyBone,
+    headBone,
+    tailBone,
+    legFL,
+    legFR,
+    legBL,
+    legBR,
+  ]);
+  skeleton.calculateInverses();
+  skinnedMesh.bind(skeleton);
+
+  root.userData.wanderingDog = {
+    headPivot: headBone as unknown as THREE.Group,
+    tailPivot: tailBone as unknown as THREE.Group,
+    legFL: legFL as unknown as THREE.Group,
+    legFR: legFR as unknown as THREE.Group,
+    legBL: legBL as unknown as THREE.Group,
+    legBR: legBR as unknown as THREE.Group,
+    phase: opts.phase,
+  };
+  return root;
+}
+
 
 
 

@@ -4545,12 +4545,12 @@ export class ProceduralRigController {
 
       // Both hands held forward over withers/pommel holding the horse's reins near the neck
       const reinPump = spdN > 0.06 ? cycle * (isGallop ? 0.09 : 0.04) : 0;
-      this.applyCharSpacePose('leftUpperArm', -0.68 + reinPump, -0.22, leftRelax * 0.25 + 0.15, false);
-      this.applyCharSpacePose('rightUpperArm', -0.68 + reinPump, 0.22, rightRelax * 0.25 - 0.15, true);
-      this.applyCharSpacePoseLiveParent('leftLowerArm', -0.96 - reinPump * 0.5, 0.32, 0, false);
-      this.applyCharSpacePoseLiveParent('rightLowerArm', -0.96 - reinPump * 0.5, -0.32, 0, true);
-      this.applyAnatomicalHandPose('left', { twist: 0.35, extend: -0.28, radial: -0.18 });
-      this.applyAnatomicalHandPose('right', { twist: 0.35, extend: -0.28, radial: -0.18 });
+      this.applyCharSpacePose('leftUpperArm', -0.95 + reinPump, -0.45, 0, false);
+      this.applyCharSpacePose('rightUpperArm', -0.95 + reinPump, 0.45, 0, true);
+      this.applyCharSpacePoseLiveParent('leftLowerArm', -1.25 - reinPump * 0.5, 0, 0, false);
+      this.applyCharSpacePoseLiveParent('rightLowerArm', -1.25 - reinPump * 0.5, 0, 0, true);
+      this.applyAnatomicalHandPose('left', { twist: 1.45, extend: 0.12, radial: -0.24 });
+      this.applyAnatomicalHandPose('right', { twist: 1.45, extend: 0.12, radial: -0.24 });
 
       this.prepareRuntimeTransition('override:rideHorse', 0.18, 0.2);
       this.applyActivePoseTransition(clampedDt);

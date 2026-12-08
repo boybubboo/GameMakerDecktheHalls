@@ -1,9 +1,17 @@
 import * as THREE from 'three';
 import type {
+  CharacterMakerDoc,
   CreatureBodyId,
   PropPresetId,
 } from '../../types/maker';
 import { buildCharacterRigAndMesh } from '../characterMakerBuilder';
+import {
+  createDefaultAddonConfig,
+  createDefaultMouthRecessConfig,
+  createDefaultSpikesConfig,
+  createDefaultSurfaceCoat,
+} from '../characterMaker/defaults';
+import { createCharacterPresetDoc } from '../characterMaker/presets';
 import {
   adaptHumanoidDocForProfile,
   buildHumanoidHeldPropMesh,
@@ -11,6 +19,26 @@ import {
   resolveSavedStandardHumanoidDoc,
 } from '../floatingIslandHumanoidCast';
 import { buildGrapplingHookHandProp } from '../grapplingHookSystem';
+import {
+  polygonizeSdfToGeometry,
+  SdfFieldEvaluator,
+  type SdfPrimitive,
+} from '../sdfMarchingCubes';
+
+const sdfCreatureDetailGeoCache = new Map<string, THREE.BufferGeometry>();
+function getOrBuildSdfCreatureDetailGeo(
+  key: string,
+  prims: SdfPrimitive[],
+  _halfExtents: [number, number, number],
+  res = 12
+): THREE.BufferGeometry {
+  const cached = sdfCreatureDetailGeoCache.get(key);
+  if (cached) return cached;
+  const evalFn = new SdfFieldEvaluator(prims, 0.012);
+  const geo = polygonizeSdfToGeometry(evalFn, 0, res, false).geometry;
+  sdfCreatureDetailGeoCache.set(key, geo);
+  return geo;
+}
 
 export interface CreatureAnimRefs {
   creatureType: CreatureBodyId;
@@ -114,485 +142,6 @@ export function resolvePropPreset(name?: string, explicit?: PropPresetId): PropP
   return undefined;
 }
 
-function attachCreatureParts(
-  creature: CreatureBodyId,
-  bodyRoot: THREE.Group,
-  head: THREE.Group,
-  armL: THREE.Group,
-  armR: THREE.Group,
-  animTarget: THREE.Object3D
-) {
-  const eyeMat = new THREE.MeshStandardMaterial({ color: '#14161D', roughness: 0.2 });
-  const eyeHighlightMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
-
-  const addEyes = (ex: number, ey: number, ez: number, radius = 0.042) => {
-    const eL = new THREE.Mesh(new THREE.SphereGeometry(radius, 8, 8), eyeMat);
-    eL.position.set(-ex, ey, ez);
-    const eR = eL.clone();
-    eR.position.x = ex;
-    const hL = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.36, 6, 6), eyeHighlightMat);
-    hL.position.set(-ex + radius * 0.25, ey + radius * 0.28, ez + radius * 0.8);
-    const hR = hL.clone();
-    hR.position.x = ex + radius * 0.25;
-    head.add(eL, eR, hL, hR);
-  };
-
-  if (creature === 'Skunk') {
-    const blackMat = new THREE.MeshStandardMaterial({ color: '#1A1B22', roughness: 0.72 });
-    const whiteMat = new THREE.MeshStandardMaterial({ color: '#F8FAFC', roughness: 0.65 });
-    const pinkMat = new THREE.MeshStandardMaterial({ color: '#F48FB1', roughness: 0.45 });
-
-    // Dorsal V-stripes on back & head blaze
-    const stripeL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.46, 0.14), whiteMat);
-    stripeL.position.set(-0.08, 0.86, -0.2);
-    stripeL.rotation.z = -0.16;
-    const stripeR = stripeL.clone();
-    stripeR.position.x = 0.08;
-    stripeR.rotation.z = 0.16;
-    const headBlaze = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.22, 0.36), whiteMat);
-    headBlaze.position.set(0, 0.16, 0.04);
-
-    // Pointed muzzle & pink button nose
-    const muzzle = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.24, 10), blackMat);
-    muzzle.rotation.x = Math.PI / 2;
-    muzzle.position.set(0, -0.04, 0.28);
-    muzzle.castShadow = true;
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), pinkMat);
-    nose.position.set(0, -0.04, 0.4);
-    const maskWhite = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.13, 0.14), whiteMat);
-    maskWhite.position.set(0, 0.08, 0.23);
-
-    // Rounded skunk ears
-    const earL = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), blackMat);
-    earL.scale.set(1.0, 1.15, 0.55);
-    earL.position.set(-0.18, 0.21, -0.02);
-    const earR = earL.clone();
-    earR.position.x = 0.18;
-
-    // Big signature S-curved fluffy striped tail
-    const tail = new THREE.Group();
-    tail.position.set(0, 0.62, -0.22);
-    const tBase = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), blackMat);
-    tBase.scale.set(0.88, 1.15, 1.1);
-    tBase.position.set(0, 0.1, -0.14);
-    tBase.castShadow = true;
-    const tMid = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), blackMat);
-    tMid.scale.set(0.95, 1.38, 1.0);
-    tMid.position.set(0, 0.38, -0.32);
-    tMid.rotation.x = -0.35;
-    tMid.castShadow = true;
-    const tStripe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.56, 0.22), whiteMat);
-    tStripe.position.set(0, 0.44, -0.4);
-    tStripe.rotation.x = -0.32;
-    const tPlume = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 10), whiteMat);
-    tPlume.scale.set(0.9, 1.15, 0.9);
-    tPlume.position.set(0, 0.72, -0.24);
-    tPlume.castShadow = true;
-    tail.add(tBase, tMid, tStripe, tPlume);
-
-    head.add(headBlaze, muzzle, nose, maskWhite, earL, earR);
-    addEyes(0.095, 0.03, 0.24, 0.042);
-    bodyRoot.add(stripeL, stripeR, tail);
-    animTarget.userData.creatureAnim = { creatureType: 'Skunk', tail, head } satisfies CreatureAnimRefs;
-  } else if (creature === 'Porcupine') {
-    const furMat = new THREE.MeshStandardMaterial({ color: '#784F32', roughness: 0.8 });
-    const quillDark = new THREE.MeshStandardMaterial({ color: '#292524', roughness: 0.65 });
-    const quillTip = new THREE.MeshStandardMaterial({ color: '#F5E6C8', roughness: 0.55 });
-    const pinkNose = new THREE.MeshStandardMaterial({ color: '#E88D8D', roughness: 0.55 });
-
-    // Rounded cute snout & rounded ears
-    const snout = new THREE.Mesh(new THREE.SphereGeometry(0.125, 10, 10), furMat);
-    snout.scale.set(1.05, 0.82, 1.25);
-    snout.position.set(0, -0.05, 0.24);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), pinkNose);
-    nose.position.set(0, -0.04, 0.37);
-    const earL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), furMat);
-    earL.position.set(-0.2, 0.16, 0.02);
-    const earR = earL.clone();
-    earR.position.x = 0.2;
-    head.add(snout, nose, earL, earR);
-    addEyes(0.1, 0.04, 0.23, 0.044);
-
-    // Dense fan of 3D banded quills radiating across back & crown
-    const quillFan = new THREE.Group();
-    quillFan.position.set(0, 0.92, -0.14);
-    const quillOffsets: [number, number, number, number, number, number][] = [
-      [0, 0.38, -0.08, -0.8, 0, 0],
-      [-0.18, 0.34, -0.1, -0.7, 0.35, 0.3],
-      [0.18, 0.34, -0.1, -0.7, -0.35, -0.3],
-      [-0.32, 0.22, -0.12, -0.65, 0.65, 0.55],
-      [0.32, 0.22, -0.12, -0.65, -0.65, -0.55],
-      [0, 0.14, -0.18, -1.15, 0, 0],
-      [-0.22, 0.08, -0.18, -1.1, 0.45, 0.32],
-      [0.22, 0.08, -0.18, -1.1, -0.45, -0.32],
-      [-0.34, -0.06, -0.14, -1.25, 0.72, 0.52],
-      [0.34, -0.06, -0.14, -1.25, -0.72, -0.52],
-      [0, -0.16, -0.18, -1.38, 0, 0],
-      [-0.18, -0.22, -0.16, -1.42, 0.35, 0.24],
-      [0.18, -0.22, -0.16, -1.42, -0.35, -0.24],
-    ];
-    for (const [qx, qy, qz, rx, ry, rz] of quillOffsets) {
-      const qHolder = new THREE.Group();
-      qHolder.position.set(qx, qy, qz);
-      qHolder.rotation.set(rx, ry, rz);
-      const qBase = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.34, 6), quillDark);
-      qBase.position.y = 0.16;
-      qBase.castShadow = true;
-      const qEnd = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.2, 6), quillTip);
-      qEnd.position.y = 0.34;
-      qHolder.add(qBase, qEnd);
-      quillFan.add(qHolder);
-    }
-
-    // Crown quills on head
-    for (const [hx, rz] of [
-      [-0.09, 0.28],
-      [0, 0],
-      [0.09, -0.28],
-    ]) {
-      const cq = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.28, 6), quillTip);
-      cq.position.set(hx, 0.26, -0.12);
-      cq.rotation.set(-0.55, 0, rz);
-      head.add(cq);
-    }
-
-    const tail = new THREE.Group();
-    tail.position.set(0, 0.56, -0.24);
-    const tCone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 7), furMat);
-    tCone.rotation.x = -1.25;
-    tCone.position.z = -0.1;
-    tail.add(tCone);
-
-    bodyRoot.add(quillFan, tail);
-    animTarget.userData.creatureAnim = { creatureType: 'Porcupine', tail, head } satisfies CreatureAnimRefs;
-  } else if (creature === 'Mole Rat') {
-    const moleSkin = new THREE.MeshStandardMaterial({ color: '#E8B3A4', roughness: 0.68 });
-    const toothMat = new THREE.MeshStandardMaterial({ color: '#FFFDF7', roughness: 0.25 });
-    const clawMat = new THREE.MeshStandardMaterial({ color: '#E2D4C0', roughness: 0.45 });
-    const pinkNose = new THREE.MeshStandardMaterial({ color: '#F06292', roughness: 0.4 });
-    const goggleRim = new THREE.MeshStandardMaterial({ color: '#5D4037', roughness: 0.5, metalness: 0.35 });
-    const lensMat = new THREE.MeshStandardMaterial({
-      color: '#67E8F9',
-      emissive: '#0891B2',
-      emissiveIntensity: 0.45,
-      roughness: 0.15,
-    });
-
-    // Wide wrinkled snout & famous big buck teeth
-    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.22, 10), moleSkin);
-    snout.rotation.x = Math.PI / 2;
-    snout.position.set(0, -0.05, 0.25);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.058, 8, 8), pinkNose);
-    nose.position.set(0, -0.04, 0.37);
-    const toothL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.11, 0.03), toothMat);
-    toothL.position.set(-0.035, -0.14, 0.31);
-    const toothR = toothL.clone();
-    toothR.position.x = 0.035;
-
-    // Digger brass goggles pushed onto forehead + tiny squinty eyes
-    const gogL = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.018, 6, 12), goggleRim);
-    gogL.position.set(-0.09, 0.15, 0.21);
-    const gogR = gogL.clone();
-    gogR.position.x = 0.09;
-    const lenL = new THREE.Mesh(new THREE.CircleGeometry(0.058, 10), lensMat);
-    lenL.position.set(-0.09, 0.15, 0.215);
-    const lenR = lenL.clone();
-    lenR.position.x = 0.09;
-
-    // Oversized digging foreclaws on hands
-    for (const arm of [armL, armR]) {
-      const targetGroup = (arm.userData.forearm as THREE.Group | undefined) ?? arm;
-      const clawY = arm.userData.forearm ? -0.21 : -0.4;
-      for (const cx of [-0.045, 0, 0.045]) {
-        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.14, 5), clawMat);
-        claw.rotation.x = Math.PI * 0.65;
-        claw.position.set(cx, clawY, 0.1);
-        targetGroup.add(claw);
-      }
-    }
-
-    // Curly hairless tail
-    const tail = new THREE.Group();
-    tail.position.set(0, 0.56, -0.22);
-    const tailSeg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.028, 0.42, 8), moleSkin);
-    tailSeg.rotation.x = -1.15;
-    tailSeg.position.set(0, 0.04, -0.18);
-    tail.add(tailSeg);
-
-    head.add(snout, nose, toothL, toothR, gogL, gogR, lenL, lenR);
-    addEyes(0.095, 0.03, 0.23, 0.034);
-    bodyRoot.add(tail);
-    animTarget.userData.creatureAnim = { creatureType: 'Mole Rat', tail, head } satisfies CreatureAnimRefs;
-  } else if (creature === 'Duckling') {
-    const fluffYellow = new THREE.MeshStandardMaterial({ color: '#FDE047', roughness: 0.72 });
-    const bellyCream = new THREE.MeshStandardMaterial({ color: '#FEF9C3', roughness: 0.78 });
-    const billOrange = new THREE.MeshStandardMaterial({ color: '#FB923C', roughness: 0.42 });
-
-    // Fuzzy yellow crest tuft on head
-    const tuftA = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.19, 7), fluffYellow);
-    tuftA.position.set(0, 0.27, 0.02);
-    tuftA.rotation.x = -0.25;
-    const tuftB = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 7), fluffYellow);
-    tuftB.position.set(-0.04, 0.24, -0.05);
-    tuftB.rotation.set(-0.45, 0, 0.25);
-
-    // Wide flat orange duckling bill
-    const upperBill = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.055, 0.22), billOrange);
-    upperBill.position.set(0, -0.045, 0.27);
-    const lowerBill = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.038, 0.18), billOrange);
-    lowerBill.position.set(0, -0.085, 0.25);
-    const bellyPatch = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), bellyCream);
-    bellyPatch.scale.set(0.95, 1.05, 0.65);
-    bellyPatch.position.set(0, 0.78, 0.16);
-
-    head.add(tuftA, tuftB, upperBill, lowerBill);
-    addEyes(0.1, 0.04, 0.22, 0.046);
-
-    // Stubby flapping puffling wings
-    const makeDuckWing = (side: -1 | 1) => {
-      const wPivot = new THREE.Group();
-      wPivot.position.set(side * 0.27, 0.88, -0.03);
-      const wingPad = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), fluffYellow);
-      wingPad.scale.set(0.65, 1.15, 1.35);
-      wingPad.position.set(side * 0.09, -0.1, -0.02);
-      wingPad.rotation.z = side * -0.32;
-      wingPad.castShadow = true;
-      wPivot.add(wingPad);
-      return wPivot;
-    };
-    const wingL = makeDuckWing(-1);
-    const wingR = makeDuckWing(1);
-
-    // Cute upturned duckling tail puff
-    const tail = new THREE.Group();
-    tail.position.set(0, 0.6, -0.22);
-    const tailCone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 8), fluffYellow);
-    tailCone.rotation.x = -0.85;
-    tailCone.position.set(0, 0.06, -0.1);
-    tail.add(tailCone);
-
-    bodyRoot.add(bellyPatch, wingL, wingR, tail);
-    animTarget.userData.creatureAnim = {
-      creatureType: 'Duckling',
-      tail,
-      wingL,
-      wingR,
-      head,
-    } satisfies CreatureAnimRefs;
-  } else if (creature === 'Squirrel') {
-    const russetMat = new THREE.MeshStandardMaterial({ color: '#C25E28', roughness: 0.72 });
-    const creamMat = new THREE.MeshStandardMaterial({ color: '#F6E5C9', roughness: 0.78 });
-    const noseMat = new THREE.MeshStandardMaterial({ color: '#4A2511', roughness: 0.45 });
-    const toothMat = new THREE.MeshStandardMaterial({ color: '#FFFDF7', roughness: 0.25 });
-
-    // Pointed squirrel ears with tiny ear tufts
-    for (const side of [-1, 1]) {
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.082, 0.21, 7), russetMat);
-      ear.position.set(side * 0.16, 0.26, -0.02);
-      ear.rotation.z = side * -0.18;
-      ear.castShadow = true;
-      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.09, 5), creamMat);
-      tuft.position.set(side * 0.18, 0.36, -0.02);
-      tuft.rotation.z = side * -0.2;
-      head.add(ear, tuft);
-    }
-
-    // Cheeky muzzle, nose & buck teeth
-    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), creamMat);
-    muzzle.scale.set(1.15, 0.85, 1.1);
-    muzzle.position.set(0, -0.05, 0.22);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), noseMat);
-    nose.position.set(0, -0.02, 0.33);
-    const teeth = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 0.025), toothMat);
-    teeth.position.set(0, -0.11, 0.3);
-    head.add(muzzle, nose, teeth);
-    addEyes(0.1, 0.04, 0.22, 0.044);
-
-    // Creamy belly patch
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.23, 10, 10), creamMat);
-    belly.scale.set(0.92, 1.15, 0.65);
-    belly.position.set(0, 0.77, 0.14);
-
-    // Big upright S-curved bushy squirrel tail
-    const tail = new THREE.Group();
-    tail.position.set(0, 0.56, -0.2);
-    const tLow = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), russetMat);
-    tLow.position.set(0, 0.14, -0.16);
-    tLow.castShadow = true;
-    const tMid = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 12), russetMat);
-    tMid.scale.set(0.9, 1.32, 0.95);
-    tMid.position.set(0, 0.44, -0.28);
-    tMid.rotation.x = -0.26;
-    tMid.castShadow = true;
-    const tCurl = new THREE.Mesh(new THREE.SphereGeometry(0.21, 11, 11), creamMat);
-    tCurl.scale.set(0.86, 1.05, 0.9);
-    tCurl.position.set(0, 0.74, -0.14);
-    tCurl.castShadow = true;
-    tail.add(tLow, tMid, tCurl);
-
-    bodyRoot.add(belly, tail);
-    animTarget.userData.creatureAnim = { creatureType: 'Squirrel', tail, head } satisfies CreatureAnimRefs;
-  } else if (creature === 'Badger') {
-    const charcoalMat = new THREE.MeshStandardMaterial({ color: '#272C36', roughness: 0.76 });
-    const slateFurMat = new THREE.MeshStandardMaterial({ color: '#64748B', roughness: 0.82 });
-    const whiteStripeMat = new THREE.MeshStandardMaterial({ color: '#F1F5F9', roughness: 0.68 });
-    const noseMat = new THREE.MeshStandardMaterial({ color: '#1E293B', roughness: 0.42 });
-
-    // Iconic badger muzzle + white forehead blaze & cheek stripes
-    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.135, 0.24, 10), whiteStripeMat);
-    snout.rotation.x = Math.PI / 2;
-    snout.position.set(0, -0.04, 0.26);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), noseMat);
-    nose.position.set(0, -0.03, 0.39);
-    const centerBlaze = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.2, 0.38), whiteStripeMat);
-    centerBlaze.position.set(0, 0.13, 0.05);
-    for (const side of [-1, 1]) {
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.34), charcoalMat);
-      band.position.set(side * 0.11, 0.04, 0.09);
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.072, 8, 8), charcoalMat);
-      ear.scale.set(1.0, 1.0, 0.52);
-      ear.position.set(side * 0.18, 0.2, -0.02);
-      const earRim = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), whiteStripeMat);
-      earRim.position.set(side * 0.19, 0.23, 0.01);
-      head.add(band, ear, earRim);
-    }
-    head.add(snout, nose, centerBlaze);
-    addEyes(0.1, 0.04, 0.23, 0.04);
-
-    // Grizzled back mantle & short sturdy tail
-    const mantle = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), slateFurMat);
-    mantle.scale.set(1.05, 1.1, 0.72);
-    mantle.position.set(0, 0.84, -0.14);
-    const tail = new THREE.Group();
-    tail.position.set(0, 0.56, -0.22);
-    const tailStub = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.28, 7), whiteStripeMat);
-    tailStub.rotation.x = -1.2;
-    tailStub.position.set(0, 0.04, -0.12);
-    tail.add(tailStub);
-
-    bodyRoot.add(mantle, tail);
-    animTarget.userData.creatureAnim = { creatureType: 'Badger', tail, head } satisfies CreatureAnimRefs;
-  } else if (creature === 'Owl') {
-    const brownFeather = new THREE.MeshStandardMaterial({ color: '#7C5A40', roughness: 0.78 });
-    const darkFeather = new THREE.MeshStandardMaterial({ color: '#4E3626', roughness: 0.8 });
-    const creamDisc = new THREE.MeshStandardMaterial({ color: '#F5EAD8', roughness: 0.72 });
-    const beakGold = new THREE.MeshStandardMaterial({ color: '#F59E0B', roughness: 0.38 });
-
-    // Heart-like owl facial disc + golden beak + ear-tuft horns
-    for (const side of [-1, 1]) {
-      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.115, 12), creamDisc);
-      disc.position.set(side * 0.095, 0.03, 0.232);
-      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.2, 6), darkFeather);
-      tuft.position.set(side * 0.16, 0.27, 0.02);
-      tuft.rotation.z = side * -0.35;
-      tuft.castShadow = true;
-      head.add(disc, tuft);
-    }
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.18, 6), beakGold);
-    beak.rotation.x = Math.PI * 0.65;
-    beak.position.set(0, -0.02, 0.28);
-    head.add(beak);
-    addEyes(0.095, 0.04, 0.245, 0.052);
-
-    // Cream breast feathers & wide owl wings
-    const breast = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), creamDisc);
-    breast.scale.set(0.95, 1.15, 0.62);
-    breast.position.set(0, 0.78, 0.15);
-
-    const makeOwlWing = (side: -1 | 1) => {
-      const wPivot = new THREE.Group();
-      wPivot.position.set(side * 0.28, 0.96, -0.05);
-      const upper = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.34), brownFeather);
-      upper.position.set(side * 0.18, -0.08, -0.04);
-      upper.rotation.z = side * -0.42;
-      upper.castShadow = true;
-      const tip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.24), darkFeather);
-      tip.position.set(side * 0.34, -0.18, -0.08);
-      tip.rotation.z = side * -0.5;
-      wPivot.add(upper, tip);
-      return wPivot;
-    };
-    const wingL = makeOwlWing(-1);
-    const wingR = makeOwlWing(1);
-
-    const tail = new THREE.Group();
-    tail.position.set(0, 0.54, -0.22);
-    const tailFan = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.05, 0.34), darkFeather);
-    tailFan.rotation.x = -0.38;
-    tailFan.position.z = -0.14;
-    tail.add(tailFan);
-
-    bodyRoot.add(breast, wingL, wingR, tail);
-    animTarget.userData.creatureAnim = {
-      creatureType: 'Owl',
-      tail,
-      wingL,
-      wingR,
-      head,
-    } satisfies CreatureAnimRefs;
-  } else {
-    // Vulture: feathered collar ruff, curved yellow-ivory beak, bald coral head, spreadable wings
-    const featherDark = new THREE.MeshStandardMaterial({ color: '#2E2832', roughness: 0.78 });
-    const featherTip = new THREE.MeshStandardMaterial({ color: '#524957', roughness: 0.75 });
-    const ruffMat = new THREE.MeshStandardMaterial({ color: '#EDE7DE', roughness: 0.88 });
-    const beakMat = new THREE.MeshStandardMaterial({ color: '#EAB308', roughness: 0.42 });
-    const beakTipMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.4 });
-
-    // Neck feather ruff collar
-    const ruff = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.095, 8, 14), ruffMat);
-    ruff.rotation.x = Math.PI / 2;
-    ruff.position.set(0, 1.13, 0.02);
-    ruff.castShadow = true;
-
-    // Curved hooked vulture beak
-    const beakBase = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.34, 7), beakMat);
-    beakBase.rotation.x = Math.PI / 2 + 0.15;
-    beakBase.position.set(0, -0.04, 0.32);
-    const beakHook = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 6), beakTipMat);
-    beakHook.rotation.x = Math.PI * 0.85;
-    beakHook.position.set(0, -0.1, 0.47);
-    head.add(beakBase, beakHook);
-    addEyes(0.115, 0.05, 0.21, 0.045);
-
-    // Feathered wings mounted on shoulders
-    const makeWing = (side: -1 | 1) => {
-      const wPivot = new THREE.Group();
-      wPivot.position.set(side * 0.28, 1.02, -0.08);
-      const inner = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.42), featherDark);
-      inner.position.set(side * 0.26, -0.06, -0.06);
-      inner.rotation.z = side * -0.45;
-      inner.castShadow = true;
-      wPivot.add(inner);
-      for (let f = 0; f < 4; f++) {
-        const pinion = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 0.12), featherTip);
-        pinion.position.set(side * (0.48 + f * 0.04), -0.16 - f * 0.03, -0.16 + f * 0.07);
-        pinion.rotation.z = side * -0.52;
-        wPivot.add(pinion);
-      }
-      return wPivot;
-    };
-    const wingL = makeWing(-1);
-    const wingR = makeWing(1);
-
-    // Tail feathers
-    const tail = new THREE.Group();
-    tail.position.set(0, 0.56, -0.22);
-    const fan = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.46), featherDark);
-    fan.rotation.x = -0.35;
-    fan.position.z = -0.18;
-    tail.add(fan);
-
-    bodyRoot.add(ruff, wingL, wingR, tail);
-    animTarget.userData.creatureAnim = {
-      creatureType: 'Vulture',
-      tail,
-      wingL,
-      wingR,
-      head,
-    } satisfies CreatureAnimRefs;
-  }
-}
-
 function defaultPaletteForCreature(creature: CreatureBodyId): {
   tunic: string;
   cloak: string;
@@ -619,161 +168,541 @@ function defaultPaletteForCreature(creature: CreatureBodyId): {
   }
 }
 
-export function buildCreatureMesh(
+function tintLimbColor<T extends { color: string }>(profile: T, color: string): T {
+  return { ...profile, color };
+}
+
+function buildSdfCreatureDoc(
   creature: CreatureBodyId,
-  paletteOverride?: Partial<{ tunic: string; cloak: string; hair: string; skin: string }>
-): THREE.Group {
-  const base = defaultPaletteForCreature(creature);
-  const rig = buildHeroModel(creature, {
-    tunic: paletteOverride?.tunic ?? base.tunic,
-    cloak: paletteOverride?.cloak ?? base.cloak,
-    hair: paletteOverride?.hair ?? base.hair,
-    skin: paletteOverride?.skin ?? base.skin,
-  });
-  // Hide humanoid hero weapons & tools on creature NPCs
-  if (rig.sword) rig.sword.visible = false;
-  if (rig.shield) rig.shield.visible = false;
-  if (rig.axe) rig.axe.visible = false;
-  if (rig.fishingPole) rig.fishingPole.visible = false;
-  if (rig.torch) rig.torch.visible = false;
-  if (rig.heldGeneric) rig.heldGeneric.visible = false;
-  rig.group.userData.heroRig = rig;
-  return rig.group;
+  colors: { tunic: string; cloak: string; hair: string; skin: string }
+): CharacterMakerDoc {
+  const addons = createDefaultAddonConfig();
+  const baseCoat = createDefaultSurfaceCoat();
+  const baseSpikes = createDefaultSpikesConfig();
+  const smileMouth = {
+    ...createDefaultMouthRecessConfig(),
+    enabled: true,
+    width: 0.044,
+    height: 0.018,
+    depth: 0.022,
+    smileCurve: 0.008,
+  };
+
+  if (creature === 'Skunk') {
+    const doc = createCharacterPresetDoc('storyFox');
+    const black = colors.tunic || '#1A1B22';
+    const white = colors.cloak || '#F8FAFC';
+    return {
+      ...doc,
+      head: tintLimbColor(doc.head, black),
+      neck: tintLimbColor(doc.neck, black),
+      torso: tintLimbColor(doc.torso, black),
+      belly: tintLimbColor(doc.belly, white),
+      hips: tintLimbColor(doc.hips, black),
+      upperArm: tintLimbColor(doc.upperArm, black),
+      lowerArm: tintLimbColor(doc.lowerArm, black),
+      upperLeg: tintLimbColor(doc.upperLeg, black),
+      lowerLeg: tintLimbColor(doc.lowerLeg, black),
+      snoutColor: black,
+      bellyPatchEnabled: true,
+      bellyPatchShape: 'teardrop',
+      bellyColor: white,
+      extremityTipColor: white,
+      earStyle: 'animalPerk',
+      earSize: 0.85,
+      earColor: black,
+      innerEarEnabled: true,
+      innerEarColor: '#F48FB1',
+      noseStyle: 'buttonSphere',
+      noseSize: 0.95,
+      noseColor: '#F48FB1',
+      hairStyle: 'mohawk',
+      hairSize: 0.85,
+      hairColor: white,
+      tailStyle: 'squirrelPlume',
+      tailCurl: 0.58,
+      tailSCurve: 0.95,
+      tailProfile: { ...doc.tailProfile, length: 0.72, startRadius: 0.08, midRadius: 0.145, endRadius: 0.11, color: black },
+      surfaceCoat: { ...baseCoat, mode: 'furShort', intensity: 0.52, density: 0.85, tipColor: white, faceLengthScale: 0.45 },
+      addons,
+    };
+  }
+
+  if (creature === 'Porcupine') {
+    const doc = createCharacterPresetDoc('storyBear');
+    const brown = colors.skin || '#8D5B3C';
+    const tunic = colors.tunic || '#6D442B';
+    const cream = colors.cloak || '#D6C3A5';
+    return {
+      ...doc,
+      head: tintLimbColor(doc.head, brown),
+      neck: tintLimbColor(doc.neck, brown),
+      torso: tintLimbColor(doc.torso, tunic),
+      belly: tintLimbColor(doc.belly, cream),
+      hips: tintLimbColor(doc.hips, tunic),
+      upperArm: tintLimbColor(doc.upperArm, brown),
+      lowerArm: tintLimbColor(doc.lowerArm, brown),
+      upperLeg: tintLimbColor(doc.upperLeg, tunic),
+      lowerLeg: tintLimbColor(doc.lowerLeg, brown),
+      snoutColor: brown,
+      bellyPatchEnabled: true,
+      bellyColor: cream,
+      earStyle: 'animalPerk',
+      earSize: 0.78,
+      earColor: brown,
+      noseStyle: 'buttonSphere',
+      noseColor: '#E88D8D',
+      hairStyle: 'none',
+      tailStyle: 'bunnyCotton',
+      tailProfile: { ...doc.tailProfile, length: 0.2, startRadius: 0.055, midRadius: 0.045, endRadius: 0.025, color: brown },
+      spikes: {
+        ...baseSpikes,
+        enabled: true,
+        style: 'porcupineQuills',
+        zone: 'headAndBack',
+        density: 1.35,
+        length: 0.24,
+        thickness: 1.15,
+        sweepDeg: 44,
+        color: '#292524',
+        tipColor: '#F5E6C8',
+      },
+      surfaceCoat: { ...baseCoat, mode: 'furShort', intensity: 0.4, density: 0.72, tipColor: '#B89574', faceLengthScale: 0.38 },
+      addons,
+    };
+  }
+
+  if (creature === 'Mole Rat') {
+    const doc = createCharacterPresetDoc('pocketCritter');
+    const skin = colors.skin || '#E8B3A4';
+    const tunic = colors.tunic || '#D99B8C';
+    return {
+      ...doc,
+      head: { ...doc.head, startRadius: 0.165, midRadius: 0.175, endRadius: 0.14, color: skin },
+      neck: tintLimbColor(doc.neck, skin),
+      torso: tintLimbColor(doc.torso, tunic),
+      belly: tintLimbColor(doc.belly, '#F5CBC0'),
+      hips: tintLimbColor(doc.hips, tunic),
+      upperArm: tintLimbColor(doc.upperArm, skin),
+      lowerArm: tintLimbColor(doc.lowerArm, skin),
+      upperLeg: tintLimbColor(doc.upperLeg, tunic),
+      lowerLeg: tintLimbColor(doc.lowerLeg, skin),
+      snoutLength: 0.14,
+      snoutWidth: 0.125,
+      snoutColor: skin,
+      bellyPatchEnabled: true,
+      bellyColor: '#F7D4C8',
+      extremityTipColor: '#E2D4C0',
+      handStyle: 'claw',
+      handScale: 1.3,
+      footStyle: 'paw',
+      footScale: 1.15,
+      earStyle: 'none',
+      hairStyle: 'none',
+      noseStyle: 'buttonSphere',
+      noseSize: 1.18,
+      noseColor: '#F06292',
+      eyelidRestHeight: 0.36,
+      mouthRecessEnabled: true,
+      mouthRecess: smileMouth,
+      mouthTeethStyle: 'buck',
+      buckTeethSize: 1.28,
+      tailStyle: 'catTail',
+      tailCurl: 0.15,
+      tailProfile: { ...doc.tailProfile, length: 0.38, startRadius: 0.036, midRadius: 0.025, endRadius: 0.015, color: skin },
+      surfaceCoat: { ...baseCoat, mode: 'none' },
+      addons: {
+        ...addons,
+        eyewear: 'goggles',
+        eyewearColor: '#5D4037',
+        eyewearLensColor: '#67E8F9',
+        eyewearOffsetY: 0.11,
+        eyewearOffsetZ: 0.035,
+        eyewearScale: 1.05,
+      },
+    };
+  }
+
+  if (creature === 'Duckling') {
+    const doc = createCharacterPresetDoc('storyTweety');
+    const yellow = colors.skin || '#FDE047';
+    const tunic = colors.tunic || '#FACC15';
+    const cream = colors.cloak || '#FEF9C3';
+    return {
+      ...doc,
+      head: tintLimbColor(doc.head, yellow),
+      neck: tintLimbColor(doc.neck, yellow),
+      torso: tintLimbColor(doc.torso, tunic),
+      belly: tintLimbColor(doc.belly, cream),
+      hips: tintLimbColor(doc.hips, tunic),
+      upperArm: tintLimbColor(doc.upperArm, yellow),
+      lowerArm: tintLimbColor(doc.lowerArm, yellow),
+      upperLeg: tintLimbColor(doc.upperLeg, '#FB923C'),
+      lowerLeg: tintLimbColor(doc.lowerLeg, '#FB923C'),
+      bellyPatchEnabled: true,
+      bellyColor: cream,
+      extremityTipColor: '#FB923C',
+      beakStyle: 'duck',
+      beakLength: 0.15,
+      beakWidth: 0.13,
+      beakHeight: 0.075,
+      beakColor: '#FB923C',
+      beakLowerColor: '#EA580C',
+      hairStyle: 'featherTuft',
+      hairSize: 0.95,
+      hairColor: yellow,
+      handStyle: 'birdWing',
+      footStyle: 'biped',
+      wingStyle: 'angelFeather',
+      wingSpan: 0.36,
+      wingColor: yellow,
+      wingTipColor: cream,
+      tailStyle: 'birdTail',
+      tailProfile: { ...doc.tailProfile, length: 0.24, color: yellow },
+      surfaceCoat: { ...baseCoat, mode: 'feathersPlush', intensity: 0.45, density: 0.85, tipColor: cream },
+      addons,
+    };
+  }
+
+  if (creature === 'Squirrel') {
+    const doc = createCharacterPresetDoc('storySquirrel');
+    const russet = colors.tunic || '#C25E28';
+    const cream = colors.cloak || '#F6E5C9';
+    return {
+      ...doc,
+      head: tintLimbColor(doc.head, colors.skin || russet),
+      neck: tintLimbColor(doc.neck, russet),
+      torso: tintLimbColor(doc.torso, russet),
+      belly: tintLimbColor(doc.belly, cream),
+      hips: tintLimbColor(doc.hips, russet),
+      upperArm: tintLimbColor(doc.upperArm, russet),
+      lowerArm: tintLimbColor(doc.lowerArm, russet),
+      upperLeg: tintLimbColor(doc.upperLeg, russet),
+      lowerLeg: tintLimbColor(doc.lowerLeg, russet),
+      bellyPatchEnabled: true,
+      bellyColor: cream,
+      earColor: russet,
+      innerEarColor: cream,
+      tailProfile: { ...doc.tailProfile, color: russet },
+      extremityTipColor: cream,
+      addons,
+    };
+  }
+
+  if (creature === 'Badger') {
+    const doc = createCharacterPresetDoc('storyBear');
+    const charcoal = colors.skin || '#272C36';
+    const slate = colors.tunic || '#343A46';
+    const white = colors.cloak || '#F1F5F9';
+    return {
+      ...doc,
+      head: tintLimbColor(doc.head, charcoal),
+      neck: tintLimbColor(doc.neck, slate),
+      torso: tintLimbColor(doc.torso, slate),
+      belly: tintLimbColor(doc.belly, '#64748B'),
+      hips: tintLimbColor(doc.hips, slate),
+      upperArm: tintLimbColor(doc.upperArm, charcoal),
+      lowerArm: tintLimbColor(doc.lowerArm, charcoal),
+      upperLeg: tintLimbColor(doc.upperLeg, charcoal),
+      lowerLeg: tintLimbColor(doc.lowerLeg, charcoal),
+      snoutColor: white,
+      bellyPatchEnabled: true,
+      bellyPatchShape: 'chestBib',
+      bellyColor: '#94A3B8',
+      extremityTipColor: white,
+      earStyle: 'animalPerk',
+      earSize: 0.8,
+      earColor: charcoal,
+      innerEarEnabled: true,
+      innerEarColor: white,
+      hairStyle: 'mohawk',
+      hairSize: 0.72,
+      hairColor: white,
+      noseStyle: 'buttonSphere',
+      noseColor: '#1E293B',
+      handStyle: 'claw',
+      tailStyle: 'bunnyCotton',
+      tailProfile: { ...doc.tailProfile, length: 0.24, color: white },
+      surfaceCoat: { ...baseCoat, mode: 'furShort', intensity: 0.48, density: 0.85, tipColor: '#CBD5E1' },
+      addons,
+    };
+  }
+
+  if (creature === 'Owl') {
+    const doc = createCharacterPresetDoc('storyOwl');
+    const brown = colors.skin || '#7C5A40';
+    const cream = colors.cloak || '#F5EAD8';
+    return {
+      ...doc,
+      head: tintLimbColor(doc.head, brown),
+      neck: tintLimbColor(doc.neck, brown),
+      torso: tintLimbColor(doc.torso, colors.tunic || brown),
+      belly: tintLimbColor(doc.belly, cream),
+      hips: tintLimbColor(doc.hips, brown),
+      upperArm: tintLimbColor(doc.upperArm, brown),
+      lowerArm: tintLimbColor(doc.lowerArm, colors.hair || '#4E3626'),
+      bellyPatchEnabled: true,
+      bellyColor: cream,
+      earColor: colors.hair || '#4E3626',
+      wingColor: brown,
+      wingTipColor: colors.hair || '#4E3626',
+      addons,
+    };
+  }
+
+  // Vulture
+  const vultureDoc = createCharacterPresetDoc('storyOwl');
+  const darkFeather = colors.tunic || '#38303E';
+  const ruffCream = colors.cloak || '#EDE7DE';
+  const baldHead = colors.skin || '#E57373';
+  return {
+    ...vultureDoc,
+    head: { ...vultureDoc.head, startRadius: 0.145, midRadius: 0.15, endRadius: 0.125, length: 0.24, color: baldHead },
+    neck: { ...vultureDoc.neck, startRadius: 0.085, midRadius: 0.075, endRadius: 0.07, length: 0.16, color: baldHead },
+    torso: tintLimbColor(vultureDoc.torso, darkFeather),
+    belly: tintLimbColor(vultureDoc.belly, '#524957'),
+    hips: tintLimbColor(vultureDoc.hips, darkFeather),
+    upperArm: tintLimbColor(vultureDoc.upperArm, darkFeather),
+    lowerArm: tintLimbColor(vultureDoc.lowerArm, '#2E2832'),
+    upperLeg: tintLimbColor(vultureDoc.upperLeg, '#334155'),
+    lowerLeg: tintLimbColor(vultureDoc.lowerLeg, '#334155'),
+    bellyPatchEnabled: true,
+    bellyPatchShape: 'chestBib',
+    bellyColor: ruffCream,
+    earStyle: 'none',
+    hairStyle: 'none',
+    beakStyle: 'eagleHawk',
+    beakLength: 0.22,
+    beakWidth: 0.095,
+    beakHeight: 0.085,
+    beakHook: 0.85,
+    beakColor: '#EAB308',
+    beakLowerColor: '#334155',
+    eyeSize: 0.042,
+    irisColor: '#FACC15',
+    wingStyle: 'bat',
+    wingSpan: 0.72,
+    wingColor: '#2E2832',
+    wingTipColor: '#524957',
+    handStyle: 'birdWing',
+    tailStyle: 'birdTail',
+    tailProfile: { ...vultureDoc.tailProfile, length: 0.36, color: '#2E2832' },
+    surfaceCoat: { ...baseCoat, mode: 'feathersAvian', intensity: 0.5, density: 0.82, tipColor: '#6B6073', faceLengthScale: 0.05 },
+    addons,
+  };
 }
 
-export function buildDucklingCompanionMesh(): THREE.Group {
-  const mesh = buildCreatureMesh('Duckling');
-  mesh.scale.setScalar(0.58);
-  return mesh;
-}
-
-
-export function buildHeroModel(
+function buildSdfHeroDoc(
   heroBody: string,
   colors: { tunic: string; cloak: string; hair: string; skin: string }
-): HeroRig {
-  const group = new THREE.Group();
-  const creatureType = resolveCreatureType(heroBody);
+): CharacterMakerDoc {
+  const base = createCharacterPresetDoc(
+    heroBody === 'Explorer' || heroBody === 'Adventurer' ? 'adventurer' : 'standardHumanoid'
+  );
+  const baseAddons = createDefaultAddonConfig();
+  const baseCoat = createDefaultSurfaceCoat();
+  const smileMouth = {
+    ...createDefaultMouthRecessConfig(),
+    enabled: true,
+    width: 0.044,
+    height: 0.017,
+    depth: 0.02,
+    smileCurve: 0.009,
+  };
 
-  const skinMat = new THREE.MeshStandardMaterial({ color: colors.skin, roughness: 0.65 });
-  const tunicMat = new THREE.MeshStandardMaterial({
-    color: colors.tunic,
-    roughness: 0.55,
-    metalness: heroBody === 'Knight' || heroBody === 'Robot' ? 0.55 : 0.08,
-  });
-  const cloakMat = new THREE.MeshStandardMaterial({ color: colors.cloak, roughness: 0.72 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: colors.hair, roughness: 0.75 });
+  const isMetal = heroBody === 'Knight' || heroBody === 'Robot';
+  const skinColor = heroBody === 'Robot' ? '#94A3B8' : colors.skin;
+  const tunicColor = colors.tunic;
+  const hairColor = heroBody === 'Ninja' ? '#1F1F24' : colors.hair;
+  const bootColor = heroBody === 'Robot' ? '#475569' : '#3B2B23';
+
+  let headGear = baseAddons.headGear;
+  let headGearColor = tunicColor;
+  let headGearAccentColor = '#F2C230';
+  let bodyGear = baseAddons.bodyGear;
+  let bodyGearColor = colors.cloak;
+  let bodyGearAccentColor = bootColor;
+  let eyewear = baseAddons.eyewear;
+  let eyewearColor = '#1E293B';
+  let eyewearLensColor = '#3AA0FF';
+  let hairStyle = base.hairStyle;
+
+  if (heroBody === 'Wizard') {
+    headGear = 'wizardHat';
+    headGearColor = tunicColor;
+    headGearAccentColor = '#F2C230';
+    bodyGear = 'cape';
+    bodyGearColor = colors.cloak;
+    hairStyle = 'wavyShoulder';
+  } else if (heroBody === 'Knight') {
+    headGear = 'none';
+    bodyGear = 'cape';
+    bodyGearColor = colors.cloak;
+    hairStyle = 'shortCrop';
+  } else if (heroBody === 'Ninja') {
+    hairStyle = 'messySpiky';
+    bodyGear = 'scarf';
+    bodyGearColor = colors.cloak;
+  } else if (heroBody === 'Explorer') {
+    headGear = 'strawHat';
+    headGearColor = '#D4A86A';
+    headGearAccentColor = '#78350F';
+    bodyGear = 'backpack';
+    bodyGearColor = '#5C4033';
+    bodyGearAccentColor = '#D4A86A';
+  } else if (heroBody === 'Adventurer') {
+    headGear = 'adventurerCap';
+    headGearColor = tunicColor;
+    headGearAccentColor = '#F2C230';
+    bodyGear = 'cape';
+    bodyGearColor = colors.cloak;
+  } else if (heroBody === 'Robot') {
+    hairStyle = 'none';
+    eyewear = 'cyberVisor';
+    eyewearColor = '#334155';
+    eyewearLensColor = '#3AA0FF';
+  }
+
+  return {
+    ...base,
+    materialFinish: isMetal ? 'toonSatin' : 'clay',
+    head: tintLimbColor(base.head, skinColor),
+    neck: tintLimbColor(base.neck, skinColor),
+    torso: tintLimbColor(base.torso, tunicColor),
+    belly: tintLimbColor(base.belly, tunicColor),
+    hips: tintLimbColor(base.hips, heroBody === 'Knight' ? '#64748B' : '#2D3748'),
+    upperArm: tintLimbColor(base.upperArm, tunicColor),
+    lowerArm: tintLimbColor(base.lowerArm, skinColor),
+    upperLeg: tintLimbColor(base.upperLeg, heroBody === 'Knight' ? '#64748B' : '#2D3748'),
+    lowerLeg: tintLimbColor(base.lowerLeg, bootColor),
+    snoutColor: skinColor,
+    extremityTipColor: heroBody === 'Robot' ? '#64748B' : skinColor,
+    hairStyle,
+    hairColor,
+    irisColor: heroBody === 'Robot' ? '#3AA0FF' : '#2563EB',
+    mouthRecessEnabled: heroBody !== 'Robot',
+    mouthRecess: { ...smileMouth, enabled: heroBody !== 'Robot' },
+    surfaceCoat: { ...baseCoat, mode: 'none' },
+    addons: {
+      ...baseAddons,
+      eyewear,
+      eyewearColor,
+      eyewearLensColor,
+      headGear,
+      headGearColor,
+      headGearAccentColor,
+      bodyGear,
+      bodyGearColor,
+      bodyGearAccentColor,
+    },
+  };
+}
+
+function attachHeroEquipmentAndWearables(
+  heroBody: string,
+  head: THREE.Object3D,
+  hipsBone: THREE.Object3D,
+  chestBone: THREE.Object3D,
+  handLBone: THREE.Object3D,
+  handRBone: THREE.Object3D,
+  colors: { tunic: string; cloak: string; hair: string; skin: string }
+) {
   const bootMat = new THREE.MeshStandardMaterial({ color: '#3B2B23', roughness: 0.8 });
   const goldMat = new THREE.MeshStandardMaterial({ color: '#F2C230', roughness: 0.28, metalness: 0.85 });
   const steelMat = new THREE.MeshStandardMaterial({ color: '#D0D7E2', roughness: 0.25, metalness: 0.88 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: '#1F1F24', roughness: 0.4 });
+  const axeWoodMat = new THREE.MeshStandardMaterial({ color: '#8F5A32', roughness: 0.82, flatShading: true });
+  const axeSteelMat = new THREE.MeshStandardMaterial({ color: '#BCC7D6', roughness: 0.3, metalness: 0.82, flatShading: true });
+  const axeEdgeMat = new THREE.MeshStandardMaterial({ color: '#EEF4FA', roughness: 0.18, metalness: 0.92, flatShading: true });
 
-  // Contact shadow disc
-  const shadowDisc = new THREE.Mesh(
-    new THREE.CircleGeometry(0.42, 20),
-    new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.28, depthWrite: false })
-  );
-  shadowDisc.rotation.x = -Math.PI / 2;
-  shadowDisc.position.y = 0.02;
-  group.add(shadowDisc);
-
-  // Body pivot around chest/hip center (0, 0.85, 0) so swimming leans cleanly without tilting ground shadow
-  const bodyPivot = new THREE.Group();
-  bodyPivot.name = 'Hips';
-  bodyPivot.position.set(0, 0.85, 0);
-  const bodyRoot = new THREE.Group();
-  bodyRoot.position.set(0, -0.85, 0);
-  bodyPivot.add(bodyRoot);
-  group.add(bodyPivot);
-
-  // Articulated waist spine pivot at y=0.56 so torso/arms/head bend together naturally
-  const spinePivot = new THREE.Group();
-  spinePivot.name = 'Spine';
-  spinePivot.position.set(0, 0.56, 0);
-  const upperBodyRoot = new THREE.Group();
-  upperBodyRoot.position.set(0, -0.56, 0);
-  spinePivot.add(upperBodyRoot);
-  bodyRoot.add(spinePivot);
-
-  // Legs
-  const makeLeg = (x: number, name: string) => {
-    const legPivot = new THREE.Group();
-    legPivot.name = name;
-    legPivot.position.set(x, 0.52, 0);
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.24, 6, 10), darkMat);
-    thigh.position.y = -0.2;
-    thigh.castShadow = true;
-    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.3), bootMat);
-    boot.position.set(0, -0.44, 0.04);
-    boot.castShadow = true;
-    legPivot.add(thigh, boot);
-    bodyRoot.add(legPivot);
-    return legPivot;
-  };
-  const legL = makeLeg(0.15, 'LeftUpperLeg');
-  const legR = makeLeg(-0.15, 'RightUpperLeg');
-
-  // Torso
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.22, 0.58, 12), tunicMat);
-  torso.position.y = 0.82;
-  torso.castShadow = true;
-  upperBodyRoot.add(torso);
-
-  // Belt
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.245, 0.09, 12), bootMat);
-  belt.position.y = 0.62;
-  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.06), goldMat);
-  buckle.position.set(0, 0.62, 0.23);
-  upperBodyRoot.add(belt, buckle);
-
-  // Cloak / backpack
-  if (heroBody === 'Adventurer' || heroBody === 'Wizard' || heroBody === 'Knight') {
-    const cape = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.56, 0.07), cloakMat);
-    cape.position.set(0, 0.8, -0.23);
-    cape.rotation.x = 0.14;
-    cape.castShadow = true;
-    upperBodyRoot.add(cape);
-  } else if (heroBody === 'Explorer') {
-    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.22), bootMat);
-    pack.position.set(0, 0.86, -0.26);
-    pack.castShadow = true;
-    upperBodyRoot.add(pack);
+  // Knight plume crest / Robot antenna (organic SDF sculpted)
+  if (heroBody === 'Knight') {
+    const plume = new THREE.Mesh(
+      getOrBuildSdfCreatureDetailGeo(
+        'hero_knight_plume',
+        [
+          {
+            kind: 'capsule',
+            a: [0, -0.09, 0],
+            b: [0, 0.09, 0],
+            startRadius: 0.038,
+            midRadius: 0.052,
+            endRadius: 0.042,
+            curvature: 0.015,
+            blendScale: 1,
+            color: [1, 1, 1],
+            boneA: 0,
+          },
+        ],
+        [0.09, 0.16, 0.09],
+        12
+      ),
+      new THREE.MeshStandardMaterial({ color: colors.cloak, roughness: 0.65 })
+    );
+    plume.rotation.x = Math.PI / 2;
+    plume.position.set(0, 0.2, -0.02);
+    plume.castShadow = true;
+    head.add(plume);
+  } else if (heroBody === 'Robot') {
+    const stem = new THREE.Mesh(
+      getOrBuildSdfCreatureDetailGeo(
+        'hero_robot_antenna_stem',
+        [
+          {
+            kind: 'capsule',
+            a: [0, -0.07, 0],
+            b: [0, 0.07, 0],
+            startRadius: 0.02,
+            midRadius: 0.017,
+            endRadius: 0.014,
+            curvature: 0,
+            blendScale: 1,
+            color: [1, 1, 1],
+            boneA: 0,
+          },
+        ],
+        [0.05, 0.11, 0.05],
+        10
+      ),
+      steelMat
+    );
+    stem.position.set(0, 0.2, 0);
+    const tip = new THREE.Mesh(
+      getOrBuildSdfCreatureDetailGeo(
+        'hero_robot_antenna_tip',
+        [
+          {
+            kind: 'ellipsoid',
+            a: [0, 0, 0],
+            b: [0.036, 0.036, 0.036],
+            startRadius: 0.036,
+            midRadius: 0.036,
+            endRadius: 0.036,
+            curvature: 0,
+            blendScale: 1,
+            color: [1, 1, 1],
+            boneA: 0,
+          },
+        ],
+        [0.06, 0.06, 0.06],
+        10
+      ),
+      new THREE.MeshStandardMaterial({ color: '#3AA0FF', emissive: '#3AA0FF', emissiveIntensity: 1.1 })
+    );
+    tip.position.set(0, 0.28, 0);
+    head.add(stem, tip);
   }
 
-  // Arms with articulated elbow joints (+X is anatomical Left, -X is anatomical Right when facing +Z)
-  const makeArm = (x: number, upperName: string, lowerName: string) => {
-    const pivot = new THREE.Group();
-    pivot.name = upperName;
-    pivot.position.set(x, 1.04, 0);
-    const upperSleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.11, 6, 10), tunicMat);
-    upperSleeve.position.y = -0.095;
-    upperSleeve.castShadow = true;
+  const handGripR = new THREE.Object3D();
+  handGripR.position.set(0, -0.02, 0.02);
+  handRBone.add(handGripR);
 
-    const forearm = new THREE.Group();
-    forearm.name = lowerName;
-    forearm.position.set(0, -0.19, 0);
-    const lowerSleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.1, 6, 10), tunicMat);
-    lowerSleeve.position.y = -0.09;
-    lowerSleeve.castShadow = true;
-    const hand = new THREE.Mesh(
-      new THREE.SphereGeometry(0.085, 10, 10),
-      heroBody === 'Robot' ? steelMat : skinMat
-    );
-    hand.position.y = -0.18;
-    const handGrip = new THREE.Object3D();
-    handGrip.position.set(0, -0.18, 0.02);
-    forearm.add(lowerSleeve, hand, handGrip);
-    pivot.add(upperSleeve, forearm);
-    pivot.userData.forearm = forearm;
-    upperBodyRoot.add(pivot);
-    return { pivot, forearm, handGrip };
-  };
-  const { pivot: armL, forearm: forearmL, handGrip: handGripL } = makeArm(0.34, 'LeftUpperArm', 'LeftLowerArm');
-  const { pivot: armR, forearm: forearmR, handGrip: handGripR } = makeArm(-0.34, 'RightUpperArm', 'RightLowerArm');
+  const handGripL = new THREE.Object3D();
+  handGripL.position.set(0, -0.02, 0.02);
+  handLBone.add(handGripL);
 
-  // Sword on right forearm
+  // Sword
   const sword = new THREE.Group();
-  sword.position.set(0, -0.19, 0.06);
+  sword.position.set(0, -0.02, 0.05);
   const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 8), bootMat);
   hilt.rotation.x = Math.PI / 2;
   const guard = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.05), goldMat);
@@ -782,15 +711,12 @@ export function buildHeroModel(
   blade.position.z = 0.36;
   blade.castShadow = true;
   sword.add(hilt, guard, blade);
-  forearmR.add(sword);
+  handRBone.add(sword);
 
-  // Woodcutter's Axe on right forearm (hidden unless holding an axe)
+  // Axe
   const axe = new THREE.Group();
-  axe.position.set(0, -0.19, 0.08);
+  axe.position.set(0, -0.02, 0.06);
   axe.visible = false;
-  const axeWoodMat = new THREE.MeshStandardMaterial({ color: '#8F5A32', roughness: 0.82, flatShading: true });
-  const axeSteelMat = new THREE.MeshStandardMaterial({ color: '#BCC7D6', roughness: 0.3, metalness: 0.82, flatShading: true });
-  const axeEdgeMat = new THREE.MeshStandardMaterial({ color: '#EEF4FA', roughness: 0.18, metalness: 0.92, flatShading: true });
   const axeHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, 0.84, 6), axeWoodMat);
   axeHandle.rotation.x = Math.PI / 2;
   axeHandle.position.z = 0.3;
@@ -804,11 +730,11 @@ export function buildHeroModel(
   axeBevel.position.set(0, -0.21, 0.66);
   axeBevel.rotation.x = Math.PI / 2;
   axe.add(axeHandle, axeCollar, axeHead, axeBevel);
-  forearmR.add(axe);
+  handRBone.add(axe);
 
-  // Bamboo Fishing Pole on right forearm (with exact tip anchor for the 3D fishing line)
+  // Fishing Pole
   const fishingPole = new THREE.Group();
-  fishingPole.position.set(0, -0.19, 0.08);
+  fishingPole.position.set(0, -0.02, 0.06);
   fishingPole.visible = false;
   const bambooMat = new THREE.MeshStandardMaterial({ color: '#C99B4E', roughness: 0.68, flatShading: true });
   const rodCorkMat = new THREE.MeshStandardMaterial({ color: '#7D4E2A', roughness: 0.85 });
@@ -825,11 +751,11 @@ export function buildHeroModel(
   const fishingRodTip = new THREE.Object3D();
   fishingRodTip.position.set(0, 0, 2.0);
   fishingPole.add(rodGrip, rodShaft, reel, fishingRodTip);
-  forearmR.add(fishingPole);
+  handRBone.add(fishingPole);
 
-  // Pine Torch on right forearm (casts warm light inside caves!)
+  // Pine Torch + pre-mounted PointLight (intensity 0 initially so WebGPU shader never recompiles)
   const torch = new THREE.Group();
-  torch.position.set(0, -0.19, 0.08);
+  torch.position.set(0, -0.02, 0.06);
   torch.visible = false;
   const torchStick = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.62, 6), axeWoodMat);
   torchStick.rotation.x = Math.PI / 2 - 0.35;
@@ -839,26 +765,24 @@ export function buildHeroModel(
     new THREE.MeshStandardMaterial({ color: '#FFBA49', emissive: '#FF6B00', emissiveIntensity: 2.0, roughness: 0.2, flatShading: true })
   );
   torchFlame.position.set(0, 0.22, 0.44);
-  // Keep torchLight mounted on forearmR with initial intensity 0 so WebGPU LightsNode
-  // never invalidates & recompiles scene shaders when equipping a torch.
   const torchLight = new THREE.PointLight('#FF9E44', 0, 14, 1.6);
-  torchLight.position.set(0, 0.07, 0.56);
+  torchLight.position.set(0, 0.24, 0.56);
   torch.userData.torchLight = torchLight;
   torch.add(torchStick, torchFlame);
-  forearmR.add(torch, torchLight);
+  handRBone.add(torch, torchLight);
 
-  // Generic held parcel/orb for misc held items
+  // Generic held parcel/orb
   const heldGeneric = new THREE.Mesh(
     new THREE.DodecahedronGeometry(0.11, 0),
     new THREE.MeshStandardMaterial({ color: '#F59E0B', roughness: 0.45, flatShading: true })
   );
-  heldGeneric.position.set(0, -0.21, 0.14);
+  heldGeneric.position.set(0, -0.04, 0.12);
   heldGeneric.visible = false;
-  forearmR.add(heldGeneric);
+  handRBone.add(heldGeneric);
 
-  // Shovel on right forearm
+  // Shovel
   const shovel = new THREE.Group();
-  shovel.position.set(0, -0.19, 0.08);
+  shovel.position.set(0, -0.02, 0.06);
   shovel.visible = false;
   const shShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.96, 6), axeWoodMat);
   shShaft.rotation.x = Math.PI / 2;
@@ -868,11 +792,11 @@ export function buildHeroModel(
   shBlade.position.z = 0.9;
   shBlade.castShadow = true;
   shovel.add(shShaft, shBlade);
-  forearmR.add(shovel);
+  handRBone.add(shovel);
 
-  // Garden Rake on right forearm
+  // Garden Rake
   const rake = new THREE.Group();
-  rake.position.set(0, -0.19, 0.08);
+  rake.position.set(0, -0.02, 0.06);
   rake.visible = false;
   const rkShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 1.12, 6), axeWoodMat);
   rkShaft.rotation.x = Math.PI / 2;
@@ -886,11 +810,11 @@ export function buildHeroModel(
     tine.position.set(ti * 0.08, -0.055, 1.0);
     rake.add(tine);
   }
-  forearmR.add(rake);
+  handRBone.add(rake);
 
-  // Garden Hoe on right forearm
+  // Garden Hoe
   const hoe = new THREE.Group();
-  hoe.position.set(0, -0.19, 0.08);
+  hoe.position.set(0, -0.02, 0.06);
   hoe.visible = false;
   const hoeShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 1.05, 6), axeWoodMat);
   hoeShaft.rotation.x = Math.PI / 2;
@@ -901,11 +825,11 @@ export function buildHeroModel(
   hoeBlade.rotation.x = 0.22;
   hoeBlade.castShadow = true;
   hoe.add(hoeShaft, hoeBlade);
-  forearmR.add(hoe);
+  handRBone.add(hoe);
 
-  // Birch Broom on right forearm
+  // Birch Broom
   const broom = new THREE.Group();
-  broom.position.set(0, -0.19, 0.08);
+  broom.position.set(0, -0.02, 0.06);
   broom.visible = false;
   const brStick = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 1.08, 6), axeWoodMat);
   brStick.rotation.x = Math.PI / 2;
@@ -918,11 +842,11 @@ export function buildHeroModel(
   brBrush.position.z = 1.02;
   brBrush.castShadow = true;
   broom.add(brStick, brBrush);
-  forearmR.add(broom);
+  handRBone.add(broom);
 
-  // Copper Watering Can on right forearm
+  // Copper Watering Can
   const wateringCan = new THREE.Group();
-  wateringCan.position.set(0, -0.22, 0.14);
+  wateringCan.position.set(0, -0.04, 0.12);
   wateringCan.visible = false;
   const copperMat = new THREE.MeshStandardMaterial({ color: '#D97706', roughness: 0.35, metalness: 0.65, flatShading: true });
   const wcBody = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.25, 10), copperMat);
@@ -938,16 +862,16 @@ export function buildHeroModel(
   wcHandle.rotation.y = Math.PI / 2;
   wcHandle.position.set(0, 0.0, 0.04);
   wateringCan.add(wcBody, wcSpout, wcRose, wcHandle);
-  forearmR.add(wateringCan);
+  handRBone.add(wateringCan);
 
-  // Grappling Hook Launcher on right forearm
+  // Grappling Hook Launcher
   const grapplingHook = buildGrapplingHookHandProp(1.0);
-  grapplingHook.position.set(0, -0.19, 0.08);
-  forearmR.add(grapplingHook);
+  grapplingHook.position.set(0, -0.02, 0.06);
+  handRBone.add(grapplingHook);
 
-  // Hunting Bow on LEFT forearm (right hand draws string in bowPull pose!)
+  // Hunting Bow on left hand
   const bow = new THREE.Group();
-  bow.position.set(0.04, -0.19, 0.12);
+  bow.position.set(0.04, -0.02, 0.1);
   bow.visible = false;
   const bowCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, -0.46, -0.04),
@@ -980,11 +904,11 @@ export function buildHeroModel(
   bow.userData.bowArrowGroup = bowArrowGroup;
   bow.userData.bowScale = 1;
   bow.add(bowStave, bowStringLine, bowArrowGroup);
-  forearmL.add(bow);
+  handLBone.add(bow);
 
-  // Sculpted Off-Hand Shield on left forearm (tinted by equipped offhand shield item)
+  // Off-Hand Shield
   const shield = new THREE.Group();
-  shield.position.set(0.11, -0.06, 0.06);
+  shield.position.set(0.11, 0.02, 0.06);
   shield.rotation.set(0.04, -0.22, 0);
   const shieldFaceMat = new THREE.MeshStandardMaterial({ color: '#B47634', roughness: 0.62, flatShading: true });
   const shieldRimMat = new THREE.MeshStandardMaterial({ color: '#94A3B8', roughness: 0.35, metalness: 0.52 });
@@ -1000,22 +924,22 @@ export function buildHeroModel(
   shieldBoss.scale.set(0.55, 1, 1);
   shield.userData.tintMeshes = [shieldBoard];
   shield.add(shieldBoard, shieldRim, shieldBoss);
-  forearmL.add(shield);
+  handLBone.add(shield);
 
-  // Wearable Body Cloak (visible when equipping a wearable body cloak item)
+  // Wearable Body Cloak
   const wearBodyCloak = new THREE.Mesh(
     new THREE.BoxGeometry(0.52, 0.66, 0.08),
     new THREE.MeshStandardMaterial({ color: '#256F3E', roughness: 0.78, flatShading: true })
   );
-  wearBodyCloak.position.set(0, 0.76, -0.25);
+  wearBodyCloak.position.set(0, 0.14, -0.25);
   wearBodyCloak.rotation.x = 0.16;
   wearBodyCloak.castShadow = true;
   wearBodyCloak.visible = false;
-  bodyRoot.add(wearBodyCloak);
+  hipsBone.add(wearBodyCloak);
 
-  // Wearable Chest Amulet (visible when equipping an accessory item)
+  // Wearable Chest Amulet
   const wearAccessoryAmulet = new THREE.Group();
-  wearAccessoryAmulet.position.set(0, 0.94, 0.25);
+  wearAccessoryAmulet.position.set(0, 0.08, 0.22);
   wearAccessoryAmulet.visible = false;
   const amuletRing = new THREE.Mesh(
     new THREE.TorusGeometry(0.08, 0.022, 6, 10),
@@ -1028,74 +952,11 @@ export function buildHeroModel(
   amuletGem.position.z = 0.015;
   wearAccessoryAmulet.userData.tintMeshes = [amuletGem];
   wearAccessoryAmulet.add(amuletRing, amuletGem);
-  upperBodyRoot.add(wearAccessoryAmulet);
+  chestBone.add(wearAccessoryAmulet);
 
-  // Head
-  const head = new THREE.Group();
-  head.name = 'Head';
-  head.position.set(0, 1.36, 0);
-  const cranium = new THREE.Mesh(
-    heroBody === 'Robot' ? new THREE.BoxGeometry(0.42, 0.38, 0.4) : new THREE.SphereGeometry(0.25, 14, 14),
-    heroBody === 'Robot' ? steelMat : skinMat
-  );
-  cranium.castShadow = true;
-  head.add(cranium);
-
-  // Eyes
-  if (heroBody === 'Robot') {
-    const visor = new THREE.Mesh(
-      new THREE.BoxGeometry(0.32, 0.11, 0.06),
-      new THREE.MeshStandardMaterial({ color: '#3AA0FF', emissive: '#3AA0FF', emissiveIntensity: 0.9, roughness: 0.2 })
-    );
-    visor.position.set(0, 0.03, 0.2);
-    head.add(visor);
-  } else {
-    const eyeMat = new THREE.MeshStandardMaterial({ color: '#1C1C1E', roughness: 0.3 });
-    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eyeMat);
-    eyeL.position.set(-0.08, 0.03, 0.22);
-    const eyeR = eyeL.clone();
-    eyeR.position.x = 0.08;
-    head.add(eyeL, eyeR);
-  }
-
-  // Archetype headgear
-  if (heroBody === 'Wizard') {
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.05, 16), tunicMat);
-    brim.position.y = 0.18;
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.56, 14), tunicMat);
-    cone.position.y = 0.44;
-    cone.rotation.x = -0.14;
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.25, 0.06, 14), goldMat);
-    band.position.y = 0.22;
-    head.add(brim, cone, band);
-  } else if (heroBody === 'Knight') {
-    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.65), steelMat);
-    helm.position.y = 0.04;
-    const plume = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 0.32), cloakMat);
-    plume.position.set(0, 0.3, -0.04);
-    head.add(helm, plume);
-  } else if (heroBody === 'Ninja') {
-    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.265, 14, 14), darkMat);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.08, 14), cloakMat);
-    band.position.y = 0.12;
-    head.add(hood, band);
-  } else if (heroBody === 'Explorer') {
-    const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.36, 0.12, 14), new THREE.MeshStandardMaterial({ color: '#D4A86A', roughness: 0.7 }));
-    hat.position.y = 0.2;
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.255, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
-    head.add(hair, hat);
-  } else if (heroBody === 'Adventurer') {
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), hairMat);
-    hair.position.y = 0.03;
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.38, 12), tunicMat);
-    cap.position.set(0, 0.28, -0.06);
-    cap.rotation.x = -0.35;
-    head.add(hair, cap);
-  }
-
-  // Wearable Headgear overlays (toggled when equipping wearables from Inventory)
+  // Wearable Hat & Crown
   const wearHeadHat = new THREE.Group();
-  wearHeadHat.position.set(0, 0.24, 0);
+  wearHeadHat.position.set(0, 0.18, 0);
   wearHeadHat.visible = false;
   const fHatMat = new THREE.MeshStandardMaterial({ color: '#9A5B2F', roughness: 0.76, flatShading: true });
   const fBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.45, 0.05, 8), fHatMat);
@@ -1117,7 +978,7 @@ export function buildHeroModel(
   head.add(wearHeadHat);
 
   const wearHeadCrown = new THREE.Group();
-  wearHeadCrown.position.set(0, 0.27, 0);
+  wearHeadCrown.position.set(0, 0.2, 0);
   wearHeadCrown.visible = false;
   const crownBase = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.2, 0.14, 7), goldMat);
   wearHeadCrown.add(crownBase);
@@ -1132,30 +993,9 @@ export function buildHeroModel(
   wearHeadCrown.userData.tintMeshes = crownTintMeshes;
   head.add(wearHeadCrown);
 
-  if (creatureType) {
-    attachCreatureParts(creatureType, upperBodyRoot, head, armL, armR, group);
-    const cAnim = group.userData.creatureAnim as CreatureAnimRefs | undefined;
-    if (cAnim?.tail) cAnim.tail.name = 'Tail';
-    if (cAnim?.wingL) cAnim.wingL.name = 'LeftWing';
-    if (cAnim?.wingR) cAnim.wingR.name = 'RightWing';
-  }
-
-  upperBodyRoot.add(head);
-  const heroRigOut: HeroRig = {
-    group,
-    bodyPivot,
-    spinePivot,
-    shadowDisc,
-    head,
-    torso,
-    armL,
-    armR,
-    forearmL,
-    forearmR,
+  return {
     handGripL,
     handGripR,
-    legL,
-    legR,
     sword,
     axe,
     bow,
@@ -1174,6 +1014,137 @@ export function buildHeroModel(
     wearHeadCrown,
     wearBodyCloak,
     wearAccessoryAmulet,
+  };
+}
+
+export function buildCreatureMesh(
+  creature: CreatureBodyId,
+  paletteOverride?: Partial<{ tunic: string; cloak: string; hair: string; skin: string }>
+): THREE.Group {
+  const base = defaultPaletteForCreature(creature);
+  const rig = buildHeroModel(creature, {
+    tunic: paletteOverride?.tunic ?? base.tunic,
+    cloak: paletteOverride?.cloak ?? base.cloak,
+    hair: paletteOverride?.hair ?? base.hair,
+    skin: paletteOverride?.skin ?? base.skin,
+  });
+  if (rig.sword) rig.sword.visible = false;
+  if (rig.shield) rig.shield.visible = false;
+  if (rig.axe) rig.axe.visible = false;
+  if (rig.fishingPole) rig.fishingPole.visible = false;
+  if (rig.torch) rig.torch.visible = false;
+  if (rig.heldGeneric) rig.heldGeneric.visible = false;
+  rig.group.userData.heroRig = rig;
+  return rig.group;
+}
+
+export function buildDucklingCompanionMesh(): THREE.Group {
+  const mesh = buildCreatureMesh('Duckling');
+  mesh.scale.setScalar(0.58);
+  return mesh;
+}
+
+export function buildHeroModel(
+  heroBody: string,
+  colors: { tunic: string; cloak: string; hair: string; skin: string }
+): HeroRig {
+  const creatureType = resolveCreatureType(heroBody);
+  const doc = creatureType
+    ? buildSdfCreatureDoc(creatureType, colors)
+    : buildSdfHeroDoc(heroBody, colors);
+  const built = buildCharacterRigAndMesh(doc, 36, false);
+
+  const group = new THREE.Group();
+  group.name = creatureType ? `SdfCreature_${creatureType}` : `SdfHero_${heroBody}`;
+
+  const shadowDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(0.42, 20),
+    new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.28, depthWrite: false })
+  );
+  shadowDisc.rotation.x = -Math.PI / 2;
+  shadowDisc.position.y = 0.02;
+  group.add(shadowDisc);
+
+  // Wrap built.root inside bodyPivot (at y=0.85) with inverse -0.85 offset so PlayModeView
+  // ground-bounce / swim leaning moves & pivots the whole character cleanly without squashing Hips!
+  const bodyPivot = new THREE.Group();
+  bodyPivot.name = 'BodyPivot';
+  bodyPivot.position.set(0, 0.85, 0);
+  const bodyRoot = new THREE.Group();
+  bodyRoot.position.set(0, -0.85, 0);
+  bodyRoot.add(built.root);
+  bodyPivot.add(bodyRoot);
+  group.add(bodyPivot);
+
+  const bones = built.bonesByName;
+  const hipsBone = bones.Hips ?? bodyRoot;
+  const spinePivot = (bones.Spine ?? hipsBone) as unknown as THREE.Group;
+  const chestBone = bones.Chest ?? spinePivot;
+  const head = (bones.Head ?? chestBone) as unknown as THREE.Group;
+  const armL = (bones.LeftUpperArm ?? chestBone) as unknown as THREE.Group;
+  const armR = (bones.RightUpperArm ?? chestBone) as unknown as THREE.Group;
+  const forearmL = (bones.LeftLowerArm ?? armL) as unknown as THREE.Group;
+  const forearmR = (bones.RightLowerArm ?? armR) as unknown as THREE.Group;
+  const handLBone = bones.LeftHand ?? forearmL;
+  const handRBone = bones.RightHand ?? forearmR;
+  const legL = (bones.LeftUpperLeg ?? hipsBone) as unknown as THREE.Group;
+  const legR = (bones.RightUpperLeg ?? hipsBone) as unknown as THREE.Group;
+
+  if (creatureType) {
+    const tailBone = (bones.Tail_01 ?? hipsBone) as unknown as THREE.Group;
+    const isWinged = creatureType === 'Duckling' || creatureType === 'Owl' || creatureType === 'Vulture';
+    group.userData.creatureAnim = {
+      creatureType,
+      tail: tailBone,
+      wingL: isWinged ? armL : undefined,
+      wingR: isWinged ? armR : undefined,
+      head,
+    } satisfies CreatureAnimRefs;
+  }
+
+  const equip = attachHeroEquipmentAndWearables(
+    heroBody,
+    head,
+    hipsBone,
+    chestBone,
+    handLBone,
+    handRBone,
+    colors
+  );
+
+  const heroRigOut: HeroRig = {
+    group,
+    bodyPivot,
+    spinePivot,
+    shadowDisc,
+    head,
+    torso: built.skinnedMesh,
+    armL,
+    armR,
+    forearmL,
+    forearmR,
+    handGripL: equip.handGripL,
+    handGripR: equip.handGripR,
+    legL,
+    legR,
+    sword: equip.sword,
+    axe: equip.axe,
+    bow: equip.bow,
+    shovel: equip.shovel,
+    rake: equip.rake,
+    hoe: equip.hoe,
+    broom: equip.broom,
+    wateringCan: equip.wateringCan,
+    fishingPole: equip.fishingPole,
+    fishingRodTip: equip.fishingRodTip,
+    torch: equip.torch,
+    grapplingHook: equip.grapplingHook,
+    heldGeneric: equip.heldGeneric,
+    shield: equip.shield,
+    wearHeadHat: equip.wearHeadHat,
+    wearHeadCrown: equip.wearHeadCrown,
+    wearBodyCloak: equip.wearBodyCloak,
+    wearAccessoryAmulet: equip.wearAccessoryAmulet,
   };
   group.userData.heroRig = heroRigOut;
   return heroRigOut;
@@ -1200,7 +1171,15 @@ export function buildProceduralNpcRig(styleTint?: string, entityName?: string): 
   if (profile.heightScale && Math.abs(profile.heightScale - 1) > 0.005) {
     built.root.scale.setScalar(profile.heightScale);
   }
-  group.add(built.root);
+
+  const bodyPivot = new THREE.Group();
+  bodyPivot.name = 'BodyPivot';
+  bodyPivot.position.set(0, 0.85, 0);
+  const bodyRoot = new THREE.Group();
+  bodyRoot.position.set(0, -0.85, 0);
+  bodyRoot.add(built.root);
+  bodyPivot.add(bodyRoot);
+  group.add(bodyPivot);
 
   const shadowDisc = new THREE.Mesh(
     new THREE.CircleGeometry(0.45, 20),
@@ -1211,47 +1190,192 @@ export function buildProceduralNpcRig(styleTint?: string, entityName?: string): 
   group.add(shadowDisc);
 
   const bones = built.bonesByName;
-  const rightHandBone = bones.RightHand ?? bones.RightLowerArm ?? bones.RightArm;
+  const rightHandBone = bones.RightHand ?? bones.RightLowerArm ?? bones.RightUpperArm;
   if (rightHandBone && profile.heldProp) {
     rightHandBone.add(buildHumanoidHeldPropMesh(profile.heldProp));
   }
 
-  const bodyPivot = bones.Hips ?? group;
-  const spinePivot = bones.Spine ?? bodyPivot;
-  const head = bones.Head ?? group;
+  const hipsBone = bones.Hips ?? bodyRoot;
+  const spinePivot = (bones.Spine ?? hipsBone) as unknown as THREE.Group;
+  const head = (bones.Head ?? spinePivot) as unknown as THREE.Group;
   const torso = built.skinnedMesh;
-  const armL = bones.LeftUpperArm ?? bones.LeftArm ?? bones.LeftShoulder ?? group;
-  const armR = bones.RightUpperArm ?? bones.RightArm ?? bones.RightShoulder ?? group;
-  const legL = bones.LeftUpLeg ?? group;
-  const legR = bones.RightUpLeg ?? group;
-
-  const toGroup = (obj: THREE.Object3D): THREE.Group => {
-    if (obj instanceof THREE.Group) return obj;
-    const g = new THREE.Group();
-    g.name = `${obj.name}_Group`;
-    g.add(obj);
-    return g;
-  };
+  const armL = (bones.LeftUpperArm ?? bones.Chest ?? spinePivot) as unknown as THREE.Group;
+  const armR = (bones.RightUpperArm ?? bones.Chest ?? spinePivot) as unknown as THREE.Group;
+  const forearmL = (bones.LeftLowerArm ?? armL) as unknown as THREE.Group;
+  const forearmR = (bones.RightLowerArm ?? armR) as unknown as THREE.Group;
+  const legL = (bones.LeftUpperLeg ?? hipsBone) as unknown as THREE.Group;
+  const legR = (bones.RightUpperLeg ?? hipsBone) as unknown as THREE.Group;
 
   const npcRig: HeroRig = {
     group,
-    bodyPivot: toGroup(bodyPivot),
-    spinePivot: toGroup(spinePivot),
+    bodyPivot,
+    spinePivot,
     shadowDisc,
-    head: toGroup(head),
+    head,
     torso,
-    armL: toGroup(armL),
-    armR: toGroup(armR),
-    legL: toGroup(legL),
-    legR: toGroup(legR),
+    armL,
+    armR,
+    forearmL,
+    forearmR,
+    legL,
+    legR,
   };
   group.userData.heroRig = npcRig;
   group.userData.npcRig = npcRig;
   return npcRig;
 }
 
+interface FlyerSdfGeos {
+  body: THREE.BufferGeometry;
+  wingL: THREE.BufferGeometry;
+  wingR: THREE.BufferGeometry;
+}
+
+let cachedFlyerSdfGeos: FlyerSdfGeos | null = null;
+
+function getOrBuildFlyerSdfGeos(): FlyerSdfGeos {
+  if (cachedFlyerSdfGeos) return cachedFlyerSdfGeos;
+
+  // Gargoyle / bat flyer core facing +Z with horned head, glowing eyes & stub tail
+  const bodyPrims: SdfPrimitive[] = [
+    {
+      kind: 'capsule',
+      a: [0, 0.34, -0.14],
+      b: [0, 0.44, 0.14],
+      oval: [1.05, 0.92],
+      startRadius: 0.19,
+      midRadius: 0.25,
+      endRadius: 0.21,
+      curvature: 0.02,
+      blendScale: 0.45,
+      color: [1, 1, 1],
+      boneA: 0,
+    },
+    // Snouted gargoyle head
+    {
+      kind: 'ellipsoid',
+      a: [0, 0.56, 0.2],
+      b: [0.165, 0.155, 0.18],
+      startRadius: 0.16,
+      midRadius: 0.16,
+      endRadius: 0.16,
+      curvature: 0,
+      blendScale: 0.35,
+      color: [1, 1, 1],
+      boneA: 0,
+    },
+    // Swept horns
+    {
+      kind: 'capsule',
+      a: [-0.09, 0.67, 0.17],
+      b: [-0.19, 0.84, 0.02],
+      startRadius: 0.042,
+      midRadius: 0.028,
+      endRadius: 0.012,
+      curvature: 0.02,
+      blendScale: 0.22,
+      color: [0.35, 0.28, 0.42],
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [0.09, 0.67, 0.17],
+      b: [0.19, 0.84, 0.02],
+      startRadius: 0.042,
+      midRadius: 0.028,
+      endRadius: 0.012,
+      curvature: 0.02,
+      blendScale: 0.22,
+      color: [0.35, 0.28, 0.42],
+      boneA: 0,
+    },
+    // Tapered demon tail
+    {
+      kind: 'capsule',
+      a: [0, 0.24, -0.22],
+      b: [0, 0.08, -0.52],
+      startRadius: 0.065,
+      midRadius: 0.042,
+      endRadius: 0.016,
+      curvature: -0.04,
+      blendScale: 0.25,
+      color: [0.65, 0.6, 0.72],
+      boneA: 0,
+    },
+  ];
+  const bodyGeo = polygonizeSdfToGeometry(new SdfFieldEvaluator(bodyPrims, 0.07), 1, 24, false).geometry;
+  bodyGeo.deleteAttribute('color');
+
+  const makeWingGeo = (side: -1 | 1): THREE.BufferGeometry => {
+    const prims: SdfPrimitive[] = [
+      // Leading bat-wing arm spar
+      {
+        kind: 'capsule',
+        a: [0, 0, 0.02],
+        b: [side * 0.42, 0.14, 0.12],
+        startRadius: 0.045,
+        midRadius: 0.036,
+        endRadius: 0.032,
+        curvature: 0.02,
+        blendScale: 0.22,
+        color: [1, 1, 1],
+        boneA: 0,
+      },
+      {
+        kind: 'capsule',
+        a: [side * 0.42, 0.14, 0.12],
+        b: [side * 0.88, 0.04, -0.06],
+        startRadius: 0.034,
+        midRadius: 0.024,
+        endRadius: 0.014,
+        curvature: -0.02,
+        blendScale: 0.2,
+        color: [1, 1, 1],
+        boneA: 0,
+      },
+      // Stretched leathery membrane fan blades
+      {
+        kind: 'capsule',
+        a: [side * 0.18, 0.02, -0.04],
+        b: [side * 0.74, -0.06, -0.24],
+        oval: [1.0, 0.24],
+        startRadius: 0.16,
+        midRadius: 0.19,
+        endRadius: 0.08,
+        curvature: 0,
+        blendScale: 0.3,
+        color: [1, 1, 1],
+        boneA: 0,
+      },
+      {
+        kind: 'capsule',
+        a: [side * 0.14, -0.02, -0.14],
+        b: [side * 0.46, -0.12, -0.32],
+        oval: [1.0, 0.24],
+        startRadius: 0.14,
+        midRadius: 0.15,
+        endRadius: 0.05,
+        curvature: 0,
+        blendScale: 0.28,
+        color: [1, 1, 1],
+        boneA: 0,
+      },
+    ];
+    const g = polygonizeSdfToGeometry(new SdfFieldEvaluator(prims, 0.07), 1, 22, false).geometry;
+    g.deleteAttribute('color');
+    return g;
+  };
+
+  cachedFlyerSdfGeos = {
+    body: bodyGeo,
+    wingL: makeWingGeo(-1),
+    wingR: makeWingGeo(1),
+  };
+  return cachedFlyerSdfGeos;
+}
+
 /**
- * Builds an articulated procedural Baddie model (Ground Fighter, Winged Flyer, or Boss Warlord)
+ * Builds an articulated procedural SDF Baddie model (Ground Fighter, Winged Flyer, or Boss Warlord)
  * with canonical bone/pivot names so it can be posed & keyframe-animated in Motion Studio and Play Mode.
  */
 export function buildProceduralBaddieModel(
@@ -1273,8 +1397,8 @@ export function buildProceduralBaddieModel(
 
   const bodyColor = styleTint || (isBoss ? '#9B2242' : isFlyer ? '#524175' : '#D9434E');
   const armorColor = isBoss ? '#F2C230' : '#32323D';
-  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.55, flatShading: true });
-  const darkMat = new THREE.MeshStandardMaterial({ color: armorColor, roughness: 0.42, metalness: 0.45, flatShading: true });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.52 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: armorColor, roughness: 0.4, metalness: 0.42 });
   const bladeMat = new THREE.MeshStandardMaterial({ color: '#D6DEE8', roughness: 0.25, metalness: 0.85, flatShading: true });
 
   const slashGeo = new THREE.RingGeometry(0.55, 1.32, 16, 1, -0.95, 1.9);
@@ -1290,37 +1414,54 @@ export function buildProceduralBaddieModel(
   slashArc.visible = false;
 
   if (isFlyer) {
+    const flyerGeos = getOrBuildFlyerSdfGeos();
     const bodyPivot = new THREE.Group();
     bodyPivot.name = 'Hips';
-    bodyPivot.position.y = 1.25;
+    bodyPivot.position.y = 0.45;
 
-    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.36, 1), bodyMat);
+    const core = new THREE.Mesh(flyerGeos.body, bodyMat);
     core.castShadow = true;
 
-    const wingGeo = new THREE.BoxGeometry(0.75, 0.06, 0.36);
     const wingL = new THREE.Group();
     wingL.name = 'LeftWing';
-    wingL.position.set(-0.26, 0.07, 0);
-    const wingLMesh = new THREE.Mesh(wingGeo, darkMat);
-    wingLMesh.position.x = -0.34;
+    wingL.position.set(-0.2, 0.44, 0.0);
+    const wingLMesh = new THREE.Mesh(flyerGeos.wingL, darkMat);
     wingLMesh.castShadow = true;
     wingL.add(wingLMesh);
 
     const wingR = new THREE.Group();
     wingR.name = 'RightWing';
-    wingR.position.set(0.26, 0.07, 0);
-    const wingRMesh = new THREE.Mesh(wingGeo, darkMat);
-    wingRMesh.position.x = 0.34;
+    wingR.position.set(0.2, 0.44, 0.0);
+    const wingRMesh = new THREE.Mesh(flyerGeos.wingR, darkMat);
     wingRMesh.castShadow = true;
     wingR.add(wingRMesh);
 
-    const eyeMat = new THREE.MeshStandardMaterial({ color: '#FFE066', emissive: '#FF9F1C', emissiveIntensity: 0.8 });
-    const eyeL = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), eyeMat);
-    eyeL.position.set(-0.13, 0.05, 0.31);
+    const eyeMat = new THREE.MeshStandardMaterial({ color: '#FFE066', emissive: '#FF9F1C', emissiveIntensity: 0.9 });
+    const eyeGeo = getOrBuildSdfCreatureDetailGeo(
+      'flyer_baddie_eye',
+      [
+        {
+          kind: 'ellipsoid',
+          a: [0, 0, 0],
+          b: [0.044, 0.044, 0.044],
+          startRadius: 0.044,
+          midRadius: 0.044,
+          endRadius: 0.044,
+          curvature: 0,
+          blendScale: 1,
+          color: [1, 1, 1],
+          boneA: 0,
+        },
+      ],
+      [0.07, 0.07, 0.07],
+      10
+    );
+    const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+    eyeL.position.set(-0.085, 0.58, 0.34);
     const eyeR = eyeL.clone();
-    eyeR.position.x = 0.13;
+    eyeR.position.x = 0.085;
 
-    slashArc.position.set(0, -0.08, 0.45);
+    slashArc.position.set(0, 0.34, 0.45);
     bodyPivot.add(core, wingL, wingR, eyeL, eyeR, slashArc);
     group.add(bodyPivot);
 
@@ -1337,62 +1478,63 @@ export function buildProceduralBaddieModel(
     return { group, rig };
   }
 
+  // Ground Fighter & Boss Warlord: SDF Horned Monster rig with custom spear & boss crown
+  const monsterBase = createCharacterPresetDoc('hornedMonster');
+  const baddieDoc: CharacterMakerDoc = {
+    ...monsterBase,
+    head: { ...monsterBase.head, color: bodyColor },
+    neck: { ...monsterBase.neck, color: bodyColor },
+    torso: { ...monsterBase.torso, color: bodyColor },
+    belly: { ...monsterBase.belly, color: armorColor },
+    hips: { ...monsterBase.hips, color: armorColor },
+    upperArm: { ...monsterBase.upperArm, color: bodyColor },
+    lowerArm: { ...monsterBase.lowerArm, color: armorColor },
+    upperLeg: { ...monsterBase.upperLeg, color: armorColor },
+    lowerLeg: { ...monsterBase.lowerLeg, color: armorColor },
+    hornColor: armorColor,
+    irisColor: '#FF4D4D',
+    scleraColor: '#FFF7ED',
+    browRidgeEnabled: true,
+    eyebrowExpression: 'determined',
+    eyebrowTiltDeg: -26,
+    wingStyle: 'none',
+    spikes: {
+      ...createDefaultSpikesConfig(),
+      enabled: true,
+      style: 'boneSpikes',
+      zone: 'shouldersAndBack',
+      density: isBoss ? 1.15 : 0.85,
+      length: isBoss ? 0.16 : 0.11,
+      thickness: 1.0,
+      sweepDeg: 35,
+      color: armorColor,
+      tipColor: '#FDE68A',
+    },
+    addons: {
+      ...createDefaultAddonConfig(),
+      headGear: isBoss ? 'crown' : 'none',
+      headGearColor: '#F2C230',
+      headGearAccentColor: '#EF4444',
+    },
+  };
+
+  const built = buildCharacterRigAndMesh(baddieDoc, 34, false);
   const scale = isBoss ? 1.45 : 1.0;
   const bodyPivot = new THREE.Group();
   bodyPivot.name = 'Hips';
   bodyPivot.scale.setScalar(scale);
+  bodyPivot.add(built.root);
+  group.add(bodyPivot);
 
-  const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.42, 7), darkMat);
-  legs.position.y = 0.21;
-  legs.castShadow = true;
-
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.56, 0.44), bodyMat);
-  torso.name = 'Spine';
-  torso.position.y = 0.7;
-  torso.castShadow = true;
-
-  const headGroup = new THREE.Group();
-  headGroup.name = 'Head';
-  headGroup.position.set(0, 1.18, 0);
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.4), bodyMat);
-  head.castShadow = true;
-  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.1, 0.44), darkMat);
-  brow.position.y = 0.16;
-  const eyeMat = new THREE.MeshStandardMaterial({ color: '#FFF', emissive: '#FF4D4D', emissiveIntensity: 0.7 });
-  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.04), eyeMat);
-  eyeL.position.set(-0.1, 0, 0.2);
-  const eyeR = eyeL.clone();
-  eyeR.position.x = 0.1;
-  headGroup.add(head, brow, eyeL, eyeR);
-
-  if (isBoss) {
-    const crown = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.18, 0.18, 6),
-      new THREE.MeshStandardMaterial({ color: '#F2C230', metalness: 0.85, roughness: 0.25, flatShading: true })
-    );
-    crown.position.y = 0.3;
-    headGroup.add(crown);
-  }
-
-  const armL = new THREE.Group();
-  armL.name = 'LeftUpperArm';
-  armL.position.set(-0.35, 0.88, 0);
-  const armLMesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.38, 0.15), bodyMat);
-  armLMesh.position.y = -0.16;
-  armLMesh.castShadow = true;
-  const bracer = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.22), darkMat);
-  bracer.position.set(-0.02, -0.28, 0.04);
-  armL.add(armLMesh, bracer);
-
-  const armR = new THREE.Group();
-  armR.name = 'RightUpperArm';
-  armR.position.set(0.35, 0.9, 0);
-  const armRMesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.38, 0.15), bodyMat);
-  armRMesh.position.y = -0.16;
-  armRMesh.castShadow = true;
+  const bones = built.bonesByName;
+  const spine = (bones.Spine ?? bones.Hips ?? bodyPivot) as THREE.Object3D;
+  const head = (bones.Head ?? spine) as unknown as THREE.Group;
+  const armL = (bones.LeftUpperArm ?? bones.Chest ?? spine) as unknown as THREE.Group;
+  const armR = (bones.RightUpperArm ?? bones.Chest ?? spine) as unknown as THREE.Group;
+  const rightHand = bones.RightHand ?? bones.RightLowerArm ?? armR;
 
   const weapon = new THREE.Group();
-  weapon.position.set(0.04, -0.32, 0.06);
+  weapon.position.set(0, -0.02, 0.06);
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 1.38, 6), darkMat);
   shaft.position.set(0, 0.26, 0.12);
   shaft.rotation.x = 0.32;
@@ -1402,24 +1544,30 @@ export function buildProceduralBaddieModel(
   spearTip.rotation.x = 0.32;
   spearTip.castShadow = true;
   weapon.add(shaft, spearTip);
-  armR.add(armRMesh, weapon);
+  rightHand.add(weapon);
 
   slashArc.position.set(0, 0.88, 0.32);
-  bodyPivot.add(legs, torso, headGroup, armL, armR, slashArc);
-  group.add(bodyPivot);
+  bodyPivot.add(slashArc);
+
+  const meshMats = Array.isArray(built.skinnedMesh.material)
+    ? built.skinnedMesh.material
+    : [built.skinnedMesh.material];
+  const flashMaterials: THREE.MeshStandardMaterial[] = [
+    ...meshMats.filter((m): m is THREE.MeshStandardMaterial => m instanceof THREE.MeshStandardMaterial),
+    darkMat,
+  ];
 
   const rig: BaddieRig = {
     isFlyer: false,
     bodyPivot,
-    torso,
+    torso: spine,
     armR,
     armL,
-    head: headGroup,
+    head,
     slashArc,
     slashMat,
-    flashMaterials: [bodyMat, darkMat],
+    flashMaterials,
   };
   group.userData.baddieRig = rig;
   return { group, rig };
 }
-

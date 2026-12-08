@@ -1,13 +1,213 @@
 import * as THREE from 'three';
 import type {
+  MonsterBrowRidgeConfig,
   MonsterEarsConfig,
   MonsterWingStyle,
 } from '../../types/maker';
 import {
+  polygonizeSdfToGeometry,
   SdfFieldEvaluator,
+  type SdfPrimitive,
 } from '../sdfMarchingCubes';
-import type { MonsterEarRig, QuadrupedWingRig, ResolvedMonsterBlueprint } from './types';
-import { createMonsterClayMaterial, hashInt01 } from './surfaceCoat';
+import {
+  buildSculptedBrowRidgeMesh,
+  createLoftedMandibleGeometry,
+} from '../characterMaker/faceGeometry';
+import type { ResolvedMonsterBlueprint } from './types';
+import { hashInt01 } from './surfaceCoat';
+
+let cachedOrganicSdfSphereGeo: THREE.BufferGeometry | null = null;
+export function getCachedOrganicSdfSphereGeo(): THREE.BufferGeometry {
+  if (cachedOrganicSdfSphereGeo) return cachedOrganicSdfSphereGeo;
+  const prim: SdfPrimitive = {
+    kind: 'ellipsoid',
+    a: [0, 0, 0],
+    b: [0.46, 0.46, 0.46],
+    startRadius: 0.46,
+    midRadius: 0.46,
+    endRadius: 0.46,
+    curvature: 0,
+    blendScale: 0.5,
+    color: [1, 1, 1],
+    boneA: 0,
+  };
+  const evaluator = new SdfFieldEvaluator([prim], 0.04);
+  const res = polygonizeSdfToGeometry(evaluator, 1, 14, false);
+  const geo = res.geometry;
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  if (bb) {
+    const center = new THREE.Vector3();
+    bb.getCenter(center);
+    const size = new THREE.Vector3();
+    bb.getSize(size);
+    const maxR = Math.max(0.001, Math.max(size.x, size.y, size.z) * 0.5);
+    geo.translate(-center.x, -center.y, -center.z);
+    geo.scale(1 / maxR, 1 / maxR, 1 / maxR);
+  }
+  geo.computeVertexNormals();
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  cachedOrganicSdfSphereGeo = geo;
+  return geo;
+}
+
+let cachedAntlerBurrSdfGeo: THREE.BufferGeometry | null = null;
+function getCachedAntlerBurrSdfGeo(): THREE.BufferGeometry {
+  if (cachedAntlerBurrSdfGeo) return cachedAntlerBurrSdfGeo;
+  const prims: SdfPrimitive[] = [
+    {
+      kind: 'ellipsoid',
+      a: [0, 0, 0],
+      b: [0.44, 0.24, 0.44],
+      startRadius: 0.35,
+      midRadius: 0.35,
+      endRadius: 0.35,
+      curvature: 0,
+      blendScale: 0.5,
+      color: [1, 1, 1],
+      boneA: 0,
+    },
+  ];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    prims.push({
+      kind: 'ellipsoid',
+      a: [Math.cos(a) * 0.34, 0.02, Math.sin(a) * 0.34],
+      b: [0.16, 0.13, 0.16],
+      startRadius: 0.15,
+      midRadius: 0.15,
+      endRadius: 0.15,
+      curvature: 0,
+      blendScale: 0.4,
+      color: [1, 1, 1],
+      boneA: 0,
+    });
+  }
+  const evaluator = new SdfFieldEvaluator(prims, 0.05);
+  const geo = polygonizeSdfToGeometry(evaluator, 1, 14, false).geometry;
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  if (bb) {
+    const c = new THREE.Vector3();
+    bb.getCenter(c);
+    const s = new THREE.Vector3();
+    bb.getSize(s);
+    const rxz = Math.max(0.001, Math.max(s.x, s.z) * 0.5);
+    const ry = Math.max(0.001, s.y * 0.5);
+    geo.translate(-c.x, -c.y, -c.z);
+    geo.scale(1 / rxz, 1 / ry, 1 / rxz);
+  }
+  geo.computeVertexNormals();
+  cachedAntlerBurrSdfGeo = geo;
+  return geo;
+}
+
+let cachedCrystalSdfGeo: THREE.BufferGeometry | null = null;
+function getCachedCrystalSdfGeo(): THREE.BufferGeometry {
+  if (cachedCrystalSdfGeo) return cachedCrystalSdfGeo;
+  const prims: SdfPrimitive[] = [
+    {
+      kind: 'capsule',
+      a: [0, 0.04, 0],
+      b: [0, 0.92, -0.05],
+      oval: [1.0, 0.85],
+      startRadius: 0.24,
+      midRadius: 0.32,
+      endRadius: 0.04,
+      curvature: 0.04,
+      blendScale: 0.25,
+      color: [1, 1, 1],
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [-0.14, 0.05, 0.04],
+      b: [-0.22, 0.56, -0.04],
+      oval: [0.9, 0.9],
+      startRadius: 0.14,
+      midRadius: 0.15,
+      endRadius: 0.03,
+      curvature: 0,
+      blendScale: 0.22,
+      color: [1, 1, 1],
+      boneA: 0,
+    },
+  ];
+  const evaluator = new SdfFieldEvaluator(prims, 0.03);
+  const geo = polygonizeSdfToGeometry(evaluator, 1, 14, false).geometry;
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  if (bb) {
+    const c = new THREE.Vector3();
+    bb.getCenter(c);
+    const s = new THREE.Vector3();
+    bb.getSize(s);
+    const rx = Math.max(0.001, s.x * 0.5);
+    const rz = Math.max(0.001, s.z * 0.5);
+    const h = Math.max(0.001, s.y);
+    geo.translate(-c.x, -bb.min.y, -c.z);
+    geo.scale(1 / rx, 1 / h, 1 / rz);
+  }
+  geo.computeVertexNormals();
+  cachedCrystalSdfGeo = geo;
+  return geo;
+}
+
+const cachedArmorPlateSdfGeo: Record<'soft' | 'crisp', THREE.BufferGeometry | null> = {
+  soft: null,
+  crisp: null,
+};
+function getCachedArmorPlateSdfGeo(rounded: boolean): THREE.BufferGeometry {
+  const key = rounded ? 'soft' : 'crisp';
+  const existing = cachedArmorPlateSdfGeo[key];
+  if (existing) return existing;
+  const prims: SdfPrimitive[] = [
+    {
+      kind: 'ellipsoid',
+      a: [0, 0.25, 0],
+      b: [0.46, 0.26, 0.48],
+      startRadius: 0.36,
+      midRadius: 0.36,
+      endRadius: 0.36,
+      curvature: 0,
+      blendScale: rounded ? 0.55 : 0.28,
+      color: [1, 1, 1],
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 0.32, 0.14],
+      b: [0, 0.44, -0.34],
+      oval: [rounded ? 1.15 : 0.92, 0.55],
+      startRadius: 0.24,
+      midRadius: 0.22,
+      endRadius: 0.12,
+      curvature: 0.06,
+      blendScale: rounded ? 0.45 : 0.22,
+      color: [1, 1, 1],
+      boneA: 0,
+    },
+  ];
+  const evaluator = new SdfFieldEvaluator(prims, rounded ? 0.06 : 0.03);
+  const geo = polygonizeSdfToGeometry(evaluator, 1, 14, false).geometry;
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  if (bb) {
+    const c = new THREE.Vector3();
+    bb.getCenter(c);
+    const s = new THREE.Vector3();
+    bb.getSize(s);
+    const rx = Math.max(0.001, s.x * 0.5);
+    const rz = Math.max(0.001, s.z * 0.5);
+    const h = Math.max(0.001, s.y);
+    geo.translate(-c.x, -bb.min.y, -c.z);
+    geo.scale(1 / rx, 1 / h, 1 / rz);
+  }
+  geo.computeVertexNormals();
+  cachedArmorPlateSdfGeo[key] = geo;
+  return geo;
+}
 
 export function createConformingDiscGeo(
   rx: number,
@@ -173,11 +373,15 @@ export function createOrganicEarGeometry(
   curveBack = 0.12,
   hollowFront = 0.25,
   radialSegs = 22,
-  heightSegs = 14
+  heightSegs = 14,
+  baseScale = 1.0,
+  tipScale = 1.0,
+  pointiness = 0.5
 ): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
   const s = THREE.MathUtils.clamp(softness, 0, 1);
   const thick = THREE.MathUtils.clamp(thicknessFactor, 0.35, 2.5);
+  const pointExp = THREE.MathUtils.lerp(0.55, 1.45, THREE.MathUtils.clamp(pointiness, 0, 1));
   // Fattening gently puffs width & rounds edges so thickened ears feel plump and soft, never boxy
   const plumpGain = Math.max(0, thick - 1.0);
   const effSoft = THREE.MathUtils.clamp(Math.max(0.22, s) + plumpGain * 0.26, 0.22, 1.0);
@@ -194,11 +398,12 @@ export function createOrganicEarGeometry(
 
   for (let iy = 0; iy <= heightSegs; iy++) {
     const t = iy / heightSegs;
+    const widthProfile = THREE.MathUtils.lerp(baseScale, tipScale, Math.pow(t, 0.85));
     // Organic pinna longitudinal silhouette: slight belly swell near lower-mid, then C1 rounded crown dome
     const swell = Math.sin(t * Math.PI) * (0.14 + plumpGain * 0.12);
-    const sharpPinna = Math.pow(Math.max(0, 1 - t), 0.78) * (1 + swell);
-    const pillowLobe = Math.pow(Math.max(0, 1 - Math.pow(t, 1.85)), 0.54) * (1 + swell * 1.15);
-    let rHoriz = THREE.MathUtils.lerp(sharpPinna, pillowLobe, effSoft);
+    const sharpPinna = Math.pow(Math.max(0, 1 - t), 0.78 * pointExp) * (1 + swell);
+    const pillowLobe = Math.pow(Math.max(0, 1 - Math.pow(t, 1.85 / Math.max(0.65, pointExp))), 0.54) * (1 + swell * 1.15);
+    let rHoriz = THREE.MathUtils.lerp(sharpPinna, pillowLobe, effSoft) * widthProfile;
     let rDepth = THREE.MathUtils.lerp(
       Math.pow(Math.max(0, 1 - t), 0.7) * (1 + swell * 0.9),
       pillowLobe,
@@ -414,9 +619,10 @@ export function buildHornAttachment(
       geo.computeVertexNormals();
       const mesh = new THREE.Mesh(geo, hornMat);
       mesh.castShadow = true;
-      // Smooth rounded cap at tine/beam tip so no harsh cut circles appear
+      // Smooth organic SDF cap at tine/beam tip
       const tipCapR = THREE.MathUtils.lerp(rEnd, Math.max(rEnd, rStart * 0.14), soft);
-      const tipCap = new THREE.Mesh(new THREE.SphereGeometry(tipCapR, 8, 6), hornMat);
+      const tipCap = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), hornMat);
+      tipCap.scale.setScalar(Math.max(0.002, tipCapR));
       tipCap.position.copy(curve.getPointAt(1));
       const group = new THREE.Group();
       group.add(mesh, tipCap);
@@ -439,9 +645,9 @@ export function buildHornAttachment(
       const beamCurve = new THREE.CatmullRomCurve3(beamPts);
       antler.add(buildOrganicBranch(beamCurve, baseR, tipR, 18, 10));
 
-      // Sculpted organic burr/coronet ring at skull root
-      const burr = new THREE.Mesh(new THREE.SphereGeometry(baseR * 1.28, 10, 8), hornMat);
-      burr.scale.set(1.1, 0.65, 1.1);
+      // Sculpted organic SDF burr/coronet ring at skull root
+      const burr = new THREE.Mesh(getCachedAntlerBurrSdfGeo(), hornMat);
+      burr.scale.set(baseR * 1.36, baseR * 0.72, baseR * 1.36);
       burr.position.copy(beamPts[0]).add(new THREE.Vector3(0, 0.012, 0));
       antler.add(burr);
 
@@ -456,8 +662,9 @@ export function buildHornAttachment(
         const tineCurve = new THREE.CatmullRomCurve3([forkRoot, p1, p2, p3]);
         antler.add(buildOrganicBranch(tineCurve, rFork * rScale, tipR * 0.85, 12, 8));
 
-        // Smooth knuckle swell at the fork junction so branch merges seamlessly into main beam
-        const knot = new THREE.Mesh(new THREE.SphereGeometry(beamRadiusAt(tFork) * 1.06, 9, 7), hornMat);
+        // Smooth SDF knuckle swell at the fork junction so branch merges seamlessly into main beam
+        const knot = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), hornMat);
+        knot.scale.setScalar(beamRadiusAt(tFork) * 1.06);
         knot.position.copy(forkRoot);
         antler.add(knot);
       };
@@ -525,47 +732,88 @@ export function buildEarAttachment(
   const g = new THREE.Group();
   const s = THREE.MathUtils.clamp(cfg.size, 0.35, 2.2);
   const thick = THREE.MathUtils.clamp(cfg.thickness ?? 1.0, 0.35, 2.5);
-  const plumpGain = Math.max(0, thick - 1.0);
   const soft = THREE.MathUtils.clamp(cfg.softness ?? 0.2, 0, 1);
+  const baseS = THREE.MathUtils.clamp(cfg.baseScale ?? 1.0, 0.45, 2.0);
+  const tipS = THREE.MathUtils.clamp(cfg.tipScale ?? 1.0, 0.25, 2.0);
+  const lenS = THREE.MathUtils.clamp(cfg.lengthScale ?? 1.0, 0.45, 2.2);
+  const pointiness = THREE.MathUtils.clamp(cfg.pointiness ?? 0.5, 0, 1);
+  const innerScale = THREE.MathUtils.clamp(cfg.innerScale ?? 0.65, 0.25, 1.0);
+  const innerDepth = THREE.MathUtils.clamp(cfg.innerDepth ?? 0.28, 0, 1);
   if (cfg.style === 'none') return g;
 
   if (cfg.style === 'bearRound') {
-    const zScale = THREE.MathUtils.clamp(0.46 * thick, 0.22, 1.05);
-    const xyScale = 1.0 + plumpGain * 0.16;
-    const outer = new THREE.Mesh(new THREE.SphereGeometry(0.066 * s, 20, 16), outerMat);
-    outer.scale.set(xyScale, xyScale, zScale);
+    const outerH = 0.118 * s * lenS;
+    const outerGeo = createOrganicEarGeometry(
+      0.068 * s,
+      0.036 * s,
+      outerH,
+      Math.max(0.86, soft),
+      Math.max(1.15, thick * 1.1),
+      0.03,
+      innerDepth * 0.35,
+      22,
+      14,
+      baseS,
+      tipS,
+      0.16
+    );
+    const outer = new THREE.Mesh(outerGeo, outerMat);
+    outer.position.y = -outerH * 0.44;
     outer.castShadow = true;
-    const inner = new THREE.Mesh(new THREE.SphereGeometry(0.042 * s, 16, 12), innerMat);
-    inner.scale.set(1.0 + plumpGain * 0.12, 1.0 + plumpGain * 0.12, Math.max(0.24, zScale * 0.68));
-    inner.position.z = 0.066 * s * zScale * 0.48;
+    outer.userData.isSculptedEar = true;
+
+    const innerGeo = createOrganicEarGeometry(
+      0.048 * s * innerScale,
+      0.022 * s,
+      outerH * (0.62 + innerScale * 0.14),
+      Math.max(0.9, soft),
+      Math.max(0.85, thick * 0.9),
+      0.02,
+      0,
+      16,
+      10,
+      baseS,
+      tipS,
+      0.14
+    );
+    const inner = new THREE.Mesh(innerGeo, innerMat);
+    inner.position.set(0, -outerH * 0.34, 0.036 * s * thick * 0.42);
     g.add(outer, inner);
   } else if (cfg.style === 'floppy') {
     const zScale = THREE.MathUtils.clamp(0.46 * thick, 0.22, 1.02);
     const lobeGeo = createOrganicEarGeometry(
       0.046 * s,
       0.042 * s,
-      0.165 * s,
+      0.165 * s * lenS,
       Math.max(0.62, soft),
       thick,
       -0.06,
-      0.08,
+      innerDepth * 0.3,
       20,
-      12
+      12,
+      baseS,
+      tipS,
+      pointiness * 0.65
     );
     const lobe = new THREE.Mesh(lobeGeo, outerMat);
     lobe.position.set(side * 0.022 * s, -0.015 * s, 0);
     lobe.rotation.set(0.18, 0, Math.PI - side * 0.28);
     lobe.castShadow = true;
+    lobe.userData.isSculptedEar = true;
+
     const innerGeo = createOrganicEarGeometry(
-      0.028 * s,
+      0.032 * s * innerScale,
       0.022 * s,
-      0.118 * s,
+      0.132 * s * lenS * (0.65 + innerScale * 0.35),
       Math.max(0.68, soft),
       Math.max(0.75, thick * 0.85),
       -0.04,
       0.0,
       16,
-      10
+      10,
+      baseS,
+      tipS,
+      pointiness * 0.65
     );
     const inner = new THREE.Mesh(innerGeo, innerMat);
     inner.position.copy(lobe.position);
@@ -577,28 +825,36 @@ export function buildEarAttachment(
     const finGeo = createOrganicEarGeometry(
       0.076 * s,
       0.024 * s,
-      0.175 * s,
+      0.175 * s * lenS,
       Math.max(soft, 0.28),
       thick,
       0.2,
-      0.26,
+      innerDepth * 0.9,
       22,
-      14
+      14,
+      baseS,
+      tipS,
+      pointiness
     );
     const fin = new THREE.Mesh(finGeo, outerMat);
     fin.position.set(side * 0.018 * s, -0.015 * s, -0.01);
     fin.rotation.set(-0.2, side * 0.28, -side * 0.88);
     fin.castShadow = true;
+    fin.userData.isSculptedEar = true;
+
     const ribGeo = createOrganicEarGeometry(
-      0.044 * s,
+      0.052 * s * innerScale,
       0.015 * s,
-      0.128 * s,
+      0.148 * s * lenS * (0.65 + innerScale * 0.35),
       Math.max(soft, 0.35),
       Math.max(0.75, thick * 0.85),
       0.16,
       0.05,
       16,
-      10
+      10,
+      baseS,
+      tipS,
+      pointiness
     );
     const rib = new THREE.Mesh(ribGeo, innerMat);
     rib.position.copy(fin.position);
@@ -607,7 +863,7 @@ export function buildEarAttachment(
     g.add(fin, rib);
   } else {
     // wolfPerk / foxTall: smooth curved pinna with plump rounded lobe thickness support
-    const hMult = cfg.style === 'foxTall' ? 1.36 : 1.0;
+    const hMult = (cfg.style === 'foxTall' ? 1.36 : 1.0) * lenS;
     const outerGeo = createOrganicEarGeometry(
       0.058 * s,
       0.032 * s,
@@ -615,23 +871,31 @@ export function buildEarAttachment(
       soft,
       thick,
       0.11,
-      0.32,
+      innerDepth * 1.15,
       22,
-      14
+      14,
+      baseS,
+      tipS,
+      pointiness
     );
     const outer = new THREE.Mesh(outerGeo, outerMat);
     outer.position.y = -0.008 * s;
     outer.castShadow = true;
+    outer.userData.isSculptedEar = true;
+
     const innerGeo = createOrganicEarGeometry(
-      0.035 * s,
+      0.044 * s * innerScale,
       0.017 * s,
-      0.1 * s * hMult,
+      0.115 * s * hMult * (0.62 + innerScale * 0.35),
       Math.max(soft, 0.3),
       Math.max(0.8, thick * 0.86),
       0.09,
       0.04,
       16,
-      10
+      10,
+      baseS,
+      tipS,
+      pointiness
     );
     const inner = new THREE.Mesh(innerGeo, innerMat);
     inner.position.set(0, 0.004 * s, 0.032 * s * thick * 0.48);
@@ -966,12 +1230,14 @@ export function buildMonsterWingSide(
   innerPivot.add(armBoneMesh);
   created.push(armBoneMesh);
 
-  const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), boneMat);
+  const elbowJoint = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), boneMat);
+  elbowJoint.scale.setScalar(0.032);
   elbowJoint.position.copy(elbowPt);
   innerPivot.add(elbowJoint);
   created.push(elbowJoint);
 
-  const wristJoint = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), boneMat);
+  const wristJoint = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), boneMat);
+  wristJoint.scale.setScalar(0.028);
   wristJoint.position.copy(wristPt);
   innerPivot.add(wristJoint);
   created.push(wristJoint);
@@ -1128,15 +1394,19 @@ export function buildMonsterWingSide(
     outerPivot.add(fingerMesh);
     created.push(fingerMesh);
 
-    // Subtle mid-knuckle + pointed tip claw spur
-    const knuckle = new THREE.Mesh(new THREE.SphereGeometry(0.017 * (1 - f * 0.2), 8, 6), boneMat);
+    // Subtle organic SDF mid-knuckle + sculpted tip claw spur
+    const knuckle = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), boneMat);
+    knuckle.scale.setScalar(0.017 * (1 - f * 0.2));
     knuckle.position.copy(mid1);
     outerPivot.add(knuckle);
     created.push(knuckle);
 
     const tipDir = endPt.clone().sub(mid2).normalize();
-    const tipClaw = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.048, 6), tipMat);
-    tipClaw.position.copy(endPt).addScaledVector(tipDir, 0.02);
+    const tipClaw = new THREE.Mesh(
+      createSculptedPinGeometry(0.0085, 0.0085, 0.048, 0.14, 0.24, 8, 6),
+      tipMat
+    );
+    tipClaw.position.copy(endPt).addScaledVector(tipDir, -0.004);
     tipClaw.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tipDir);
     outerPivot.add(tipClaw);
     created.push(tipClaw);
@@ -1232,16 +1502,13 @@ export function buildDorsalSpikes(
       if (soft > 0.35) {
         geo = createSculptedPinGeometry(sRadX * 0.92, sRadZ * 0.95, sLen + rootSkirt, soft, 0.1, 8, 8);
       } else {
-        geo = new THREE.OctahedronGeometry(1, 0);
-        geo.scale(sRadX * 0.92, (sLen + rootSkirt) * 0.58, sRadZ * 0.92);
-        geo.translate(0, (sLen + rootSkirt) * 0.32, 0);
+        geo = getCachedCrystalSdfGeo().clone();
+        geo.scale(sRadX * 1.05, sLen + rootSkirt, sRadZ * 1.05);
       }
     } else if (sc.style === 'armoredPlates') {
-      const roundScale = THREE.MathUtils.lerp(0.58, 1.0, soft);
       const plateH = sLen * 0.38 + rootSkirt;
-      geo = new THREE.CylinderGeometry(1 * roundScale, 1.16, plateH, soft > 0.3 ? 14 : 6);
-      geo.scale(sRadX * 2.25, 1.0, Math.min(sRadZ * 1.95, stepZ * 0.45));
-      geo.translate(0, plateH * 0.42, 0);
+      geo = getCachedArmorPlateSdfGeo(soft > 0.3).clone();
+      geo.scale(sRadX * 2.25, plateH, Math.min(sRadZ * 1.95, stepZ * 0.45));
     } else if (sc.style === 'maneTufts') {
       geo = createSculptedPinGeometry(sRadX * 1.38, Math.min(sRadZ * 1.12, stepZ * 0.45), sLen * 1.15 + rootSkirt, Math.max(0.45, soft), 0.35, 14, 10);
     } else {
@@ -1287,5 +1554,168 @@ export function buildDorsalSpikes(
     }
   }
   return created;
+}
+
+export function buildMonsterBeakAttachment(
+  bp: ResolvedMonsterBlueprint,
+  evaluator: SdfFieldEvaluator,
+  headBone: THREE.Bone,
+  headCenter: THREE.Vector3,
+  muzzleTip: THREE.Vector3,
+  headFwd: THREE.Vector3,
+  muzzleDir: THREE.Vector3,
+  yawRad: number
+): THREE.Group | null {
+  const bc = bp.beak;
+  if (!bc.enabled) return null;
+
+  const beakAnchor = new THREE.Group();
+  beakAnchor.name = 'MonsterBeakGroup';
+
+  const interior = bp.muzzle.enabled
+    ? muzzleTip.clone().addScaledVector(muzzleDir, -bp.muzzle.length * 0.32)
+    : headCenter.clone();
+  const baseFallback = bp.muzzle.enabled
+    ? muzzleTip.clone()
+    : headCenter.clone().addScaledVector(headFwd, bp.head.midRadius * 0.95);
+  const hit = snapToSdfSurface(evaluator, interior, muzzleDir, baseFallback, 0.8);
+  const mountWorld = hit.point
+    .clone()
+    .addScaledVector(hit.normal, -0.012)
+    .add(new THREE.Vector3(0, bc.posY, 0));
+
+  beakAnchor.position.copy(headBone.worldToLocal(mountWorld));
+  beakAnchor.rotation.order = 'YXZ';
+  beakAnchor.rotation.y = yawRad;
+
+  const L = THREE.MathUtils.clamp(bc.length, 0.04, 0.45);
+  const W = THREE.MathUtils.clamp(bc.width, 0.025, 0.26) * 0.5;
+  const H = THREE.MathUtils.clamp(bc.height, 0.02, 0.24) * 0.5;
+  const hook = THREE.MathUtils.clamp(bc.hook, 0, 1.4);
+  const openFrac = THREE.MathUtils.clamp(bc.open, 0, 1);
+
+  const anglePivot = new THREE.Group();
+  anglePivot.rotation.x = -THREE.MathUtils.degToRad(THREE.MathUtils.clamp(bc.pitchDeg, -45, 45));
+
+  const upperPivot = new THREE.Group();
+  upperPivot.rotation.x = -openFrac * 0.16;
+  const lowerPivot = new THREE.Group();
+  lowerPivot.rotation.x = openFrac * 0.72;
+
+  const matTop = new THREE.MeshStandardMaterial({
+    color: bc.color,
+    roughness: 0.34,
+    metalness: 0.04,
+  });
+  const matBot = new THREE.MeshStandardMaterial({
+    color: bc.lowerColor,
+    roughness: 0.4,
+    metalness: 0.02,
+  });
+
+  const upperGeo = createLoftedMandibleGeometry({
+    isUpper: true,
+    style: bc.style,
+    L,
+    W,
+    H,
+    hook,
+    rootThick: 1.0,
+    midThick: 1.0,
+    tipThick: 1.0,
+    joinFlatness: 0.92,
+  });
+  const upperMesh = new THREE.Mesh(upperGeo, matTop);
+  upperMesh.castShadow = true;
+  upperMesh.receiveShadow = true;
+  upperPivot.add(upperMesh);
+
+  if (
+    bc.style === 'songbird' ||
+    bc.style === 'owl' ||
+    bc.style === 'eagleHawk' ||
+    bc.style === 'storkCrane'
+  ) {
+    const nostrilMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(bc.color).multiplyScalar(0.32),
+      roughness: 0.7,
+    });
+    const nostR = Math.max(0.0022, Math.min(W, H) * 0.07);
+    ([-1, 1] as const).forEach((s) => {
+      const nd = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), nostrilMat);
+      nd.scale.set(nostR * 0.75, nostR * 0.95, nostR * 1.25);
+      nd.position.set(s * W * 0.38, H * 0.46, L * 0.2);
+      upperPivot.add(nd);
+    });
+  }
+
+  const lowerGeo = createLoftedMandibleGeometry({
+    isUpper: false,
+    style: bc.style,
+    L,
+    W,
+    H,
+    hook,
+    rootThick: 1.0,
+    midThick: 1.0,
+    tipThick: 1.0,
+    joinFlatness: 0.92,
+  });
+  const lowerMesh = new THREE.Mesh(lowerGeo, matBot);
+  lowerMesh.castShadow = true;
+  lowerMesh.receiveShadow = true;
+  lowerPivot.add(lowerMesh);
+
+  if (openFrac > 0.03) {
+    const cavityMat = new THREE.MeshBasicMaterial({ color: '#380810' });
+    const cavity = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), cavityMat);
+    cavity.scale.set(W * 0.6, H * (0.18 + openFrac * 0.28), L * 0.28);
+    cavity.position.set(0, -openFrac * H * 0.16, L * 0.11);
+    anglePivot.add(cavity);
+
+    const tongueMat = new THREE.MeshStandardMaterial({
+      color: bp.mouth.tongueColor || '#F472B6',
+      roughness: 0.42,
+      metalness: 0.02,
+    });
+    const tongue = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), tongueMat);
+    tongue.scale.set(W * 0.34, H * 0.13, L * 0.24);
+    tongue.position.set(0, -H * 0.08, L * 0.26);
+    lowerPivot.add(tongue);
+  }
+
+  anglePivot.add(upperPivot, lowerPivot);
+  beakAnchor.add(anglePivot);
+  headBone.add(beakAnchor);
+  return beakAnchor;
+}
+
+export function buildMonsterBrowRidgeAttachment(opts: {
+  slotSide: 'left' | 'right' | 'center';
+  r: number;
+  ex: number;
+  ey: number;
+  ez: number;
+  eyelidEnabled: boolean;
+  cfg: MonsterBrowRidgeConfig;
+  headColorHex: string;
+  eyeSocket: THREE.Object3D;
+  headWorldInverse: THREE.Matrix4;
+  headInteriorCenter: THREE.Vector3;
+  evaluator: SdfFieldEvaluator;
+  slotIndex: number;
+}): THREE.Mesh | null {
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.9,
+    metalness: 0.0,
+    envMapIntensity: 0.18,
+  });
+  return buildSculptedBrowRidgeMesh({
+    ...opts,
+    boundsMinY: -4,
+    material: mat,
+  });
 }
 

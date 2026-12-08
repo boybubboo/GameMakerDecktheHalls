@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import type {
+  CharacterBellyPatchShape,
   CharacterMaterialFinish,
   CharacterSurfaceCoatConfig,
   CreatureExpressionMood,
   MonsterAbilityId,
   MonsterAttackType,
+  MonsterBeakConfig,
   MonsterBlueprint,
+  MonsterBrowRidgeConfig,
   MonsterEarsConfig,
   MonsterEyebrowsConfig,
   MonsterEyesConfig,
@@ -19,6 +22,7 @@ import type {
   MonsterSpikesConfig,
   MonsterTeethConfig,
   MonsterWingsConfig,
+  VertexPaintStroke,
 } from '../../types/maker';
 
 export type QuadrupedAnimState =
@@ -114,7 +118,12 @@ export interface ResolvedMonsterBlueprint extends MonsterBlueprint {
   chest: MonsterSegmentProfile;
   torso: MonsterSegmentProfile & { archY: number };
   hips: MonsterSegmentProfile;
-  belly: MonsterSegmentProfile & { enabled: boolean };
+  belly: MonsterSegmentProfile & {
+    enabled: boolean;
+    patchShape: CharacterBellyPatchShape;
+    topReach: number;
+    bottomReach: number;
+  };
   neck: MonsterSegmentProfile & { segments: number; pitchDeg: number; spreadDeg: number };
   head: MonsterSegmentProfile & {
     crownHeight: number;
@@ -122,22 +131,39 @@ export interface ResolvedMonsterBlueprint extends MonsterBlueprint {
     jawWidth: number;
     jawDrop: number;
     craniumTiltDeg: number;
+    cheekPuff: number;
+    cheekPosX: number;
+    cheekPosY: number;
+    cheekPosZ: number;
   };
+  headCrown: MonsterSegmentProfile;
+  headJaw: MonsterSegmentProfile;
   muzzle: MonsterMuzzleConfig;
+  beak: MonsterBeakConfig;
   nose: MonsterNoseConfig;
   mouth: MonsterMouthConfig;
   teeth: MonsterTeethConfig;
   ears: MonsterEarsConfig;
   eyes: MonsterEyesConfig;
   eyebrows: MonsterEyebrowsConfig;
+  browRidge: MonsterBrowRidgeConfig;
   horns: MonsterHornsConfig;
   frontLegs: MonsterLegPairConfig;
   rearLegs: MonsterLegPairConfig;
   midLegs: MonsterLegPairConfig;
   wings: MonsterWingsConfig;
-  tail: MonsterSegmentProfile & { segments: number; curlUp: number; tipScale: number; tipColor: string };
+  tail: MonsterSegmentProfile & {
+    segments: number;
+    curlUp: number;
+    sCurve: number;
+    tipCurl: number;
+    pitchDeg: number;
+    tipScale: number;
+    tipColor: string;
+  };
   spikes: MonsterSpikesConfig;
   surfaceCoat: CharacterSurfaceCoatConfig;
+  vertexPaintStrokes: VertexPaintStroke[];
   primaryAttack: MonsterAttackType;
   secondaryAttack: MonsterAttackType;
   specialAbility: MonsterAbilityId;

@@ -16,6 +16,11 @@ import {
   buildStylizedFireAssembly,
   createStylizedLanternHaloMesh,
 } from '../stylizedVfxMaterials';
+import {
+  polygonizeSdfToGeometry,
+  SdfFieldEvaluator,
+  type SdfPrimitive,
+} from '../sdfMarchingCubes';
 
 export function buildPropPresetMesh(preset: PropPresetId): THREE.Group {
   const g = new THREE.Group();
@@ -1691,43 +1696,151 @@ export function updateParachuteBlanketRig(
   rig.canopyGeo.computeBoundingSphere();
 }
 
+const sdfLeapingFishGeoCache = new Map<string, THREE.BufferGeometry>();
+
+function getOrBuildSdfLeapingFishGeometry(colorHex: string): THREE.BufferGeometry {
+  const key = colorHex.toLowerCase();
+  const cached = sdfLeapingFishGeoCache.get(key);
+  if (cached) return cached;
+
+  const toRgb = (hex: string): [number, number, number] => {
+    const c = new THREE.Color(hex);
+    return [c.r, c.g, c.b];
+  };
+  const bodyCol = toRgb(colorHex);
+  const bellyCol = toRgb('#E2F2FF');
+  const finCol = toRgb('#F59E0B');
+
+  const prims: SdfPrimitive[] = [
+    // Streamlined curved fish torso
+    {
+      kind: 'capsule',
+      a: [0, 0, -0.22],
+      b: [0, 0.01, 0.24],
+      oval: [0.68, 1.05],
+      startRadius: 0.055,
+      midRadius: 0.165,
+      endRadius: 0.095,
+      curvature: 0.015,
+      blendScale: 0.45,
+      color: bodyCol,
+      boneA: 0,
+    },
+    // Silvery-white underbelly tint
+    {
+      kind: 'ellipsoid',
+      a: [0, -0.09, 0.04],
+      b: [0.1, 0.08, 0.24],
+      startRadius: 0.1,
+      midRadius: 0.1,
+      endRadius: 0.1,
+      curvature: 0,
+      color: bellyCol,
+      boneA: 0,
+      colorOnly: true,
+    },
+    // Swept dorsal crest fin
+    {
+      kind: 'capsule',
+      a: [0, 0.14, 0.04],
+      b: [0, 0.24, -0.1],
+      oval: [0.28, 1.15],
+      startRadius: 0.055,
+      midRadius: 0.048,
+      endRadius: 0.022,
+      curvature: -0.04,
+      blendScale: 0.22,
+      color: finCol,
+      boneA: 0,
+    },
+    // Forked caudal tail fin (upper & lower lobes)
+    {
+      kind: 'capsule',
+      a: [0, 0.0, -0.24],
+      b: [0, 0.13, -0.44],
+      oval: [0.25, 1.1],
+      startRadius: 0.048,
+      midRadius: 0.058,
+      endRadius: 0.025,
+      curvature: 0.04,
+      blendScale: 0.2,
+      color: finCol,
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 0.0, -0.24],
+      b: [0, -0.12, -0.43],
+      oval: [0.25, 1.1],
+      startRadius: 0.048,
+      midRadius: 0.054,
+      endRadius: 0.024,
+      curvature: -0.04,
+      blendScale: 0.2,
+      color: finCol,
+      boneA: 0,
+    },
+  ];
+
+  // Swept pectoral side fins
+  for (const side of [-1, 1] as const) {
+    prims.push({
+      kind: 'capsule',
+      a: [side * 0.08, -0.04, 0.08],
+      b: [side * 0.19, -0.09, -0.02],
+      oval: [1.1, 0.35],
+      startRadius: 0.036,
+      midRadius: 0.042,
+      endRadius: 0.018,
+      curvature: -0.02,
+      blendScale: 0.16,
+      color: finCol,
+      boneA: 0,
+    });
+  }
+
+  const evaluator = new SdfFieldEvaluator(prims, 0.045);
+  const res = polygonizeSdfToGeometry(evaluator, 1, 26, false);
+  sdfLeapingFishGeoCache.set(key, res.geometry);
+  return res.geometry;
+}
+
 export function buildLeapingFishMesh(colorHex = '#38BDF8'): THREE.Group {
   const g = new THREE.Group();
-  const bodyMat = new THREE.MeshStandardMaterial({
-    color: colorHex,
-    roughness: 0.28,
-    metalness: 0.35,
-    flatShading: true,
+  const fishGeo = getOrBuildSdfLeapingFishGeometry(colorHex);
+  const fishMat = new THREE.MeshStandardMaterial({
+    color: '#FFFFFF',
+    vertexColors: true,
+    roughness: 0.26,
+    metalness: 0.28,
   });
-  const bellyMat = new THREE.MeshStandardMaterial({
-    color: '#E2F2FF',
-    roughness: 0.35,
-    flatShading: true,
-  });
-  const finMat = new THREE.MeshStandardMaterial({
-    color: '#F59E0B',
-    roughness: 0.5,
-    flatShading: true,
-  });
-  const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 1), bodyMat);
-  body.scale.set(0.58, 0.82, 1.85);
-  body.castShadow = true;
-  const belly = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), bellyMat);
-  belly.scale.set(0.5, 0.45, 1.4);
-  belly.position.set(0, -0.08, 0.04);
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.26, 4), finMat);
-  tail.rotation.x = Math.PI / 2;
-  tail.scale.set(0.32, 1.0, 1.1);
-  tail.position.set(0, 0, -0.44);
-  const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.18, 3), finMat);
-  dorsal.position.set(0, 0.19, -0.02);
-  dorsal.rotation.x = -0.35;
+  const mesh = new THREE.Mesh(fishGeo, fishMat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+
   const eyeMat = new THREE.MeshBasicMaterial({ color: '#0F172A' });
-  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), eyeMat);
-  eyeL.position.set(-0.085, 0.04, 0.24);
-  const eyeR = eyeL.clone();
-  eyeR.position.x = 0.085;
-  g.add(body, belly, tail, dorsal, eyeL, eyeR);
+  const specMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
+  const buildOrb = (r: number) =>
+    polygonizeSdfToGeometry(
+      new SdfFieldEvaluator(
+        [{ kind: 'ellipsoid', a: [0, 0, 0], b: [r, r, r], startRadius: r, midRadius: r, endRadius: r, curvature: 0, blendScale: 1, color: [1, 1, 1], boneA: 0 }],
+        0.005
+      ),
+      0,
+      9,
+      false
+    ).geometry;
+  const eyeGeo = buildOrb(0.03);
+  const specGeo = buildOrb(0.01);
+  for (const side of [-1, 1] as const) {
+    const eye = new THREE.Mesh(eyeGeo, eyeMat);
+    eye.position.set(side * 0.072, 0.042, 0.21);
+    const spec = new THREE.Mesh(specGeo, specMat);
+    spec.position.set(side * 0.008, 0.009, 0.02);
+    eye.add(spec);
+    g.add(eye);
+  }
+  g.add(mesh);
   return g;
 }
 
