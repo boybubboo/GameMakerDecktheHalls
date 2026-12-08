@@ -26,6 +26,8 @@ import {
   type RigTestOverride,
 } from '../../three/proceduralRigAnimator';
 import type { VoiceOverrideFrame } from '../../three/voiceDirector';
+import { PropTrackRig } from '../../three/propTracks';
+import type { MotionEasing, PropTrack } from '../../types/motion';
 import { createWarmDrinkCupMesh } from '../../three/procedural/warmDrinkCup';
 import {
   clampBoneAnglesToBiomechanics,
@@ -256,6 +258,7 @@ interface StageRefs {
   lastGizmoDragEndMs: number;
   modelContainer: THREE.Group;
   interactedContainer: THREE.Group;
+  propRig: PropTrackRig;
   onionContainer: THREE.Group;
   prevGhostInstance: CustomModelInstance | null;
   nextGhostInstance: CustomModelInstance | null;
@@ -342,6 +345,10 @@ export interface RigPreviewStageProps {
   onTestStatusChange?: (status: string | null) => void;
   /** Voice studio: per-frame mouth, face and head direction pushed into the rig. */
   voiceFrameRef?: React.MutableRefObject<VoiceOverrideFrame | null>;
+  /** Scene props animated on the timeline; sampled at `propTrackTime` (0 to 1). */
+  propTracks?: PropTrack[];
+  propTrackTime?: number;
+  propTrackEasing?: MotionEasing;
 }
 
 export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
@@ -389,6 +396,9 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
   onDriverChange,
   onTestStatusChange,
   voiceFrameRef,
+  propTracks,
+  propTrackTime = 0,
+  propTrackEasing = 'smooth',
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<StageRefs | null>(null);
@@ -426,6 +436,9 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
     onRuntimeReady,
     onDriverChange,
     onTestStatusChange,
+    propTracks,
+    propTrackTime,
+    propTrackEasing,
   });
 
   stateRef.current = {
@@ -462,6 +475,9 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
     onRuntimeReady,
     onDriverChange,
     onTestStatusChange,
+    propTracks,
+    propTrackTime,
+    propTrackEasing,
   };
 
   // Expose live pose capture function so "Grab Live Pose" & "Snap 0% to Idle" capture crisp canonical poses
@@ -815,6 +831,9 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
     const interactedContainer = new THREE.Group();
     scene.add(interactedContainer);
 
+    const propRig = new PropTrackRig();
+    scene.add(propRig.root);
+
     const onionContainer = new THREE.Group();
     scene.add(onionContainer);
 
@@ -879,6 +898,7 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
       lastGizmoDragEndMs: 0,
       modelContainer,
       interactedContainer,
+      propRig,
       onionContainer,
       prevGhostInstance: null,
       nextGhostInstance: null,
@@ -1278,6 +1298,14 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
             inst.proceduralRig?.getPreviewTimeNorm()
           );
 
+          refs.propRig.sync(
+            cur.propTracks,
+            cur.motionPlaying && inst.proceduralRig
+              ? inst.proceduralRig.getPreviewTimeNorm()
+              : cur.propTrackTime ?? 0,
+            cur.propTrackEasing ?? 'smooth'
+          );
+
           if (cur.motionPlaying && inst.proceduralRig) {
             const now = performance.now();
             if (now - lastPlayheadEmit > 34) {
@@ -1478,6 +1506,7 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
       envTex = null;
       scene.environment = null;
       refs.rendererInitialized = false;
+      refs.propRig.dispose();
       try {
         refs.renderer.dispose();
       } catch {

@@ -118,6 +118,7 @@ import { MotionAssignModal } from '../shared/MotionAssignModal';
 import { MixamoImportModal } from '../shared/MixamoImportModal';
 import { MotionBrowserPanel } from '../shared/MotionBrowserPanel';
 import { PropPlacementPanel } from '../shared/PropPlacementPanel';
+import { PropTracksPanel } from '../shared/PropTracksPanel';
 import { HandPoseControlsCard, type HandEditTarget } from '../shared/HandPoseControlsCard';
 import {
   HAND_GESTURE_PRESETS,
@@ -4119,6 +4120,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             }}
             onGizmoRotateBone={handleChangeBoneAngles}
             onPlayheadTick={setPlayhead}
+            propTracks={draft.propTracks}
+            propTrackTime={playhead}
             captureLivePoseRef={captureLivePoseRef}
             capturePoseThumbnailRef={capturePoseThumbnailRef}
             measureChainSeamRef={measureChainSeamRef}
@@ -4126,6 +4129,25 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               setRuntimeState({ actorId: activeActorKey, ...info });
             }}
           />
+          )}
+
+          {!store.isPlaying && studioMode === 'pose' && !propEditMode && (
+            <PropTracksPanel
+              tracks={draft.propTracks ?? []}
+              playhead={playhead}
+              durationMs={Math.round(draft.duration * 1000)}
+              onChange={(next) =>
+                setDraft((prev) => ({ ...prev, propTracks: next, updatedAt: new Date().toISOString() }))
+              }
+              onSeek={(t) => {
+                setIsPlaying(false);
+                setPlayhead(t);
+                const sampled = sampleMotionPresetToPose(draft, t);
+                setWorkingBones(sampled.bones);
+                setWorkingHipsY(sampled.hipsOffsetY);
+                setWorkingHandPoses(sampled.handPoses ? { ...sampled.handPoses } : {});
+              }}
+            />
           )}
 
           {propEditMode && canPlaceActiveProp && studioMode === 'pose' && (

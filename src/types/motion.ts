@@ -283,10 +283,34 @@ export const MOTION_LIBRARY_CATEGORIES: MotionLibraryCategoryMeta[] = [
   { id: 'custom', label: 'Uncategorized', accent: '#06B6D4', description: 'Uncategorized Mixamo imports and custom studio creations' },
 ];
 
+export type PropTrackShape = 'box' | 'sphere' | 'cylinder' | 'cone' | 'log' | 'rock' | 'stool';
+
+/** One transform key for a scene prop; `time` is normalized to [0, 1] like pose keyframes. */
+export interface PropTrackKey {
+  id: string;
+  time: number;
+  position: [number, number, number];
+  rotationDeg: [number, number, number];
+  scale: number;
+  visible: boolean;
+  easing?: MotionEasing;
+}
+
+/** A prop that lives on the animation timeline next to the character (logs, rocks, canes, buttons...). */
+export interface PropTrack {
+  id: string;
+  name: string;
+  shape: PropTrackShape;
+  color: string;
+  keys: PropTrackKey[];
+}
+
 export interface CustomMotionPreset {
   id: string;
   name: string;
   slot: CustomClipSlot;
+  /** Scene props animated alongside the character on the same timeline */
+  propTracks?: PropTrack[];
   /** Visual browser category for organizing motions (Travel, Combat, Working, Pleasure, Social, Custom) */
   category?: MotionLibraryCategory;
   duration: number;
