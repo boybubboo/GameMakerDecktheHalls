@@ -761,7 +761,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const captureCameraRef = useRef<
     (() => { position: [number, number, number]; target: [number, number, number] }) | null
   >(null);
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [timelineSpeed, setTimelineSpeed] = useState<number>(1);
   const [workingBones, setWorkingBones] = useState<Record<string, BonePoseAngles>>({});
   const [workingHipsY, setWorkingHipsY] = useState<number>(0);
