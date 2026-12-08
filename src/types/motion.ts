@@ -294,6 +294,25 @@ export interface PropTrackKey {
   scale: number;
   visible: boolean;
   easing?: MotionEasing;
+  /** Hold this key's values until the next key, then snap (no blending) */
+  hold?: boolean;
+}
+
+/** One camera key on the clip timeline; `time` is normalized to [0, 1]. */
+export interface CameraTrackKey {
+  id: string;
+  time: number;
+  position: [number, number, number];
+  target: [number, number, number];
+  easing?: MotionEasing;
+  hold?: boolean;
+}
+
+/** A named point on the timeline that behaviors and sequences can listen for. */
+export interface ClipMarker {
+  id: string;
+  time: number;
+  name: string;
 }
 
 /** A prop that lives on the animation timeline next to the character (logs, rocks, canes, buttons...). */
@@ -311,6 +330,10 @@ export interface CustomMotionPreset {
   slot: CustomClipSlot;
   /** Scene props animated alongside the character on the same timeline */
   propTracks?: PropTrack[];
+  /** Camera moves keyed on the same timeline */
+  cameraTrack?: CameraTrackKey[];
+  /** Named cues on the timeline */
+  markers?: ClipMarker[];
   /** Visual browser category for organizing motions (Travel, Combat, Working, Pleasure, Social, Custom) */
   category?: MotionLibraryCategory;
   duration: number;

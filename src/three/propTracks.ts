@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { MotionEasing, PropTrack, PropTrackKey, PropTrackShape } from '../types/motion';
+import type { CameraTrackKey, MotionEasing, PropTrack, PropTrackKey, PropTrackShape } from '../types/motion';
 
 export const PROP_TRACK_SHAPES: { id: PropTrackShape; label: string; color: string }[] = [
   { id: 'log', label: 'Log', color: '#8A5A33' },
@@ -58,6 +58,7 @@ export function samplePropTrack(
       break;
     }
   }
+  if (a.hold) return fromKey(a);
   const span = b.time - a.time || 1;
   const k = ease((t - a.time) / span, a.easing ?? defaultEasing);
   const lerp = (x: number, y: number) => x + (y - x) * k;
@@ -71,6 +72,43 @@ export function samplePropTrack(
     scale: lerp(a.scale, b.scale),
     visible: a.visible,
   };
+}
+
+export interface CameraSample {
+  position: [number, number, number];
+  target: [number, number, number];
+}
+
+/** Blend camera keys at normalized time `t`. Returns null when the track has no keys. */
+export function sampleCameraTrack(
+  keys: CameraTrackKey[] | undefined,
+  t: number,
+  defaultEasing: MotionEasing = 'smooth'
+): CameraSample | null {
+  if (!keys || keys.length === 0) return null;
+  const sorted = [...keys].sort((a, b) => a.time - b.time);
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  const pick = (k: CameraTrackKey): CameraSample => ({ position: [...k.position], target: [...k.target] });
+  if (t <= first.time) return pick(first);
+  if (t >= last.time) return pick(last);
+  let a = first;
+  let b = last;
+  for (let i = 0; i < sorted.length - 1; i++) {
+    if (t >= sorted[i].time && t <= sorted[i + 1].time) {
+      a = sorted[i];
+      b = sorted[i + 1];
+      break;
+    }
+  }
+  if (a.hold) return pick(a);
+  const k = ease((t - a.time) / (b.time - a.time || 1), a.easing ?? defaultEasing);
+  const mix = (x: [number, number, number], y: [number, number, number]): [number, number, number] => [
+    x[0] + (y[0] - x[0]) * k,
+    x[1] + (y[1] - x[1]) * k,
+    x[2] + (y[2] - x[2]) * k,
+  ];
+  return { position: mix(a.position, b.position), target: mix(a.target, b.target) };
 }
 
 function fromKey(k: PropTrackKey): PropTrackSample {

@@ -26,8 +26,8 @@ import {
   type RigTestOverride,
 } from '../../three/proceduralRigAnimator';
 import type { VoiceOverrideFrame } from '../../three/voiceDirector';
-import { PropTrackRig } from '../../three/propTracks';
-import type { MotionEasing, PropTrack } from '../../types/motion';
+import { PropTrackRig, sampleCameraTrack } from '../../three/propTracks';
+import type { CameraTrackKey, MotionEasing, PropTrack } from '../../types/motion';
 import { createWarmDrinkCupMesh } from '../../three/procedural/warmDrinkCup';
 import {
   clampBoneAnglesToBiomechanics,
@@ -349,6 +349,13 @@ export interface RigPreviewStageProps {
   propTracks?: PropTrack[];
   propTrackTime?: number;
   propTrackEasing?: MotionEasing;
+  /** Camera moves on the timeline; drives the view while `cameraTrackActive` is true. */
+  cameraTrack?: CameraTrackKey[];
+  cameraTrackActive?: boolean;
+  /** Filled by the stage so the timeline can capture the current camera view as a key. */
+  captureCameraRef?: React.MutableRefObject<
+    (() => { position: [number, number, number]; target: [number, number, number] }) | null
+  >;
 }
 
 export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
@@ -399,6 +406,9 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
   propTracks,
   propTrackTime = 0,
   propTrackEasing = 'smooth',
+  cameraTrack,
+  cameraTrackActive = false,
+  captureCameraRef,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<StageRefs | null>(null);
@@ -439,6 +449,8 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
     propTracks,
     propTrackTime,
     propTrackEasing,
+    cameraTrack,
+    cameraTrackActive,
   });
 
   stateRef.current = {
@@ -478,7 +490,25 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
     propTracks,
     propTrackTime,
     propTrackEasing,
+    cameraTrack,
+    cameraTrackActive,
   };
+
+  useEffect(() => {
+    if (!captureCameraRef) return;
+    captureCameraRef.current = () => {
+      const refs = stageRef.current;
+      if (!refs?.camera || !refs.controls) {
+        return { position: [2.35, 1.8, 3.1], target: [0, 0.95, 0] };
+      }
+      const p = refs.camera.position;
+      const t = refs.controls.target;
+      return { position: [p.x, p.y, p.z], target: [t.x, t.y, t.z] };
+    };
+    return () => {
+      captureCameraRef.current = null;
+    };
+  }, [captureCameraRef]);
 
   // Expose live pose capture function so "Grab Live Pose" & "Snap 0% to Idle" capture crisp canonical poses
   useEffect(() => {
@@ -1470,6 +1500,23 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
           ) {
             refs.camGoalPos = null;
             refs.camGoalTarget = null;
+          }
+        }
+
+        {
+          const cur = stateRef.current;
+          if (cur.cameraTrackActive && cur.cameraTrack && cur.cameraTrack.length > 0) {
+            const tNorm =
+              cur.motionPlaying && refs.instance?.proceduralRig
+                ? refs.instance.proceduralRig.getPreviewTimeNorm()
+                : cur.propTrackTime ?? 0;
+            const cam = sampleCameraTrack(cur.cameraTrack, tNorm, cur.propTrackEasing ?? 'smooth');
+            if (cam) {
+              camera.position.set(...cam.position);
+              refs.controls.target.set(...cam.target);
+              refs.camGoalPos = null;
+              refs.camGoalTarget = null;
+            }
           }
         }
 

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import type { MotionEasing, PropTrack, PropTrackKey } from '../../types/motion';
+import type { CameraTrackKey, ClipMarker, MotionEasing, PropTrack, PropTrackKey } from '../../types/motion';
 import { PROP_TRACK_SHAPES, samplePropTrack } from '../../three/propTracks';
 
 interface PropTracksPanelProps {
@@ -9,6 +9,13 @@ interface PropTracksPanelProps {
   playhead: number;
   durationMs: number;
   onSeek?: (timeNorm: number) => void;
+  cameraTrack?: CameraTrackKey[];
+  onCameraChange?: (next: CameraTrackKey[]) => void;
+  captureCamera?: () => { position: [number, number, number]; target: [number, number, number] } | null;
+  cameraActive?: boolean;
+  onCameraActiveChange?: (active: boolean) => void;
+  markers?: ClipMarker[];
+  onMarkersChange?: (next: ClipMarker[]) => void;
 }
 
 const KEY_EPSILON = 0.006;
@@ -43,6 +50,13 @@ export const PropTracksPanel: React.FC<PropTracksPanelProps> = ({
   playhead,
   durationMs,
   onSeek,
+  cameraTrack = [],
+  onCameraChange,
+  captureCamera,
+  cameraActive = false,
+  onCameraActiveChange,
+  markers = [],
+  onMarkersChange,
 }) => {
   const [open, setOpen] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(tracks[0]?.id ?? null);
@@ -241,6 +255,17 @@ export const PropTracksPanel: React.FC<PropTracksPanelProps> = ({
                 </button>
                 <button
                   type="button"
+                  disabled={!keyAtPlayhead}
+                  onClick={() => patchKeyAtPlayhead({ hold: !keyAtPlayhead?.hold })}
+                  title="Hold keeps this pose until the next key, then snaps"
+                  className={`rounded-md px-2 py-1 text-[10px] font-bold disabled:opacity-40 ${
+                    keyAtPlayhead?.hold ? 'bg-amber-400/25 text-amber-200' : 'bg-white/5 text-slate-200 hover:bg-white/10'
+                  }`}
+                >
+                  {keyAtPlayhead?.hold ? 'Hold on' : 'Hold'}
+                </button>
+                <button
+                  type="button"
                   disabled={!keyAtPlayhead || selected.keys.length <= 1}
                   onClick={() =>
                     updateTrack(selected.id, (t) => ({ ...t, keys: t.keys.filter((k) => k !== keyAtPlayhead) }))
@@ -260,6 +285,148 @@ export const PropTracksPanel: React.FC<PropTracksPanelProps> = ({
                   Remove prop
                 </button>
               </div>
+            </div>
+          )}
+
+          {onCameraChange && (
+            <div className="flex flex-col gap-2 rounded-lg border border-white/10 bg-white/[0.03] p-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-black uppercase tracking-widest text-sky-300">Camera</span>
+                <label className="flex items-center gap-1.5 text-[10px] font-bold text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={cameraActive}
+                    onChange={(e) => onCameraActiveChange?.(e.target.checked)}
+                  />
+                  Follow track
+                </label>
+              </div>
+              <div className="relative h-4 rounded bg-white/5" aria-label="Camera keyframes">
+                {cameraTrack.map((k) => (
+                  <button
+                    key={k.id}
+                    type="button"
+                    title={`${Math.round(k.time * durationMs)} ms${k.hold ? ' (hold)' : ''}`}
+                    onClick={() => onSeek?.(k.time)}
+                    className={`absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] ${
+                      k.hold ? 'bg-amber-300' : 'bg-sky-300'
+                    }`}
+                    style={{ left: `${k.time * 100}%` }}
+                  >
+                    <span className="sr-only">Camera key at {Math.round(k.time * durationMs)} ms</span>
+                  </button>
+                ))}
+                <div
+                  className="pointer-events-none absolute inset-y-0 w-px bg-emerald-300"
+                  style={{ left: `${playhead * 100}%` }}
+                />
+              </div>
+              <p className="text-[10px] leading-relaxed text-slate-400">
+                Orbit the view where you want it, then press Key camera. Turn on Follow track to play it back.
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const view = captureCamera?.();
+                    if (!view) return;
+                    const existing = cameraTrack.find((k) => Math.abs(k.time - playhead) < KEY_EPSILON);
+                    const created: CameraTrackKey = {
+                      id: existing?.id ?? uid('ck'),
+                      time: existing?.time ?? playhead,
+                      easing: existing?.easing,
+                      hold: existing?.hold,
+                      position: view.position,
+                      target: view.target,
+                    };
+                    const rest = cameraTrack.filter((k) => k !== existing);
+                    onCameraChange([...rest, created].sort((a, b) => a.time - b.time));
+                  }}
+                  className="rounded-md bg-sky-500/20 px-2 py-1 text-[10px] font-bold text-sky-200 hover:bg-sky-500/30"
+                >
+                  Key camera
+                </button>
+                <button
+                  type="button"
+                  disabled={!cameraTrack.some((k) => Math.abs(k.time - playhead) < KEY_EPSILON)}
+                  onClick={() =>
+                    onCameraChange(
+                      cameraTrack.map((k) => (Math.abs(k.time - playhead) < KEY_EPSILON ? { ...k, hold: !k.hold } : k))
+                    )
+                  }
+                  className="rounded-md bg-white/5 px-2 py-1 text-[10px] font-bold text-slate-200 hover:bg-white/10 disabled:opacity-40"
+                >
+                  Cut (hold)
+                </button>
+                <button
+                  type="button"
+                  disabled={!cameraTrack.some((k) => Math.abs(k.time - playhead) < KEY_EPSILON)}
+                  onClick={() =>
+                    onCameraChange(cameraTrack.filter((k) => Math.abs(k.time - playhead) >= KEY_EPSILON))
+                  }
+                  className="rounded-md bg-white/5 px-2 py-1 text-[10px] font-bold text-slate-200 hover:bg-white/10 disabled:opacity-40"
+                >
+                  Delete key
+                </button>
+              </div>
+            </div>
+          )}
+
+          {onMarkersChange && (
+            <div className="flex flex-col gap-2 rounded-lg border border-white/10 bg-white/[0.03] p-2">
+              <span className="text-[10px] font-black uppercase tracking-widest text-fuchsia-300">Markers</span>
+              <div className="relative h-4 rounded bg-white/5" aria-label="Markers">
+                {markers.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    title={`${m.name} at ${Math.round(m.time * durationMs)} ms`}
+                    onClick={() => onSeek?.(m.time)}
+                    className="absolute top-0 h-4 w-1 -translate-x-1/2 rounded-sm bg-fuchsia-400"
+                    style={{ left: `${m.time * 100}%` }}
+                  >
+                    <span className="sr-only">Marker {m.name}</span>
+                  </button>
+                ))}
+                <div
+                  className="pointer-events-none absolute inset-y-0 w-px bg-emerald-300"
+                  style={{ left: `${playhead * 100}%` }}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  onMarkersChange(
+                    [...markers, { id: uid('mk'), time: playhead, name: `cue ${markers.length + 1}` }].sort(
+                      (a, b) => a.time - b.time
+                    )
+                  )
+                }
+                className="self-start rounded-md bg-fuchsia-500/20 px-2 py-1 text-[10px] font-bold text-fuchsia-200 hover:bg-fuchsia-500/30"
+              >
+                Add marker at playhead
+              </button>
+              {markers.map((m) => (
+                <div key={m.id} className="flex items-center gap-1.5">
+                  <input
+                    value={m.name}
+                    aria-label="Marker name"
+                    onChange={(e) =>
+                      onMarkersChange(markers.map((x) => (x.id === m.id ? { ...x, name: e.target.value } : x)))
+                    }
+                    className="min-w-0 flex-1 rounded-md border border-white/10 bg-slate-900/80 px-2 py-1 text-[11px] text-slate-100 outline-none focus:border-fuchsia-400/60"
+                  />
+                  <span className="font-mono text-[10px] text-slate-400">{Math.round(m.time * durationMs)}ms</span>
+                  <button
+                    type="button"
+                    aria-label={`Delete marker ${m.name}`}
+                    onClick={() => onMarkersChange(markers.filter((x) => x.id !== m.id))}
+                    className="rounded-md bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-300 hover:bg-red-500/25"
+                  >
+                    x
+                  </button>
+                </div>
+              ))}
             </div>
           )}
         </div>

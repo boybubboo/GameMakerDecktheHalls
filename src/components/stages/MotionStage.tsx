@@ -756,6 +756,10 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   );
   const [savedPresetId, setSavedPresetId] = useState<string | null>(null);
   const [playhead, setPlayhead] = useState<number>(0);
+  const [cameraTrackActive, setCameraTrackActive] = useState<boolean>(false);
+  const captureCameraRef = useRef<
+    (() => { position: [number, number, number]; target: [number, number, number] }) | null
+  >(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [timelineSpeed, setTimelineSpeed] = useState<number>(1);
   const [workingBones, setWorkingBones] = useState<Record<string, BonePoseAngles>>({});
@@ -4122,6 +4126,9 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             onPlayheadTick={setPlayhead}
             propTracks={draft.propTracks}
             propTrackTime={playhead}
+            cameraTrack={draft.cameraTrack}
+            cameraTrackActive={cameraTrackActive}
+            captureCameraRef={captureCameraRef}
             captureLivePoseRef={captureLivePoseRef}
             capturePoseThumbnailRef={capturePoseThumbnailRef}
             measureChainSeamRef={measureChainSeamRef}
@@ -4136,6 +4143,17 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               tracks={draft.propTracks ?? []}
               playhead={playhead}
               durationMs={Math.round(draft.duration * 1000)}
+              cameraTrack={draft.cameraTrack}
+              onCameraChange={(next) =>
+                setDraft((prev) => ({ ...prev, cameraTrack: next, updatedAt: new Date().toISOString() }))
+              }
+              captureCamera={() => captureCameraRef.current?.() ?? null}
+              cameraActive={cameraTrackActive}
+              onCameraActiveChange={setCameraTrackActive}
+              markers={draft.markers}
+              onMarkersChange={(next) =>
+                setDraft((prev) => ({ ...prev, markers: next, updatedAt: new Date().toISOString() }))
+              }
               onChange={(next) =>
                 setDraft((prev) => ({ ...prev, propTracks: next, updatedAt: new Date().toISOString() }))
               }
