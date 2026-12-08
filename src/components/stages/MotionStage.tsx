@@ -119,6 +119,9 @@ import { MixamoImportModal } from '../shared/MixamoImportModal';
 import { MotionBrowserPanel } from '../shared/MotionBrowserPanel';
 import { PropPlacementPanel } from '../shared/PropPlacementPanel';
 import { PropTracksPanel } from '../shared/PropTracksPanel';
+import { MotionLibraryPanel, type MotionLibraryItem } from '../shared/MotionLibraryPanel';
+import { samplePropTrack } from '../../three/propTracks';
+import { PROP_MOTION_TEMPLATES } from '../../three/propMotionTemplates';
 import { HandPoseControlsCard, type HandEditTarget } from '../shared/HandPoseControlsCard';
 import {
   HAND_GESTURE_PRESETS,
@@ -757,7 +760,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const [savedPresetId, setSavedPresetId] = useState<string | null>(null);
   const [playhead, setPlayhead] = useState<number>(0);
   const [cameraTrackActive, setCameraTrackActive] = useState<boolean>(false);
-  const [inspectorTab, setInspectorTab] = useState<'body' | 'scene'>('body');
+  const [inspectorTab, setInspectorTab] = useState<'body' | 'scene' | 'poses'>('body');
+  const [selectedPropTrackId, setSelectedPropTrackId] = useState<string | null>(null);
   const captureCameraRef = useRef<
     (() => { position: [number, number, number]; target: [number, number, number] }) | null
   >(null);
@@ -2634,10 +2638,15 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     flashToast('Deleted saved variation');
   };
 
-  const handleSetDefaultForSlot = (slot: CustomClipSlot, presetId: string | null) => {
+  const handleSetDefaultForSlot = (
+    slot: CustomClipSlot,
+    presetId: string | null,
+    presetOverride?: CustomMotionPreset
+  ) => {
     if (!selectedActor) return;
     if (presetId) {
       const targetPreset =
+        presetOverride ??
         resolvedActorLibrary.customAnimations.find((p) => p.id === presetId) ??
         buildFinalizedDraft(presetId, draft.name);
       const scope =
@@ -2781,6 +2790,163 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   );
   const lastKeyTime =
     sortedKeyframes.length > 0 ? sortedKeyframes[sortedKeyframes.length - 1].time : 0;
+
+  const libraryPresets: CustomMotionPreset[] = (() => {
+    const seen = new Set<string>();
+    const out: CustomMotionPreset[] = [];
+    for (const p of [...savedPresets, ...(store.currentProject?.customMotionLibrary ?? [])]) {
+      if (seen.has(p.id)) continue;
+      seen.add(p.id);
+      out.push(p);
+    }
+    return out;
+  })();
+  const libraryDefaultMap = resolvedActorLibrary.defaultSlotPresets ?? {};
+  const toLibraryItem = (p: CustomMotionPreset): MotionLibraryItem => ({
+    id: p.id,
+    name: p.name,
+    source: p.sourceType ?? 'custom',
+    slot: p.slot,
+    slotLabel: MOTION_SLOT_META_BY_SLOT[p.slot]?.label.replace(/ \(.*\)$/, '') ?? p.slot,
+    duration: p.duration,
+    keys: p.keyframes.length,
+    isDefault: libraryDefaultMap[p.slot] === p.id,
+    deletable: true,
+  });
+  const libraryAllItems = libraryPresets.map(toLibraryItem);
+  const libraryActorItems: MotionLibraryItem[] = [
+    ...revealedSlots.map(
+      (meta): MotionLibraryItem => ({
+        id: `slot:${meta.slot}`,
+        name: meta.label,
+        source: 'builtin',
+        slot: meta.slot,
+        slotLabel: meta.label,
+        duration: meta.defaultDuration,
+        keys: 0,
+        isDefault: !libraryDefaultMap[meta.slot],
+        deletable: false,
+      })
+    ),
+    ...savedPresets.map(toLibraryItem),
+  ];
+
+  const resolveLibraryPreset = (id: string): CustomMotionPreset | null => {
+    if (id.startsWith('slot:')) {
+      const slot = id.slice(5) as CustomClipSlot;
+      return buildStandardMotionPresetTemplate(slot, stageRig?.boneMap ?? effectiveRig?.boneMap ?? {}, {
+        rigArchetype: activeArchetype,
+        actorCategory: selectedActor?.category,
+        availableBoneNames: boneNames,
+        hipsHeightRef: runtimeInfo?.hipsHeightRef,
+      });
+    }
+    return libraryPresets.find((p) => p.id === id) ?? null;
+  };
+
+  const retimeDraft = (d: CustomMotionPreset, newDur: number): CustomMotionPreset => {
+    const oldDur = Math.max(0.1, d.duration);
+    if (Math.abs(newDur - oldDur) < 1e-6) return d;
+    const f = (t: number) => Math.min(1, Math.max(0, (t * oldDur) / newDur));
+    return {
+      ...d,
+      duration: newDur,
+      keyframes: d.keyframes.map((k) => ({ ...k, time: f(k.time) })),
+      propTracks: d.propTracks?.map((tr) => ({ ...tr, keys: tr.keys.map((k) => ({ ...k, time: f(k.time) })) })),
+      cameraTrack: d.cameraTrack?.map((k) => ({ ...k, time: f(k.time) })),
+      markers: d.markers?.map((m) => ({ ...m, time: f(m.time) })),
+    };
+  };
+
+  const handlePreviewLibraryItem = (id: string) => {
+    if (isDirtyPose && !window.confirm('Replace the current timeline with this motion? Unsaved changes will be lost.')) {
+      return;
+    }
+    if (id.startsWith('slot:')) {
+      handleRevealPremadeSlot(id.slice(5) as CustomClipSlot, true);
+      return;
+    }
+    const preset = resolveLibraryPreset(id);
+    if (preset) {
+      handleLoadPreset(preset);
+      setIsPlaying(preset.keyframes.length >= 2);
+    }
+  };
+
+  const handleAssignToTimeline = (id: string) => {
+    const preset = resolveLibraryPreset(id);
+    if (!preset || !selectedActor) return;
+    setIsPlaying(false);
+    const oldDur = Math.max(0.1, draft.duration);
+    const startSec = playhead * oldDur;
+    const clipDur = Math.max(0.1, preset.duration);
+    const newDur = Math.max(oldDur, startSec + clipDur);
+    const base = retimeDraft(draft, newDur);
+    const startN = startSec / newDur;
+    const endN = (startSec + clipDur) / newDur;
+    const kept = base.keyframes.filter((k) => k.time < startN - 0.001 || k.time > endN + 0.001);
+    const placed = preset.keyframes.map((k) => ({
+      ...(JSON.parse(JSON.stringify(k)) as typeof k),
+      id: uid(),
+      time: Math.min(1, startN + k.time * (clipDur / newDur)),
+    }));
+    const next: CustomMotionPreset = {
+      ...base,
+      keyframes: [...kept, ...placed].sort((a, b) => a.time - b.time),
+      markers: [
+        ...(base.markers ?? []),
+        { id: uid(), time: startN, name: `${preset.name} (${selectedActor.label})` },
+      ],
+      updatedAt: new Date().toISOString(),
+    };
+    setDraft(next);
+    setIsDirtyPose(true);
+    setPlayhead(startN);
+    const sampled = sampleMotionPresetToPose(next, startN);
+    setWorkingBones(sampled.bones);
+    setWorkingHipsY(sampled.hipsOffsetY);
+    setWorkingHandPoses(sampled.handPoses ? { ...sampled.handPoses } : {});
+    flashToast(`"${preset.name}" placed at ${startSec.toFixed(2)}s for ${selectedActor.label}`);
+  };
+
+  const handleSetLibraryDefault = (id: string) => {
+    const preset = resolveLibraryPreset(id);
+    if (!preset) return;
+    handleSetDefaultForSlot(preset.slot, preset.id, preset);
+  };
+
+  const handleApplyPropMotion = (templateId: string) => {
+    const tpl = PROP_MOTION_TEMPLATES.find((t) => t.id === templateId);
+    const tracks = draft.propTracks ?? [];
+    const track = tracks.find((t) => t.id === selectedPropTrackId) ?? tracks[0];
+    if (!tpl || !track) return;
+    setIsPlaying(false);
+    const oldDur = Math.max(0.1, draft.duration);
+    const startSec = playhead * oldDur;
+    const newDur = Math.max(oldDur, startSec + tpl.duration);
+    const startN = startSec / newDur;
+    const endN = (startSec + tpl.duration) / newDur;
+    const sample = samplePropTrack(track, playhead) ?? {
+      position: [0, 0.5, 0] as [number, number, number],
+      rotationDeg: [0, 0, 0] as [number, number, number],
+      scale: 1,
+      visible: true,
+    };
+    const base = retimeDraft(draft, newDur);
+    const nextTracks = (base.propTracks ?? []).map((tr) => {
+      if (tr.id !== track.id) return tr;
+      const kept = tr.keys.filter((k) => k.time < startN - 0.001 || k.time > endN + 0.001);
+      const placed = tpl.build(sample).map(({ at, ...rest }) => ({
+        ...rest,
+        id: uid(),
+        time: Math.min(1, startN + at * (tpl.duration / newDur)),
+      }));
+      return { ...tr, keys: [...kept, ...placed].sort((a, b) => a.time - b.time) };
+    });
+    setDraft({ ...base, propTracks: nextTracks, updatedAt: new Date().toISOString() });
+    setIsDirtyPose(true);
+    flashToast(`"${tpl.name}" placed on ${track.name} at ${startSec.toFixed(2)}s`);
+  };
 
   const clonePoseBones = useCallback((bones: Record<string, BonePoseAngles>) => {
     const out: Record<string, BonePoseAngles> = {};
@@ -3300,10 +3466,20 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             />
           </aside>
         ) : (
-        <aside className="w-full lg:w-72 xl:w-80 shrink-0 lg:h-full lg:overflow-y-auto maker-scroll bg-white dark:bg-[#16302A] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] p-3.5 space-y-3.5">
+        <aside
+          className={`w-full shrink-0 lg:h-full bg-white dark:bg-[#16302A] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] p-3.5 ${
+            studioMode === 'pose' && boneNames.length > 0
+              ? 'lg:w-80 xl:w-[360px] lg:overflow-hidden flex flex-col gap-3'
+              : 'lg:w-72 xl:w-80 lg:overflow-y-auto maker-scroll space-y-3.5'
+          }`}
+        >
           {/* Category Filter Tabs + Character Picker */}
-          <div className="space-y-2">
-            <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0E1D18] border border-slate-200/70 dark:border-white/[0.08]">
+          <div className="space-y-2 shrink-0">
+            <div
+              className={`${
+                studioMode === 'pose' ? 'hidden ' : ''
+              }flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0E1D18] border border-slate-200/70 dark:border-white/[0.08]`}
+            >
               {CATEGORY_TABS.map((cat) => (
                 <button
                   key={cat.id}
@@ -3329,7 +3505,10 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               ))}
             </div>
 
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1D18] border border-slate-200/70 dark:border-white/[0.08] space-y-1">
+            <div className="p-3 rounded-2xl bg-[#F2B84B]/10 border-2 border-[#F2B84B]/60 space-y-1.5">
+              <span className="block text-[10px] font-black tracking-[0.14em] uppercase text-[#D97706] dark:text-[#FBBF24]">
+                Character
+              </span>
               <select
                 value={selectedActor.id}
                 onChange={(e) => {
@@ -3343,9 +3522,9 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   }
                 }}
                 aria-label="Select character or creature"
-                className="w-full bg-transparent text-xs font-extrabold focus:outline-none cursor-pointer text-slate-900 dark:text-white"
+                className="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-[#1E3A31] border border-[#F2B84B]/50 text-base font-black focus:outline-none focus:border-[#F2B84B] cursor-pointer text-slate-900 dark:text-white"
               >
-                {filteredActors.map((act) => (
+                {(studioMode === 'pose' ? studioActors : filteredActors).map((act) => (
                   <option key={act.id} value={act.id} className="bg-white dark:bg-[#16302A]">
                     {act.label}
                   </option>
@@ -3625,6 +3804,677 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 )}
               </div>
             </div>
+          ) : studioMode === 'pose' && boneNames.length > 0 ? (
+              <div className="flex flex-col min-h-0 flex-1">
+                <div
+                  role="tablist"
+                  aria-label="Inspector"
+                  className="shrink-0 pb-2 mb-2.5 border-b border-slate-200/75 dark:border-white/[0.08] flex items-center gap-1"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={inspectorTab === 'body'}
+                    onClick={() => setInspectorTab('body')}
+                    className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-black tracking-[0.12em] uppercase ${
+                      inspectorTab === 'body'
+                        ? 'bg-[#F2B84B]/20 text-[#D97706] dark:text-[#FBBF24]'
+                        : 'text-slate-400 dark:text-[#A9AE9A] hover:text-slate-700 dark:hover:text-white'
+                    }`}
+                  >
+                    <Bone size={12} />
+                    <span>BODY PART</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={inspectorTab === 'scene'}
+                    onClick={() => setInspectorTab('scene')}
+                    className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-black tracking-[0.12em] uppercase ${
+                      inspectorTab === 'scene'
+                        ? 'bg-[#F2B84B]/20 text-[#D97706] dark:text-[#FBBF24]'
+                        : 'text-slate-400 dark:text-[#A9AE9A] hover:text-slate-700 dark:hover:text-white'
+                    }`}
+                  >
+                    <span>SCENE PROPS</span>
+                    <span className="text-[10px] font-bold opacity-70">{draft.propTracks?.length ?? 0}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={inspectorTab === 'poses'}
+                    onClick={() => setInspectorTab('poses')}
+                    className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-black tracking-[0.12em] uppercase ${
+                      inspectorTab === 'poses'
+                        ? 'bg-[#F2B84B]/20 text-[#D97706] dark:text-[#FBBF24]'
+                        : 'text-slate-400 dark:text-[#A9AE9A] hover:text-slate-700 dark:hover:text-white'
+                    }`}
+                  >
+                    <Bookmark size={12} />
+                    <span>POSES</span>
+                  </button>
+                  {inspectorTab === 'poses' && (
+                    <span className="ml-auto text-[10px] font-bold text-slate-400 dark:text-[#A9AE9A]">
+                      {savedPoses.length} saved
+                    </span>
+                  )}
+                  <span className="ml-auto text-[10px] font-bold text-slate-400 dark:text-[#A9AE9A] truncate">
+                    {inspectorTab === 'body' ? `${Object.keys(workingBones).length} posed` : ''}
+                  </span>
+                </div>
+                {inspectorTab === 'poses' && (
+                  <div className="flex-1 min-h-0 lg:overflow-y-auto maker-scroll pr-0.5">
+                    <SavedPosesSidebar
+                      poses={savedPoses}
+                      activePoseId={activeSavedPoseId}
+                      currentPosedJointCount={Object.keys(workingBones).length}
+                      currentPlayheadPercent={Math.round(playhead * 100)}
+                      disabled={boneNames.length === 0}
+                      onCapturePose={handleCaptureSavedPose}
+                      onApplyPose={handleApplySavedPose}
+                      onOverwritePose={handleOverwriteSavedPose}
+                      onRenamePose={handleRenameSavedPose}
+                      onDeletePose={handleDeleteSavedPose}
+                    />
+                  </div>
+                )}
+                {inspectorTab === 'scene' && (
+                  <div className="flex-1 min-h-0 lg:overflow-y-auto maker-scroll pr-0.5">
+                    <PropTracksPanel
+                      docked
+                      tracks={draft.propTracks ?? []}
+                      playhead={playhead}
+                      durationMs={Math.round(draft.duration * 1000)}
+                      cameraTrack={draft.cameraTrack}
+                      onCameraChange={(next) =>
+                        setDraft((prev) => ({ ...prev, cameraTrack: next, updatedAt: new Date().toISOString() }))
+                      }
+                      captureCamera={() => captureCameraRef.current?.() ?? null}
+                      cameraActive={cameraTrackActive}
+                      onCameraActiveChange={setCameraTrackActive}
+                      markers={draft.markers}
+                      onMarkersChange={(next) =>
+                        setDraft((prev) => ({ ...prev, markers: next, updatedAt: new Date().toISOString() }))
+                      }
+                      onChange={(next) =>
+                        setDraft((prev) => ({ ...prev, propTracks: next, updatedAt: new Date().toISOString() }))
+                      }
+                      onSeek={(t) => {
+                        setIsPlaying(false);
+                        setPlayhead(t);
+                        const sampled = sampleMotionPresetToPose(draft, t);
+                        setWorkingBones(sampled.bones);
+                        setWorkingHipsY(sampled.hipsOffsetY);
+                        setWorkingHandPoses(sampled.handPoses ? { ...sampled.handPoses } : {});
+                      }}
+                    />
+                  </div>
+                )}
+                <div
+                  className={`flex-1 min-h-0 lg:overflow-y-auto maker-scroll pr-0.5 space-y-4 ${
+                    inspectorTab === 'body' ? '' : 'hidden'
+                  }`}
+                >
+              {/* Active Joint Rotation Controller */}
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-[#A9AE9A]">
+                      <span>Selected Joint</span>
+                      {selectedJointColor && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#1E3A31] text-[10px] font-extrabold text-slate-700 dark:text-[#D5DCEB]">
+                          <span
+                            style={{ backgroundColor: selectedJointColor.color }}
+                            className="w-2 h-2 rounded-full inline-block shrink-0"
+                          />
+                          {selectedJointColor.tierLabel}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-base font-black truncate text-slate-900 dark:text-white">
+                      {selectedLabel}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {selectedBone && (
+                      <button
+                        type="button"
+                        onClick={() => handleResetJoint(selectedBone)}
+                        className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-[11px] font-bold whitespace-nowrap"
+                      >
+                        Zero Joint
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleResetPose}
+                      title="Reset all joints in this frame to standing rest pose"
+                      className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+                    >
+                      <RotateCcw size={11} />
+                      <span>Reset Pose</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* X / Y / Z Precision Rotation Sliders with -5° / +5° nudges + Biomechanical ROM Lock */}
+                <div className="space-y-3 rounded-2xl bg-slate-50 dark:bg-[#0E1D18] border border-slate-200/70 dark:border-white/[0.08] p-3">
+                  {selectedBone && selectedJointBounds && (() => {
+                    const b = selectedJointBounds;
+                    const outsideRom =
+                      selectedAngles[0] < b.x[0] - 0.5 ||
+                      selectedAngles[0] > b.x[1] + 0.5 ||
+                      selectedAngles[1] < b.y[0] - 0.5 ||
+                      selectedAngles[1] > b.y[1] + 0.5 ||
+                      selectedAngles[2] < b.z[0] - 0.5 ||
+                      selectedAngles[2] > b.z[1] + 0.5;
+                    return (
+                      <div className="space-y-1.5 pb-2 border-b border-slate-200/60 dark:border-white/[0.06]">
+                        <div className="flex items-center justify-between gap-2 text-[10px] font-bold">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleJointLock(selectedBone)}
+                            title={
+                              isSelectedJointLocked
+                                ? 'Click to unlock free rotation for this joint'
+                                : 'Click to re-enable natural human biomechanical ROM limits'
+                            }
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-extrabold transition-colors ${
+                              isSelectedJointLocked
+                                ? 'bg-[#20B46A]/18 text-[#15803D] dark:text-[#34D399] hover:bg-[#20B46A]/28'
+                                : 'bg-[#F59E0B]/20 text-[#D97706] dark:text-[#FBBF24] hover:bg-[#F59E0B]/30'
+                            }`}
+                          >
+                            {isSelectedJointLocked ? <Lock size={10} /> : <Unlock size={10} />}
+                            <span>
+                              {isSelectedJointLocked ? 'Human ROM Locked' : 'ROM Unlocked (Free)'}
+                            </span>
+                          </button>
+                          <div className="flex items-center gap-1">
+                            {outsideRom && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleChangeBoneAngles(
+                                    selectedBone,
+                                    clampBoneAnglesToBiomechanics(
+                                      selectedBone,
+                                      selectedAngles,
+                                      effectiveRig?.boneMap,
+                                      activeArchetype,
+                                      effectiveRig?.armRelaxAngle ?? 0
+                                    )
+                                  )
+                                }
+                                className="px-2 py-0.5 rounded bg-[#F59E0B]/20 text-[#D97706] dark:text-[#FBBF24] hover:bg-[#F59E0B]/30"
+                              >
+                                Clamp
+                              </button>
+                            )}
+                            {Object.keys(unlockedJoints).length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setUnlockedJoints({});
+                                  flashToast('Re-locked all joints to natural ROM limits');
+                                }}
+                                className="px-2 py-0.5 rounded bg-slate-200/80 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-300 dark:hover:bg-[#2F4A40]"
+                              >
+                                Lock All
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <div className="text-[10px] leading-snug text-slate-500 dark:text-[#A9AE9A]">
+                          {selectedJointBounds.referenceNote}
+                          {selectedJointBounds.shouldAvoidMoving && ' — avoid rotating heavily.'}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                  {(
+                    [
+                      [0, 'Forward / Back (X)', '#EF4444', selectedJointBounds?.x ?? [-165, 165]],
+                      [1, 'Turn / Twist (Y)', '#22C55E', selectedJointBounds?.y ?? [-165, 165]],
+                      [2, 'Side Tilt / Raise (Z)', '#3B82F6', selectedJointBounds?.z ?? [-165, 165]],
+                    ] as const
+                  ).map(([idx, label, color, romRange]) => {
+                    const sliderMin = isSelectedJointLocked ? romRange[0] : -165;
+                    const sliderMax = isSelectedJointLocked ? romRange[1] : 165;
+                    return (
+                    <div key={idx} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs font-semibold">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span
+                            style={{ backgroundColor: color }}
+                            className="w-2.5 h-2.5 rounded-xs inline-block shrink-0"
+                          />
+                          <span>{label}</span>
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={!selectedBone}
+                            onClick={() => handleNudgeAxis(idx, -5)}
+                            aria-label={`Decrease ${label} by 5 degrees`}
+                            className="w-5 h-5 rounded bg-slate-200/80 dark:bg-[#1E3A31] hover:bg-slate-300 dark:hover:bg-[#2F4A40] flex items-center justify-center disabled:opacity-40"
+                          >
+                            <Minus size={10} />
+                          </button>
+                          <span className="w-12 text-right font-mono text-[11px] tabular-nums text-slate-700 dark:text-[#E4D9BD]">
+                            {selectedAngles[idx] > 0 ? '+' : ''}
+                            {selectedAngles[idx]}°
+                          </span>
+                          <button
+                            type="button"
+                            disabled={!selectedBone}
+                            onClick={() => handleNudgeAxis(idx, 5)}
+                            aria-label={`Increase ${label} by 5 degrees`}
+                            className="w-5 h-5 rounded bg-slate-200/80 dark:bg-[#1E3A31] hover:bg-slate-300 dark:hover:bg-[#2F4A40] flex items-center justify-center disabled:opacity-40"
+                          >
+                            <Plus size={10} />
+                          </button>
+                        </div>
+                      </div>
+                      <input
+                        type="range"
+                        min={sliderMin}
+                        max={sliderMax}
+                        step={0.5}
+                        disabled={!selectedBone}
+                        value={Math.max(sliderMin, Math.min(sliderMax, selectedAngles[idx]))}
+                        onChange={(e) => {
+                          if (!selectedBone) return;
+                          const next: BonePoseAngles = [...selectedAngles] as BonePoseAngles;
+                          next[idx] = Number(e.target.value);
+                          handleChangeBoneAngles(selectedBone, next);
+                        }}
+                        className="w-full accent-[#F59E0B] disabled:opacity-40"
+                      />
+                    </div>
+                  );
+                  })}
+
+                  {/* Hips Vertical Bounce / Crouch */}
+                  <div className="space-y-1 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
+                    <div className="flex items-center justify-between text-xs font-semibold">
+                      <span>Body Bounce / Height</span>
+                      <span className="font-mono text-[11px] tabular-nums text-slate-600 dark:text-[#B8BCA8]">
+                        {workingHipsY > 0 ? '+' : ''}
+                        {workingHipsY.toFixed(2)}m
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={-0.35}
+                      max={0.35}
+                      step={0.01}
+                      value={workingHipsY}
+                      onChange={(e) => handleChangeHipsY(Number(e.target.value))}
+                      className="w-full accent-[#F2B84B]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Hand Grip & Gestures (Sculpted Hand Keyframing for Custom & Mixamo Moves) */}
+              {activeArchetype !== 'quadruped' && (
+                <HandPoseControlsCard
+                  handPoses={workingHandPoses}
+                  hasHeldProp={Boolean(canPlaceActiveProp)}
+                  hasActiveKeyframe={Boolean(activeKeyframe)}
+                  playheadPct={Math.round(playhead * 100)}
+                  keyedHandCount={
+                    draft.keyframes.filter((kf) => Boolean(kf.handPoses?.right || kf.handPoses?.left))
+                      .length
+                  }
+                  onChangeHandPoses={handleChangeWorkingHandPoses}
+                  onKeyHandAtPlayhead={handleKeyHandAtPlayhead}
+                  onApplyHandToWholeMove={handleApplyHandToWholeMove}
+                  onClearHandKeysInMove={handleClearHandKeysInMove}
+                />
+              )}
+
+              {/* Mirror Pose & Symmetry Tool */}
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1D18] border border-slate-200/70 dark:border-white/[0.08] space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-[#D5DCEB]">
+                    <FlipHorizontal2 size={13} className="text-[#F2B84B]" />
+                    <span>Mirror Pose</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setLiveMirror((v) => !v)}
+                    title="When active, rotating any left or right limb automatically mirrors the opposite limb in real time"
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
+                      liveMirror
+                        ? 'bg-[#F2B84B] text-white'
+                        : 'bg-slate-200/80 dark:bg-[#1E3A31] text-slate-600 dark:text-[#B8BCA8] hover:bg-slate-300/70 dark:hover:bg-[#2F4A40]'
+                    }`}
+                  >
+                    {liveMirror ? 'Live Symmetry: On' : 'Live Symmetry'}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleApplyMirrorPose('flip')}
+                    title="Swap Left and Right limb poses across the body (great for alternating walk/run steps)"
+                    className="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-[#1E3A31] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-white hover:border-[#F2B84B] hover:text-[#E0A83A] dark:hover:text-[#F7D98B] transition-colors"
+                  >
+                    Flip L↔R
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyMirrorPose('leftToRight')}
+                    title="Copy the Left limbs mirrored onto the Right side and center the spine"
+                    className="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-[#1E3A31] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-white hover:border-[#F2B84B] hover:text-[#E0A83A] dark:hover:text-[#F7D98B] transition-colors"
+                  >
+                    Copy L→R
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyMirrorPose('rightToLeft')}
+                    title="Copy the Right limbs mirrored onto the Left side and center the spine"
+                    className="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-[#1E3A31] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-white hover:border-[#F2B84B] hover:text-[#E0A83A] dark:hover:text-[#F7D98B] transition-colors"
+                  >
+                    Copy R→L
+                  </button>
+                </div>
+              </div>
+
+              {/* Symmetrical Visual Body-Part Selector */}
+              <div className="space-y-2.5 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
+                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-[#A9AE9A]">
+                  <span>Body Map</span>
+                  <span>{Object.keys(workingBones).length} posed</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[9px] font-bold text-slate-500 dark:text-[#A9AE9A]">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-[#EF4444]" />
+                    Torso Joints
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-[#F97316]" />
+                    Chest / Mid
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-[#FACC15]" />
+                    Spine / Hands / Feet
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-[#F2B84B]" />
+                    Hips Anchor
+                  </span>
+                </div>
+
+                {/* Upper Body Grid: Left Arm | Core | Right Arm */}
+                <div className="grid grid-cols-3 gap-1.5">
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
+                      Left Arm
+                    </div>
+                    {bodySilhouette.leftArm.map((item) => {
+                      const active = selectedBone === item.boneName;
+                      const edited = Boolean(workingBones[item.boneName]);
+                      const dot = getJointColorInfo(item.boneName, effectiveRig?.boneMap);
+                      return (
+                        <button
+                          key={item.boneName}
+                          type="button"
+                          onClick={() => handleSelectBone(item.boneName)}
+                          className={`w-full px-1.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-colors ${
+                            active
+                              ? 'bg-[#F59E0B] text-slate-950'
+                              : edited
+                              ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
+                              : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
+                          }`}
+                        >
+                          <span
+                            style={{ backgroundColor: dot.color }}
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                          />
+                          <span className="truncate">{item.label.replace(/^L /, '')}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
+                      Core
+                    </div>
+                    {bodySilhouette.core.map((item) => {
+                      const active = selectedBone === item.boneName;
+                      const edited = Boolean(workingBones[item.boneName]);
+                      const dot = getJointColorInfo(item.boneName, effectiveRig?.boneMap);
+                      return (
+                        <button
+                          key={item.boneName}
+                          type="button"
+                          onClick={() => handleSelectBone(item.boneName)}
+                          className={`w-full px-1.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-colors ${
+                            active
+                              ? 'bg-[#F59E0B] text-slate-950'
+                              : edited
+                              ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
+                              : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
+                          }`}
+                        >
+                          <span
+                            style={{ backgroundColor: dot.color }}
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
+                      Right Arm
+                    </div>
+                    {bodySilhouette.rightArm.map((item) => {
+                      const active = selectedBone === item.boneName;
+                      const edited = Boolean(workingBones[item.boneName]);
+                      const dot = getJointColorInfo(item.boneName, effectiveRig?.boneMap);
+                      return (
+                        <button
+                          key={item.boneName}
+                          type="button"
+                          onClick={() => handleSelectBone(item.boneName)}
+                          className={`w-full px-1.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-colors ${
+                            active
+                              ? 'bg-[#F59E0B] text-slate-950'
+                              : edited
+                              ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
+                              : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
+                          }`}
+                        >
+                          <span
+                            style={{ backgroundColor: dot.color }}
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                          />
+                          <span className="truncate">{item.label.replace(/^R /, '')}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Quadruped Wings & Tail if present */}
+                {(bodySilhouette.leftWing.length > 0 ||
+                  bodySilhouette.rightWing.length > 0 ||
+                  bodySilhouette.tail.length > 0) && (
+                  <div className="grid grid-cols-3 gap-1.5 pt-1">
+                    <div className="space-y-1">
+                      <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
+                        L Wing
+                      </div>
+                      {bodySilhouette.leftWing.map((item) => {
+                        const active = selectedBone === item.boneName;
+                        const edited = Boolean(workingBones[item.boneName]);
+                        return (
+                          <button
+                            key={item.boneName}
+                            type="button"
+                            onClick={() => handleSelectBone(item.boneName)}
+                            className={`w-full px-1.5 py-1.5 rounded-lg text-[11px] font-bold truncate transition-colors ${
+                              active
+                                ? 'bg-[#F59E0B] text-slate-950'
+                                : edited
+                                ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
+                                : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
+                            }`}
+                          >
+                            {item.label.replace(/^L /, '')}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
+                        Tail
+                      </div>
+                      {bodySilhouette.tail.map((item) => {
+                        const active = selectedBone === item.boneName;
+                        const edited = Boolean(workingBones[item.boneName]);
+                        return (
+                          <button
+                            key={item.boneName}
+                            type="button"
+                            onClick={() => handleSelectBone(item.boneName)}
+                            className={`w-full px-1.5 py-1.5 rounded-lg text-[11px] font-bold truncate transition-colors ${
+                              active
+                                ? 'bg-[#F59E0B] text-slate-950'
+                                : edited
+                                ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
+                                : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
+                            }`}
+                          >
+                            {item.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
+                        R Wing
+                      </div>
+                      {bodySilhouette.rightWing.map((item) => {
+                        const active = selectedBone === item.boneName;
+                        const edited = Boolean(workingBones[item.boneName]);
+                        return (
+                          <button
+                            key={item.boneName}
+                            type="button"
+                            onClick={() => handleSelectBone(item.boneName)}
+                            className={`w-full px-1.5 py-1.5 rounded-lg text-[11px] font-bold truncate transition-colors ${
+                              active
+                                ? 'bg-[#F59E0B] text-slate-950'
+                                : edited
+                                ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
+                                : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
+                            }`}
+                          >
+                            {item.label.replace(/^R /, '')}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Lower Body Grid: Left Leg | Right Leg */}
+                <div className="grid grid-cols-2 gap-1.5 pt-1">
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
+                      Left Leg
+                    </div>
+                    {bodySilhouette.leftLeg.map((item) => {
+                      const active = selectedBone === item.boneName;
+                      const edited = Boolean(workingBones[item.boneName]);
+                      const dot = getJointColorInfo(item.boneName, effectiveRig?.boneMap);
+                      return (
+                        <button
+                          key={item.boneName}
+                          type="button"
+                          onClick={() => handleSelectBone(item.boneName)}
+                          className={`w-full px-2 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-colors ${
+                            active
+                              ? 'bg-[#F59E0B] text-slate-950'
+                              : edited
+                              ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
+                              : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
+                          }`}
+                        >
+                          <span
+                            style={{ backgroundColor: dot.color }}
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                          />
+                          <span className="truncate">{item.label.replace(/^L /, '')}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
+                      Right Leg
+                    </div>
+                    {bodySilhouette.rightLeg.map((item) => {
+                      const active = selectedBone === item.boneName;
+                      const edited = Boolean(workingBones[item.boneName]);
+                      const dot = getJointColorInfo(item.boneName, effectiveRig?.boneMap);
+                      return (
+                        <button
+                          key={item.boneName}
+                          type="button"
+                          onClick={() => handleSelectBone(item.boneName)}
+                          className={`w-full px-2 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-colors ${
+                            active
+                              ? 'bg-[#F59E0B] text-slate-950'
+                              : edited
+                              ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
+                              : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
+                          }`}
+                        >
+                          <span
+                            style={{ backgroundColor: dot.color }}
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                          />
+                          <span className="truncate">{item.label.replace(/^R /, '')}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* All Skeleton Bones Dropdown */}
+                <div className="pt-1 space-y-1">
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-[#A9AE9A]">
+                    All Skeleton Bones ({boneNames.length})
+                  </label>
+                  <select
+                    value={selectedBone ?? ''}
+                    onChange={(e) => e.target.value && handleSelectBone(e.target.value)}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+                  >
+                    {boneNames.map((bn) => (
+                      <option key={bn} value={bn}>
+                        {getFriendlyBoneLabel(bn, effectiveRig.boneMap)} ({bn})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+                </div>
+              </div>
           ) : (
           <>
           {/* Sidebar Mode Tabs: Moves & Presets | Saved Poses */}
@@ -4413,7 +5263,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         <aside
           className={`w-full shrink-0 bg-white dark:bg-[#16302A] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] ${
             boneNames.length > 0 && studioMode === 'pose'
-              ? 'lg:w-[490px] xl:w-[540px] 2xl:w-[580px] lg:h-full lg:overflow-hidden p-3 flex flex-col'
+              ? 'lg:w-72 xl:w-80 lg:h-full lg:overflow-hidden p-3 flex flex-col'
               : 'lg:w-80 xl:w-[340px] lg:h-full lg:overflow-y-auto maker-scroll p-4 space-y-4'
           }`}
         >
@@ -4936,797 +5786,37 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)] gap-3 flex-1 min-h-0">
-              {/* COLUMN 1: BODY PART & JOINT CONTROLS */}
-              <div className="flex flex-col min-h-0 lg:h-full lg:pr-2 lg:border-r border-slate-200/75 dark:border-white/[0.08]">
-                <div
-                  role="tablist"
-                  aria-label="Inspector"
-                  className="shrink-0 pb-2 mb-2.5 border-b border-slate-200/75 dark:border-white/[0.08] flex items-center gap-1"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={inspectorTab === 'body'}
-                    onClick={() => setInspectorTab('body')}
-                    className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-black tracking-[0.12em] uppercase ${
-                      inspectorTab === 'body'
-                        ? 'bg-[#F2B84B]/20 text-[#D97706] dark:text-[#FBBF24]'
-                        : 'text-slate-400 dark:text-[#A9AE9A] hover:text-slate-700 dark:hover:text-white'
-                    }`}
-                  >
-                    <Bone size={12} />
-                    <span>BODY PART</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={inspectorTab === 'scene'}
-                    onClick={() => setInspectorTab('scene')}
-                    className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-black tracking-[0.12em] uppercase ${
-                      inspectorTab === 'scene'
-                        ? 'bg-[#F2B84B]/20 text-[#D97706] dark:text-[#FBBF24]'
-                        : 'text-slate-400 dark:text-[#A9AE9A] hover:text-slate-700 dark:hover:text-white'
-                    }`}
-                  >
-                    <span>SCENE PROPS</span>
-                    <span className="text-[10px] font-bold opacity-70">{draft.propTracks?.length ?? 0}</span>
-                  </button>
-                  <span className="ml-auto text-[10px] font-bold text-slate-400 dark:text-[#A9AE9A] truncate">
-                    {inspectorTab === 'body' ? `${Object.keys(workingBones).length} posed` : ''}
-                  </span>
-                </div>
-                {inspectorTab === 'scene' && (
-                  <div className="flex-1 min-h-0 lg:overflow-y-auto maker-scroll pr-0.5">
-                    <PropTracksPanel
-                      docked
-                      tracks={draft.propTracks ?? []}
-                      playhead={playhead}
-                      durationMs={Math.round(draft.duration * 1000)}
-                      cameraTrack={draft.cameraTrack}
-                      onCameraChange={(next) =>
-                        setDraft((prev) => ({ ...prev, cameraTrack: next, updatedAt: new Date().toISOString() }))
-                      }
-                      captureCamera={() => captureCameraRef.current?.() ?? null}
-                      cameraActive={cameraTrackActive}
-                      onCameraActiveChange={setCameraTrackActive}
-                      markers={draft.markers}
-                      onMarkersChange={(next) =>
-                        setDraft((prev) => ({ ...prev, markers: next, updatedAt: new Date().toISOString() }))
-                      }
-                      onChange={(next) =>
-                        setDraft((prev) => ({ ...prev, propTracks: next, updatedAt: new Date().toISOString() }))
-                      }
-                      onSeek={(t) => {
-                        setIsPlaying(false);
-                        setPlayhead(t);
-                        const sampled = sampleMotionPresetToPose(draft, t);
-                        setWorkingBones(sampled.bones);
-                        setWorkingHipsY(sampled.hipsOffsetY);
-                        setWorkingHandPoses(sampled.handPoses ? { ...sampled.handPoses } : {});
-                      }}
-                    />
-                  </div>
-                )}
-                <div
-                  className={`flex-1 min-h-0 lg:overflow-y-auto maker-scroll pr-0.5 space-y-4 ${
-                    inspectorTab === 'body' ? '' : 'hidden'
-                  }`}
-                >
-              {/* Active Joint Rotation Controller */}
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-[#A9AE9A]">
-                      <span>Selected Joint</span>
-                      {selectedJointColor && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#1E3A31] text-[10px] font-extrabold text-slate-700 dark:text-[#D5DCEB]">
-                          <span
-                            style={{ backgroundColor: selectedJointColor.color }}
-                            className="w-2 h-2 rounded-full inline-block shrink-0"
-                          />
-                          {selectedJointColor.tierLabel}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-base font-black truncate text-slate-900 dark:text-white">
-                      {selectedLabel}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {selectedBone && (
-                      <button
-                        type="button"
-                        onClick={() => handleResetJoint(selectedBone)}
-                        className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-[11px] font-bold whitespace-nowrap"
-                      >
-                        Zero Joint
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={handleResetPose}
-                      title="Reset all joints in this frame to standing rest pose"
-                      className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
-                    >
-                      <RotateCcw size={11} />
-                      <span>Reset Pose</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* X / Y / Z Precision Rotation Sliders with -5° / +5° nudges + Biomechanical ROM Lock */}
-                <div className="space-y-3 rounded-2xl bg-slate-50 dark:bg-[#0E1D18] border border-slate-200/70 dark:border-white/[0.08] p-3">
-                  {selectedBone && selectedJointBounds && (() => {
-                    const b = selectedJointBounds;
-                    const outsideRom =
-                      selectedAngles[0] < b.x[0] - 0.5 ||
-                      selectedAngles[0] > b.x[1] + 0.5 ||
-                      selectedAngles[1] < b.y[0] - 0.5 ||
-                      selectedAngles[1] > b.y[1] + 0.5 ||
-                      selectedAngles[2] < b.z[0] - 0.5 ||
-                      selectedAngles[2] > b.z[1] + 0.5;
-                    return (
-                      <div className="space-y-1.5 pb-2 border-b border-slate-200/60 dark:border-white/[0.06]">
-                        <div className="flex items-center justify-between gap-2 text-[10px] font-bold">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleJointLock(selectedBone)}
-                            title={
-                              isSelectedJointLocked
-                                ? 'Click to unlock free rotation for this joint'
-                                : 'Click to re-enable natural human biomechanical ROM limits'
-                            }
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-extrabold transition-colors ${
-                              isSelectedJointLocked
-                                ? 'bg-[#20B46A]/18 text-[#15803D] dark:text-[#34D399] hover:bg-[#20B46A]/28'
-                                : 'bg-[#F59E0B]/20 text-[#D97706] dark:text-[#FBBF24] hover:bg-[#F59E0B]/30'
-                            }`}
-                          >
-                            {isSelectedJointLocked ? <Lock size={10} /> : <Unlock size={10} />}
-                            <span>
-                              {isSelectedJointLocked ? 'Human ROM Locked' : 'ROM Unlocked (Free)'}
-                            </span>
-                          </button>
-                          <div className="flex items-center gap-1">
-                            {outsideRom && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleChangeBoneAngles(
-                                    selectedBone,
-                                    clampBoneAnglesToBiomechanics(
-                                      selectedBone,
-                                      selectedAngles,
-                                      effectiveRig?.boneMap,
-                                      activeArchetype,
-                                      effectiveRig?.armRelaxAngle ?? 0
-                                    )
-                                  )
-                                }
-                                className="px-2 py-0.5 rounded bg-[#F59E0B]/20 text-[#D97706] dark:text-[#FBBF24] hover:bg-[#F59E0B]/30"
-                              >
-                                Clamp
-                              </button>
-                            )}
-                            {Object.keys(unlockedJoints).length > 0 && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setUnlockedJoints({});
-                                  flashToast('Re-locked all joints to natural ROM limits');
-                                }}
-                                className="px-2 py-0.5 rounded bg-slate-200/80 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-300 dark:hover:bg-[#2F4A40]"
-                              >
-                                Lock All
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                        <div className="text-[10px] leading-snug text-slate-500 dark:text-[#A9AE9A]">
-                          {selectedJointBounds.referenceNote}
-                          {selectedJointBounds.shouldAvoidMoving && ' — avoid rotating heavily.'}
-                        </div>
-                      </div>
-                    );
-                  })()}
-                  {(
-                    [
-                      [0, 'Forward / Back (X)', '#EF4444', selectedJointBounds?.x ?? [-165, 165]],
-                      [1, 'Turn / Twist (Y)', '#22C55E', selectedJointBounds?.y ?? [-165, 165]],
-                      [2, 'Side Tilt / Raise (Z)', '#3B82F6', selectedJointBounds?.z ?? [-165, 165]],
-                    ] as const
-                  ).map(([idx, label, color, romRange]) => {
-                    const sliderMin = isSelectedJointLocked ? romRange[0] : -165;
-                    const sliderMax = isSelectedJointLocked ? romRange[1] : 165;
-                    return (
-                    <div key={idx} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs font-semibold">
-                        <span className="inline-flex items-center gap-1.5">
-                          <span
-                            style={{ backgroundColor: color }}
-                            className="w-2.5 h-2.5 rounded-xs inline-block shrink-0"
-                          />
-                          <span>{label}</span>
-                        </span>
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            disabled={!selectedBone}
-                            onClick={() => handleNudgeAxis(idx, -5)}
-                            aria-label={`Decrease ${label} by 5 degrees`}
-                            className="w-5 h-5 rounded bg-slate-200/80 dark:bg-[#1E3A31] hover:bg-slate-300 dark:hover:bg-[#2F4A40] flex items-center justify-center disabled:opacity-40"
-                          >
-                            <Minus size={10} />
-                          </button>
-                          <span className="w-12 text-right font-mono text-[11px] tabular-nums text-slate-700 dark:text-[#E4D9BD]">
-                            {selectedAngles[idx] > 0 ? '+' : ''}
-                            {selectedAngles[idx]}°
-                          </span>
-                          <button
-                            type="button"
-                            disabled={!selectedBone}
-                            onClick={() => handleNudgeAxis(idx, 5)}
-                            aria-label={`Increase ${label} by 5 degrees`}
-                            className="w-5 h-5 rounded bg-slate-200/80 dark:bg-[#1E3A31] hover:bg-slate-300 dark:hover:bg-[#2F4A40] flex items-center justify-center disabled:opacity-40"
-                          >
-                            <Plus size={10} />
-                          </button>
-                        </div>
-                      </div>
-                      <input
-                        type="range"
-                        min={sliderMin}
-                        max={sliderMax}
-                        step={0.5}
-                        disabled={!selectedBone}
-                        value={Math.max(sliderMin, Math.min(sliderMax, selectedAngles[idx]))}
-                        onChange={(e) => {
-                          if (!selectedBone) return;
-                          const next: BonePoseAngles = [...selectedAngles] as BonePoseAngles;
-                          next[idx] = Number(e.target.value);
-                          handleChangeBoneAngles(selectedBone, next);
-                        }}
-                        className="w-full accent-[#F59E0B] disabled:opacity-40"
-                      />
-                    </div>
-                  );
-                  })}
-
-                  {/* Hips Vertical Bounce / Crouch */}
-                  <div className="space-y-1 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
-                    <div className="flex items-center justify-between text-xs font-semibold">
-                      <span>Body Bounce / Height</span>
-                      <span className="font-mono text-[11px] tabular-nums text-slate-600 dark:text-[#B8BCA8]">
-                        {workingHipsY > 0 ? '+' : ''}
-                        {workingHipsY.toFixed(2)}m
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={-0.35}
-                      max={0.35}
-                      step={0.01}
-                      value={workingHipsY}
-                      onChange={(e) => handleChangeHipsY(Number(e.target.value))}
-                      className="w-full accent-[#F2B84B]"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Hand Grip & Gestures (Sculpted Hand Keyframing for Custom & Mixamo Moves) */}
-              {activeArchetype !== 'quadruped' && (
-                <HandPoseControlsCard
-                  handPoses={workingHandPoses}
-                  hasHeldProp={Boolean(canPlaceActiveProp)}
-                  hasActiveKeyframe={Boolean(activeKeyframe)}
-                  playheadPct={Math.round(playhead * 100)}
-                  keyedHandCount={
-                    draft.keyframes.filter((kf) => Boolean(kf.handPoses?.right || kf.handPoses?.left))
-                      .length
-                  }
-                  onChangeHandPoses={handleChangeWorkingHandPoses}
-                  onKeyHandAtPlayhead={handleKeyHandAtPlayhead}
-                  onApplyHandToWholeMove={handleApplyHandToWholeMove}
-                  onClearHandKeysInMove={handleClearHandKeysInMove}
-                />
-              )}
-
-              {/* Mirror Pose & Symmetry Tool */}
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1D18] border border-slate-200/70 dark:border-white/[0.08] space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-[#D5DCEB]">
-                    <FlipHorizontal2 size={13} className="text-[#F2B84B]" />
-                    <span>Mirror Pose</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setLiveMirror((v) => !v)}
-                    title="When active, rotating any left or right limb automatically mirrors the opposite limb in real time"
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
-                      liveMirror
-                        ? 'bg-[#F2B84B] text-white'
-                        : 'bg-slate-200/80 dark:bg-[#1E3A31] text-slate-600 dark:text-[#B8BCA8] hover:bg-slate-300/70 dark:hover:bg-[#2F4A40]'
-                    }`}
-                  >
-                    {liveMirror ? 'Live Symmetry: On' : 'Live Symmetry'}
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-3 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleApplyMirrorPose('flip')}
-                    title="Swap Left and Right limb poses across the body (great for alternating walk/run steps)"
-                    className="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-[#1E3A31] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-white hover:border-[#F2B84B] hover:text-[#E0A83A] dark:hover:text-[#F7D98B] transition-colors"
-                  >
-                    Flip L↔R
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleApplyMirrorPose('leftToRight')}
-                    title="Copy the Left limbs mirrored onto the Right side and center the spine"
-                    className="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-[#1E3A31] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-white hover:border-[#F2B84B] hover:text-[#E0A83A] dark:hover:text-[#F7D98B] transition-colors"
-                  >
-                    Copy L→R
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleApplyMirrorPose('rightToLeft')}
-                    title="Copy the Right limbs mirrored onto the Left side and center the spine"
-                    className="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-[#1E3A31] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-white hover:border-[#F2B84B] hover:text-[#E0A83A] dark:hover:text-[#F7D98B] transition-colors"
-                  >
-                    Copy R→L
-                  </button>
-                </div>
-              </div>
-
-              {/* Symmetrical Visual Body-Part Selector */}
-              <div className="space-y-2.5 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-[#A9AE9A]">
-                  <span>Body Map</span>
-                  <span>{Object.keys(workingBones).length} posed</span>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[9px] font-bold text-slate-500 dark:text-[#A9AE9A]">
-                  <span className="inline-flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-[#EF4444]" />
-                    Torso Joints
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-[#F97316]" />
-                    Chest / Mid
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-[#FACC15]" />
-                    Spine / Hands / Feet
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-[#F2B84B]" />
-                    Hips Anchor
-                  </span>
-                </div>
-
-                {/* Upper Body Grid: Left Arm | Core | Right Arm */}
-                <div className="grid grid-cols-3 gap-1.5">
-                  <div className="space-y-1">
-                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
-                      Left Arm
-                    </div>
-                    {bodySilhouette.leftArm.map((item) => {
-                      const active = selectedBone === item.boneName;
-                      const edited = Boolean(workingBones[item.boneName]);
-                      const dot = getJointColorInfo(item.boneName, effectiveRig?.boneMap);
-                      return (
-                        <button
-                          key={item.boneName}
-                          type="button"
-                          onClick={() => handleSelectBone(item.boneName)}
-                          className={`w-full px-1.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-colors ${
-                            active
-                              ? 'bg-[#F59E0B] text-slate-950'
-                              : edited
-                              ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
-                              : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
-                          }`}
-                        >
-                          <span
-                            style={{ backgroundColor: dot.color }}
-                            className="w-1.5 h-1.5 rounded-full shrink-0"
-                          />
-                          <span className="truncate">{item.label.replace(/^L /, '')}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
-                      Core
-                    </div>
-                    {bodySilhouette.core.map((item) => {
-                      const active = selectedBone === item.boneName;
-                      const edited = Boolean(workingBones[item.boneName]);
-                      const dot = getJointColorInfo(item.boneName, effectiveRig?.boneMap);
-                      return (
-                        <button
-                          key={item.boneName}
-                          type="button"
-                          onClick={() => handleSelectBone(item.boneName)}
-                          className={`w-full px-1.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-colors ${
-                            active
-                              ? 'bg-[#F59E0B] text-slate-950'
-                              : edited
-                              ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
-                              : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
-                          }`}
-                        >
-                          <span
-                            style={{ backgroundColor: dot.color }}
-                            className="w-1.5 h-1.5 rounded-full shrink-0"
-                          />
-                          <span className="truncate">{item.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
-                      Right Arm
-                    </div>
-                    {bodySilhouette.rightArm.map((item) => {
-                      const active = selectedBone === item.boneName;
-                      const edited = Boolean(workingBones[item.boneName]);
-                      const dot = getJointColorInfo(item.boneName, effectiveRig?.boneMap);
-                      return (
-                        <button
-                          key={item.boneName}
-                          type="button"
-                          onClick={() => handleSelectBone(item.boneName)}
-                          className={`w-full px-1.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-colors ${
-                            active
-                              ? 'bg-[#F59E0B] text-slate-950'
-                              : edited
-                              ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
-                              : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
-                          }`}
-                        >
-                          <span
-                            style={{ backgroundColor: dot.color }}
-                            className="w-1.5 h-1.5 rounded-full shrink-0"
-                          />
-                          <span className="truncate">{item.label.replace(/^R /, '')}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Quadruped Wings & Tail if present */}
-                {(bodySilhouette.leftWing.length > 0 ||
-                  bodySilhouette.rightWing.length > 0 ||
-                  bodySilhouette.tail.length > 0) && (
-                  <div className="grid grid-cols-3 gap-1.5 pt-1">
-                    <div className="space-y-1">
-                      <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
-                        L Wing
-                      </div>
-                      {bodySilhouette.leftWing.map((item) => {
-                        const active = selectedBone === item.boneName;
-                        const edited = Boolean(workingBones[item.boneName]);
-                        return (
-                          <button
-                            key={item.boneName}
-                            type="button"
-                            onClick={() => handleSelectBone(item.boneName)}
-                            className={`w-full px-1.5 py-1.5 rounded-lg text-[11px] font-bold truncate transition-colors ${
-                              active
-                                ? 'bg-[#F59E0B] text-slate-950'
-                                : edited
-                                ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
-                                : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
-                            }`}
-                          >
-                            {item.label.replace(/^L /, '')}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
-                        Tail
-                      </div>
-                      {bodySilhouette.tail.map((item) => {
-                        const active = selectedBone === item.boneName;
-                        const edited = Boolean(workingBones[item.boneName]);
-                        return (
-                          <button
-                            key={item.boneName}
-                            type="button"
-                            onClick={() => handleSelectBone(item.boneName)}
-                            className={`w-full px-1.5 py-1.5 rounded-lg text-[11px] font-bold truncate transition-colors ${
-                              active
-                                ? 'bg-[#F59E0B] text-slate-950'
-                                : edited
-                                ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
-                                : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
-                            }`}
-                          >
-                            {item.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="space-y-1">
-                      <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
-                        R Wing
-                      </div>
-                      {bodySilhouette.rightWing.map((item) => {
-                        const active = selectedBone === item.boneName;
-                        const edited = Boolean(workingBones[item.boneName]);
-                        return (
-                          <button
-                            key={item.boneName}
-                            type="button"
-                            onClick={() => handleSelectBone(item.boneName)}
-                            className={`w-full px-1.5 py-1.5 rounded-lg text-[11px] font-bold truncate transition-colors ${
-                              active
-                                ? 'bg-[#F59E0B] text-slate-950'
-                                : edited
-                                ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
-                                : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
-                            }`}
-                          >
-                            {item.label.replace(/^R /, '')}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Lower Body Grid: Left Leg | Right Leg */}
-                <div className="grid grid-cols-2 gap-1.5 pt-1">
-                  <div className="space-y-1">
-                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
-                      Left Leg
-                    </div>
-                    {bodySilhouette.leftLeg.map((item) => {
-                      const active = selectedBone === item.boneName;
-                      const edited = Boolean(workingBones[item.boneName]);
-                      const dot = getJointColorInfo(item.boneName, effectiveRig?.boneMap);
-                      return (
-                        <button
-                          key={item.boneName}
-                          type="button"
-                          onClick={() => handleSelectBone(item.boneName)}
-                          className={`w-full px-2 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-colors ${
-                            active
-                              ? 'bg-[#F59E0B] text-slate-950'
-                              : edited
-                              ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
-                              : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
-                          }`}
-                        >
-                          <span
-                            style={{ backgroundColor: dot.color }}
-                            className="w-1.5 h-1.5 rounded-full shrink-0"
-                          />
-                          <span className="truncate">{item.label.replace(/^L /, '')}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
-                      Right Leg
-                    </div>
-                    {bodySilhouette.rightLeg.map((item) => {
-                      const active = selectedBone === item.boneName;
-                      const edited = Boolean(workingBones[item.boneName]);
-                      const dot = getJointColorInfo(item.boneName, effectiveRig?.boneMap);
-                      return (
-                        <button
-                          key={item.boneName}
-                          type="button"
-                          onClick={() => handleSelectBone(item.boneName)}
-                          className={`w-full px-2 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-colors ${
-                            active
-                              ? 'bg-[#F59E0B] text-slate-950'
-                              : edited
-                              ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
-                              : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
-                          }`}
-                        >
-                          <span
-                            style={{ backgroundColor: dot.color }}
-                            className="w-1.5 h-1.5 rounded-full shrink-0"
-                          />
-                          <span className="truncate">{item.label.replace(/^R /, '')}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* All Skeleton Bones Dropdown */}
-                <div className="pt-1 space-y-1">
-                  <label className="block text-[10px] font-bold text-slate-500 dark:text-[#A9AE9A]">
-                    All Skeleton Bones ({boneNames.length})
-                  </label>
-                  <select
-                    value={selectedBone ?? ''}
-                    onChange={(e) => e.target.value && handleSelectBone(e.target.value)}
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
-                  >
-                    {boneNames.map((bn) => (
-                      <option key={bn} value={bn}>
-                        {getFriendlyBoneLabel(bn, effectiveRig.boneMap)} ({bn})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-                </div>
-              </div>
-
-              {/* COLUMN 2: CHARACTER MOTION (ASSIGNED MOTIONS FOR LOADED CHARACTER) */}
-              <div className="flex flex-col min-h-0 lg:h-full">
-                {selectedActor && (() => {
-                  const defaultMap = resolvedActorLibrary.defaultSlotPresets ?? {};
-                  const allLookupPresets: CustomMotionPreset[] = [
-                    ...savedPresets,
-                    ...(store.currentProject?.customMotionLibrary ?? []),
-                  ];
-                  const coreBasics: CustomClipSlot[] = [
-                    'idle',
-                    'walk',
-                    'run',
-                    'jump',
-                    'sit',
-                    'attack',
-                    'interact',
-                  ];
-                  const extraAssignedSlots = (Object.keys(defaultMap) as CustomClipSlot[]).filter(
-                    (slot) => Boolean(defaultMap[slot]) && !coreBasics.includes(slot)
-                  );
-                  const visibleSlots: CustomClipSlot[] = [...coreBasics, ...extraAssignedSlots];
-                  const assignedCount = (
-                    Object.values(defaultMap) as (string | undefined)[]
-                  ).filter(Boolean).length;
-
-                  return (
-                    <>
-                      <div className="shrink-0 pb-2 mb-2.5 border-b border-slate-200/75 dark:border-white/[0.08] flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="inline-flex items-center gap-1.5 text-[11px] font-black tracking-[0.12em] uppercase text-[#16A34A] dark:text-[#34D399]">
-                            <Star size={11} className="fill-current shrink-0" />
-                            <span>CHARACTER MOTION</span>
-                          </div>
-                          <div className="text-[10px] text-slate-500 dark:text-[#A9AE9A] truncate">
-                            {selectedActor.label} · {assignedCount} custom
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const assignPreset = buildFinalizedDraft(
-                              savedPresetId ?? uid(),
-                              draft.name
-                            );
-                            if (!savedPresetId) {
-                              setDraft(assignPreset);
-                              setSavedPresetId(assignPreset.id);
-                              setIsDirtyPose(false);
-                            }
-                            setAssignModalInitialSlot(null);
-                            setAssignModalOpen(true);
-                          }}
-                          title="Assign the active viewport motion to a slot for this character or Everyone"
-                          className="px-2 py-1 rounded-lg bg-[#20B46A] hover:bg-[#1A9E5C] text-white text-[10px] font-bold shrink-0 whitespace-nowrap"
-                        >
-                          Assign…
-                        </button>
-                      </div>
-
-                      <div className="flex-1 min-h-0 lg:overflow-y-auto maker-scroll pr-0.5 space-y-1.5">
-                        {visibleSlots.map((slot) => {
-                          const assignedId = defaultMap[slot];
-                          const assignedPreset = assignedId
-                            ? allLookupPresets.find((p) => p.id === assignedId)
-                            : undefined;
-                          const slotMeta = MOTION_SLOT_META_BY_SLOT[slot];
-                          const slotLabel =
-                            slotMeta?.label.replace(/ \(.*\)$/, '') ?? slot;
-                          const isViewingThis = assignedPreset
-                            ? savedPresetId === assignedPreset.id
-                            : draft.slot === slot && !savedPresetId;
-
-                          return (
-                            <div
-                              key={`assigned_${slot}`}
-                              className={`p-2 rounded-xl border flex items-center justify-between gap-1.5 transition-colors ${
-                                isViewingThis
-                                  ? 'border-[#F2B84B] bg-[#F2B84B]/10'
-                                  : 'border-slate-200/75 dark:border-white/[0.08] bg-slate-50 dark:bg-[#0E1D18]'
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (assignedPreset) {
-                                    handleLoadPreset(assignedPreset);
-                                    setIsPlaying(assignedPreset.keyframes.length >= 2);
-                                  } else {
-                                    handleRevealPremadeSlot(slot, true);
-                                  }
-                                }}
-                                title={
-                                  assignedPreset
-                                    ? `Preview assigned motion "${assignedPreset.name}"`
-                                    : `Preview built-in ${slotLabel}`
-                                }
-                                className="min-w-0 flex-1 text-left"
-                              >
-                                <div className="text-[11px] font-extrabold text-slate-900 dark:text-white truncate">
-                                  {slotLabel}
-                                </div>
-                                {assignedPreset ? (
-                                  <div className="text-[10px] font-bold text-[#16A34A] dark:text-[#34D399] truncate">
-                                    ★ {assignedPreset.name}
-                                  </div>
-                                ) : (
-                                  <div className="text-[10px] text-slate-400 dark:text-[#7E869E] truncate">
-                                    Built-in default
-                                  </div>
-                                )}
-                              </button>
-
-                              <div className="flex items-center gap-1 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const assignPreset = buildFinalizedDraft(
-                                      savedPresetId ?? uid(),
-                                      draft.name
-                                    );
-                                    if (!savedPresetId) {
-                                      setDraft(assignPreset);
-                                      setSavedPresetId(assignPreset.id);
-                                      setIsDirtyPose(false);
-                                    }
-                                    setAssignModalInitialSlot(slot);
-                                    setAssignModalOpen(true);
-                                  }}
-                                  title={`Set active viewport motion ("${draft.name}") as ${slotLabel} default`}
-                                  className="px-1.5 py-0.5 rounded-md bg-white dark:bg-[#1E3A31] border border-slate-200/70 dark:border-white/[0.08] hover:bg-[#F2B84B] hover:text-[#0E1D18] hover:border-[#F2B84B] text-slate-700 dark:text-[#D5DCEB] text-[10px] font-bold transition-colors"
-                                >
-                                  {assignedPreset ? 'Swap' : 'Set'}
-                                </button>
-                                {assignedId && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleSetDefaultForSlot(slot, null)}
-                                    title={`Restore built-in procedural ${slotLabel}`}
-                                    className="p-1 rounded-md bg-white dark:bg-[#1E3A31] border border-slate-200/70 dark:border-white/[0.08] hover:bg-[#F59E0B]/20 text-slate-500 dark:text-[#B8BCA8] hover:text-[#D97706] dark:hover:text-[#FBBF24] transition-colors"
-                                  >
-                                    <RotateCcw size={10} />
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </>
-                  );
-                })()}
-              </div>
-            </div>
+            selectedActor && (
+              <MotionLibraryPanel
+                actors={studioActors.map((a) => ({ id: a.id, label: a.label }))}
+                selectedActorId={selectedActor.id}
+                selectedActorLabel={selectedActor.label}
+                onSelectActor={(id) => {
+                  const found = studioActors.find((a) => a.id === id);
+                  if (!found) return;
+                  setSelectedActorId(found.id);
+                  store.setMotionActorTarget(found.target);
+                  if (found.target.kind === 'customAsset') store.setMotionAssetId(found.target.assetId);
+                }}
+                items={libraryActorItems}
+                allItems={libraryAllItems}
+                activeItemId={savedPresetId ?? `slot:${draft.slot}`}
+                playheadSec={playhead * draft.duration}
+                onPreview={handlePreviewLibraryItem}
+                onAssignToTimeline={handleAssignToTimeline}
+                onSetDefault={handleSetLibraryDefault}
+                onClearDefault={(slot) => handleSetDefaultForSlot(slot, null)}
+                onDelete={handleDeletePreset}
+                onImport={() => {
+                  setMixamoInitialMode('bulk');
+                  setMixamoModalOpen(true);
+                }}
+                propTracks={draft.propTracks ?? []}
+                selectedPropTrackId={selectedPropTrackId}
+                onSelectPropTrack={setSelectedPropTrackId}
+                onApplyPropMotion={handleApplyPropMotion}
+              />
+            )
           )}
         </aside>
       </div>
