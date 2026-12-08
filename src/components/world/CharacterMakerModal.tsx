@@ -1,5 +1,6 @@
 import { AssetThumbnail } from '../shared/AssetThumbnail';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import * as THREE from 'three';
 import type {
   WebGPURenderer,
@@ -130,6 +131,7 @@ export interface CharacterMakerModalProps {
   initialPresetId?: CharacterPresetId | null;
   onClose: () => void;
   embedded?: boolean;
+  leftDockEl?: HTMLElement | null;
 }
 
 function computeWholeBodyFit(
@@ -161,7 +163,10 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
   initialPresetId = null,
   onClose,
   embedded = false,
+  leftDockEl = null,
 }) => {
+  const dockInStudio = embedded && !!leftDockEl;
+  const renderLeftDock = (node: React.ReactElement) => (dockInStudio ? createPortal(node, leftDockEl as HTMLElement) : node);
   const [editingAssetId, setEditingAssetId] = useState<string | null>(initialAssetId);
   const [charName, setCharName] = useState<string>(
     () => CHARACTER_PRESETS.find((p) => p.id === initialPresetId)?.name ?? 'Standard Humanoid'
@@ -1923,7 +1928,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
         {/* BODY: LEFT ANATOMY DOCK + CENTER 3D STUDIO + RIGHT INSPECTOR */}
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
           {/* LEFT DOCK */}
-          <aside className="w-full lg:w-[228px] xl:w-[244px] shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#10241E] p-2.5 overflow-y-auto maker-scroll space-y-3 max-h-48 lg:max-h-none">
+          {renderLeftDock(<aside className={dockInStudio ? 'w-full p-2.5 space-y-3' : 'w-full lg:w-[228px] xl:w-[244px] shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#10241E] p-2.5 overflow-y-auto maker-scroll space-y-3 max-h-48 lg:max-h-none'}>
             <div className="space-y-2.5" data-species-ver={speciesDefaultsVersion}>
               <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1">
                 Base Presets
@@ -2059,7 +2064,7 @@ export const CharacterMakerModal: React.FC<CharacterMakerModalProps> = ({
                 })}
               </div>
             </div>
-          </aside>
+          </aside>)}
 
           {/* CENTER 3D CHARACTER VIEWPORT */}
           <main className="flex-1 min-w-0 min-h-[280px] relative flex flex-col bg-[#122821]">

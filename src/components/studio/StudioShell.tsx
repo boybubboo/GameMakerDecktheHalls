@@ -22,13 +22,9 @@ import {
   Hand,
   Flower2,
   PersonStanding,
-  Hammer,
-  Shirt,
-  Smile,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import { StudioCharactersPanel, type CharacterSectionId } from './StudioCharactersPanel';
 import { StudioMakerPanel } from './StudioMakerPanel';
 import { CharacterMakerModal } from '../world/CharacterMakerModal';
 import { MonsterBuilderModal } from '../shared/MonsterBuilderModal';
@@ -73,13 +69,6 @@ const DOMAINS: { id: WorldDomainId; label: string; hint: string; icon: LucideIco
   { id: 'atmosphere', label: 'Sky', hint: 'Time and weather', icon: CloudSun },
 ];
 
-const CHARACTER_SECTIONS: { id: CharacterSectionId; label: string; hint: string; icon: LucideIcon }[] = [
-  { id: 'maker', label: 'Maker', hint: 'Build any creature', icon: Hammer },
-  { id: 'look', label: 'Looks', hint: 'Name and colours', icon: Shirt },
-  { id: 'personality', label: 'Personality', hint: 'Pick a hero type', icon: Smile },
-  { id: 'skills', label: 'Skills', hint: 'Strengths and quirks', icon: Zap },
-];
-
 const POSES_KEY = 'studio.formatPoses.v1';
 const readPoses = (): Partial<Record<StudioFormatId, CameraPose>> => {
   try {
@@ -115,8 +104,12 @@ export function StudioShell({
   const domain = store.activeWorldDomain;
   const inWorld = hasProject && area === 'world';
   const inCharacters = hasProject && area === 'characters';
-  const [charSection, setCharSection] = useState<CharacterSectionId>('maker');
-  const embedMaker = inCharacters && charSection === 'maker' && (store.characterMakerOpen || store.monsterMakerOpen);
+  const [charDockEl, setCharDockEl] = useState<HTMLElement | null>(null);
+  const embedMaker = inCharacters && (store.characterMakerOpen || store.monsterMakerOpen);
+  useEffect(() => {
+    if (inCharacters && !store.characterMakerOpen && !store.monsterMakerOpen) store.openCharacterMaker();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inCharacters]);
   const [characterPreset, setCharacterPreset] = useState<CharacterPresetId | null>(null);
   const [makerLoadCount, setMakerLoadCount] = useState(0);
   const [lifeTab, setLifeTab] = useState<'motion' | 'audio'>('motion');
@@ -137,7 +130,6 @@ export function StudioShell({
               : 'motion'
             : undefined;
   const leftOpen = inWorld || inCharacters;
-  const charSectionMeta = CHARACTER_SECTIONS.find((s) => s.id === charSection) ?? CHARACTER_SECTIONS[0];
 
   const switchFormat = (next: StudioFormatId) => {
     if (next === format) return;
@@ -272,37 +264,25 @@ export function StudioShell({
           className={`shrink-0 overflow-hidden rounded-3xl bg-[#16302a]/95 shadow-xl shadow-black/40 transition-[width] duration-300 ${leftOpen ? 'w-[21rem]' : 'w-0'}`}
         >
           <div className="dark h-full w-[21rem] overflow-y-auto [&_aside]:!h-auto [&_aside]:!w-full [&_aside]:!border-0 [&_aside]:!bg-transparent">
-            <div className="flex items-center gap-3 border-b border-[#f3ead3]/10 px-4 py-3">
-              {(() => {
-                const d = inCharacters ? charSectionMeta : (DOMAINS.find((x) => x.id === domain) ?? DOMAINS[0]);
-                const Icon = d.icon;
-                return (
-                  <>
-                    <Icon className="size-6 text-[#f2b84b]" aria-hidden="true" />
-                    <div>
-                      <p className="font-serif text-lg font-bold leading-tight">{d.label}</p>
-                      <p className="text-xs text-[#f3ead3]/65">{d.hint}</p>
-                    </div>
-                  </>
-                );
-              })()}
-            </div>
-            <div ref={setLeftEl} className={inWorld ? '' : 'hidden'} />
-            {inCharacters && charSection === 'maker' && (
-              <StudioMakerPanel
-                store={store}
-                onOpenCharacter={(presetId) => {
-                  setCharacterPreset(presetId);
-                  setMakerLoadCount((n) => n + 1);
-                  store.openCharacterMaker();
-                }}
-                onOpenCreature={(blueprint) => {
-                  setMakerLoadCount((n) => n + 1);
-                  store.openMonsterMaker({ blueprint });
-                }}
-              />
+            {!inCharacters && (
+              <div className="flex items-center gap-3 border-b border-[#f3ead3]/10 px-4 py-3">
+                {(() => {
+                  const d = DOMAINS.find((x) => x.id === domain) ?? DOMAINS[0];
+                  const Icon = d.icon;
+                  return (
+                    <>
+                      <Icon className="size-6 text-[#f2b84b]" aria-hidden="true" />
+                      <div>
+                        <p className="font-serif text-lg font-bold leading-tight">{d.label}</p>
+                        <p className="text-xs text-[#f3ead3]/65">{d.hint}</p>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
             )}
-            {inCharacters && charSection !== 'maker' && <StudioCharactersPanel store={store} section={charSection} />}
+            <div ref={setLeftEl} className={inWorld ? '' : 'hidden'} />
+            <div ref={setCharDockEl} className={inCharacters ? '' : 'hidden'} />
           </div>
         </aside>
 
@@ -330,6 +310,7 @@ export function StudioShell({
                 <CharacterMakerModal
                   key={`character-${makerLoadCount}`}
                   embedded
+                  leftDockEl={charDockEl}
                   store={store}
                   initialAssetId={store.characterMakerTargetAssetId}
                   initialPresetId={characterPreset}
@@ -442,38 +423,20 @@ export function StudioShell({
             </ul>
           </section>
         ) : inCharacters ? (
-          <section aria-labelledby="char-dock-heading">
-            <h2 id="char-dock-heading" className="sr-only">
-              What would you like to change about your hero?
-            </h2>
-            <ul className="mx-auto grid max-w-3xl grid-cols-4 gap-3">
-              {CHARACTER_SECTIONS.map((s) => {
-                const Icon = s.icon;
-                const active = s.id === charSection;
-                return (
-                  <li key={s.id}>
-                    <button
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        store.setCharacterMakerOpen(false);
-                        store.setMonsterMakerOpen(false);
-                        setCharSection(s.id);
-                      }}
-                      className={`flex w-full flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2b84b] ${
-                        active
-                          ? 'border-[#f2b84b] bg-[#f2b84b] text-[#0e1d18]'
-                          : 'border-[#f3ead3]/20 bg-[#16302a]/90 hover:border-[#f2b84b]/70'
-                      }`}
-                    >
-                      <Icon className={`size-9 ${active ? '' : 'text-[#f2b84b]'}`} aria-hidden="true" />
-                      <span className="font-serif text-base font-bold leading-none">{s.label}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+          <StudioMakerPanel
+            store={store}
+            onOpenCharacter={(presetId) => {
+              setCharacterPreset(presetId);
+              setMakerLoadCount((n) => n + 1);
+              store.setMonsterMakerOpen(false);
+              store.openCharacterMaker();
+            }}
+            onOpenCreature={(blueprint) => {
+              setMakerLoadCount((n) => n + 1);
+              store.setCharacterMakerOpen(false);
+              store.openMonsterMaker({ blueprint });
+            }}
+          />
         ) : inLife || inLook || area === 'pages' || !hasProject ? null : (
           <p className="rounded-2xl bg-[#16302a]/90 px-5 py-4 text-center font-serif text-lg">
             {AREAS.find((a) => a.id === area)?.label} is coming soon. Head to World to keep painting.

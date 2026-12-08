@@ -18,86 +18,54 @@ interface Props {
   onOpenCreature: (blueprint: MonsterBlueprint | null) => void;
 }
 
-const cardClass =
-  'flex w-full items-start gap-3 rounded-2xl border border-[#f3ead3]/15 bg-[#0e1d18]/60 p-3 text-left transition hover:border-[#f2b84b]/70 focus-visible:outline-2 focus-visible:outline-[#f2b84b]';
+const chipClass =
+  'flex items-center gap-2 whitespace-nowrap rounded-full border border-[#f3ead3]/20 bg-[#0e1d18]/60 px-3 py-1.5 text-sm font-semibold text-[#f3ead3] transition hover:border-[#f2b84b]/70 focus-visible:outline-2 focus-visible:outline-[#f2b84b]';
+
+type Preset = (typeof CHARACTER_PRESETS)[number];
 
 export function StudioMakerPanel({ store, onOpenCharacter, onOpenCreature }: Props) {
   const myCreatures = store.currentProject?.customMonsters ?? [];
 
-  return (
-    <div className="space-y-5 p-4">
-      <p className="text-sm leading-relaxed text-[#f3ead3]/70">
-        One maker for everyone: a two-legged woman, a four-legged horse or a monster with a dozen legs. Pick a starting point, then change anything.
-      </p>
+  const presetChip = (p: Preset) => (
+    <li key={p.id}>
+      <button type="button" title={p.subtitle} onClick={() => onOpenCharacter(p.id)} className={chipClass}>
+        <span className="size-3 shrink-0 rounded-full border border-[#f3ead3]/30" style={{ backgroundColor: p.accentHex }} aria-hidden="true" />
+        {p.name}
+      </button>
+    </li>
+  );
 
-      <button type="button" onClick={() => onOpenCharacter(null)} className={cardClass}>
-        <Plus className="mt-0.5 size-5 shrink-0 text-[#f2b84b]" aria-hidden="true" />
-        <span>
-          <span className="block font-serif text-base font-bold">New character</span>
-          <span className="block text-sm leading-snug text-[#f3ead3]/70">Start blank, then shape body, legs, face, hair, coat and extras</span>
-        </span>
+  const groups = [
+    ...CHARACTER_GROUPS.map((g) => ({ label: g.label, list: CHARACTER_PRESETS.filter((p) => p.category === g.id && !isMonster(p)) })),
+    { label: 'Beasts and monsters', list: CHARACTER_PRESETS.filter(isMonster) },
+  ].filter((g) => g.list.length > 0);
+
+  return (
+    <div className="flex max-h-44 items-start gap-6 overflow-auto rounded-2xl bg-[#16302a]/90 p-3">
+      <button type="button" onClick={() => onOpenCharacter(null)} className={`${chipClass} shrink-0 border-[#f2b84b] text-[#f2b84b]`}>
+        <Plus className="size-4" aria-hidden="true" />
+        New character
       </button>
 
-      {CHARACTER_GROUPS.map((g) => {
-        const list = CHARACTER_PRESETS.filter((p) => p.category === g.id && !isMonster(p));
-        if (list.length === 0) return null;
-        return (
-          <section key={g.id} aria-label={g.label}>
-            <h3 className="mb-2 font-serif text-base font-bold">{g.label}</h3>
-            <ul className="space-y-2">
-              {list.map((p) => (
-                <li key={p.id}>
-                  <button type="button" onClick={() => onOpenCharacter(p.id)} className={cardClass}>
-                    <span
-                      className="mt-1 size-4 shrink-0 rounded-full border border-[#f3ead3]/30"
-                      style={{ backgroundColor: p.accentHex }}
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0">
-                      <span className="block font-serif text-base font-bold">{p.name}</span>
-                      <span className="block text-sm leading-snug text-[#f3ead3]/70">{p.subtitle}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-
-      <section aria-label="Beasts and monsters">
-        <h3 className="mb-2 font-serif text-base font-bold">Beasts and monsters</h3>
-        <ul className="space-y-2">
-          {CHARACTER_PRESETS.filter(isMonster).map((p) => (
-            <li key={p.id}>
-              <button type="button" onClick={() => onOpenCharacter(p.id)} className={cardClass}>
-                <span
-                  className="mt-1 size-4 shrink-0 rounded-full border border-[#f3ead3]/30"
-                  style={{ backgroundColor: p.accentHex }}
-                  aria-hidden="true"
-                />
-                <span className="min-w-0">
-                  <span className="block font-serif text-base font-bold">{p.name}</span>
-                  <span className="block text-sm leading-snug text-[#f3ead3]/70">{p.subtitle}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {groups.map((g) => (
+        <section key={g.label} aria-label={g.label} className="shrink-0">
+          <h3 className="mb-1.5 font-serif text-sm font-bold">{g.label}</h3>
+          <ul className="flex gap-2">{g.list.map(presetChip)}</ul>
+        </section>
+      ))}
 
       {myCreatures.length > 0 && (
-        <section aria-label="My creatures">
-          <h3 className="mb-2 flex items-center gap-2 font-serif text-base font-bold">
+        <section aria-label="My creatures" className="shrink-0">
+          <h3 className="mb-1.5 flex items-center gap-2 font-serif text-sm font-bold">
             <Footprints className="size-4 text-[#f2b84b]" aria-hidden="true" />
             My creatures
           </h3>
-          <ul className="space-y-2">
+          <ul className="flex gap-2">
             {myCreatures.map((bp) => (
               <li key={bp.id}>
-                <button type="button" onClick={() => onOpenCreature(bp)} className={cardClass}>
-                  <Pencil className="mt-0.5 size-4 shrink-0 text-[#f2b84b]" aria-hidden="true" />
-                  <span className="font-serif text-base font-bold">{bp.name}</span>
+                <button type="button" onClick={() => onOpenCreature(bp)} className={chipClass}>
+                  <Pencil className="size-3.5 text-[#f2b84b]" aria-hidden="true" />
+                  {bp.name}
                 </button>
               </li>
             ))}
