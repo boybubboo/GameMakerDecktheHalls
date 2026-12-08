@@ -270,6 +270,20 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     setTime(c);
   };
 
+  const scrubbingRef = useRef(false);
+  const scrubTimer = useRef<number | null>(null);
+  // Jump to a time and let a short burst of audio play so the user hears where they are
+  const scrubTo = (t: number) => {
+    seek(t);
+    const a = audioRef.current;
+    if (!a || live.current.playing) return;
+    void a.play().catch(() => undefined);
+    if (scrubTimer.current !== null) window.clearTimeout(scrubTimer.current);
+    scrubTimer.current = window.setTimeout(() => {
+      if (!live.current.playing) a.pause();
+    }, 110);
+  };
+
   // Waveform drawing
   const waveRef = useRef<HTMLCanvasElement | null>(null);
   const lastWordEnd = words.reduce((m, w) => Math.max(m, w.end), 0);
@@ -724,8 +738,21 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 return;
               }
               setMultiSel([]);
+              e.currentTarget.setPointerCapture(e.pointerId);
+              scrubbingRef.current = true;
               const r = e.currentTarget.getBoundingClientRect();
-              seek((e.clientX - r.left) / zoom);
+              scrubTo((e.clientX - r.left) / zoom);
+            }}
+            onPointerMove={(e) => {
+              if (!scrubbingRef.current) return;
+              const r = e.currentTarget.getBoundingClientRect();
+              scrubTo((e.clientX - r.left) / zoom);
+            }}
+            onPointerUp={() => {
+              scrubbingRef.current = false;
+            }}
+            onPointerCancel={() => {
+              scrubbingRef.current = false;
             }}
           >
             {marquee && (
