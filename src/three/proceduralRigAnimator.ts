@@ -34,6 +34,8 @@ import {
   type SpeechVisemeFrame,
 } from '../utils/gibberishSpeech';
 
+import { applyVoiceFace, resetVoiceFace, type VoiceOverrideFrame } from './voiceDirector';
+
 export const DEFAULT_SLOT_MOTION_TUNING: SlotMotionTuning = {
   speedMultiplier: 1.0,
   strideLength: 1.0,
@@ -1545,6 +1547,12 @@ export class ProceduralRigController {
   private readonly speechVisemeFrame: SpeechVisemeFrame = createNeutralSpeechVisemeFrame();
   private speechHeadBobSmooth = 0;
   private speechHeadTiltSmooth = 0;
+  /** When set (Voice studio), drives mouth, face and head directly instead of the live speech bus. */
+  public voiceOverride: VoiceOverrideFrame | null = null;
+  private voiceHeadPitch = 0;
+  private voiceHeadYaw = 0;
+  private voiceHeadRoll = 0;
+  private voiceFaceActive = false;
 
   constructor(
     charRoot: THREE.Object3D,
@@ -2524,7 +2532,37 @@ export class ProceduralRigController {
   public updateSpeechAnimation(dt: number, applyHeadBob = true) {
     const safeDt = Math.min(Math.max(dt, 0.001), 0.1);
     const nowSec = typeof performance !== 'undefined' ? performance.now() / 1000 : Date.now() / 1000;
-    if (this.speechOwnerKey) {
+    const vo = this.voiceOverride;
+    if (vo) {
+      const f = this.speechVisemeFrame;
+      f.isSpeaking = vo.speaking;
+      f.openAh = vo.mouth.openAh;
+      f.roundOo = vo.mouth.roundOo;
+      f.wideEe = vo.mouth.wideEe;
+      f.close = vo.mouth.close;
+      f.smile = Math.max(vo.mouth.smile, vo.face.smile);
+      f.snarl = vo.mouth.snarl;
+      f.headBob = 0;
+      f.headTilt = 0;
+      // Hold the held smile even between words
+      if (!vo.speaking && vo.face.smile > 0.01) {
+        f.isSpeaking = true;
+        f.openAh = 0;
+        f.roundOo = 0;
+        f.wideEe = 0;
+        f.close = 0;
+        f.snarl = 0;
+      }
+      applyVoiceFace(this.charRoot, vo.face);
+      this.voiceFaceActive = true;
+    } else if (this.voiceFaceActive) {
+      resetVoiceFace(this.charRoot);
+      this.voiceFaceActive = false;
+      this.voiceHeadPitch = this.voiceHeadYaw = this.voiceHeadRoll = 0;
+    }
+    if (vo) {
+      // already filled above
+    } else if (this.speechOwnerKey) {
       SpeechVisemeBus.sample(this.speechOwnerKey, nowSec, this.speechVisemeFrame);
     } else {
       this.speechVisemeFrame.isSpeaking = false;
@@ -2552,15 +2590,24 @@ export class ProceduralRigController {
       if (Math.abs(this.speechHeadTiltSmooth) < 1e-4) this.speechHeadTiltSmooth = 0;
     }
 
-    if (!applyHeadBob) return;
-    if (Math.abs(this.speechHeadBobSmooth) < 0.002 && Math.abs(this.speechHeadTiltSmooth) < 0.002) {
+    if (!applyHeadBob && !vo) return;
+    if (!vo && Math.abs(this.speechHeadBobSmooth) < 0.002 && Math.abs(this.speechHeadTiltSmooth) < 0.002) {
       return;
     }
 
     const headScale = THREE.MathUtils.clamp(this.settings.headMotion ?? 1, 0.2, 1.5);
-    const pitchRad = this.speechHeadBobSmooth * 0.085 * headScale;
-    const rollRad = this.speechHeadTiltSmooth * 0.072 * headScale;
-    const yawRad = this.speechHeadTiltSmooth * 0.045 * headScale;
+    let pitchRad = this.speechHeadBobSmooth * 0.085 * headScale;
+    let rollRad = this.speechHeadTiltSmooth * 0.072 * headScale;
+    let yawRad = this.speechHeadTiltSmooth * 0.045 * headScale;
+    if (vo) {
+      this.voiceHeadPitch = THREE.MathUtils.damp(this.voiceHeadPitch, vo.headPitch, 14, safeDt);
+      this.voiceHeadYaw = THREE.MathUtils.damp(this.voiceHeadYaw, vo.headYaw, 10, safeDt);
+      this.voiceHeadRoll = THREE.MathUtils.damp(this.voiceHeadRoll, vo.headRoll, 10, safeDt);
+      pitchRad = this.voiceHeadPitch;
+      yawRad = this.voiceHeadYaw;
+      rollRad = this.voiceHeadRoll;
+      if (Math.abs(pitchRad) < 0.0002 && Math.abs(yawRad) < 0.0002 && Math.abs(rollRad) < 0.0002) return;
+    }
 
     const neckName = this.settings.boneMap.neck;
     const headName = this.settings.boneMap.head;

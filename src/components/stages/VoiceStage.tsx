@@ -1,0 +1,617 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Mic, Pause, Play, Plus, Trash2, Upload, Wand2, ZoomIn, ZoomOut } from 'lucide-react';
+import type { MakerStore } from '../../store/useMakerStore';
+import { RigPreviewStage } from '../shared/RigPreviewStage';
+import type { CustomAssetMeta, CustomRigSettings } from '../../types/maker';
+import { describeTargetKey, listStudioActors } from '../../three/universalMotionAdapter';
+import {
+  DEFAULT_FACE,
+  DEFAULT_HEAD,
+  FACE_SLIDERS,
+  HEAD_SLIDERS,
+  MOOD_PRESETS,
+  MOUTH_SHAPE_KEYS,
+  NEUTRAL_MOUTH,
+  PHONEME_LIBRARY,
+  autoTimeWords,
+  computeEnvelope,
+  findVoicedSpans,
+  getPhoneme,
+  guessPhonemes,
+  makeId,
+  makeWord,
+  resolveMouthAt,
+  sampleKeys,
+  type DialogueWord,
+  type DirectorKey,
+  type FaceParams,
+  type HeadParams,
+  type MouthShape,
+  type VoiceOverrideFrame,
+} from '../../three/voiceDirector';
+
+const DEFAULT_RIG: CustomRigSettings = {
+  mode: 'procedural',
+  boneMap: {},
+  limbSwingAxis: 'auto',
+  armRelaxAngle: 0,
+  armSpreadAngle: 0,
+  idleArmSpreadAngle: 0,
+  mirrorArmRelax: true,
+  mirrorLimbSwing: false,
+  motionStrength: 1,
+  headMotion: 1,
+  facingOffsetDeg: 0,
+};
+
+const WAVE_H = 70;
+const WORD_H = 44;
+const ENVELOPE_PEAK = 0.25;
+
+const MouthIcon: React.FC<{ shape: MouthShape }> = ({ shape }) => {
+  const w = 10 + shape.wideEe * 12 - shape.roundOo * 5 + shape.smile * 2;
+  const h = 1.5 + shape.openAh * 12 + shape.roundOo * 3 - shape.close * 1.2;
+  const curve = shape.smile * 5;
+  return (
+    <svg viewBox="-16 -12 32 24" className="h-9 w-12" aria-hidden="true">
+      <path
+        d={`M ${-w} ${-curve} Q 0 ${h * 1.1 + curve} ${w} ${-curve} Q 0 ${-h * 0.7 + 1} ${-w} ${-curve} Z`}
+        fill="#2b0f12"
+        stroke="#f3ead3"
+        strokeWidth="1.4"
+      />
+      {shape.snarl > 0.3 && <rect x={-w * 0.55} y={-1.5} width={w * 1.1} height={2.2} fill="#f3ead3" />}
+    </svg>
+  );
+};
+
+const Slider: React.FC<{
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  lo?: string;
+  hi?: string;
+  hint?: string;
+  onChange: (v: number) => void;
+}> = ({ label, value, min, max, lo, hi, hint, onChange }) => (
+  <label className="block" title={hint}>
+    <div className="flex justify-between text-sm font-bold text-[#f3ead3]">
+      <span>{label}</span>
+      <span className="tabular-nums text-[#f2b84b]">{value.toFixed(2)}</span>
+    </div>
+    <input
+      type="range"
+      min={min}
+      max={max}
+      step={0.01}
+      value={value}
+      onChange={(e) => onChange(Number(e.target.value))}
+      className="w-full accent-[#f2b84b]"
+    />
+    {(lo || hi) && (
+      <div className="flex justify-between text-xs text-[#f3ead3]/60">
+        <span>{lo}</span>
+        <span>{hi}</span>
+      </div>
+    )}
+  </label>
+);
+
+export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
+  const actors = useMemo(
+    () => listStudioActors(store.currentProject, store.currentLevel, store.customAssets),
+    [store.currentProject, store.currentLevel, store.customAssets]
+  );
+  const [actorId, setActorId] = useState<string>(() => actors[0]?.id ?? '');
+  const actor = actors.find((a) => a.id === actorId) ?? actors[0];
+  const asset: CustomAssetMeta | null = useMemo(() => {
+    if (actor?.target.kind === 'customAsset') {
+      const id = actor.target.assetId;
+      return store.customAssets.find((a) => a.id === id) ?? null;
+    }
+    return null;
+  }, [actor, store.customAssets]);
+
+  const [runtime, setRuntime] = useState<{ boneNames: string[]; rigSettings: CustomRigSettings } | null>(null);
+  useEffect(() => setRuntime(null), [actor?.id]);
+
+  // Audio
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [audioName, setAudioName] = useState('');
+  const [duration, setDuration] = useState(0);
+  const [env, setEnv] = useState<Float32Array | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [zoom, setZoom] = useState(120);
+
+  // Dialogue
+  const [script, setScript] = useState('');
+  const [words, setWords] = useState<DialogueWord[]>([]);
+  const [selWordId, setSelWordId] = useState<string | null>(null);
+  const [selChipId, setSelChipId] = useState<string | null>(null);
+
+  // Performance
+  const [face, setFace] = useState<FaceParams>({ ...DEFAULT_FACE });
+  const [head, setHead] = useState<HeadParams>({ ...DEFAULT_HEAD });
+  const [keys, setKeys] = useState<DirectorKey[]>([]);
+  const [mood, setMood] = useState('neutral');
+
+  const selWord = words.find((w) => w.id === selWordId) ?? null;
+  const selChip = selWord?.chips.find((c) => c.id === selChipId) ?? selWord?.chips[0] ?? null;
+  const selShape: MouthShape = selChip ? selChip.custom ?? getPhoneme(selChip.phoneme).shape : NEUTRAL_MOUTH;
+
+  const frameRef = useRef<VoiceOverrideFrame | null>(null);
+  const captureLivePoseRef = useRef<never>(null);
+  const live = useRef({ words, selChipShape: selShape as MouthShape | null, face, head, keys, env, playing, time });
+  live.current = { words, selChipShape: selWord ? selShape : null, face, head, keys, env, playing, time };
+
+  const loadAudio = useCallback(async (file: File) => {
+    const url = URL.createObjectURL(file);
+    setAudioUrl((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return url;
+    });
+    setAudioName(file.name);
+    setPlaying(false);
+    setTime(0);
+    try {
+      const ctx = new AudioContext();
+      const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+      setDuration(buf.duration);
+      setEnv(computeEnvelope(buf.getChannelData(0), buf.sampleRate));
+      void ctx.close();
+    } catch {
+      setEnv(null);
+    }
+  }, []);
+
+  // Playback clock and per-frame direction
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      const a = audioRef.current;
+      const L = live.current;
+      const t = a && L.playing ? a.currentTime : L.time;
+      if (a && L.playing) {
+        setTime(t);
+        if (a.ended) setPlaying(false);
+      }
+      let f = L.face;
+      let h = L.head;
+      if (L.keys.length) {
+        const s = sampleKeys(L.keys, t);
+        f = s.face;
+        h = s.head;
+      }
+      let mouth: MouthShape = NEUTRAL_MOUTH;
+      let speaking = false;
+      let energy = 0;
+      if (L.playing) {
+        const r = resolveMouthAt(L.words, t);
+        mouth = r.shape;
+        speaking = r.speaking;
+        if (L.env && speaking) {
+          const i = Math.min(L.env.length - 1, Math.floor(t * 100));
+          energy = Math.min(1, (L.env[i] ?? 0) / ENVELOPE_PEAK);
+        } else if (speaking) energy = 0.6;
+      } else if (L.selChipShape) {
+        mouth = L.selChipShape;
+        speaking = true;
+      }
+      const pitch = -h.lookPitch * 0.35 + Math.sin(t * 7.3) * energy * h.nod * 0.07 + energy * h.nod * 0.04;
+      const yaw = h.lookYaw * 0.5 + Math.sin(t * 1.9) * energy * h.turn * 0.12;
+      const roll = h.lean * 0.25 + Math.sin(t * 2.7 + 1) * energy * h.tilt * 0.1;
+      frameRef.current = { speaking, mouth, face: f, headPitch: pitch, headYaw: yaw, headRoll: roll };
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      frameRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const a = audioRef.current;
+    if (!a) return;
+    if (playing) void a.play().catch(() => setPlaying(false));
+    else a.pause();
+  }, [playing]);
+
+  const seek = (t: number) => {
+    const c = Math.max(0, Math.min(duration || t, t));
+    if (audioRef.current) audioRef.current.currentTime = c;
+    setTime(c);
+  };
+
+  // Waveform drawing
+  const waveRef = useRef<HTMLCanvasElement | null>(null);
+  const totalW = Math.max(600, Math.ceil(duration * zoom));
+  useEffect(() => {
+    const c = waveRef.current;
+    if (!c) return;
+    c.width = totalW;
+    c.height = WAVE_H;
+    const g = c.getContext('2d');
+    if (!g) return;
+    g.clearRect(0, 0, totalW, WAVE_H);
+    if (!env) return;
+    g.fillStyle = '#4fb59a';
+    for (let x = 0; x < totalW; x++) {
+      const i0 = Math.floor((x / zoom) * 100);
+      const i1 = Math.max(i0 + 1, Math.floor(((x + 1) / zoom) * 100));
+      let m = 0;
+      for (let i = i0; i < i1 && i < env.length; i++) m = Math.max(m, env[i]);
+      const h = Math.min(WAVE_H, (m / ENVELOPE_PEAK) * WAVE_H);
+      g.fillRect(x, (WAVE_H - h) / 2, 1, Math.max(1, h));
+    }
+  }, [env, zoom, totalW]);
+
+  const updateWord = (id: string, patch: Partial<DialogueWord>) =>
+    setWords((ws) => ws.map((w) => (w.id === id ? { ...w, ...patch } : w)));
+
+  const dragEdge = (e: React.PointerEvent, w: DialogueWord, edge: 'start' | 'end') => {
+    e.stopPropagation();
+    const startX = e.clientX;
+    const orig = w[edge];
+    const move = (ev: PointerEvent) => {
+      const v = Math.max(0, orig + (ev.clientX - startX) / zoom);
+      if (edge === 'start') updateWord(w.id, { start: Math.min(v, w.end - 0.03) });
+      else updateWord(w.id, { end: Math.max(v, w.start + 0.03) });
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
+  const autoTime = () => {
+    const spans = env ? findVoicedSpans(env) : [];
+    const ws = autoTimeWords(script, spans, duration);
+    setWords(ws);
+    setSelWordId(ws[0]?.id ?? null);
+    setSelChipId(null);
+  };
+
+  const assignPhoneme = (phoneme: string) => {
+    if (!selWord || !selChip) return;
+    updateWord(selWord.id, {
+      chips: selWord.chips.map((c) => (c.id === selChip.id ? { ...c, phoneme, custom: undefined } : c)),
+    });
+  };
+  const setCustom = (key: keyof MouthShape, v: number) => {
+    if (!selWord || !selChip) return;
+    updateWord(selWord.id, {
+      chips: selWord.chips.map((c) => (c.id === selChip.id ? { ...c, custom: { ...selShape, [key]: v } } : c)),
+    });
+  };
+
+  const applyMood = (id: string) => {
+    const m = MOOD_PRESETS.find((p) => p.id === id);
+    if (!m) return;
+    setMood(id);
+    setFace({ ...m.face });
+    setHead((h) => ({ ...h, ...m.head }));
+  };
+  const addKey = () =>
+    setKeys((ks) =>
+      [...ks.filter((k) => Math.abs(k.t - time) > 0.05), { id: makeId('k'), t: time, face: { ...face }, head: { ...head } }].sort(
+        (a, b) => a.t - b.t
+      )
+    );
+
+  const fmt = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
+  const panel = 'flex w-64 shrink-0 flex-col gap-3 overflow-y-auto rounded-2xl bg-[#16302a] p-3 text-[#f3ead3]';
+  const btn =
+    'inline-flex items-center gap-2 rounded-xl bg-[#16302a] px-3 py-2 text-sm font-bold text-[#f3ead3] hover:ring-2 hover:ring-[#f2b84b] focus-visible:outline-2 focus-visible:outline-[#f2b84b]';
+
+  return (
+    <div className="flex size-full flex-col gap-2 p-3 pt-16 text-[#f3ead3]">
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          aria-label="Character"
+          value={actor?.id ?? ''}
+          onChange={(e) => setActorId(e.target.value)}
+          className="rounded-xl bg-[#16302a] px-3 py-2 text-sm font-bold"
+        >
+          {actors.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.label}
+            </option>
+          ))}
+        </select>
+        <label className={`${btn} cursor-pointer`}>
+          <Upload className="size-4" aria-hidden="true" />
+          {audioName || 'Load voice-over'}
+          <input
+            type="file"
+            accept="audio/*"
+            className="sr-only"
+            onChange={(e) => e.target.files?.[0] && void loadAudio(e.target.files[0])}
+          />
+        </label>
+        <button type="button" className={btn} disabled={!audioUrl} onClick={() => setPlaying((p) => !p)}>
+          {playing ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
+          {playing ? 'Pause' : 'Play'}
+        </button>
+        <span className="tabular-nums text-sm text-[#f2b84b]">
+          {fmt(time)} / {fmt(duration)}
+        </span>
+        <div className="ml-auto flex items-center gap-1">
+          <button type="button" className={btn} aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(30, z / 1.4))}>
+            <ZoomOut className="size-4" aria-hidden="true" />
+          </button>
+          <button type="button" className={btn} aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(900, z * 1.4))}>
+            <ZoomIn className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+        {audioUrl && (
+          <audio
+            ref={audioRef}
+            src={audioUrl}
+            onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+            onEnded={() => setPlaying(false)}
+          />
+        )}
+      </div>
+
+      <div className="flex min-h-0 flex-1 gap-2">
+        <aside className={panel} aria-label="Phoneme library">
+          <h3 className="text-base font-black">Mouth shapes</h3>
+          <p className="text-xs text-[#f3ead3]/70">
+            {selChip ? 'Click a shape to set the selected beat.' : 'Select a word on the timeline, then pick a shape.'}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {PHONEME_LIBRARY.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                disabled={!selChip}
+                onClick={() => assignPhoneme(p.id)}
+                title={p.sounds}
+                aria-pressed={selChip?.phoneme === p.id && !selChip.custom}
+                className={`flex flex-col items-center rounded-xl p-1.5 text-xs font-bold disabled:opacity-40 ${
+                  selChip?.phoneme === p.id && !selChip.custom ? 'bg-[#f2b84b] text-[#0e1d18]' : 'bg-[#0e1d18] hover:ring-2 hover:ring-[#f2b84b]'
+                }`}
+              >
+                <MouthIcon shape={p.shape} />
+                {p.label}
+                <span className="font-normal opacity-70">{p.sounds}</span>
+              </button>
+            ))}
+          </div>
+        </aside>
+
+        <div className="relative min-w-0 flex-1 overflow-hidden rounded-2xl bg-[#0e1d18]">
+          <RigPreviewStage
+            asset={asset}
+            actorTarget={actor?.target ?? null}
+            project={store.currentProject}
+            currentLevel={store.currentLevel}
+            customAssets={store.customAssets}
+            rigSettings={runtime?.rigSettings ?? asset?.rigSettings ?? DEFAULT_RIG}
+            boneNames={runtime?.boneNames ?? asset?.boneNames ?? []}
+            previewSlot="idle"
+            paused={false}
+            showSkeleton={false}
+            cameraPreset="head"
+            cameraResetNonce={0}
+            testOverride={null}
+            highlightBoneName={null}
+            poseMode={false}
+            motionPlaying={false}
+            workingBones={{}}
+            ghostStartPose={null}
+            actorArchetype={actor?.archetype}
+            containerClassName="w-full h-full"
+            onSelectPoseBone={() => {}}
+            onGizmoRotateBone={() => {}}
+            onPlayheadTick={() => {}}
+            captureLivePoseRef={captureLivePoseRef}
+            voiceFrameRef={frameRef}
+            onRuntimeReady={(info) => setRuntime({ boneNames: info.boneNames, rigSettings: info.rigSettings })}
+          />
+          {!audioUrl && (
+            <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-sm font-bold text-[#f3ead3]/80">
+              Load a voice-over to begin. You can still pick a word and try shapes without one.
+            </p>
+          )}
+        </div>
+
+        <aside className={panel} aria-label="Face and head controls">
+          <h3 className="text-base font-black">
+            Mouth{selWord ? ` for "${selWord.text}"` : ''}
+          </h3>
+          {selChip ? (
+            <>
+              {MOUTH_SHAPE_KEYS.map((k) => (
+                <Slider
+                  key={k.key}
+                  label={k.label}
+                  hint={k.hint}
+                  min={0}
+                  max={1.4}
+                  value={selShape[k.key]}
+                  onChange={(v) => setCustom(k.key, v)}
+                />
+              ))}
+              {selChip.custom && (
+                <button type="button" className={btn} onClick={() => assignPhoneme(selChip.phoneme)}>
+                  Reset to library shape
+                </button>
+              )}
+            </>
+          ) : (
+            <p className="text-xs text-[#f3ead3]/70">Select a word to shape its mouth.</p>
+          )}
+
+          <h3 className="mt-2 text-base font-black">Mood</h3>
+          <div className="flex flex-wrap gap-1.5">
+            {MOOD_PRESETS.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                aria-pressed={mood === m.id}
+                onClick={() => applyMood(m.id)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
+                  mood === m.id ? 'bg-[#f2b84b] text-[#0e1d18]' : 'bg-[#0e1d18] hover:ring-2 hover:ring-[#f2b84b]'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          {FACE_SLIDERS.map((s) => (
+            <Slider {...s} value={face[s.key]} onChange={(v) => setFace((f) => ({ ...f, [s.key]: v }))} />
+          ))}
+
+          <h3 className="mt-2 text-base font-black">Head movement</h3>
+          {HEAD_SLIDERS.map((s) => (
+            <Slider {...s} value={head[s.key]} onChange={(v) => setHead((h) => ({ ...h, [s.key]: v }))} />
+          ))}
+          <button type="button" className={btn} onClick={addKey}>
+            <Plus className="size-4" aria-hidden="true" />
+            Set mood and head here
+          </button>
+        </aside>
+      </div>
+
+      <section className="rounded-2xl bg-[#16302a] p-2" aria-label="Dialogue timeline">
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <Mic className="size-4 text-[#f2b84b]" aria-hidden="true" />
+          <input
+            value={script}
+            onChange={(e) => setScript(e.target.value)}
+            placeholder="Type or paste what he says"
+            aria-label="Dialogue script"
+            className="min-w-60 flex-1 rounded-xl bg-[#0e1d18] px-3 py-2 text-sm"
+          />
+          <button type="button" className={btn} disabled={!script.trim()} onClick={autoTime}>
+            <Wand2 className="size-4" aria-hidden="true" />
+            Break into words
+          </button>
+          {selWord && (
+            <>
+              <input
+                value={selWord.text}
+                aria-label="Selected word"
+                onChange={(e) => updateWord(selWord.id, { text: e.target.value })}
+                className="w-28 rounded-xl bg-[#0e1d18] px-3 py-2 text-sm"
+              />
+              <button
+                type="button"
+                className={btn}
+                onClick={() =>
+                  updateWord(selWord.id, { chips: guessPhonemes(selWord.text).map((phoneme) => ({ id: makeId('c'), phoneme })) })
+                }
+              >
+                Re-guess shapes
+              </button>
+              {selWord.chips.map((c, i) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={c.id === selChip?.id}
+                  onClick={() => setSelChipId(c.id)}
+                  className={`rounded-lg px-2 py-1 text-xs font-bold ${
+                    c.id === selChip?.id ? 'bg-[#f2b84b] text-[#0e1d18]' : 'bg-[#0e1d18]'
+                  }`}
+                >
+                  {i + 1}: {getPhoneme(c.phoneme).label}
+                  {c.custom ? '*' : ''}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={btn}
+                aria-label="Add a mouth shape to this word"
+                onClick={() => updateWord(selWord.id, { chips: [...selWord.chips, { id: makeId('c'), phoneme: 'rest' }] })}
+              >
+                <Plus className="size-4" aria-hidden="true" />
+              </button>
+              {selWord.chips.length > 1 && selChip && (
+                <button
+                  type="button"
+                  className={btn}
+                  aria-label="Remove this mouth shape"
+                  onClick={() => updateWord(selWord.id, { chips: selWord.chips.filter((c) => c.id !== selChip.id) })}
+                >
+                  <Trash2 className="size-4" aria-hidden="true" />
+                </button>
+              )}
+              <button
+                type="button"
+                className={btn}
+                onClick={() => {
+                  setWords((ws) => ws.filter((w) => w.id !== selWord.id));
+                  setSelWordId(null);
+                }}
+              >
+                Delete word
+              </button>
+            </>
+          )}
+        </div>
+
+        <div className="overflow-x-auto rounded-xl bg-[#0e1d18]">
+          <div
+            className="relative cursor-pointer"
+            style={{ width: totalW, height: WAVE_H + WORD_H + 22 }}
+            onPointerDown={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              seek((e.clientX - r.left) / zoom);
+            }}
+          >
+            <canvas ref={waveRef} className="absolute left-0 top-0" style={{ width: totalW, height: WAVE_H }} />
+            {words.map((w) => (
+              <div
+                key={w.id}
+                role="button"
+                tabIndex={0}
+                aria-label={`Word ${w.text}`}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  setSelWordId(w.id);
+                  setSelChipId(null);
+                  seek(w.start);
+                }}
+                onKeyDown={(e) => e.key === 'Enter' && setSelWordId(w.id)}
+                className={`absolute flex items-center justify-center overflow-hidden rounded-lg border text-xs font-black ${
+                  w.id === selWordId ? 'border-[#f2b84b] bg-[#f2b84b] text-[#0e1d18]' : 'border-[#4fb59a] bg-[#16302a]'
+                }`}
+                style={{ left: w.start * zoom, width: Math.max(8, (w.end - w.start) * zoom), top: WAVE_H + 2, height: WORD_H }}
+              >
+                <span
+                  className="absolute inset-y-0 left-0 w-1.5 cursor-ew-resize bg-black/30"
+                  onPointerDown={(e) => dragEdge(e, w, 'start')}
+                />
+                <span className="truncate px-2">{w.text}</span>
+                <span
+                  className="absolute inset-y-0 right-0 w-1.5 cursor-ew-resize bg-black/30"
+                  onPointerDown={(e) => dragEdge(e, w, 'end')}
+                />
+              </div>
+            ))}
+            {keys.map((k) => (
+              <button
+                key={k.id}
+                type="button"
+                aria-label={`Mood key at ${fmt(k.t)}, press to remove`}
+                title="Mood and head key. Click to remove."
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => setKeys((ks) => ks.filter((x) => x.id !== k.id))}
+                className="absolute size-3.5 rotate-45 bg-[#e8704a]"
+                style={{ left: k.t * zoom - 7, top: WAVE_H + WORD_H + 6 }}
+              />
+            ))}
+            <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-[#f2b84b]" style={{ left: time * zoom }} />
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+};

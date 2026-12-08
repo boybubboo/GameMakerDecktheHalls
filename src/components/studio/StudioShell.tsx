@@ -13,6 +13,7 @@ import {
   Route,
   Rocket,
   Sparkles,
+  Mic,
   Wand2,
   Sprout,
   Tablet,
@@ -34,6 +35,7 @@ import type { WorldDomainId } from '../../types/maker/world';
 import { WorldStage } from '../stages/WorldStage';
 import { MotionStage } from '../stages/MotionStage';
 import { AudioStage } from '../stages/AudioStage';
+import { VoiceStage } from '../stages/VoiceStage';
 import { DesignStudio } from '../../design/DesignStudio';
 import { SiteMap } from '../../design/SiteMap';
 import { MagicDrawer, type MagicTopic } from './MagicDrawer';
@@ -112,7 +114,7 @@ export function StudioShell({
   }, [inCharacters]);
   const [characterPreset, setCharacterPreset] = useState<CharacterPresetId | null>(null);
   const [makerLoadCount, setMakerLoadCount] = useState(0);
-  const [lifeTab, setLifeTab] = useState<'motion' | 'audio'>('motion');
+  const [lifeTab, setLifeTab] = useState<'motion' | 'voice' | 'audio'>('motion');
   const inLife = hasProject && area === 'life';
   const inLook = hasProject && area === 'look';
   const [magicOpen, setMagicOpen] = useState(false);
@@ -328,8 +330,8 @@ export function StudioShell({
               )
             ) : inLife ? (
               <div className="relative size-full">
-                <div className="absolute right-3 top-2 z-20 flex w-[19rem] items-center justify-center gap-3" role="group" aria-label="Life tools">
-                  {([['motion', 'Motion', Zap], ['audio', 'Sound', Sparkles]] as const).map(([id, label, Icon]) => (
+                <div className="absolute right-3 top-2 z-20 flex w-[28rem] items-center justify-center gap-3" role="group" aria-label="Life tools">
+                  {([['motion', 'Motion', Zap], ['voice', 'Voice', Mic], ['audio', 'Sound', Sparkles]] as const).map(([id, label, Icon]) => (
                     <button
                       key={id}
                       type="button"
@@ -345,7 +347,7 @@ export function StudioShell({
                   ))}
                 </div>
                 <div className={`dark size-full overflow-hidden rounded-3xl bg-[#0e1d18]/90 ${lifeTab === 'motion' ? 'lg:[&>div>div:first-child]:pr-[21rem]' : ''}`}>
-                  {lifeTab === 'motion' ? <MotionStage store={store} /> : <AudioStage store={store} />}
+                  {lifeTab === 'motion' ? <MotionStage store={store} /> : lifeTab === 'voice' ? <VoiceStage store={store} /> : <AudioStage store={store} />}
                 </div>
               </div>
             ) : inLook ? (

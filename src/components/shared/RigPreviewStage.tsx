@@ -25,6 +25,7 @@ import {
   getBoneWorldPosition,
   type RigTestOverride,
 } from '../../three/proceduralRigAnimator';
+import type { VoiceOverrideFrame } from '../../three/voiceDirector';
 import { createWarmDrinkCupMesh } from '../../three/procedural/warmDrinkCup';
 import {
   clampBoneAnglesToBiomechanics,
@@ -67,7 +68,7 @@ import { buildQuickJointList } from './MotionEditorPanel';
 
 export type PropGizmoMode = 'translate' | 'rotate' | 'scale';
 
-export type StageCameraPreset = 'front' | 'side' | 'back' | 'threeQuarter';
+export type StageCameraPreset = 'front' | 'side' | 'back' | 'threeQuarter' | 'head';
 export type GizmoAxisFilter = 'all' | 'X' | 'Y' | 'Z';
 
 export interface OnionSkinPose {
@@ -339,6 +340,8 @@ export interface RigPreviewStageProps {
   }) => void;
   onDriverChange?: (label: string) => void;
   onTestStatusChange?: (status: string | null) => void;
+  /** Voice studio: per-frame mouth, face and head direction pushed into the rig. */
+  voiceFrameRef?: React.MutableRefObject<VoiceOverrideFrame | null>;
 }
 
 export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
@@ -385,6 +388,7 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
   onRuntimeReady,
   onDriverChange,
   onTestStatusChange,
+  voiceFrameRef,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<StageRefs | null>(null);
@@ -1234,6 +1238,7 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
 
       try {
         if (inst) {
+          if (inst.proceduralRig) inst.proceduralRig.voiceOverride = voiceFrameRef?.current ?? null;
           if (!cur.paused) {
             inst.update(dt, 1);
           } else if (
@@ -1734,6 +1739,10 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
   ): { pos: THREE.Vector3; target: THREE.Vector3 } => {
     const dist = Math.max(2.3, radius * 3.0);
     const target = center.clone();
+    if (preset === 'head') {
+      target.y = center.y + radius * 0.72;
+      return { pos: new THREE.Vector3(center.x, target.y + radius * 0.04, center.z + Math.max(0.9, radius * 1.05)), target };
+    }
     if (preset === 'front') {
       return { pos: new THREE.Vector3(center.x, center.y + radius * 0.35, center.z + dist), target };
     }
