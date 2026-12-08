@@ -315,8 +315,10 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   };
 
   const autoTime = () => {
-    const spans = env ? findVoicedSpans(env) : [];
-    const ws = autoTimeWords(script, spans, duration);
+  const spans = env ? findVoicedSpans(env) : [];
+  const ws = script.trim()
+    ? autoTimeWords(script, spans, duration)
+    : spans.map(([a, b], i) => makeWord(`word ${i + 1}`, a, b));
     setWords(ws);
     setSelWordId(ws[0]?.id ?? null);
     setSelChipId(null);
@@ -366,6 +368,7 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   };
 
   const startMarquee = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
     const r = e.currentTarget.getBoundingClientRect();
     const x0 = e.clientX - r.left;
     setMarquee({ x0, x1: x0 });
@@ -374,10 +377,11 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       x1 = Math.max(0, Math.min(r.width, ev.clientX - r.left));
       setMarquee({ x0, x1 });
     };
-    const up = () => {
+    const finish = (commit: boolean) => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
-      setMarquee(null);
+      window.removeEventListener('pointercancel', cancel);
+      if (!commit) return;
       const t0 = Math.min(x0, x1) / zoom;
       const t1 = Math.max(x0, x1) / zoom;
       const hit = live.current.words.filter((w) => w.end >= t0 && w.start <= t1).map((w) => w.id);
@@ -385,8 +389,11 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       setSelWordId(hit[0] ?? null);
       setSelChipId(null);
     };
+    const up = () => finish(true);
+    const cancel = () => finish(true);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
   };
 
   const assignPhoneme = (phoneme: string) => {
@@ -640,7 +647,7 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             aria-label="Dialogue script"
             className="min-w-60 flex-1 rounded-xl bg-[#0e1d18] px-3 py-2 text-sm"
           />
-          <button type="button" className={btn} disabled={!script.trim()} onClick={autoTime}>
+          <button type="button" className={btn} disabled={!script.trim() && !env} onClick={autoTime}>
             <Wand2 className="size-4" aria-hidden="true" />
             Break into words
           </button>
@@ -709,7 +716,7 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
         <div className="overflow-x-auto rounded-xl bg-[#0e1d18]">
           <div
-            className={`relative ${marqueeMode ? 'cursor-crosshair' : 'cursor-pointer'}`}
+            className={`relative select-none touch-none ${marqueeMode ? 'cursor-crosshair' : 'cursor-pointer'}`}
             style={{ width: totalW, height: WAVE_H + WORD_H + 22 }}
             onPointerDown={(e) => {
               if (marqueeMode) {
