@@ -2543,6 +2543,13 @@ export class ProceduralRigController {
       f.smile = Math.max(vo.mouth.smile, vo.face.smile);
       f.snarl = vo.mouth.snarl;
       f.teeth = vo.mouth.teeth;
+      f.pursed = vo.mouth.pursed ?? 0;
+      f.upperTeeth = vo.mouth.upperTeeth ?? 0;
+      f.lowerTeeth = vo.mouth.lowerTeeth ?? 0;
+      f.tongueWidth = vo.mouth.tongueWidth ?? 0;
+      f.tongueOut = vo.mouth.tongueOut ?? 0;
+      f.tongueLift = vo.mouth.tongueLift ?? 0;
+      f.tongueTip = vo.mouth.tongueTip ?? 0;
       f.headBob = 0;
       f.headTilt = 0;
       // Hold the held smile even between words
@@ -2554,6 +2561,13 @@ export class ProceduralRigController {
         f.close = 0;
         f.snarl = 0;
         f.teeth = 0;
+        f.pursed = 0;
+        f.upperTeeth = 0;
+        f.lowerTeeth = 0;
+        f.tongueWidth = 0;
+        f.tongueOut = 0;
+        f.tongueLift = 0;
+        f.tongueTip = 0;
       }
       applyVoiceFace(this.charRoot, vo.face);
       this.voiceFaceActive = true;
@@ -2575,6 +2589,13 @@ export class ProceduralRigController {
       this.speechVisemeFrame.smile = 0;
       this.speechVisemeFrame.snarl = 0;
       this.speechVisemeFrame.teeth = 0;
+      this.speechVisemeFrame.pursed = 0;
+      this.speechVisemeFrame.upperTeeth = 0;
+      this.speechVisemeFrame.lowerTeeth = 0;
+      this.speechVisemeFrame.tongueWidth = 0;
+      this.speechVisemeFrame.tongueOut = 0;
+      this.speechVisemeFrame.tongueLift = 0;
+      this.speechVisemeFrame.tongueTip = 0;
       this.speechVisemeFrame.energy = 0;
       this.speechVisemeFrame.headBob = 0;
       this.speechVisemeFrame.headTilt = 0;

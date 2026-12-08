@@ -10,19 +10,54 @@ export interface MouthShape {
   snarl: number;
   /** Teeth reveal only; moves teeth without bending the lips */
   teeth: number;
+  /** Tiny circle lips, like whistling or saying "wow" (0..1) */
+  pursed?: number;
+  /** Upper teeth slide: -1 tucked up out of sight, +1 dropped down */
+  upperTeeth?: number;
+  /** Lower teeth slide: -1 lowered out of sight, +1 raised */
+  lowerTeeth?: number;
+  /** Tongue: -1 thin, +1 thick */
+  tongueWidth?: number;
+  /** Tongue: -1 pulled in, +1 poking out */
+  tongueOut?: number;
+  /** Tongue body: -1 down, +1 up */
+  tongueLift?: number;
+  /** Tongue tip only: -1 down, +1 up */
+  tongueTip?: number;
 }
 
-export const MOUTH_SHAPE_KEYS: { key: keyof MouthShape; label: string; hint: string }[] = [
-  { key: 'openAh', label: 'Jaw open', hint: 'How far the jaw drops' },
-  { key: 'roundOo', label: 'Round lips', hint: 'Pucker, like oo and oh' },
-  { key: 'wideEe', label: 'Wide lips', hint: 'Stretch sideways, like ee' },
-  { key: 'close', label: 'Lips pressed', hint: 'Pressed shut, like m, b, p' },
-  { key: 'smile', label: 'Smile corners', hint: 'Pull the corners up' },
-  { key: 'teeth', label: 'Teeth show', hint: 'Part the teeth only, lips stay put' },
-  { key: 'snarl', label: 'Lip curl', hint: 'Lift the upper lip, like f and v' },
+export interface MouthSliderDef {
+  key: keyof MouthShape;
+  label: string;
+  hint: string;
+  group: 'Lips and jaw' | 'Teeth' | 'Tongue';
+  min: number;
+  max: number;
+  lo?: string;
+  hi?: string;
+}
+
+export const MOUTH_SHAPE_KEYS: MouthSliderDef[] = [
+  { key: 'openAh', label: 'Jaw open', hint: 'How far the jaw drops. Zero is shut.', group: 'Lips and jaw', min: 0, max: 1.4 },
+  { key: 'close', label: 'Lips pressed', hint: 'Pressed shut, like m, b, p. Closes the mouth completely.', group: 'Lips and jaw', min: 0, max: 1 },
+  { key: 'roundOo', label: 'Round lips', hint: 'Pucker, like oo and oh', group: 'Lips and jaw', min: 0, max: 1.4 },
+  { key: 'pursed', label: 'Pursed lips', hint: 'Top and bottom lips small and curled in to a tiny circle, like whistling or wow', group: 'Lips and jaw', min: 0, max: 1 },
+  { key: 'wideEe', label: 'Wide lips', hint: 'Stretch sideways, like ee', group: 'Lips and jaw', min: 0, max: 1.4 },
+  { key: 'smile', label: 'Smile corners', hint: 'Pull the corners up', group: 'Lips and jaw', min: 0, max: 1.4 },
+  { key: 'snarl', label: 'Upper lip curve', hint: 'Left: curls in and down, for a big O. Right: lifts and flares, like f and v', group: 'Lips and jaw', min: -1, max: 1, lo: 'Curl down', hi: 'Lift up' },
+  { key: 'teeth', label: 'Part the teeth', hint: 'Opens the teeth only. The lips stay put', group: 'Teeth', min: 0, max: 1.4 },
+  { key: 'upperTeeth', label: 'Upper teeth', hint: 'Slide the top teeth up to hide them, or down to show them', group: 'Teeth', min: -1, max: 1, lo: 'Hidden', hi: 'Dropped' },
+  { key: 'lowerTeeth', label: 'Lower teeth', hint: 'Slide the bottom teeth down to hide them, or up to show them', group: 'Teeth', min: -1, max: 1, lo: 'Hidden', hi: 'Raised' },
+  { key: 'tongueWidth', label: 'Tongue thickness', hint: 'Thin to thick', group: 'Tongue', min: -1, max: 1, lo: 'Thin', hi: 'Thick' },
+  { key: 'tongueOut', label: 'Tongue in or out', hint: 'Pull the tongue back or poke it out', group: 'Tongue', min: -1, max: 1, lo: 'In', hi: 'Out' },
+  { key: 'tongueLift', label: 'Tongue up or down', hint: 'Raise or lower the whole tongue', group: 'Tongue', min: -1, max: 1, lo: 'Down', hi: 'Up' },
+  { key: 'tongueTip', label: 'Tongue tip only', hint: 'Curl just the tip up or down', group: 'Tongue', min: -1, max: 1, lo: 'Tip down', hi: 'Tip up' },
 ];
 
-export const NEUTRAL_MOUTH: MouthShape = { openAh: 0, roundOo: 0, wideEe: 0, close: 0, smile: 0, snarl: 0, teeth: 0 };
+export const NEUTRAL_MOUTH: MouthShape = {
+  openAh: 0, roundOo: 0, wideEe: 0, close: 0, smile: 0, snarl: 0, teeth: 0,
+  pursed: 0, upperTeeth: 0, lowerTeeth: 0, tongueWidth: 0, tongueOut: 0, tongueLift: 0, tongueTip: 0,
+};
 
 export interface Phoneme {
   id: string;
@@ -30,26 +65,61 @@ export interface Phoneme {
   /** Example sounds, shown on the library card. */
   sounds: string;
   shape: MouthShape;
+  /** Made by the artist rather than shipped with the app */
+  custom?: boolean;
 }
 
 /** The classic Preston Blair / Hanna-Barbera mouth chart, with the extra shapes most lip-sync tools add. */
 export const PHONEME_LIBRARY: Phoneme[] = [
   { id: 'rest', label: 'Rest', sounds: 'silence', shape: { ...NEUTRAL_MOUTH } },
-  { id: 'mbp', label: 'M B P', sounds: 'mom, bop, pup', shape: { openAh: 0, roundOo: 0.05, wideEe: 0, close: 1, smile: 0, snarl: 0, teeth: 0 } },
-  { id: 'ai', label: 'A I', sounds: 'cat, bike, ah', shape: { openAh: 0.95, roundOo: 0, wideEe: 0.15, close: 0, smile: 0, snarl: 0, teeth: 0 } },
-  { id: 'e', label: 'E', sounds: 'bed, yes, eh', shape: { openAh: 0.5, roundOo: 0, wideEe: 0.55, close: 0, smile: 0.1, snarl: 0, teeth: 0 } },
-  { id: 'ee', label: 'EE', sounds: 'feet, me, see', shape: { openAh: 0.2, roundOo: 0, wideEe: 0.95, close: 0, smile: 0.35, snarl: 0, teeth: 0 } },
-  { id: 'o', label: 'O', sounds: 'go, hot, saw', shape: { openAh: 0.6, roundOo: 0.8, wideEe: 0, close: 0, smile: 0, snarl: 0, teeth: 0 } },
-  { id: 'u', label: 'U / OO', sounds: 'you, boot, moon', shape: { openAh: 0.2, roundOo: 1, wideEe: 0, close: 0, smile: 0, snarl: 0, teeth: 0 } },
-  { id: 'wq', label: 'W Q', sounds: 'we, queen, wow', shape: { openAh: 0.15, roundOo: 0.9, wideEe: 0, close: 0.1, smile: 0, snarl: 0, teeth: 0 } },
-  { id: 'fv', label: 'F V', sounds: 'fish, very', shape: { openAh: 0.12, roundOo: 0, wideEe: 0.1, close: 0.3, smile: 0, snarl: 0, teeth: 0.7 } },
-  { id: 'lth', label: 'L TH', sounds: 'lull, think, the', shape: { openAh: 0.4, roundOo: 0, wideEe: 0.25, close: 0, smile: 0, snarl: 0, teeth: 0.2 } },
-  { id: 'sh', label: 'SH CH J', sounds: 'ship, chop, jam', shape: { openAh: 0.28, roundOo: 0.55, wideEe: 0, close: 0, smile: 0, snarl: 0, teeth: 0.15 } },
-  { id: 'cdg', label: 'C D G K N R S T', sounds: 'dog, sit, run', shape: { openAh: 0.28, roundOo: 0, wideEe: 0.45, close: 0, smile: 0.05, snarl: 0, teeth: 0.1 } },
+  { id: 'mbp', label: 'M B P', sounds: 'mom, bop, pup', shape: { ...NEUTRAL_MOUTH, openAh: 0, roundOo: 0.05, wideEe: 0, close: 1, smile: 0, snarl: 0, teeth: 0 } },
+  { id: 'ai', label: 'A I', sounds: 'cat, bike, ah', shape: { ...NEUTRAL_MOUTH, openAh: 0.95, roundOo: 0, wideEe: 0.15, close: 0, smile: 0, snarl: 0, teeth: 0 } },
+  { id: 'e', label: 'E', sounds: 'bed, yes, eh', shape: { ...NEUTRAL_MOUTH, openAh: 0.5, roundOo: 0, wideEe: 0.55, close: 0, smile: 0.1, snarl: 0, teeth: 0 } },
+  { id: 'ee', label: 'EE', sounds: 'feet, me, see', shape: { ...NEUTRAL_MOUTH, openAh: 0.2, roundOo: 0, wideEe: 0.95, close: 0, smile: 0.35, snarl: 0, teeth: 0 } },
+  { id: 'o', label: 'O', sounds: 'go, hot, saw', shape: { ...NEUTRAL_MOUTH, openAh: 0.6, roundOo: 0.8, wideEe: 0, close: 0, smile: 0, snarl: 0, teeth: 0 } },
+  { id: 'oh', label: 'Open O', sounds: 'oh, open, wow', shape: { ...NEUTRAL_MOUTH, openAh: 0.8, roundOo: 0.9, snarl: -0.7, upperTeeth: -1 } },
+  { id: 'pur', label: 'Pursed', sounds: 'whistle, when, who', shape: { ...NEUTRAL_MOUTH, pursed: 1, roundOo: 0.4 } },
+  { id: 'u', label: 'U / OO', sounds: 'you, boot, moon', shape: { ...NEUTRAL_MOUTH, openAh: 0.2, roundOo: 1, wideEe: 0, close: 0, smile: 0, snarl: 0, teeth: 0 } },
+  { id: 'wq', label: 'W Q', sounds: 'we, queen, wow', shape: { ...NEUTRAL_MOUTH, openAh: 0.15, roundOo: 0.9, wideEe: 0, close: 0.1, smile: 0, snarl: 0, teeth: 0 } },
+  { id: 'fv', label: 'F V', sounds: 'fish, very', shape: { ...NEUTRAL_MOUTH, openAh: 0.12, roundOo: 0, wideEe: 0.1, close: 0.3, smile: 0, snarl: 0, teeth: 0.7 } },
+  { id: 'lth', label: 'L TH', sounds: 'lull, think, the', shape: { ...NEUTRAL_MOUTH, openAh: 0.4, roundOo: 0, wideEe: 0.25, close: 0, smile: 0, snarl: 0, teeth: 0.2 } },
+  { id: 'sh', label: 'SH CH J', sounds: 'ship, chop, jam', shape: { ...NEUTRAL_MOUTH, openAh: 0.28, roundOo: 0.55, wideEe: 0, close: 0, smile: 0, snarl: 0, teeth: 0.15 } },
+  { id: 'cdg', label: 'C D G K N R S T', sounds: 'dog, sit, run', shape: { ...NEUTRAL_MOUTH, openAh: 0.28, roundOo: 0, wideEe: 0.45, close: 0, smile: 0.05, snarl: 0, teeth: 0.1 } },
 ];
 
-export function getPhoneme(id: string): Phoneme {
-  return PHONEME_LIBRARY.find((p) => p.id === id) ?? PHONEME_LIBRARY[0];
+export function getPhoneme(id: string, library: Phoneme[] = PHONEME_LIBRARY): Phoneme {
+  return library.find((p) => p.id === id) ?? PHONEME_LIBRARY.find((p) => p.id === id) ?? PHONEME_LIBRARY[0];
+}
+
+export function withDefaults(shape: Partial<MouthShape>): MouthShape {
+  return { ...NEUTRAL_MOUTH, ...shape };
+}
+
+const LIB_KEY = 'voice-phoneme-library-v1';
+
+/** Library as saved by the artist: edited factory shapes plus any custom ones. */
+export function loadSavedLibrary(): Phoneme[] {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(LIB_KEY) : null;
+    if (!raw) return PHONEME_LIBRARY.map((p) => ({ ...p, shape: { ...p.shape } }));
+    const saved = JSON.parse(raw) as { id: string; label: string; sounds: string; shape: Partial<MouthShape>; custom?: boolean }[];
+    const out: Phoneme[] = PHONEME_LIBRARY.map((p) => {
+      const hit = saved.find((s) => s.id === p.id);
+      return { ...p, shape: hit ? withDefaults(hit.shape) : { ...p.shape } };
+    });
+    saved.filter((s) => s.custom).forEach((s) => out.push({ id: s.id, label: s.label, sounds: s.sounds, shape: withDefaults(s.shape), custom: true }));
+    return out;
+  } catch {
+    return PHONEME_LIBRARY.map((p) => ({ ...p, shape: { ...p.shape } }));
+  }
+}
+
+export function saveLibraryAsDefault(lib: Phoneme[]): void {
+  try {
+    localStorage.setItem(LIB_KEY, JSON.stringify(lib));
+  } catch {
+    /* storage full or blocked */
+  }
 }
 
 /** Turns a written word into a rough run of mouth shapes. Good enough as a first pass the artist then corrects. */
@@ -82,6 +152,7 @@ export function guessPhonemes(rawWord: string): string[] {
     else if (c === 'a') push('ai');
     else if (c === 'e') push('e');
     else if (c === 'i') push('e');
+    else if (c === 'y') push(i === w.length - 1 ? 'ee' : 'e');
     else if (c === 'o') push('o');
     else if (c === 'u') push('u');
     else if ('j'.includes(c)) push('sh');
@@ -275,6 +346,8 @@ export function resetVoiceFace(root: THREE.Object3D): void {
 export interface PhonemeChip {
   id: string;
   phoneme: string;
+  /** Share of the word's time this shape holds, default 1 */
+  weight?: number;
   /** Custom mouth shape for this one beat; overrides the library shape. */
   custom?: MouthShape;
 }
@@ -290,14 +363,20 @@ export interface DialogueWord {
 let uid = 0;
 export const makeId = (p: string) => `${p}${Date.now().toString(36)}${(uid++).toString(36)}`;
 
+const VOWEL_SHAPES = new Set(['ai', 'e', 'ee', 'o', 'oh', 'u']);
+
+/** Vowels hold longer than consonants, so they get a bigger share of the word. */
+export function phonemeWeight(id: string): number {
+  return VOWEL_SHAPES.has(id) ? 2 : 1;
+}
+
+/** Splits a word into one chip per sound, each sized by how long that sound naturally lasts. */
+export function chipsForWord(text: string): PhonemeChip[] {
+  return guessPhonemes(text).map((phoneme) => ({ id: makeId('c'), phoneme, weight: phonemeWeight(phoneme) }));
+}
+
 export function makeWord(text: string, start: number, end: number): DialogueWord {
-  return {
-    id: makeId('w'),
-    text,
-    start,
-    end,
-    chips: guessPhonemes(text).map((phoneme) => ({ id: makeId('c'), phoneme })),
-  };
+  return { id: makeId('w'), text, start, end, chips: chipsForWord(text) };
 }
 
 /** Loudness envelope at 100 samples a second. */
@@ -370,14 +449,27 @@ export function autoTimeWords(script: string, spans: [number, number][], duratio
   });
 }
 
-export function resolveMouthAt(words: DialogueWord[], t: number): { shape: MouthShape; speaking: boolean; wordStart: number } {
+/** Which chip is sounding at time t inside a word, using each chip's weight. */
+export function chipIndexAt(w: DialogueWord, t: number): number {
+  const total = w.chips.reduce((sum, c) => sum + (c.weight ?? 1), 0) || 1;
+  let pos = ((t - w.start) / Math.max(1e-3, w.end - w.start)) * total;
+  for (let i = 0; i < w.chips.length; i++) {
+    pos -= w.chips[i].weight ?? 1;
+    if (pos < 0) return i;
+  }
+  return Math.max(0, w.chips.length - 1);
+}
+
+export function resolveMouthAt(
+  words: DialogueWord[],
+  t: number,
+  library: Phoneme[] = PHONEME_LIBRARY,
+): { shape: MouthShape; speaking: boolean; wordStart: number } {
   for (const w of words) {
     if (t >= w.start && t < w.end) {
-      const n = Math.max(1, w.chips.length);
-      const idx = Math.min(n - 1, Math.floor(((t - w.start) / Math.max(1e-3, w.end - w.start)) * n));
-      const chip = w.chips[idx];
-      const shape = chip?.custom ?? getPhoneme(chip?.phoneme ?? 'rest').shape;
-      return { shape, speaking: true, wordStart: w.start };
+      const chip = w.chips[chipIndexAt(w, t)];
+      const shape = chip?.custom ?? getPhoneme(chip?.phoneme ?? 'rest', library).shape;
+      return { shape: withDefaults(shape), speaking: true, wordStart: w.start };
     }
   }
   return { shape: NEUTRAL_MOUTH, speaking: false, wordStart: -10 };

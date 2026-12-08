@@ -45,6 +45,13 @@ export interface MouthAnimTargets {
   curSmile: number;
   curSnarl: number;
   curTeeth: number;
+  curPursed: number;
+  curUpperTeeth: number;
+  curLowerTeeth: number;
+  curTongueWidth: number;
+  curTongueOut: number;
+  curTongueLift: number;
+  curTongueTip: number;
   hasActiveTarget: boolean;
 }
 
@@ -256,6 +263,13 @@ export function collectMouthAnimTargets(root: THREE.Object3D): MouthAnimTargets 
     curSmile: 0,
     curSnarl: 0,
     curTeeth: 0,
+    curPursed: 0,
+    curUpperTeeth: 0,
+    curLowerTeeth: 0,
+    curTongueWidth: 0,
+    curTongueOut: 0,
+    curTongueLift: 0,
+    curTongueTip: 0,
     hasActiveTarget,
   };
 }
@@ -277,12 +291,20 @@ export function applySpeechVisemeToMouth(
   const tgtClose = frame.isSpeaking ? THREE.MathUtils.clamp(frame.close, 0, 1) : 0;
   // Pressed lips win: as the close value rises, every opening shape fades out so the mouth shuts completely
   const openFade = 1 - tgtClose;
-  const tgtOpenAh = frame.isSpeaking ? THREE.MathUtils.clamp(frame.openAh, 0, 1) * openFade : 0;
-  const tgtRoundOo = frame.isSpeaking ? THREE.MathUtils.clamp(frame.roundOo, 0, 1) * openFade : 0;
-  const tgtWideEe = frame.isSpeaking ? THREE.MathUtils.clamp(frame.wideEe, 0, 1) * openFade : 0;
-  const tgtSmile = frame.isSpeaking ? THREE.MathUtils.clamp(frame.smile, 0, 1) : 0;
-  const tgtSnarl = frame.isSpeaking ? THREE.MathUtils.clamp(frame.snarl, 0, 1) * openFade : 0;
-  const tgtTeeth = frame.isSpeaking ? THREE.MathUtils.clamp(frame.teeth ?? 0, 0, 1) * openFade : 0;
+  const pursedIn = frame.isSpeaking ? THREE.MathUtils.clamp(frame.pursed ?? 0, 0, 1) : 0;
+  const tgtOpenAh = frame.isSpeaking ? THREE.MathUtils.clamp(frame.openAh, 0, 1.4) * openFade * (1 - pursedIn * 0.85) : 0;
+  // Pursed lips are a tight tiny circle: extra pucker, a mostly shut jaw and no sideways stretch
+  const tgtRoundOo = frame.isSpeaking ? THREE.MathUtils.clamp(frame.roundOo + pursedIn * 0.9, 0, 1.4) * openFade : 0;
+  const tgtWideEe = frame.isSpeaking ? THREE.MathUtils.clamp(frame.wideEe, 0, 1.4) * openFade * (1 - pursedIn) : 0;
+  const tgtSmile = frame.isSpeaking ? THREE.MathUtils.clamp(frame.smile, 0, 1.4) * (1 - pursedIn * 0.8) : 0;
+  const tgtSnarl = frame.isSpeaking ? THREE.MathUtils.clamp(frame.snarl, -1, 1) * openFade : 0;
+  const tgtTeeth = frame.isSpeaking ? THREE.MathUtils.clamp(frame.teeth ?? 0, 0, 1.4) * openFade : 0;
+  const tgtUpperTeeth = frame.isSpeaking ? THREE.MathUtils.clamp(frame.upperTeeth ?? 0, -1, 1) : 0;
+  const tgtLowerTeeth = frame.isSpeaking ? THREE.MathUtils.clamp(frame.lowerTeeth ?? 0, -1, 1) : 0;
+  const tgtTongueWidth = frame.isSpeaking ? THREE.MathUtils.clamp(frame.tongueWidth ?? 0, -1, 1) : 0;
+  const tgtTongueOut = frame.isSpeaking ? THREE.MathUtils.clamp(frame.tongueOut ?? 0, -1, 1) : 0;
+  const tgtTongueLift = frame.isSpeaking ? THREE.MathUtils.clamp(frame.tongueLift ?? 0, -1, 1) : 0;
+  const tgtTongueTip = frame.isSpeaking ? THREE.MathUtils.clamp(frame.tongueTip ?? 0, -1, 1) : 0;
 
   // Snappy attack so consonant/vowel transitions read crisply; smooth release back to neutral
   const dampRate = (cur: number, tgt: number) => (tgt > cur ? 24 : 15);
@@ -295,6 +317,13 @@ export function applySpeechVisemeToMouth(
   targets.curSnarl = THREE.MathUtils.damp(targets.curSnarl, tgtSnarl, dampRate(targets.curSnarl, tgtSnarl), safeDt);
 
   targets.curTeeth = THREE.MathUtils.damp(targets.curTeeth, tgtTeeth, dampRate(targets.curTeeth, tgtTeeth), safeDt);
+  targets.curPursed = THREE.MathUtils.damp(targets.curPursed, pursedIn, 24, safeDt);
+  targets.curUpperTeeth = THREE.MathUtils.damp(targets.curUpperTeeth, tgtUpperTeeth, 24, safeDt);
+  targets.curLowerTeeth = THREE.MathUtils.damp(targets.curLowerTeeth, tgtLowerTeeth, 24, safeDt);
+  targets.curTongueWidth = THREE.MathUtils.damp(targets.curTongueWidth, tgtTongueWidth, 24, safeDt);
+  targets.curTongueOut = THREE.MathUtils.damp(targets.curTongueOut, tgtTongueOut, 24, safeDt);
+  targets.curTongueLift = THREE.MathUtils.damp(targets.curTongueLift, tgtTongueLift, 24, safeDt);
+  targets.curTongueTip = THREE.MathUtils.damp(targets.curTongueTip, tgtTongueTip, 24, safeDt);
 
   // Snap tiny residuals cleanly to exact 0 when silent so resting pose stays pristine
   if (!frame.isSpeaking) {
@@ -304,7 +333,10 @@ export function applySpeechVisemeToMouth(
     if (targets.curRoundOo < 1e-4) targets.curRoundOo = 0;
     if (targets.curWideEe < 1e-4) targets.curWideEe = 0;
     if (targets.curSmile < 1e-4) targets.curSmile = 0;
-    if (targets.curSnarl < 1e-4) targets.curSnarl = 0;
+    if (Math.abs(targets.curSnarl) < 1e-4) targets.curSnarl = 0;
+    for (const k of ['curPursed', 'curUpperTeeth', 'curLowerTeeth', 'curTongueWidth', 'curTongueOut', 'curTongueLift', 'curTongueTip'] as const) {
+      if (Math.abs(targets[k]) < 1e-4) targets[k] = 0;
+    }
   }
 
   // 1. Update GPU morph target influences on OrganicBodyMesh, Mouth3DUpperTeeth, Mouth3DLowerTeeth & Mouth3DTongue
@@ -357,7 +389,7 @@ export function applySpeechVisemeToMouth(
       targets.curClose * 0.001;
     targets.upperTeeth.position.set(
       targets.upperTeethRestPos.x,
-      targets.upperTeethRestPos.y + upperLiftY,
+      targets.upperTeethRestPos.y + upperLiftY + targets.curUpperTeeth * -dropHeight * 0.9,
       targets.upperTeethRestPos.z + upperFwdZ
     );
     targets.upperTeeth.rotation.x =
@@ -377,7 +409,7 @@ export function applySpeechVisemeToMouth(
   if (targets.lowerTeeth) {
     targets.lowerTeeth.position.set(
       targets.lowerTeethRestPos.x,
-      targets.lowerTeethRestPos.y + netLowerRigidY,
+      targets.lowerTeethRestPos.y + netLowerRigidY + targets.curLowerTeeth * dropHeight * 0.9,
       targets.lowerTeethRestPos.z -
         targets.curOpenAh * (openTravel * 0.04) +
         targets.curRoundOo * 0.001 -
@@ -406,11 +438,19 @@ export function applySpeechVisemeToMouth(
       targets.tongueRestPos.y + tongueY,
       targets.tongueRestPos.z + tongueZ
     );
+    targets.tongue.position.y += targets.curTongueLift * dropHeight * 0.5;
+    targets.tongue.position.z += targets.curTongueOut * openTravel * 0.9;
     targets.tongue.rotation.x =
       targets.tongueRestRotX +
       targets.curOpenAh * 0.12 -
       targets.curWideEe * 0.1 -
-      targets.curClose * 0.06;
+      targets.curClose * 0.06 -
+      targets.curTongueTip * 0.5;
+    const restScale = targets.tongue.userData._mouthAnimRestScale as THREE.Vector3 | undefined;
+    if (restScale) {
+      const wide = 1 + targets.curTongueWidth * 0.45;
+      targets.tongue.scale.set(restScale.x * wide, restScale.y * (1 + targets.curTongueWidth * 0.3), restScale.z);
+    }
   }
 
   // 3. Fallback for legacy non-recessed flat/open mouths (only when no sculpted morph targets exist)

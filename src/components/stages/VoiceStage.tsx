@@ -16,17 +16,20 @@ import {
   autoTimeWords,
   computeEnvelope,
   findVoicedSpans,
+  chipsForWord,
   getPhoneme,
-  guessPhonemes,
+  loadSavedLibrary,
   makeId,
   makeWord,
   resolveMouthAt,
+  saveLibraryAsDefault,
   sampleKeys,
   type DialogueWord,
   type DirectorKey,
   type FaceParams,
   type HeadParams,
   type MouthShape,
+  type Phoneme,
   type VoiceOverrideFrame,
 } from '../../three/voiceDirector';
 
@@ -45,12 +48,13 @@ const DEFAULT_RIG: CustomRigSettings = {
 };
 
 const WAVE_H = 70;
-const WORD_H = 44;
+const WORD_H = 64;
 const ENVELOPE_PEAK = 0.25;
 
 const MouthIcon: React.FC<{ shape: MouthShape }> = ({ shape }) => {
-  const w = 10 + shape.wideEe * 12 - shape.roundOo * 5 + shape.smile * 2;
-  const h = 1.5 + shape.openAh * 12 + shape.roundOo * 3 - shape.close * 1.2;
+  const pur = shape.pursed ?? 0;
+  const w = Math.max(3, 10 + shape.wideEe * 12 - shape.roundOo * 5 + shape.smile * 2 - pur * 5);
+  const h = Math.max(0.6, 1.5 + shape.openAh * 12 + shape.roundOo * 3 - shape.close * 1.2 + pur * 2);
   const curve = shape.smile * 5;
   return (
     <svg viewBox="-16 -12 32 24" className="h-9 w-12" aria-hidden="true">
@@ -60,7 +64,7 @@ const MouthIcon: React.FC<{ shape: MouthShape }> = ({ shape }) => {
         stroke="#f3ead3"
         strokeWidth="1.4"
       />
-      {shape.teeth > 0.3 && <rect x={-w * 0.55} y={-1.5} width={w * 1.1} height={2.2} fill="#f3ead3" />}
+      {shape.teeth > 0.3 && (shape.upperTeeth ?? 0) > -0.5 && <rect x={-w * 0.55} y={-1.5} width={w * 1.1} height={2.2} fill="#f3ead3" />}
     </svg>
   );
 };
@@ -144,12 +148,16 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
   const selWord = words.find((w) => w.id === selWordId) ?? null;
   const selChip = selWord?.chips.find((c) => c.id === selChipId) ?? selWord?.chips[0] ?? null;
-  const selShape: MouthShape = selChip ? selChip.custom ?? getPhoneme(selChip.phoneme).shape : NEUTRAL_MOUTH;
+  const [library, setLibrary] = useState<Phoneme[]>(() => loadSavedLibrary());
+  const [activePhonemeId, setActivePhonemeId] = useState('rest');
+  const [libMsg, setLibMsg] = useState('');
+  const activePhoneme = library.find((p) => p.id === activePhonemeId) ?? library[0];
+  const selShape: MouthShape = activePhoneme?.shape ?? NEUTRAL_MOUTH;
 
   const frameRef = useRef<VoiceOverrideFrame | null>(null);
   const captureLivePoseRef = useRef<never>(null);
-  const live = useRef({ words, selChipShape: selShape as MouthShape | null, face, head, keys, env, playing, time });
-  live.current = { words, selChipShape: selWord ? selShape : null, face, head, keys, env, playing, time };
+  const live = useRef({ words, library, selChipShape: selShape as MouthShape | null, face, head, keys, env, playing, time });
+  live.current = { words, library, selChipShape: selShape, face, head, keys, env, playing, time };
 
   const loadAudio = useCallback(async (file: File) => {
     const url = URL.createObjectURL(file);
@@ -233,7 +241,7 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       let speaking = false;
       let energy = 0;
       if (L.playing) {
-        const r = resolveMouthAt(L.words, t);
+        const r = resolveMouthAt(L.words, t, L.library);
         mouth = r.shape;
         speaking = r.speaking;
         if (L.env && speaking) {
@@ -365,22 +373,28 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     setSelWordId(fresh[0].id);
     setSelChipId(null);
   };
-  const onTimelineKey = (e: React.KeyboardEvent) => {
-    const tag = (e.target as HTMLElement).tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-    const mod = e.metaKey || e.ctrlKey;
-    if (e.key === 'Delete' || e.key === 'Backspace') {
-      e.preventDefault();
-      deleteSelected();
-    } else if (mod && e.key.toLowerCase() === 'c') {
-      e.preventDefault();
-      copySelected();
-    } else if (mod && e.key.toLowerCase() === 'v') {
-      e.preventDefault();
-      pasteClip();
-    }
-  };
-
+  const actionsRef = useRef({ deleteSelected, copySelected, pasteClip });
+  actionsRef.current = { deleteSelected, copySelected, pasteClip };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const tag = el?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
+      const mod = e.metaKey || e.ctrlKey;
+      const a = actionsRef.current;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        a.deleteSelected();
+      } else if (mod && e.key.toLowerCase() === 'c') {
+        a.copySelected();
+      } else if (mod && e.key.toLowerCase() === 'v') {
+        e.preventDefault();
+        a.pasteClip();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const startMarquee = (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     const r = e.currentTarget.getBoundingClientRect();
@@ -410,19 +424,42 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     window.addEventListener('pointercancel', cancel);
   };
 
+  const pickPhoneme = (id: string) => {
+    setActivePhonemeId(id);
+    if (selWord && selChip) assignPhoneme(id);
+  };
+  const setLibShape = (key: keyof MouthShape, v: number) =>
+    setLibrary((lib) => lib.map((p) => (p.id === activePhonemeId ? { ...p, shape: { ...p.shape, [key]: v } } : p)));
+  const resetPhoneme = () => {
+    const factory = PHONEME_LIBRARY.find((p) => p.id === activePhonemeId);
+    setLibrary((lib) =>
+      lib.map((p) => (p.id === activePhonemeId ? { ...p, shape: factory ? { ...factory.shape } : { ...NEUTRAL_MOUTH } } : p)),
+    );
+  };
+  const saveAsCustom = () => {
+    const name = window.prompt('Name this mouth shape', 'My shape')?.trim();
+    if (!name) return;
+    const id = makeId('cp');
+    setLibrary((lib) => [...lib, { id, label: name, sounds: 'custom', shape: { ...selShape }, custom: true }]);
+    setActivePhonemeId(id);
+    if (selWord && selChip) assignPhoneme(id);
+  };
+  const deleteCustom = () => {
+    if (!activePhoneme?.custom) return;
+    setLibrary((lib) => lib.filter((p) => p.id !== activePhonemeId));
+    setActivePhonemeId('rest');
+  };
+  const saveDefault = () => {
+    saveLibraryAsDefault(library);
+    setLibMsg('Saved as your default shapes');
+    window.setTimeout(() => setLibMsg(''), 2500);
+  };
   const assignPhoneme = (phoneme: string) => {
     if (!selWord || !selChip) return;
     updateWord(selWord.id, {
       chips: selWord.chips.map((c) => (c.id === selChip.id ? { ...c, phoneme, custom: undefined } : c)),
     });
   };
-  const setCustom = (key: keyof MouthShape, v: number) => {
-    if (!selWord || !selChip) return;
-    updateWord(selWord.id, {
-      chips: selWord.chips.map((c) => (c.id === selChip.id ? { ...c, custom: { ...selShape, [key]: v } } : c)),
-    });
-  };
-
   const applyMood = (id: string) => {
     const m = MOOD_PRESETS.find((p) => p.id === id);
     if (!m) return;
@@ -481,20 +518,19 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         <aside className={panel} aria-label="Phoneme library">
           <h3 className="text-base font-black">Mouth shapes</h3>
           <p className="text-xs text-[#f3ead3]/70">
-            {selChip ? 'Click a shape to set the selected beat.' : 'Select a word on the timeline, then pick a shape.'}
+            Pick a shape to edit it with the sliders on the right. {selChip ? 'It is also given to the selected beat.' : 'Select a beat on the timeline to give it a shape.'}
           </p>
           <div className="grid grid-cols-2 gap-2">
-            {PHONEME_LIBRARY.map((p) => (
+            {library.map((p) => (
               <button
                 key={p.id}
                 type="button"
-                disabled={!selChip}
-                onClick={() => assignPhoneme(p.id)}
+                onClick={() => pickPhoneme(p.id)}
                 title={p.sounds}
-                aria-pressed={selChip?.phoneme === p.id && !selChip.custom}
-                className={`flex flex-col items-center rounded-xl p-1.5 text-xs font-bold disabled:opacity-40 ${
-                  selChip?.phoneme === p.id && !selChip.custom ? 'bg-[#f2b84b] text-[#0e1d18]' : 'bg-[#0e1d18] hover:ring-2 hover:ring-[#f2b84b]'
-                }`}
+                aria-pressed={activePhonemeId === p.id}
+                className={`flex flex-col items-center rounded-xl p-1.5 text-xs font-bold ${
+                  activePhonemeId === p.id ? 'bg-[#f2b84b] text-[#0e1d18]' : 'bg-[#0e1d18] hover:ring-2 hover:ring-[#f2b84b]'
+                } ${selChip?.phoneme === p.id ? 'ring-2 ring-[#4fb59a]' : ''}`}
               >
                 <MouthIcon shape={p.shape} />
                 {p.label}
@@ -541,31 +577,46 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         </div>
 
         <aside className={panel} aria-label="Face and head controls">
-          <h3 className="text-base font-black">
-            Mouth{selWord ? ` for "${selWord.text}"` : ''}
-          </h3>
-          {selChip ? (
-            <>
-              {MOUTH_SHAPE_KEYS.map((k) => (
+          <h3 className="text-base font-black">Shape: {activePhoneme?.label}</h3>
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" className={btn} onClick={resetPhoneme}>
+              Reset
+            </button>
+            <button type="button" className={btn} onClick={saveAsCustom}>
+              Save as custom
+            </button>
+            <button type="button" className={btn} onClick={saveDefault}>
+              Save as default
+            </button>
+            {activePhoneme?.custom && (
+              <button type="button" className={btn} onClick={deleteCustom}>
+                Remove
+              </button>
+            )}
+          </div>
+          {libMsg && (
+            <p role="status" className="text-xs font-bold text-[#f2b84b]">
+              {libMsg}
+            </p>
+          )}
+          {(['Lips and jaw', 'Teeth', 'Tongue'] as const).map((g) => (
+            <div key={g} className="flex flex-col gap-2">
+              <h4 className="mt-1 text-sm font-black text-[#f2b84b]">{g}</h4>
+              {MOUTH_SHAPE_KEYS.filter((k) => k.group === g).map((k) => (
                 <Slider
                   key={k.key}
                   label={k.label}
                   hint={k.hint}
-                  min={0}
-                  max={1.4}
-                  value={selShape[k.key]}
-                  onChange={(v) => setCustom(k.key, v)}
+                  min={k.min}
+                  max={k.max}
+                  lo={k.lo}
+                  hi={k.hi}
+                  value={selShape[k.key] ?? 0}
+                  onChange={(v) => setLibShape(k.key, v)}
                 />
               ))}
-              {selChip.custom && (
-                <button type="button" className={btn} onClick={() => assignPhoneme(selChip.phoneme)}>
-                  Reset to library shape
-                </button>
-              )}
-            </>
-          ) : (
-            <p className="text-xs text-[#f3ead3]/70">Select a word to shape its mouth.</p>
-          )}
+            </div>
+          ))}
 
           <h3 className="mt-2 text-base font-black">Mood</h3>
           <div className="flex flex-wrap gap-1.5">
@@ -598,7 +649,7 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         </aside>
       </div>
 
-      <section className="rounded-2xl bg-[#16302a] p-2" aria-label="Dialogue timeline" tabIndex={-1} onKeyDown={onTimelineKey}>
+      <section className="rounded-2xl bg-[#16302a] p-2" aria-label="Dialogue timeline">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -677,7 +728,7 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 type="button"
                 className={btn}
                 onClick={() =>
-                  updateWord(selWord.id, { chips: guessPhonemes(selWord.text).map((phoneme) => ({ id: makeId('c'), phoneme })) })
+                  updateWord(selWord.id, { chips: chipsForWord(selWord.text) })
                 }
               >
                 Re-guess shapes
@@ -692,10 +743,28 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     c.id === selChip?.id ? 'bg-[#f2b84b] text-[#0e1d18]' : 'bg-[#0e1d18]'
                   }`}
                 >
-                  {i + 1}: {getPhoneme(c.phoneme).label}
+                  {i + 1}: {getPhoneme(c.phoneme, library).label}
                   {c.custom ? '*' : ''}
                 </button>
               ))}
+              {selChip && (
+                <label className="flex items-center gap-1 text-xs font-bold">
+                  Beat length
+                  <input
+                    type="range"
+                    min={0.3}
+                    max={4}
+                    step={0.1}
+                    value={selChip.weight ?? 1}
+                    onChange={(e) =>
+                      updateWord(selWord.id, {
+                        chips: selWord.chips.map((c) => (c.id === selChip.id ? { ...c, weight: Number(e.target.value) } : c)),
+                      })
+                    }
+                    className="w-24 accent-[#f2b84b]"
+                  />
+                </label>
+              )}
               <button
                 type="button"
                 className={btn}
@@ -777,7 +846,7 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   seek(w.start);
                 }}
                 onKeyDown={(e) => e.key === 'Enter' && setSelWordId(w.id)}
-                className={`absolute flex items-center justify-center overflow-hidden rounded-lg border text-xs font-black ${
+                className={`absolute overflow-hidden rounded-lg border text-xs font-black ${
                   w.id === selWordId || multiSel.includes(w.id) ? 'border-[#f2b84b] bg-[#f2b84b] text-[#0e1d18]' : 'border-[#4fb59a] bg-[#16302a]'
                 }`}
                 style={{ left: w.start * zoom, width: Math.max(8, (w.end - w.start) * zoom), top: WAVE_H + 2, height: WORD_H }}
@@ -786,7 +855,32 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   className="absolute inset-y-0 left-0 w-1.5 cursor-ew-resize bg-black/30"
                   onPointerDown={(e) => dragEdge(e, w, 'start')}
                 />
-                <span className="truncate px-2">{w.text}</span>
+                <span className="absolute inset-x-2 top-0.5 truncate text-center">{w.text}</span>
+                <span className="absolute inset-x-2 bottom-1 flex h-7 gap-px">
+                  {w.chips.map((c) => (
+                    <span
+                      key={c.id}
+                      role="button"
+                      tabIndex={-1}
+                      aria-label={`Mouth shape ${getPhoneme(c.phoneme, library).label}`}
+                      onPointerDown={(e) => {
+                        if (marqueeMode) return;
+                        e.stopPropagation();
+                        setSelWordId(w.id);
+                        setSelChipId(c.id);
+                        setMultiSel([w.id]);
+                        setActivePhonemeId(c.phoneme);
+                        seek(w.start);
+                      }}
+                      className={`flex min-w-0 items-center justify-center overflow-hidden rounded text-[10px] font-black ${
+                        w.id === selWordId && c.id === selChip?.id ? 'bg-[#0e1d18] text-[#f2b84b]' : 'bg-black/25'
+                      }`}
+                      style={{ flex: `${c.weight ?? 1} 1 0` }}
+                    >
+                      {getPhoneme(c.phoneme, library).label.split(' ')[0]}
+                    </span>
+                  ))}
+                </span>
                 <span
                   className="absolute inset-y-0 right-0 w-1.5 cursor-ew-resize bg-black/30"
                   onPointerDown={(e) => dragEdge(e, w, 'end')}
