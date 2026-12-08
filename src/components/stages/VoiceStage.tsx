@@ -241,7 +241,8 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       let speaking = false;
       let energy = 0;
       if (L.playing) {
-        const r = resolveMouthAt(L.words, t, L.library);
+        // Look slightly ahead so the mouth arrives on the sound instead of trailing it
+        const r = resolveMouthAt(L.words, t + 0.04, L.library);
         mouth = r.shape;
         speaking = r.speaking;
         if (L.env && speaking) {

@@ -334,7 +334,8 @@ export function applySpeechVisemeToMouth(
   const tgtTongueTip = frame.isSpeaking ? THREE.MathUtils.clamp(frame.tongueTip ?? 0, -1, 1) : 0;
 
   // Snappy attack so consonant/vowel transitions read crisply; smooth release back to neutral
-  const dampRate = (cur: number, tgt: number) => (tgt > cur ? 24 : 15);
+  // Each phoneme can last under 80ms, so the mouth must reach its shape well within that
+  const dampRate = (cur: number, tgt: number) => (tgt > cur ? 70 : 45);
 
   targets.curClose = THREE.MathUtils.damp(targets.curClose, tgtClose, dampRate(targets.curClose, tgtClose), safeDt);
   targets.curOpenAh = THREE.MathUtils.damp(targets.curOpenAh, tgtOpenAh, dampRate(targets.curOpenAh, tgtOpenAh), safeDt);
@@ -344,17 +345,17 @@ export function applySpeechVisemeToMouth(
   targets.curSnarl = THREE.MathUtils.damp(targets.curSnarl, tgtSnarl, dampRate(targets.curSnarl, tgtSnarl), safeDt);
 
   targets.curTeeth = THREE.MathUtils.damp(targets.curTeeth, tgtTeeth, dampRate(targets.curTeeth, tgtTeeth), safeDt);
-  targets.curPursed = THREE.MathUtils.damp(targets.curPursed, pursedIn, 24, safeDt);
-  targets.curUpperTeeth = THREE.MathUtils.damp(targets.curUpperTeeth, tgtUpperTeeth, 24, safeDt);
-  targets.curLowerTeeth = THREE.MathUtils.damp(targets.curLowerTeeth, tgtLowerTeeth, 24, safeDt);
-  targets.curUpperTeethDepth = THREE.MathUtils.damp(targets.curUpperTeethDepth, tgtUpperDepth, 24, safeDt);
-  targets.curLowerTeethDepth = THREE.MathUtils.damp(targets.curLowerTeethDepth, tgtLowerDepth, 24, safeDt);
-  targets.curUpperTeethThickness = THREE.MathUtils.damp(targets.curUpperTeethThickness, tgtUpperThick, 24, safeDt);
-  targets.curLowerTeethThickness = THREE.MathUtils.damp(targets.curLowerTeethThickness, tgtLowerThick, 24, safeDt);
-  targets.curTongueWidth = THREE.MathUtils.damp(targets.curTongueWidth, tgtTongueWidth, 24, safeDt);
-  targets.curTongueOut = THREE.MathUtils.damp(targets.curTongueOut, tgtTongueOut, 24, safeDt);
-  targets.curTongueLift = THREE.MathUtils.damp(targets.curTongueLift, tgtTongueLift, 24, safeDt);
-  targets.curTongueTip = THREE.MathUtils.damp(targets.curTongueTip, tgtTongueTip, 24, safeDt);
+  targets.curPursed = THREE.MathUtils.damp(targets.curPursed, pursedIn, 60, safeDt);
+  targets.curUpperTeeth = THREE.MathUtils.damp(targets.curUpperTeeth, tgtUpperTeeth, 60, safeDt);
+  targets.curLowerTeeth = THREE.MathUtils.damp(targets.curLowerTeeth, tgtLowerTeeth, 60, safeDt);
+  targets.curUpperTeethDepth = THREE.MathUtils.damp(targets.curUpperTeethDepth, tgtUpperDepth, 60, safeDt);
+  targets.curLowerTeethDepth = THREE.MathUtils.damp(targets.curLowerTeethDepth, tgtLowerDepth, 60, safeDt);
+  targets.curUpperTeethThickness = THREE.MathUtils.damp(targets.curUpperTeethThickness, tgtUpperThick, 60, safeDt);
+  targets.curLowerTeethThickness = THREE.MathUtils.damp(targets.curLowerTeethThickness, tgtLowerThick, 60, safeDt);
+  targets.curTongueWidth = THREE.MathUtils.damp(targets.curTongueWidth, tgtTongueWidth, 60, safeDt);
+  targets.curTongueOut = THREE.MathUtils.damp(targets.curTongueOut, tgtTongueOut, 60, safeDt);
+  targets.curTongueLift = THREE.MathUtils.damp(targets.curTongueLift, tgtTongueLift, 60, safeDt);
+  targets.curTongueTip = THREE.MathUtils.damp(targets.curTongueTip, tgtTongueTip, 60, safeDt);
 
   // Snap tiny residuals cleanly to exact 0 when silent so resting pose stays pristine
   if (!frame.isSpeaking) {
