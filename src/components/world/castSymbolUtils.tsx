@@ -34,30 +34,30 @@ const CHARACTER_SHAPES: CastMarkerShape[] = [
   'star',
 ];
 
-// High-contrast, distinct palette avoiding prop brown (#8B5A2B) and building gray (#64748B)
+// High-contrast, distinct palette avoiding prop brown (#8B5A2B) and building gray (#698678)
 const CHARACTER_COLORS: string[] = [
-  '#7C5CFF', // royal violet
-  '#EC4899', // magenta pink
+  '#F2B84B', // royal violet
+  '#E07A5F', // magenta pink
   '#10B981', // emerald
-  '#06B6D4', // cyan
+  '#E0A83A', // cyan
   '#F43F5E', // rose red
   '#F59E0B', // bright amber
   '#3B82F6', // cobalt blue
   '#84CC16', // lime green
-  '#D946EF', // orchid purple
+  '#F2B84B', // orchid purple
   '#14B8A6', // teal
   '#EF4444', // crimson
-  '#6366F1', // indigo
+  '#F2B84B', // indigo
 ];
 
 export const HERO_SYMBOL_SPEC: CharacterSymbolSpec = {
   shape: 'star',
-  color: '#7C5CFF',
+  color: '#F2B84B',
   stroke: '#FBBF24',
 };
 
 export const PROP_BROWN = '#8B5A2B';
-export const BUILDING_GRAY = '#64748B';
+export const BUILDING_GRAY = '#698678';
 
 function hashString(input: string): number {
   let h = 2166136261;
@@ -337,12 +337,12 @@ export const BuildingHouseIcon: React.FC<{ size?: number; className?: string }> 
     className={`shrink-0 ${className}`}
   >
     {/* Chimney */}
-    <rect x="15.5" y="4" width="2.8" height="4.5" rx="0.5" fill="#64748B" stroke="#334155" strokeWidth="1.1" />
+    <rect x="15.5" y="4" width="2.8" height="4.5" rx="0.5" fill="#698678" stroke="#2B5A4A" strokeWidth="1.1" />
     {/* Pitched roof */}
     <polygon
       points="12,3 21.5,11 2.5,11"
-      fill="#94A3B8"
-      stroke="#334155"
+      fill="#B8AD94"
+      stroke="#2B5A4A"
       strokeWidth="1.3"
       strokeLinejoin="round"
     />
@@ -353,15 +353,15 @@ export const BuildingHouseIcon: React.FC<{ size?: number; className?: string }> 
       width="15"
       height="10"
       rx="1"
-      fill="#64748B"
-      stroke="#334155"
+      fill="#698678"
+      stroke="#2B5A4A"
       strokeWidth="1.3"
     />
     {/* Door */}
-    <rect x="10.2" y="14.5" width="3.6" height="6.5" rx="0.6" fill="#334155" />
+    <rect x="10.2" y="14.5" width="3.6" height="6.5" rx="0.6" fill="#2B5A4A" />
     {/* Windows */}
-    <rect x="6.2" y="13.2" width="2.4" height="2.4" rx="0.4" fill="#CBD5E1" />
-    <rect x="15.4" y="13.2" width="2.4" height="2.4" rx="0.4" fill="#CBD5E1" />
+    <rect x="6.2" y="13.2" width="2.4" height="2.4" rx="0.4" fill="#E1DACB" />
+    <rect x="15.4" y="13.2" width="2.4" height="2.4" rx="0.4" fill="#E1DACB" />
   </svg>
 );
 
@@ -392,20 +392,20 @@ export const AtmosphereButtonGraphic: React.FC<{ size?: number; className?: stri
     {/* Background cloud */}
     <path
       d="M20.5 14.5C20.5 11.7 22.8 9.5 25.6 9.5C27.9 9.5 29.8 11 30.5 13.1C32.4 13.4 33.8 15 33.8 16.9C33.8 19.1 32 20.8 29.8 20.8H20.8C18.8 20.8 17.2 19.2 17.2 17.3C17.2 15.6 18.6 14.3 20.5 14.5Z"
-      fill="#CBD5E1"
-      stroke="#64748B"
+      fill="#E1DACB"
+      stroke="#698678"
       strokeWidth="1"
     />
     {/* Foreground fluffy cloud */}
     <path
       d="M8.8 15.2C9.4 12.1 12.1 9.8 15.4 9.8C18.5 9.8 21.1 11.9 21.9 14.8C24.2 15 26 16.9 26 19.3C26 21.8 24 23.8 21.5 23.8H9.2C6.6 23.8 4.5 21.7 4.5 19.1C4.5 16.9 6.4 15.2 8.8 15.2Z"
-      fill="#F8FAFC"
-      stroke="#94A3B8"
+      fill="#FBFBF9"
+      stroke="#B8AD94"
       strokeWidth="1.2"
       strokeLinejoin="round"
     />
     {/* Crisp rain streaks */}
-    <g stroke="#38BDF8" strokeWidth="2" strokeLinecap="round">
+    <g stroke="#E0A83A" strokeWidth="2" strokeLinecap="round">
       <line x1="10" y1="26.5" x2="8.4" y2="31.2" />
       <line x1="16" y1="26.5" x2="14.4" y2="31.2" />
       <line x1="22" y1="26.5" x2="20.4" y2="31.2" />
@@ -488,8 +488,8 @@ export function drawCanvasEntityMarker(
       ctx.stroke();
     }
     // Roof
-    ctx.fillStyle = '#94A3B8';
-    ctx.strokeStyle = '#1E293B';
+    ctx.fillStyle = '#B8AD94';
+    ctx.strokeStyle = '#1A4033';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(0, -6.5);
@@ -499,11 +499,11 @@ export function drawCanvasEntityMarker(
     ctx.fill();
     ctx.stroke();
     // House body
-    ctx.fillStyle = '#64748B';
+    ctx.fillStyle = '#698678';
     ctx.fillRect(-5, -0.8, 10, 6.6);
     ctx.strokeRect(-5, -0.8, 10, 6.6);
     // Door
-    ctx.fillStyle = '#1E293B';
+    ctx.fillStyle = '#1A4033';
     ctx.fillRect(-1.4, 1.8, 2.8, 4);
     ctx.restore();
     return;

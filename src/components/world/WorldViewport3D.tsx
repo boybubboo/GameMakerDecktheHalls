@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { registerCameraBridge } from './cameraBridge';
+import { applyMannequinColors, buildMannequin, MANNEQUIN_HEIGHT, type MannequinColors } from '../../three/mannequin';
 import { ClusteredLighting } from 'three/addons/lighting/ClusteredLighting.js';
 import { HERO_START_ENTITY_ID } from '../../types/maker';
 import type {
@@ -188,29 +190,29 @@ function getBrushAccentHex(brush: TerrainBrush): string {
     case 'lowerGround':
       return '#F2545B';
     case 'flattenGround':
-      return '#38BDF8';
+      return '#E0A83A';
     case 'smoothGround':
-      return '#A855F7';
+      return '#F2B84B';
     case 'plateauCliff':
       return '#F59E0B';
     case 'carveRiver':
-      return '#0EA5E9';
+      return '#E0A83A';
     case 'carveCave':
-      return '#38BDF8';
+      return '#E0A83A';
     case 'cavePaintMoss':
       return '#4D8B4C';
     case 'cavePaintPuddles':
-      return '#0EA5E9';
+      return '#E0A83A';
     case 'cavePaintGrass':
       return '#22C55E';
     case 'cavePaintStalactites':
-      return '#94A3B8';
+      return '#B8AD94';
     case 'cavePaintCrystals':
-      return '#67E8F9';
+      return '#F6D48A';
     case 'cavePlaceDrips':
-      return '#38BDF8';
+      return '#E0A83A';
     case 'cavePlaceBats':
-      return '#A855F7';
+      return '#F2B84B';
     case 'cavePlaceTorch':
       return '#F97316';
     case 'proceduralRidge':
@@ -218,9 +220,9 @@ function getBrushAccentHex(brush: TerrainBrush): string {
     case 'proceduralMesa':
       return '#D97706';
     case 'proceduralCrag':
-      return '#9333EA';
+      return '#D99A2B';
     case 'hydraulicErosion':
-      return '#0284C7';
+      return '#E0A83A';
     case 'paintGrass':
       return '#20B46A';
     case 'paintGrassErase':
@@ -229,7 +231,7 @@ function getBrushAccentHex(brush: TerrainBrush): string {
     case 'paintRoad':
       return '#D97706';
     case 'paintWaterLake':
-      return '#0EA5E9';
+      return '#E0A83A';
     case 'weatherMoss':
       return '#4B8B3B';
     case 'weatherCracks':
@@ -241,9 +243,9 @@ function getBrushAccentHex(brush: TerrainBrush): string {
     case 'weatherMud':
       return '#8B5E3C';
     case 'weatherFrost':
-      return '#BAE6FD';
+      return '#F6D48A';
     case 'weatherClear':
-      return '#E2E8F0';
+      return '#EFEBE3';
     case 'scatterPlant':
       return '#10B981';
     default:
@@ -312,6 +314,8 @@ interface WorldViewport3DProps {
   draggingFxTemplate?: { id: string; name: string; accentHex: string } | null;
   buildingCurveGuide?: BuildingCurveGuidePreview | null;
   cameraAngleLocked?: boolean;
+  mannequinVisible?: boolean;
+  mannequinColors?: MannequinColors;
   cameraFocusRequest?: { x: number; y: number; z: number; distance?: number; nonce: number } | null;
   cameraPresetRequest?: { preset: 'iso' | 'top' | 'north' | 'east'; nonce: number } | null;
   activeWorldDomain?: WorldDomainId;
@@ -365,6 +369,8 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
   draggingFxTemplate = null,
   buildingCurveGuide = null,
   cameraAngleLocked = false,
+  mannequinVisible = false,
+  mannequinColors,
   cameraFocusRequest = null,
   cameraPresetRequest = null,
   activeWorldDomain = 'select',
@@ -394,6 +400,11 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
   onPickBuildingCurvePoint,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const mannequinRef = useRef<THREE.Group | null>(null);
+  const mannequinOnRef = useRef(mannequinVisible);
+  mannequinOnRef.current = mannequinVisible;
+  const mannequinColorsRef = useRef(mannequinColors);
+  mannequinColorsRef.current = mannequinColors;
   const defaultTreePrefs = useDefaultTreeStyles();
   const defaultCharacterPresetsVersion = useDefaultCharacterPresetsVersion();
   const [texInvalidationTick, setTexInvalidationTick] = useState(0);
@@ -644,7 +655,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     };
     controls.addEventListener('start', cancelCameraFly);
 
-    const hemi = new THREE.HemisphereLight('#B8E4FF', '#5F7844', 0.75);
+    const hemi = new THREE.HemisphereLight('#F6D48A', '#5F7844', 0.75);
     scene.add(hemi);
 
     const sun = new THREE.DirectionalLight('#FFF5E0', 1.8);
@@ -676,7 +687,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     let envTex: THREE.Texture | null = null;
     let postPipeline: PostProcessingPipeline | null = null;
     const _sunDirScratch = new THREE.Vector3();
-    const _volFogColorScratch = new THREE.Color('#B8CDE0');
+    const _volFogColorScratch = new THREE.Color('#DAD2BE');
     const _volFogInscatterScratch = new THREE.Color('#FFE8BC');
     const _volFogCfgScratch = {
       enabled: true,
@@ -697,10 +708,16 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     const fxContainer = new THREE.Group();
     scene.add(islandContainer, entitiesContainer, fxContainer);
 
+    const mannequin = buildMannequin();
+    mannequin.visible = mannequinOnRef.current;
+    if (mannequinColorsRef.current) applyMannequinColors(mannequin, mannequinColorsRef.current);
+    scene.add(mannequin);
+    mannequinRef.current = mannequin;
+
     const selectionRing = new THREE.Mesh(
       new THREE.RingGeometry(0.95, 1.18, 28),
       new THREE.MeshBasicMaterial({
-        color: '#7C5CFF',
+        color: '#F2B84B',
         side: THREE.DoubleSide,
         transparent: true,
         opacity: 0.92,
@@ -750,7 +767,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     // Glowing 3D target beacon for drag-and-drop FX Library placement
     const dropPreviewGroup = new THREE.Group();
     const dropRingMat = new THREE.MeshBasicMaterial({
-      color: '#7C5CFF',
+      color: '#F2B84B',
       side: THREE.DoubleSide,
       transparent: true,
       opacity: 0.92,
@@ -766,7 +783,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     dropInnerDisc.rotation.x = -Math.PI / 2;
     dropInnerDisc.position.y = 0.16;
     const dropPillarMat = new THREE.MeshBasicMaterial({
-      color: '#7C5CFF',
+      color: '#F2B84B',
       transparent: true,
       opacity: 0.34,
       depthWrite: false,
@@ -781,7 +798,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     scene.add(dropPreviewGroup);
 
     // Modular 2m build snap grid & cursor block ghost
-    const buildGridHelper = new THREE.GridHelper(88, 44, '#7C5CFF', '#4B556B');
+    const buildGridHelper = new THREE.GridHelper(88, 44, '#F2B84B', '#50665B');
     const gridMats = Array.isArray(buildGridHelper.material)
       ? buildGridHelper.material
       : [buildGridHelper.material];
@@ -796,7 +813,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
 
     const snapGhostGroup = new THREE.Group();
     const ghostFloorMat = new THREE.MeshBasicMaterial({
-      color: '#38BDF8',
+      color: '#E0A83A',
       transparent: true,
       opacity: 0.22,
       side: THREE.DoubleSide,
@@ -808,7 +825,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     const ghostBoxTmp = new THREE.BoxGeometry(2.0, 2.0, 2.0);
     const ghostWire = new THREE.LineSegments(
       new THREE.EdgesGeometry(ghostBoxTmp),
-      new THREE.LineBasicMaterial({ color: '#38BDF8', transparent: true, opacity: 0.72 })
+      new THREE.LineBasicMaterial({ color: '#E0A83A', transparent: true, opacity: 0.72 })
     );
     ghostBoxTmp.dispose();
     ghostWire.position.y = 1.0;
@@ -846,7 +863,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       side: THREE.DoubleSide,
     });
     const cavePreviewLineMat = new THREE.LineBasicMaterial({
-      color: '#E0F2FE',
+      color: '#F6D48A',
       transparent: true,
       opacity: 0.96,
       depthTest: false,
@@ -861,7 +878,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       side: THREE.DoubleSide,
     });
     const cavePreviewTipMat = new THREE.MeshBasicMaterial({
-      color: '#67E8F9',
+      color: '#F6D48A',
       transparent: true,
       opacity: 0.95,
       depthTest: false,
@@ -1548,7 +1565,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       const getWorldMapAccent = (): string => {
         const wmMode = propsRef.current.worldMapBrushMode ?? 'terrain';
         if (wmMode === 'eraseTerrain') return '#F2545B';
-        if (wmMode === 'clearLand') return '#94A3B8';
+        if (wmMode === 'clearLand') return '#B8AD94';
         if (wmMode === 'paintLand') {
           const selCode = propsRef.current.selectedWorldLandCode;
           const reg = propsRef.current.worldMap?.regions.find((item) => item.code === selCode);
@@ -1786,7 +1803,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
           if (isWorldMapEdit) {
             const wmMode = propsRef.current.worldMapBrushMode ?? 'terrain';
             if (wmMode === 'eraseTerrain') accent = '#F2545B';
-            else if (wmMode === 'clearLand') accent = '#94A3B8';
+            else if (wmMode === 'clearLand') accent = '#B8AD94';
             else if (wmMode === 'paintLand') {
               const selCode = propsRef.current.selectedWorldLandCode;
               const reg = propsRef.current.worldMap?.regions.find((item) => item.code === selCode);
@@ -3154,6 +3171,10 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       if (savedPose) {
         refs.camera.position.set(savedPose.pos[0], savedPose.pos[1], savedPose.pos[2]);
         refs.controls.target.set(savedPose.target[0], savedPose.target[1], savedPose.target[2]);
+      } else if (mannequinOnRef.current && !isWorldMapScope && env !== 'sideScroller' && level.gameplayMode !== 'rpg') {
+        const baseY = sampleLevelHeight(level, 0, 0);
+        refs.controls.target.set(0, baseY + MANNEQUIN_HEIGHT * 0.55, 0);
+        refs.camera.position.set(0, baseY + MANNEQUIN_HEIGHT * 0.95, 7.5);
       } else if (isWorldMapScope) {
         refs.camera.position.set(220, 560, 660);
         refs.controls.target.set(0, 1.2, 0);
@@ -3566,6 +3587,66 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     refs.flyActive = true;
   }, [cameraFocusRequest]);
 
+  useEffect(() => {
+    const refs = sceneRefs.current;
+    const mannequin = mannequinRef.current;
+    if (!refs || !mannequin) return;
+    mannequin.visible = mannequinVisible;
+    mannequin.position.y = sampleLevelHeight(level, 0, 0);
+    refs.controls.minDistance = mannequinVisible ? 2.5 : 8;
+    refs.markShadowDirty();
+  }, [mannequinVisible, level]);
+
+  const mannequinColorKey = mannequinColors
+    ? `${mannequinColors.tunic}|${mannequinColors.cloak}|${mannequinColors.hair}|${mannequinColors.skin}`
+    : '';
+  useEffect(() => {
+    const mannequin = mannequinRef.current;
+    const colors = mannequinColorsRef.current;
+    if (!mannequin || !colors) return;
+    applyMannequinColors(mannequin, colors);
+    sceneRefs.current?.markShadowDirty();
+  }, [mannequinColorKey]);
+
+  const frameMannequinTick = useRef(0);
+  useEffect(() => {
+    if (!mannequinVisible) return;
+    if (frameMannequinTick.current === 0) {
+      frameMannequinTick.current = 1;
+      return;
+    }
+    const refs = sceneRefs.current;
+    if (!refs) return;
+    const baseY = sampleLevelHeight(level, 0, 0);
+    refs.flyTargetLook.set(0, baseY + MANNEQUIN_HEIGHT * 0.55, 0);
+    refs.flyTargetPos.set(0, baseY + MANNEQUIN_HEIGHT * 0.95, 7.5);
+    refs.flyActive = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mannequinVisible]);
+
+  useEffect(() => {
+    registerCameraBridge({
+      get: () => {
+        const refs = sceneRefs.current;
+        if (!refs) return null;
+        const { camera, controls } = refs;
+        return {
+          pos: [camera.position.x, camera.position.y, camera.position.z],
+          target: [controls.target.x, controls.target.y, controls.target.z],
+        };
+      },
+      set: (pose) => {
+        const refs = sceneRefs.current;
+        if (!refs) return;
+        refs.flyActive = false;
+        refs.camera.position.set(pose.pos[0], pose.pos[1], pose.pos[2]);
+        refs.controls.target.set(pose.target[0], pose.target[1], pose.target[2]);
+        refs.controls.update();
+      },
+    });
+    return () => registerCameraBridge(null);
+  }, []);
+
   // Quick compass & elevation presets (Iso, Top, North, East)
   useEffect(() => {
     if (!cameraPresetRequest) return;
@@ -3841,6 +3922,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         });
         heroAnchor.add(inst.group);
         refs.customUpdaters.push((stepDt) => inst.update(stepDt));
+        { const bb = new THREE.Box3().setFromObject(heroAnchor); console.log('[v0] humanoid hero', hx, hy, hz, heroAnchor.children.length, JSON.stringify(bb.min), JSON.stringify(bb.max), heroAnchor.visible); }
       } else {
         const heroRig = buildHeroModel(project.heroBody, project.heroColors);
         heroRig.group.scale.setScalar(Math.max(0.25, Math.min(3.5, project.heroModelScale ?? 1)));
@@ -3934,7 +4016,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         }
         if (isSavePlinthEntity(ent) && savePlinthAddedLight < 6) {
           savePlinthAddedLight++;
-          const plinthPt = new THREE.PointLight('#38BDF8', 4.0, 9.5, 1.8);
+          const plinthPt = new THREE.PointLight('#E0A83A', 4.0, 9.5, 1.8);
           plinthPt.position.set(0, 1.75, 0);
           anchor.add(plinthPt);
         }
@@ -4000,7 +4082,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         mesh.add(pt);
       } else if (isSavePlinthEntity(ent) && savePlinthAddedLight < 6) {
         savePlinthAddedLight++;
-        const plinthPt = new THREE.PointLight('#38BDF8', 4.0, 9.5, 1.8);
+        const plinthPt = new THREE.PointLight('#E0A83A', 4.0, 9.5, 1.8);
         plinthPt.position.set(0, 1.75, 0);
         mesh.add(plinthPt);
       }
@@ -4340,7 +4422,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     );
     const lineGeo = new THREE.BufferGeometry().setFromPoints(splinePts);
     refs.curveGuideGroup.add(
-      new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: '#0EA5E9' }))
+      new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: '#E0A83A' }))
     );
 
     const anchorGeo = new THREE.SphereGeometry(0.28, 12, 10);
@@ -4361,7 +4443,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     const ghostBoxGeo = new THREE.EdgesGeometry(curveBoxTmp);
     curveBoxTmp.dispose();
     const ghostMat = new THREE.LineBasicMaterial({
-      color: '#38BDF8',
+      color: '#E0A83A',
       transparent: true,
       opacity: 0.78,
     });
@@ -4396,10 +4478,10 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       const accent = hasPlatformerMime
         ? '#20B46A'
         : hasHeroMime
-        ? '#7C5CFF'
+        ? '#F2B84B'
         : hasAssetMime
         ? '#20B46A'
-        : propsRef.current.draggingFxTemplate?.accentHex ?? '#7C5CFF';
+        : propsRef.current.draggingFxTemplate?.accentHex ?? '#F2B84B';
       refs.dropRingMat.color.set(accent);
       refs.dropPillarMat.color.set(accent);
       const hit = raycastClientToGround(e.clientX, e.clientY);
@@ -4608,11 +4690,11 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
             borderColor:
               dragKind === 'asset' || dragKind === 'platformer'
                 ? '#20B46A'
-                : draggingFxTemplate?.accentHex ?? '#7C5CFF',
+                : draggingFxTemplate?.accentHex ?? '#F2B84B',
             boxShadow: `inset 0 0 36px ${
               dragKind === 'asset' || dragKind === 'platformer'
                 ? '#20B46A33'
-                : `${draggingFxTemplate?.accentHex ?? '#7C5CFF'}33`
+                : `${draggingFxTemplate?.accentHex ?? '#F2B84B'}33`
             }`,
           }}
         >

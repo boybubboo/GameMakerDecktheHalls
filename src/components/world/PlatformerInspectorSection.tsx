@@ -57,7 +57,7 @@ export const PlatformerModuleInspector: React.FC<{
         </span>
       </div>
       {spec?.shortDesc && (
-        <p className="text-[11px] text-slate-500 dark:text-[#949BB0] leading-snug">
+        <p className="text-[11px] text-slate-500 dark:text-[#B0A894] leading-snug">
           {spec.shortDesc}
         </p>
       )}
@@ -122,7 +122,7 @@ export const PlatformerModuleInspector: React.FC<{
                   motionPattern: e.target.value as PlatformerAddonConfig['motionPattern'],
                 })
               }
-              className="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+              className="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold"
             >
               <option value="shuttle">Horizontal Shuttle</option>
               <option value="elevator">Vertical Elevator</option>
@@ -242,8 +242,8 @@ export const PlatformerModuleInspector: React.FC<{
                   onClick={() => patchAddon('change beat division', { beatDivision: div })}
                   className={`py-1 rounded-lg text-xs font-bold ${
                     (cfg.beatDivision ?? 2) === div
-                      ? 'bg-[#EC4899] text-white'
-                      : 'bg-slate-100 dark:bg-[#1F2430]'
+                      ? 'bg-[#E07A5F] text-white'
+                      : 'bg-slate-100 dark:bg-[#1C352D]'
                   }`}
                 >
                   {div}× Beat
@@ -257,7 +257,7 @@ export const PlatformerModuleInspector: React.FC<{
               type="checkbox"
               checked={Boolean(cfg.toggleOnJump)}
               onChange={(e) => patchAddon('toggle jump phase', { toggleOnJump: e.target.checked })}
-              className="accent-[#EC4899]"
+              className="accent-[#E07A5F]"
             />
           </label>
         </>
@@ -277,7 +277,7 @@ export const PlatformerModuleInspector: React.FC<{
             step={0.5}
             value={cfg.conveyorSpeed}
             onChange={(e) => patchAddon('adjust belt velocity', { conveyorSpeed: Number(e.target.value) }, false)}
-            className="w-full accent-[#22D3EE]"
+            className="w-full accent-[#E0A83A]"
           />
         </div>
       )}
@@ -293,7 +293,7 @@ export const PlatformerModuleInspector: React.FC<{
                 breakBy: e.target.value as PlatformerAddonConfig['breakBy'],
               })
             }
-            className="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+            className="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold"
           >
             <option value="any">Any Impact (Bonk / Dash / Pound / Crate)</option>
             <option value="groundPound">Ground-Pound Only</option>
@@ -420,7 +420,7 @@ export const PlatformerModuleInspector: React.FC<{
               step={1}
               value={cfg.windForce ?? 26}
               onChange={(e) => patchAddon('adjust wind force', { windForce: Number(e.target.value) }, false)}
-              className="w-full accent-[#38BDF8]"
+              className="w-full accent-[#E0A83A]"
             />
           </div>
           <div className="grid grid-cols-2 gap-1.5">
@@ -433,7 +433,7 @@ export const PlatformerModuleInspector: React.FC<{
                 max={1}
                 value={cfg.windDirX ?? 0}
                 onChange={(e) => patchAddon('adjust wind X', { windDirX: Number(e.target.value) })}
-                className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-bold"
               />
             </div>
             <div className="space-y-0.5">
@@ -445,7 +445,7 @@ export const PlatformerModuleInspector: React.FC<{
                 max={1}
                 value={cfg.windDirY ?? 1}
                 onChange={(e) => patchAddon('adjust wind Y', { windDirY: Number(e.target.value) })}
-                className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-bold"
               />
             </div>
           </div>
@@ -461,7 +461,7 @@ export const PlatformerModuleInspector: React.FC<{
               type="checkbox"
               checked={cfg.oxygenEnabled !== false}
               onChange={(e) => patchAddon('toggle oxygen meter', { oxygenEnabled: e.target.checked })}
-              className="accent-[#0EA5E9]"
+              className="accent-[#E0A83A]"
             />
           </label>
           {cfg.oxygenEnabled !== false && (
@@ -477,7 +477,7 @@ export const PlatformerModuleInspector: React.FC<{
                 step={1}
                 value={cfg.oxygenMaxSec ?? 18}
                 onChange={(e) => patchAddon('adjust O2 max', { oxygenMaxSec: Number(e.target.value) }, false)}
-                className="w-full accent-[#0EA5E9]"
+                className="w-full accent-[#E0A83A]"
               />
             </div>
           )}
@@ -496,7 +496,7 @@ export const PlatformerModuleInspector: React.FC<{
                   gravityMode: e.target.value as PlatformerAddonConfig['gravityMode'],
                 })
               }
-              className="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+              className="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold"
             >
               <option value="lowG">Low Gravity Bubble</option>
               <option value="zeroG">Zero-G Float Zone</option>
@@ -515,7 +515,7 @@ export const PlatformerModuleInspector: React.FC<{
               step={0.05}
               value={cfg.gravityScale ?? 0.34}
               onChange={(e) => patchAddon('adjust gravity scale', { gravityScale: Number(e.target.value) }, false)}
-              className="w-full accent-[#8B5CF6]"
+              className="w-full accent-[#F2B84B]"
             />
           </div>
         </>
@@ -530,7 +530,7 @@ export const PlatformerModuleInspector: React.FC<{
             value={cfg.channelId}
             onChange={(e) => patchAddon('update channel link', { channelId: e.target.value })}
             placeholder="e.g. ch1 or warpA"
-            className="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+            className="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-bold"
           />
         </div>
       )}
@@ -548,7 +548,7 @@ export const PlatformerModuleInspector: React.FC<{
             step={0.5}
             value={cfg.timerSec}
             onChange={(e) => patchAddon('adjust timer', { timerSec: Number(e.target.value) }, false)}
-            className="w-full accent-[#A855F7]"
+            className="w-full accent-[#F2B84B]"
           />
         </div>
       )}
@@ -565,7 +565,7 @@ export const PlatformerModuleInspector: React.FC<{
                   tokenType: e.target.value as PlatformerAddonConfig['tokenType'],
                 })
               }
-              className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+              className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-bold"
             >
               <option value="stars">Star Coins</option>
               <option value="coins">Coins</option>
@@ -582,7 +582,7 @@ export const PlatformerModuleInspector: React.FC<{
               onChange={(e) =>
                 patchAddon('change required tokens', { requiredTokens: Math.max(1, Number(e.target.value)) })
               }
-              className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+              className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-bold"
             />
           </div>
         </div>
@@ -618,7 +618,7 @@ export const PlatformerModuleInspector: React.FC<{
                 sizeMode: e.target.value as PlatformerAddonConfig['sizeMode'],
               })
             }
-            className="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+            className="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold"
           >
             <option value="toggle">Toggle Shrink / Normal / Giant</option>
             <option value="shrink">Shrink Hero (0.5× Vents & Light Grav)</option>
@@ -640,7 +640,7 @@ export const PlatformerModuleInspector: React.FC<{
                 className={`py-1 rounded-lg text-xs font-bold ${
                   (cfg.starIndex ?? 1) === slot
                     ? 'bg-[#F59E0B] text-white'
-                    : 'bg-slate-100 dark:bg-[#1F2430]'
+                    : 'bg-slate-100 dark:bg-[#1C352D]'
                 }`}
               >
                 Star #{slot}
@@ -661,7 +661,7 @@ export const PlatformerModuleInspector: React.FC<{
                 goalType: e.target.value as PlatformerAddonConfig['goalType'],
               })
             }
-            className="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+            className="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold"
           >
             <option value="flagpole">Classic Flagpole Finish</option>
             <option value="tape">Bonus Ribbon Tape Break</option>
@@ -709,9 +709,9 @@ export const PlatformerMovementInspector: React.FC<{
   };
 
   return (
-    <MakerCard className="space-y-3 border border-[#7C5CFF]/25">
+    <MakerCard className="space-y-3 border border-[#F2B84B]/25">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-extrabold text-[#7C5CFF]">
+        <span className="text-xs font-extrabold text-[#F2B84B]">
           Player Feel, Upgrades &amp; World Pulse
         </span>
       </div>
@@ -731,7 +731,7 @@ export const PlatformerMovementInspector: React.FC<{
             step={10}
             value={tuning.coyoteMs}
             onChange={(e) => patchMovement('adjust coyote time', { coyoteMs: Number(e.target.value) }, false)}
-            className="w-full accent-[#7C5CFF]"
+            className="w-full accent-[#F2B84B]"
           />
         </div>
         <div className="space-y-1">
@@ -746,7 +746,7 @@ export const PlatformerMovementInspector: React.FC<{
             step={10}
             value={tuning.jumpBufferMs}
             onChange={(e) => patchMovement('adjust jump buffer', { jumpBufferMs: Number(e.target.value) }, false)}
-            className="w-full accent-[#7C5CFF]"
+            className="w-full accent-[#F2B84B]"
           />
         </div>
         <div className="space-y-1">
@@ -763,7 +763,7 @@ export const PlatformerMovementInspector: React.FC<{
             onChange={(e) =>
               patchMovement('adjust variable jump', { variableJumpCut: Number(e.target.value) }, false)
             }
-            className="w-full accent-[#7C5CFF]"
+            className="w-full accent-[#F2B84B]"
           />
         </div>
       </div>
@@ -791,7 +791,7 @@ export const PlatformerMovementInspector: React.FC<{
                 className={`px-2 py-1.5 rounded-lg text-[10px] font-extrabold border text-left transition-colors ${
                   on
                     ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#059669] dark:text-[#34D399]'
-                    : 'bg-slate-100 dark:bg-[#1F2430] border-transparent text-slate-500'
+                    : 'bg-slate-100 dark:bg-[#1C352D] border-transparent text-slate-500'
                 }`}
               >
                 {on ? '✓ ' : ''}
@@ -809,8 +809,8 @@ export const PlatformerMovementInspector: React.FC<{
                 onClick={() => patchMovement('change dash mode', { dashMode: dm })}
                 className={`py-1 rounded-lg text-[10px] font-bold ${
                   tuning.dashMode === dm
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'bg-slate-100 dark:bg-[#1F2430] text-slate-500'
+                    ? 'bg-[#F2B84B] text-[#0e1d18]'
+                    : 'bg-slate-100 dark:bg-[#1C352D] text-slate-500'
                 }`}
               >
                 {dm === 'omni' ? '8-Dir Omni Dash' : 'Horizontal Dash'}
@@ -830,7 +830,7 @@ export const PlatformerMovementInspector: React.FC<{
             onChange={(e) =>
               patchMovement('toggle rhythm pulse', { rhythmPulseEnabled: e.target.checked })
             }
-            className="accent-[#EC4899]"
+            className="accent-[#E07A5F]"
           />
         </label>
         <div className="space-y-1">
@@ -845,7 +845,7 @@ export const PlatformerMovementInspector: React.FC<{
             step={2}
             value={tuning.bpm}
             onChange={(e) => patchMovement('adjust bpm', { bpm: Number(e.target.value) }, false)}
-            className="w-full accent-[#EC4899]"
+            className="w-full accent-[#E07A5F]"
           />
         </div>
       </div>
@@ -872,7 +872,7 @@ export const PlatformerMovementInspector: React.FC<{
                   risingTideType: e.target.value as PlatformerMovementConfig['risingTideType'],
                 })
               }
-              className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-bold"
+              className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-[10px] font-bold"
             >
               <option value="lava">Rising Lava</option>
               <option value="toxic">Toxic Acid</option>
@@ -887,7 +887,7 @@ export const PlatformerMovementInspector: React.FC<{
               onChange={(e) =>
                 patchMovement('change tide speed', { risingTideSpeed: Number(e.target.value) })
               }
-              className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-bold"
+              className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-[10px] font-bold"
               title="Rise speed in m/s"
             />
           </div>

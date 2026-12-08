@@ -449,3 +449,163 @@ html.dark .maker-scroll::-webkit-scrollbar-thumb:hover {
 .pm-secret-fade { animation: pmSecretFade 2.6s ease-in-out infinite; }
 
 
+
+.studio-skin {
+  --color-slate-50: #f6f0df;
+  --color-slate-100: #efe6cf;
+  --color-slate-200: #e4d9bd;
+  --color-slate-300: #cdc2a6;
+  --color-slate-400: #a9ae9a;
+  --color-slate-500: #86917f;
+  --color-slate-600: #5f6f64;
+  --color-slate-700: #2f4a40;
+  --color-slate-800: #1e3a31;
+  --color-slate-900: #16302a;
+  --color-slate-950: #0e1d18;
+}
+
+.studio-skin {
+  --color-indigo-50: #fff8e6;
+  --color-indigo-100: #fdecc0;
+  --color-indigo-200: #fadf94;
+  --color-indigo-300: #f7cd6a;
+  --color-indigo-400: #f2b84b;
+  --color-indigo-500: #e0a233;
+  --color-indigo-600: #b9801f;
+  --color-indigo-700: #8a5f19;
+  --color-indigo-800: #5f4417;
+  --color-indigo-900: #3f2e14;
+  --color-indigo-950: #241a0b;
+  --color-purple-50: #fff8e6;
+  --color-purple-100: #fdecc0;
+  --color-purple-200: #fadf94;
+  --color-purple-300: #f7cd6a;
+  --color-purple-400: #f2b84b;
+  --color-purple-500: #e0a233;
+  --color-purple-600: #b9801f;
+  --color-purple-700: #8a5f19;
+  --color-purple-800: #5f4417;
+  --color-purple-900: #3f2e14;
+  --color-purple-950: #241a0b;
+  --color-violet-50: #fff8e6;
+  --color-violet-100: #fdecc0;
+  --color-violet-200: #fadf94;
+  --color-violet-300: #f7cd6a;
+  --color-violet-400: #f2b84b;
+  --color-violet-500: #e0a233;
+  --color-violet-600: #b9801f;
+  --color-violet-700: #8a5f19;
+  --color-violet-800: #5f4417;
+  --color-violet-900: #3f2e14;
+  --color-violet-950: #241a0b;
+  --color-fuchsia-50: #fff8e6;
+  --color-fuchsia-100: #fdecc0;
+  --color-fuchsia-200: #fadf94;
+  --color-fuchsia-300: #f7cd6a;
+  --color-fuchsia-400: #f2b84b;
+  --color-fuchsia-500: #e0a233;
+  --color-fuchsia-600: #b9801f;
+  --color-fuchsia-700: #8a5f19;
+  --color-fuchsia-800: #5f4417;
+  --color-fuchsia-900: #3f2e14;
+  --color-fuchsia-950: #241a0b;
+  --color-pink-50: #fff8e6;
+  --color-pink-100: #fdecc0;
+  --color-pink-200: #fadf94;
+  --color-pink-300: #f7cd6a;
+  --color-pink-400: #f2b84b;
+  --color-pink-500: #e0a233;
+  --color-pink-600: #b9801f;
+  --color-pink-700: #8a5f19;
+  --color-pink-800: #5f4417;
+  --color-pink-900: #3f2e14;
+  --color-pink-950: #241a0b;
+  --color-sky-50: #eaf6ef;
+  --color-sky-100: #cfe9da;
+  --color-sky-200: #a2d3b8;
+  --color-sky-300: #6fb892;
+  --color-sky-400: #46a074;
+  --color-sky-500: #2f8a5f;
+  --color-sky-600: #26704d;
+  --color-sky-700: #215a40;
+  --color-sky-800: #1c4733;
+  --color-sky-900: #16302a;
+  --color-sky-950: #0e1d18;
+  --color-cyan-50: #eaf6ef;
+  --color-cyan-100: #cfe9da;
+  --color-cyan-200: #a2d3b8;
+  --color-cyan-300: #6fb892;
+  --color-cyan-400: #46a074;
+  --color-cyan-500: #2f8a5f;
+  --color-cyan-600: #26704d;
+  --color-cyan-700: #215a40;
+  --color-cyan-800: #1c4733;
+  --color-cyan-900: #16302a;
+  --color-cyan-950: #0e1d18;
+  --color-blue-50: #eaf6ef;
+  --color-blue-100: #cfe9da;
+  --color-blue-200: #a2d3b8;
+  --color-blue-300: #6fb892;
+  --color-blue-400: #46a074;
+  --color-blue-500: #2f8a5f;
+  --color-blue-600: #26704d;
+  --color-blue-700: #215a40;
+  --color-blue-800: #1c4733;
+  --color-blue-900: #16302a;
+  --color-blue-950: #0e1d18;
+}
+
+@keyframes dz-float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-12px) } }
+@keyframes dz-bounce { 0%,100% { transform: translateY(0) } 40% { transform: translateY(-22px) } 60% { transform: translateY(0) } 75% { transform: translateY(-6px) } }
+@keyframes dz-pulse { 0%,100% { transform: scale(1) } 50% { transform: scale(1.06) } }
+@keyframes dz-wobble { 0%,100% { transform: rotate(-2.5deg) } 50% { transform: rotate(2.5deg) } }
+@keyframes dz-glow { 0%,100% { filter: brightness(1) } 50% { filter: brightness(1.5) drop-shadow(0 0 10px currentColor) } }
+@keyframes dz-rainbow { to { filter: hue-rotate(360deg) } }
+@keyframes dz-wave { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-0.25em) } }
+.dz-anim-float { animation: dz-float 3s ease-in-out infinite }
+.dz-anim-bounce { animation: dz-bounce 1.6s ease-in-out infinite }
+.dz-anim-pulse { animation: dz-pulse 1.8s ease-in-out infinite }
+.dz-anim-wobble { animation: dz-wobble 1.4s ease-in-out infinite }
+.dz-anim-glow { animation: dz-glow 2s ease-in-out infinite }
+.dz-anim-rainbow { animation: dz-rainbow 5s linear infinite }
+.dz-wave-char { display: inline-block; animation: dz-wave 1.4s ease-in-out infinite }
+
+.dz-char { display: inline-block; animation-fill-mode: both; animation-duration: 0.7s; animation-timing-function: cubic-bezier(0.25, 0.8, 0.25, 1) }
+.dz-char-rise { animation-name: dz-char-rise }
+.dz-char-fade { animation-name: dz-char-fade; animation-duration: 1s }
+.dz-char-drop { animation-name: dz-char-drop; animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1) }
+.dz-char-flicker { animation-name: dz-char-flicker; animation-duration: 3.4s; animation-iteration-count: infinite; animation-timing-function: linear }
+@keyframes dz-char-rise { from { opacity: 0; transform: translateY(0.55em) } to { opacity: 1; transform: none } }
+@keyframes dz-char-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes dz-char-drop { from { opacity: 0; transform: translateY(-0.9em) rotate(-8deg) } to { opacity: 1; transform: none } }
+@keyframes dz-char-flicker { 0%,100% { opacity: 1 } 8% { opacity: 0.55 } 12% { opacity: 1 } 46% { opacity: 0.85 } 50% { opacity: 0.4 } 54% { opacity: 1 } }
+
+.dz-fx-layer { position: absolute; inset: -0.5em -4%; pointer-events: none; overflow: visible }
+.dz-p { position: absolute; display: block; animation-iteration-count: infinite; animation-timing-function: ease-in-out; will-change: transform, opacity }
+.dz-p-glow { border-radius: 50%; background: radial-gradient(circle, var(--c) 0 25%, transparent 70%); box-shadow: 0 0 10px 2px var(--c) }
+.dz-p-ember { border-radius: 50%; background: var(--c); box-shadow: 0 0 8px 2px var(--c) }
+.dz-p-flake { border-radius: 50%; background: var(--c); opacity: 0.9; filter: blur(0.4px) }
+.dz-p-bubble { border-radius: 50%; border: 1.5px solid var(--c); background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.5), transparent 55%) }
+.dz-p-leaf { border-radius: 0 100% 0 100%; background: var(--c); transform: rotate(var(--rot)) }
+.dz-p-petal { border-radius: 100% 0 100% 0; background: var(--c); transform: rotate(var(--rot)) }
+.dz-p-star { background: var(--c); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); filter: drop-shadow(0 0 4px var(--c)) }
+.dz-p-streak { background: linear-gradient(transparent, var(--c)); border-radius: 2px; opacity: 0.7 }
+.dz-pm-firefly { animation-name: dz-pm-firefly }
+.dz-pm-fall { animation-name: dz-pm-fall; animation-timing-function: linear }
+.dz-pm-rise { animation-name: dz-pm-rise; animation-timing-function: ease-in }
+.dz-pm-twinkle { animation-name: dz-pm-twinkle }
+.dz-pm-drift { animation-name: dz-pm-drift }
+.dz-pm-rain { animation-name: dz-pm-rain; animation-timing-function: linear }
+@keyframes dz-pm-firefly { 0%,100% { transform: translate(0,0); opacity: 0.15 } 20% { opacity: 1 } 35% { transform: translate(calc(var(--dx) * 0.5), calc(var(--dy) * -0.6)); opacity: 0.35 } 55% { opacity: 1 } 70% { transform: translate(var(--dx), var(--dy)); opacity: 0.2 } 85% { opacity: 0.9 } }
+@keyframes dz-pm-fall { 0% { transform: translate(0,-60px) rotate(0); opacity: 0 } 10% { opacity: 1 } 50% { transform: translate(calc(var(--dx) * 0.5), 60px) rotate(180deg) } 90% { opacity: 1 } 100% { transform: translate(var(--dx), 150px) rotate(360deg); opacity: 0 } }
+@keyframes dz-pm-rise { 0% { transform: translate(0,30px) scale(0.6); opacity: 0 } 20% { opacity: 1 } 100% { transform: translate(calc(var(--dx) * 0.4), -120px) scale(1.1); opacity: 0 } }
+@keyframes dz-pm-twinkle { 0%,100% { transform: scale(0.2) rotate(0); opacity: 0 } 50% { transform: scale(1) rotate(45deg); opacity: 1 } }
+@keyframes dz-pm-drift { 0%,100% { transform: translate(0,0); opacity: 0.2 } 50% { transform: translate(var(--dx), var(--dy)); opacity: 0.85 } }
+@keyframes dz-pm-rain { 0% { transform: translateY(-80px); opacity: 0 } 15% { opacity: 0.8 } 100% { transform: translateY(140px); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) {
+  .dz-char, .dz-p { animation: none !important }
+  .dz-p { opacity: 0.6 }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*="dz-anim-"], .dz-wave-char { animation: none !important }
+}

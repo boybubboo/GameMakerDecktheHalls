@@ -12,7 +12,7 @@ export const PlatformerModuleAnim: React.FC<PlatformerModuleAnimProps> = ({
   accent,
   className = 'w-full h-full',
 }) => {
-  const heroColor = '#6D4AFF';
+  const heroColor = '#F2B84B';
   const heroHi = '#A5B4FC';
 
   const renderScene = (): React.ReactNode => {
@@ -121,10 +121,10 @@ export const PlatformerModuleAnim: React.FC<PlatformerModuleAnimProps> = ({
       case 'iceSurface':
         return (
           <>
-            <rect x="14" y="31" width="68" height="9" rx="4" fill="#38BDF8" fillOpacity="0.3" stroke="#7DD3FC" strokeWidth="1.5" />
+            <rect x="14" y="31" width="68" height="9" rx="4" fill="#E0A83A" fillOpacity="0.3" stroke="#F6D48A" strokeWidth="1.5" />
             <path d="M24 33 L32 39 M48 33 L56 39 M66 33 L72 37" stroke="#fff" strokeOpacity="0.65" strokeWidth="1.4" strokeLinecap="round" />
             <g className="pm-tbox pm-ice-slide">
-              <line x1="30" y1="26" x2="41" y2="26" stroke="#7DD3FC" strokeWidth="1.6" strokeLinecap="round" />
+              <line x1="30" y1="26" x2="41" y2="26" stroke="#F6D48A" strokeWidth="1.6" strokeLinecap="round" />
               <circle cx="48" cy="24" r="5" fill={heroColor} stroke="#fff" strokeWidth="1.2" />
             </g>
           </>
@@ -144,7 +144,7 @@ export const PlatformerModuleAnim: React.FC<PlatformerModuleAnimProps> = ({
       case 'conveyorBelt':
         return (
           <>
-            <rect x="14" y="29" width="68" height="11" rx="5.5" fill="#475569" stroke={accent} strokeWidth="1.5" />
+            <rect x="14" y="29" width="68" height="11" rx="5.5" fill="#4D6358" stroke={accent} strokeWidth="1.5" />
             <g className="pm-tbox pm-conveyor-track" opacity="0.85">
               <path d="M26 32 L30 34.5 L26 37 M40 32 L44 34.5 L40 37 M54 32 L58 34.5 L54 37 M68 32 L72 34.5 L68 37" stroke="#FBBF24" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
             </g>
@@ -191,7 +191,7 @@ export const PlatformerModuleAnim: React.FC<PlatformerModuleAnimProps> = ({
             <path d="M30 34 Q52 6 76 28" fill="none" stroke={accent} strokeOpacity="0.4" strokeWidth="1.8" strokeDasharray="3 3" />
             <g className="pm-tbox pm-cannon-kick">
               <rect x="18" y="26" width="22" height="14" rx="4" fill={accent} stroke="#fff" strokeOpacity="0.35" strokeWidth="1.2" />
-              <rect x="35" y="28" width="5" height="10" rx="1.5" fill="#1E293B" />
+              <rect x="35" y="28" width="5" height="10" rx="1.5" fill="#1A4033" />
             </g>
             <g className="pm-tbox pm-cannon-shot">
               <circle cx="48" cy="26" r="5" fill={heroColor} stroke="#fff" strokeWidth="1.3" />
@@ -315,10 +315,10 @@ export const PlatformerModuleAnim: React.FC<PlatformerModuleAnimProps> = ({
         return (
           <>
             <rect x="14" y="18" width="68" height="26" rx="5" fill={accent} fillOpacity="0.28" stroke={accent} strokeOpacity="0.55" strokeWidth="1.4" />
-            <path d="M14 21 Q25 17 36 21 T58 21 T82 21" fill="none" stroke="#7DD3FC" strokeWidth="2" />
+            <path d="M14 21 Q25 17 36 21 T58 21 T82 21" fill="none" stroke="#F6D48A" strokeWidth="2" />
             <g className="pm-tbox pm-swim-hero">
               <circle cx="48" cy="29" r="5" fill={heroColor} stroke="#fff" strokeWidth="1.2" />
-              <circle cx="56" cy="23" r="1.6" fill="#E0F2FE" />
+              <circle cx="56" cy="23" r="1.6" fill="#F6D48A" />
             </g>
           </>
         );
@@ -327,8 +327,8 @@ export const PlatformerModuleAnim: React.FC<PlatformerModuleAnimProps> = ({
         return (
           <>
             <circle cx="48" cy="26" r="19" fill={accent} fillOpacity="0.18" stroke={accent} strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="4 3" />
-            <circle cx="35" cy="18" r="1.6" fill="#DDD6FE" />
-            <circle cx="61" cy="33" r="1.6" fill="#DDD6FE" />
+            <circle cx="35" cy="18" r="1.6" fill="#F6D48A" />
+            <circle cx="61" cy="33" r="1.6" fill="#F6D48A" />
             <circle cx="48" cy="26" r="5.2" fill={heroColor} stroke="#fff" strokeWidth="1.2" className="pm-tbox pm-lowg-hero" />
           </>
         );
@@ -360,7 +360,7 @@ export const PlatformerModuleAnim: React.FC<PlatformerModuleAnimProps> = ({
         return (
           <>
             <rect x="24" y="29" width="48" height="9" rx="3" fill="none" stroke="#818CF8" strokeWidth="1.6" strokeDasharray="3 2" />
-            <rect x="24" y="29" width="48" height="9" rx="3" fill="#6366F1" className="pm-tbox pm-shadow-solid" />
+            <rect x="24" y="29" width="48" height="9" rx="3" fill="#F2B84B" className="pm-tbox pm-shadow-solid" />
             <g className="pm-tbox pm-lantern-sweep">
               <circle cx="48" cy="17" r="12" fill="#FBBF24" fillOpacity="0.25" />
               <circle cx="48" cy="17" r="4" fill="#FBBF24" stroke="#fff" strokeWidth="1.1" />
@@ -461,7 +461,7 @@ export const PlatformerModuleAnim: React.FC<PlatformerModuleAnimProps> = ({
               <polygon points="42,36 48,19 54,36" fill={accent} />
               <polygon points="57,36 63,19 69,36" fill={accent} />
             </g>
-            <rect x="22" y="35" width="52" height="7" rx="2.5" fill="#475569" />
+            <rect x="22" y="35" width="52" height="7" rx="2.5" fill="#4D6358" />
           </>
         );
 
@@ -484,7 +484,7 @@ export const PlatformerModuleAnim: React.FC<PlatformerModuleAnimProps> = ({
         return (
           <>
             <g className="pm-tbox pm-spin-360">
-              <circle cx="48" cy="26" r="3.5" fill="#475569" stroke="#fff" strokeWidth="1" />
+              <circle cx="48" cy="26" r="3.5" fill="#4D6358" stroke="#fff" strokeWidth="1" />
               <circle cx="56" cy="26" r="3.2" fill={accent} />
               <circle cx="64" cy="26" r="3.2" fill="#FBBF24" />
               <circle cx="72" cy="26" r="3.2" fill={accent} />
@@ -497,7 +497,7 @@ export const PlatformerModuleAnim: React.FC<PlatformerModuleAnimProps> = ({
           <>
             <line x1="26" y1="43" x2="70" y2="43" stroke="currentColor" strokeOpacity="0.28" strokeWidth="2.5" strokeLinecap="round" />
             <g className="pm-tbox pm-thwomp-slam">
-              <rect x="35" y="14" width="26" height="22" rx="4" fill={accent} stroke="#94A3B8" strokeWidth="1.4" />
+              <rect x="35" y="14" width="26" height="22" rx="4" fill={accent} stroke="#B8AD94" strokeWidth="1.4" />
               <path d="M40 22 L45 24 M56 22 L51 24" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
               <rect x="41" y="29" width="14" height="3" rx="1" fill="#F87171" />
             </g>
@@ -547,7 +547,7 @@ export const PlatformerModuleAnim: React.FC<PlatformerModuleAnimProps> = ({
             <rect x="20" y="21" width="14" height="18" rx="4" fill={accent} />
             <rect x="32" y="24" width="7" height="6" rx="2" fill={accent} />
             <g className="pm-tbox pm-turret-shot">
-              <circle cx="46" cy="27" r="3.8" fill="#E879F9" stroke="#fff" strokeWidth="1" />
+              <circle cx="46" cy="27" r="3.8" fill="#F2B84B" stroke="#fff" strokeWidth="1" />
             </g>
           </>
         );
@@ -602,8 +602,8 @@ export const PlatformerModuleAnim: React.FC<PlatformerModuleAnimProps> = ({
       case 'slingshotWeb':
         return (
           <>
-            <rect x="20" y="23" width="5" height="19" rx="2" fill="#475569" />
-            <rect x="71" y="23" width="5" height="19" rx="2" fill="#475569" />
+            <rect x="20" y="23" width="5" height="19" rx="2" fill="#4D6358" />
+            <rect x="71" y="23" width="5" height="19" rx="2" fill="#4D6358" />
             <line x1="25" y1="28" x2="71" y2="28" stroke={accent} strokeWidth="2.8" strokeLinecap="round" className="pm-tbox pm-spring-pad" />
             <circle cx="48" cy="24" r="5" fill={heroColor} stroke="#fff" strokeWidth="1.2" className="pm-tbox pm-spring-hero" />
           </>
@@ -668,12 +668,12 @@ export const PlatformerModuleAnim: React.FC<PlatformerModuleAnimProps> = ({
           <>
             <polygon points="48,17 50.5,23 57,23.5 52,27.5 53.5,34 48,30.5 42.5,34 44,27.5 39,23.5 45.5,23" fill="#FACC15" />
             <g className="pm-tbox pm-secret-fade">
-              <rect x="28" y="13" width="40" height="26" rx="3" fill="#64748B" stroke="#94A3B8" strokeWidth="1.2" />
-              <line x1="28" y1="22" x2="68" y2="22" stroke="#334155" strokeWidth="1.5" />
-              <line x1="28" y1="31" x2="68" y2="31" stroke="#334155" strokeWidth="1.5" />
-              <line x1="48" y1="13" x2="48" y2="22" stroke="#334155" strokeWidth="1.5" />
-              <line x1="39" y1="22" x2="39" y2="31" stroke="#334155" strokeWidth="1.5" />
-              <line x1="57" y1="22" x2="57" y2="31" stroke="#334155" strokeWidth="1.5" />
+              <rect x="28" y="13" width="40" height="26" rx="3" fill="#698678" stroke="#B8AD94" strokeWidth="1.2" />
+              <line x1="28" y1="22" x2="68" y2="22" stroke="#2B5A4A" strokeWidth="1.5" />
+              <line x1="28" y1="31" x2="68" y2="31" stroke="#2B5A4A" strokeWidth="1.5" />
+              <line x1="48" y1="13" x2="48" y2="22" stroke="#2B5A4A" strokeWidth="1.5" />
+              <line x1="39" y1="22" x2="39" y2="31" stroke="#2B5A4A" strokeWidth="1.5" />
+              <line x1="57" y1="22" x2="57" y2="31" stroke="#2B5A4A" strokeWidth="1.5" />
             </g>
           </>
         );
@@ -682,7 +682,7 @@ export const PlatformerModuleAnim: React.FC<PlatformerModuleAnimProps> = ({
         return (
           <>
             <rect x="34" y="38" width="28" height="5" rx="2" fill="currentColor" fillOpacity="0.3" />
-            <line x1="42" y1="9" x2="42" y2="39" stroke="#E2E8F0" strokeWidth="3" strokeLinecap="round" />
+            <line x1="42" y1="9" x2="42" y2="39" stroke="#EFEBE3" strokeWidth="3" strokeLinecap="round" />
             <circle cx="42" cy="9" r="3.5" fill="#FACC15" />
             <g className="pm-tbox pm-elevator">
               <path d="M42 18 L63 23 L42 29 Z" fill={accent} stroke="#fff" strokeWidth="1" />

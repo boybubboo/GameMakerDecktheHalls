@@ -208,20 +208,20 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
       onClick={handleCloseModal}
     >
       <div
-        className="w-full max-w-5xl max-h-[92vh] rounded-2xl bg-white dark:bg-[#171A23] text-slate-900 dark:text-[#F3F5FA] border border-slate-200 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-5xl max-h-[92vh] rounded-2xl bg-white dark:bg-[#162922] text-slate-900 dark:text-[#F9F7F4] border border-slate-200 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Modal Bar */}
         <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-200/80 dark:border-white/[0.08] shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#F2B84B]/15 text-[#F2B84B] flex items-center justify-center shrink-0">
               <MessageCircle size={17} />
             </div>
             <div className="min-w-0">
               <h2 className="text-base font-extrabold leading-tight truncate">
                 Chat Bubble Maker
               </h2>
-              <div className="text-xs text-slate-500 dark:text-[#949BB0] truncate">
+              <div className="text-xs text-slate-500 dark:text-[#B0A894] truncate">
                 {speakerName} · {roleLabel} ·{' '}
                 {chatSettings.displayMode === 'bubbles' ? '3D Chat Bubbles' : 'Bottom Chat Panel'}
               </div>
@@ -236,7 +236,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                 setTarget(e.target.value);
                 setReplayNonce((n) => n + 1);
               }}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200 dark:border-white/[0.08] text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]"
+              className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] border border-slate-200 dark:border-white/[0.08] text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#F2B84B]"
               aria-label="Choose character to customize"
             >
               <option value="hero">Hero: {currentProject.heroName || 'Hero'}</option>
@@ -250,7 +250,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
             <button
               type="button"
               onClick={handleCloseModal}
-              className="p-2 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-slate-500 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="p-2 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-slate-500 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white transition-colors"
               aria-label="Close Chat Bubble Maker"
             >
               <X size={16} />
@@ -266,11 +266,11 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <FieldLabel text="In-Game Display Mode" />
-                <span className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                <span className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                   Applies across this game
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-[#1F2430]">
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-[#1C352D]">
                 <button
                   type="button"
                   onClick={() => {
@@ -280,8 +280,8 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                   }}
                   className={`py-2 px-3 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
                     chatSettings.displayMode === 'bubbles'
-                      ? 'bg-[#7C5CFF] text-white shadow-sm'
-                      : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-[#F2B84B] text-[#0e1d18] shadow-sm'
+                      : 'text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <MessageCircle size={14} />
@@ -296,8 +296,8 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                   }}
                   className={`py-2 px-3 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
                     chatSettings.displayMode === 'bottomPanel'
-                      ? 'bg-[#7C5CFF] text-white shadow-sm'
-                      : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-[#F2B84B] text-[#0e1d18] shadow-sm'
+                      : 'text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <PanelBottom size={14} />
@@ -310,7 +310,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <FieldLabel text="Default Dialogue Format" />
-                <span className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                <span className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                   {(chatSettings.dialogueMode ?? 'both') === 'both'
                     ? 'Text + Voice audio'
                     : chatSettings.dialogueMode === 'audio'
@@ -318,7 +318,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                     : 'Text only'}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#1F2430]">
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#1C352D]">
                 {(
                   [
                     { id: 'text', label: 'Text Only' },
@@ -336,8 +336,8 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                       }
                       className={`py-1.5 px-2.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
                         active
-                          ? 'bg-[#7C5CFF] text-white shadow-sm'
-                          : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                          ? 'bg-[#F2B84B] text-[#0e1d18] shadow-sm'
+                          : 'text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       {opt.label}
@@ -352,7 +352,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
               className="relative flex-1 min-h-[270px] rounded-xl border border-slate-200/80 dark:border-white/[0.1] overflow-hidden flex flex-col justify-between p-4"
               style={{
                 background:
-                  'linear-gradient(180deg, #3B7FD6 0%, #7AC0F2 48%, #5AA054 48.5%, #3B743B 100%)',
+                  'linear-gradient(180deg, #3B7FD6 0%, #F6D48A 48%, #5AA054 48.5%, #3B743B 100%)',
               }}
             >
               {/* Soft sun glow & hill silhouette */}
@@ -390,7 +390,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                         ? currentProject.heroColors.tunic
                         : entity
                         ? EntityKindMeta[entity.kind].tint
-                        : '#7C5CFF',
+                        : '#F2B84B',
                     }}
                   >
                     <User size={20} />
@@ -422,7 +422,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                           ? currentProject.heroColors.tunic
                           : entity
                           ? EntityKindMeta[entity.kind].tint
-                          : '#7C5CFF',
+                          : '#F2B84B',
                       }}
                     >
                       <User size={20} />
@@ -441,7 +441,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                           ? currentProject.heroColors.tunic
                           : entity
                           ? EntityKindMeta[entity.kind].tint
-                          : '#7C5CFF',
+                          : '#F2B84B',
                       }}
                     >
                       <User size={18} />
@@ -493,12 +493,12 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                   }
                 }}
                 placeholder="Write what this character says..."
-                className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]"
+                className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] border border-slate-200/70 dark:border-white/[0.08] text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#F2B84B]"
               />
             </div>
 
             {entity && (
-              <div className="p-3 rounded-xl bg-slate-100/90 dark:bg-[#1F2430] border border-slate-200/60 dark:border-white/[0.06]">
+              <div className="p-3 rounded-xl bg-slate-100/90 dark:bg-[#1C352D] border border-slate-200/60 dark:border-white/[0.06]">
                 <DialogueVoiceEditor
                   dialogueText={entity.dialogue}
                   voiceConfig={entity.voiceConfig}
@@ -524,7 +524,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
               <button
                 type="button"
                 onClick={handleApplyToAllCharacters}
-                className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#272D3C] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#224137] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
               >
                 <Copy size={13} />
                 <span>Copy style to all characters</span>
@@ -532,7 +532,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
               <button
                 type="button"
                 onClick={handleResetCharacterStyle}
-                className="px-3 py-1.5 rounded-lg text-slate-500 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                className="px-3 py-1.5 rounded-lg text-slate-500 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
               >
                 <RotateCcw size={13} />
                 <span>Reset</span>
@@ -552,8 +552,8 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                 onClick={() => setActiveTab('bubble')}
                 className={`px-3.5 py-2 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
                   activeTab === 'bubble'
-                    ? 'border-[#7C5CFF] text-[#7C5CFF]'
-                    : 'border-transparent text-slate-500 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                    ? 'border-[#F2B84B] text-[#F2B84B]'
+                    : 'border-transparent text-slate-500 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Character Bubble & Font
@@ -563,8 +563,8 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                 onClick={() => setActiveTab('panel')}
                 className={`px-3.5 py-2 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
                   activeTab === 'panel'
-                    ? 'border-[#7C5CFF] text-[#7C5CFF]'
-                    : 'border-transparent text-slate-500 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                    ? 'border-[#F2B84B] text-[#F2B84B]'
+                    : 'border-transparent text-slate-500 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Bottom Panel Settings
@@ -590,8 +590,8 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                             }}
                             className={`p-2 rounded-xl border text-left transition-all ${
                               isActive
-                                ? 'border-[#7C5CFF] ring-2 ring-[#7C5CFF]/25 bg-[#7C5CFF]/10'
-                                : 'border-slate-200/80 dark:border-white/[0.08] hover:border-[#7C5CFF]/50 bg-slate-50 dark:bg-[#1B1F2B]'
+                                ? 'border-[#F2B84B] ring-2 ring-[#F2B84B]/25 bg-[#F2B84B]/10'
+                                : 'border-slate-200/80 dark:border-white/[0.08] hover:border-[#F2B84B]/50 bg-slate-50 dark:bg-[#193129]'
                             }`}
                           >
                             <div className="flex items-center gap-1.5 mb-1">
@@ -604,7 +604,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               />
                               <span className="text-[11px] font-bold truncate">{preset.name}</span>
                             </div>
-                            <div className="text-[10px] text-slate-500 dark:text-[#949BB0] truncate">
+                            <div className="text-[10px] text-slate-500 dark:text-[#B0A894] truncate">
                               {preset.blurb}
                             </div>
                           </button>
@@ -636,8 +636,8 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                           }
                           className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border transition-colors whitespace-nowrap ${
                             activeStyle.shape === opt.id
-                              ? 'bg-[#7C5CFF] border-[#7C5CFF] text-white'
-                              : 'bg-slate-100 dark:bg-[#1F2430] border-transparent text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                              ? 'bg-[#F2B84B] border-[#F2B84B] text-[#0e1d18]'
+                              : 'bg-slate-100 dark:bg-[#1C352D] border-transparent text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
                           }`}
                         >
                           {opt.label}
@@ -647,7 +647,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
 
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
-                        <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-[#B0A894]">
                           Tail Pointer
                         </span>
                         <div className="grid grid-cols-2 gap-1.5">
@@ -664,8 +664,8 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               }
                               className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap ${
                                 activeStyle.tailStyle === t.id
-                                  ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 text-[#7C5CFF]'
-                                  : 'border-transparent bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                                  ? 'border-[#F2B84B] bg-[#F2B84B]/15 text-[#F2B84B]'
+                                  : 'border-transparent bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#B0A894]'
                               }`}
                             >
                               {t.label}
@@ -675,7 +675,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                       </div>
 
                       <div className="space-y-1.5">
-                        <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-[#B0A894]">
                           Drop Shadow
                         </span>
                         <div className="grid grid-cols-2 gap-1.5">
@@ -692,8 +692,8 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               }
                               className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap ${
                                 activeStyle.shadowStyle === sh.id
-                                  ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 text-[#7C5CFF]'
-                                  : 'border-transparent bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                                  ? 'border-[#F2B84B] bg-[#F2B84B]/15 text-[#F2B84B]'
+                                  : 'border-transparent bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#B0A894]'
                               }`}
                             >
                               {sh.label}
@@ -725,7 +725,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               false
                             )
                           }
-                          className="w-full accent-[#7C5CFF]"
+                          className="w-full accent-[#F2B84B]"
                         />
                       </label>
 
@@ -750,7 +750,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               false
                             )
                           }
-                          className="w-full accent-[#7C5CFF]"
+                          className="w-full accent-[#F2B84B]"
                         />
                       </label>
 
@@ -775,7 +775,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               false
                             )
                           }
-                          className="w-full accent-[#7C5CFF]"
+                          className="w-full accent-[#F2B84B]"
                         />
                       </label>
                     </div>
@@ -798,8 +798,8 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                           }
                           className={`p-2 rounded-xl border text-left transition-colors ${
                             activeStyle.fontFamily === f.id
-                              ? 'border-[#7C5CFF] bg-[#7C5CFF]/15'
-                              : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1B1F2B] hover:border-[#7C5CFF]/40'
+                              ? 'border-[#F2B84B] bg-[#F2B84B]/15'
+                              : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#193129] hover:border-[#F2B84B]/40'
                           }`}
                         >
                           <div
@@ -811,7 +811,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                           >
                             {f.label}
                           </div>
-                          <div className="text-[10px] text-slate-500 dark:text-[#949BB0] truncate">
+                          <div className="text-[10px] text-slate-500 dark:text-[#B0A894] truncate">
                             {f.sample}
                           </div>
                         </button>
@@ -840,7 +840,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               false
                             )
                           }
-                          className="w-full accent-[#7C5CFF]"
+                          className="w-full accent-[#F2B84B]"
                         />
                       </label>
 
@@ -854,8 +854,8 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                             }
                             className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold capitalize ${
                               activeStyle.fontWeight === w
-                                ? 'bg-[#7C5CFF] text-white'
-                                : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                                ? 'bg-[#F2B84B] text-[#0e1d18]'
+                                : 'bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#B0A894]'
                             }`}
                           >
                             {w}
@@ -869,8 +869,8 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                           }
                           className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold italic ${
                             activeStyle.italic
-                              ? 'bg-[#7C5CFF] text-white'
-                              : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                              ? 'bg-[#F2B84B] text-[#0e1d18]'
+                              : 'bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#B0A894]'
                           }`}
                         >
                           Italic
@@ -884,7 +884,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               textAlign: prev.textAlign === 'center' ? 'left' : 'center',
                             }))
                           }
-                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]"
+                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#B0A894]"
                         >
                           Align: {activeStyle.textAlign === 'center' ? 'Center' : 'Left'}
                         </button>
@@ -902,7 +902,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                             showSpeakerName: e.target.checked,
                           }))
                         }
-                        className="accent-[#7C5CFF] w-4 h-4"
+                        className="accent-[#F2B84B] w-4 h-4"
                       />
                     </label>
                   </section>
@@ -921,7 +921,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                       ).map(({ key, label }) => (
                         <label
                           key={key}
-                          className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-[11px] font-semibold cursor-pointer"
+                          className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] text-[11px] font-semibold cursor-pointer"
                         >
                           <span className="truncate">{label}</span>
                           <input
@@ -962,13 +962,13 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                             false
                           )
                         }
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </label>
 
                     {/* Surface Material Texture */}
                     <div className="space-y-1.5 pt-2">
-                      <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-[#B0A894]">
                         Surface Material Texture
                       </span>
                       <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
@@ -987,8 +987,8 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               }
                               className={`px-2 py-1.5 rounded-lg border text-[10px] font-bold flex items-center gap-1.5 transition-all whitespace-nowrap ${
                                 selected
-                                  ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 text-[#7C5CFF]'
-                                  : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1B1F2B] text-slate-600 dark:text-[#949BB0]'
+                                  ? 'border-[#F2B84B] bg-[#F2B84B]/15 text-[#F2B84B]'
+                                  : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#193129] text-slate-600 dark:text-[#B0A894]'
                               }`}
                             >
                               <span
@@ -1023,7 +1023,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               false
                             )
                           }
-                          className="w-full accent-[#7C5CFF]"
+                          className="w-full accent-[#F2B84B]"
                         />
                       </label>
 
@@ -1046,7 +1046,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               false
                             )
                           }
-                          className="w-full accent-[#7C5CFF]"
+                          className="w-full accent-[#F2B84B]"
                         />
                       </label>
 
@@ -1069,7 +1069,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               false
                             )
                           }
-                          className="w-full accent-[#7C5CFF]"
+                          className="w-full accent-[#F2B84B]"
                         />
                       </label>
 
@@ -1092,7 +1092,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               false
                             )
                           }
-                          className="w-full accent-[#7C5CFF]"
+                          className="w-full accent-[#F2B84B]"
                         />
                       </label>
                     </div>
@@ -1112,8 +1112,8 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                           }}
                           className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap ${
                             activeStyle.entranceAnim === a.id
-                              ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 text-[#7C5CFF]'
-                              : 'border-transparent bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                              ? 'border-[#F2B84B] bg-[#F2B84B]/15 text-[#F2B84B]'
+                              : 'border-transparent bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#B0A894]'
                           }`}
                         >
                           {a.label}
@@ -1122,7 +1122,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-2 p-3 rounded-xl bg-slate-100/80 dark:bg-[#1F2430]">
+                      <div className="space-y-2 p-3 rounded-xl bg-slate-100/80 dark:bg-[#1C352D]">
                         <label className="flex items-center justify-between text-xs font-semibold cursor-pointer">
                           <span>Typewriter text</span>
                           <input
@@ -1135,7 +1135,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               }));
                               setReplayNonce((n) => n + 1);
                             }}
-                            className="accent-[#7C5CFF] w-4 h-4"
+                            className="accent-[#F2B84B] w-4 h-4"
                           />
                         </label>
                         {activeStyle.typewriterEffect && (
@@ -1158,13 +1158,13 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                                   false
                                 )
                               }
-                              className="w-full accent-[#7C5CFF]"
+                              className="w-full accent-[#F2B84B]"
                             />
                           </label>
                         )}
                       </div>
 
-                      <div className="space-y-2 p-3 rounded-xl bg-slate-100/80 dark:bg-[#1F2430]">
+                      <div className="space-y-2 p-3 rounded-xl bg-slate-100/80 dark:bg-[#1C352D]">
                         <label className="block space-y-1">
                           <div className="flex justify-between text-[11px] font-semibold">
                             <span>Height Above Head</span>
@@ -1184,14 +1184,14 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                                 false
                               )
                             }
-                            className="w-full accent-[#7C5CFF]"
+                            className="w-full accent-[#F2B84B]"
                           />
                         </label>
                       </div>
                     </div>
 
                     {!isHero && (
-                      <div className="p-3 rounded-xl bg-slate-100/80 dark:bg-[#1F2430] space-y-2">
+                      <div className="p-3 rounded-xl bg-slate-100/80 dark:bg-[#1C352D] space-y-2">
                         <label className="flex items-center justify-between text-xs font-semibold cursor-pointer">
                           <span>Auto-show floating bubble when Hero walks near</span>
                           <input
@@ -1203,7 +1203,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                                 autoShowOnApproach: e.target.checked,
                               }))
                             }
-                            className="accent-[#7C5CFF] w-4 h-4"
+                            className="accent-[#F2B84B] w-4 h-4"
                           />
                         </label>
                         {activeStyle.autoShowOnApproach && (
@@ -1229,7 +1229,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                                   false
                                 )
                               }
-                              className="w-full accent-[#7C5CFF]"
+                              className="w-full accent-[#F2B84B]"
                             />
                           </label>
                         )}
@@ -1267,8 +1267,8 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                             }
                             className={`p-3 rounded-xl border text-left transition-all ${
                               active
-                                ? 'border-[#7C5CFF] ring-2 ring-[#7C5CFF]/25 bg-[#7C5CFF]/10'
-                                : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1B1F2B]'
+                                ? 'border-[#F2B84B] ring-2 ring-[#F2B84B]/25 bg-[#F2B84B]/10'
+                                : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#193129]'
                             }`}
                           >
                             <div className="flex items-center gap-2">
@@ -1291,7 +1291,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                     <label className="flex items-center justify-between gap-3 text-xs font-semibold cursor-pointer">
                       <div>
                         <div>Adapt panel to each character&apos;s font & colors</div>
-                        <div className="text-[11px] font-normal text-slate-500 dark:text-[#949BB0]">
+                        <div className="text-[11px] font-normal text-slate-500 dark:text-[#B0A894]">
                           When on, each speaker&apos;s custom bubble font and palette style the bottom panel.
                         </div>
                       </div>
@@ -1304,7 +1304,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                             panelUseCharacterStyle: e.target.checked,
                           }))
                         }
-                        className="accent-[#7C5CFF] w-4 h-4 shrink-0"
+                        className="accent-[#F2B84B] w-4 h-4 shrink-0"
                       />
                     </label>
 
@@ -1318,7 +1318,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                       ).map(({ key, label }) => (
                         <label
                           key={key}
-                          className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-[11px] font-semibold cursor-pointer"
+                          className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] text-[11px] font-semibold cursor-pointer"
                         >
                           <span className="truncate">{label}</span>
                           <input
@@ -1355,14 +1355,14 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                             false
                           )
                         }
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </label>
 
                     {/* Panel Material & Shape */}
                     <div className="grid grid-cols-2 gap-2.5">
                       <label className="space-y-1">
-                        <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-[#B0A894]">
                           Panel Material
                         </span>
                         <select
@@ -1373,7 +1373,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               panelTexture: e.target.value as typeof s.panelTexture,
                             }))
                           }
-                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold"
                         >
                           {HUD_SURFACE_TEXTURES.map((t) => (
                             <option key={t.id} value={t.id}>
@@ -1383,7 +1383,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                         </select>
                       </label>
                       <label className="space-y-1">
-                        <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-[#B0A894]">
                           Panel Shape
                         </span>
                         <select
@@ -1394,7 +1394,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               panelShape: e.target.value as typeof s.panelShape,
                             }))
                           }
-                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold"
                         >
                           {HUD_WIDGET_SHAPES.map((sh) => (
                             <option key={sh.id} value={sh.id}>
@@ -1425,7 +1425,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               false
                             )
                           }
-                          className="w-full accent-[#7C5CFF]"
+                          className="w-full accent-[#F2B84B]"
                         />
                       </label>
                       <label className="space-y-1">
@@ -1447,7 +1447,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               false
                             )
                           }
-                          className="w-full accent-[#7C5CFF]"
+                          className="w-full accent-[#F2B84B]"
                         />
                       </label>
                       <label className="space-y-1">
@@ -1469,7 +1469,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                               false
                             )
                           }
-                          className="w-full accent-[#7C5CFF]"
+                          className="w-full accent-[#F2B84B]"
                         />
                       </label>
                     </div>
@@ -1488,7 +1488,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                             panelShowPortrait: e.target.checked,
                           }))
                         }
-                        className="accent-[#7C5CFF] w-4 h-4"
+                        className="accent-[#F2B84B] w-4 h-4"
                       />
                     </label>
 
@@ -1503,7 +1503,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                             panelShowHistory: e.target.checked,
                           }))
                         }
-                        className="accent-[#7C5CFF] w-4 h-4"
+                        className="accent-[#F2B84B] w-4 h-4"
                       />
                     </label>
 
@@ -1518,7 +1518,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                             panelPauseGame: e.target.checked,
                           }))
                         }
-                        className="accent-[#7C5CFF] w-4 h-4"
+                        className="accent-[#F2B84B] w-4 h-4"
                       />
                     </label>
 
@@ -1533,7 +1533,7 @@ export const ChatBubbleStudioModal: React.FC<ChatBubbleStudioModalProps> = ({
                             panelCompact: e.target.checked,
                           }))
                         }
-                        className="accent-[#7C5CFF] w-4 h-4"
+                        className="accent-[#F2B84B] w-4 h-4"
                       />
                     </label>
                   </section>

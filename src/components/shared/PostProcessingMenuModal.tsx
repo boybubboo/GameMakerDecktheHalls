@@ -39,7 +39,7 @@ const CINEMATIC_BUNDLES: CinematicBundle[] = [
     id: 'blockbuster',
     label: 'Blockbuster',
     sub: 'Teal/Orange + 34% Vignette',
-    gradient: 'linear-gradient(135deg, #0EA5E9 0%, #1E293B 48%, #F97316 100%)',
+    gradient: 'linear-gradient(135deg, #E0A83A 0%, #1A4033 48%, #F97316 100%)',
     patch: {
       enabled: true,
       bloomEnabled: true,
@@ -93,7 +93,7 @@ const CINEMATIC_BUNDLES: CinematicBundle[] = [
     id: 'silverNoir',
     label: 'Silver Noir',
     sub: 'B&W + Dramatic Frame',
-    gradient: 'linear-gradient(135deg, #F8FAFC 0%, #52525B 55%, #09090B 100%)',
+    gradient: 'linear-gradient(135deg, #FBFBF9 0%, #52525B 55%, #0B110F 100%)',
     patch: {
       enabled: true,
       bloomEnabled: true,
@@ -119,7 +119,7 @@ const CINEMATIC_BUNDLES: CinematicBundle[] = [
     id: 'studioClean',
     label: 'Studio Clean',
     sub: 'Crisp Natural + Light Bloom',
-    gradient: 'linear-gradient(135deg, #38BDF8 0%, #94A3B8 55%, #E2E8F0 100%)',
+    gradient: 'linear-gradient(135deg, #E0A83A 0%, #B8AD94 55%, #EFEBE3 100%)',
     patch: {
       enabled: true,
       bloomEnabled: true,
@@ -190,7 +190,7 @@ const SwitchToggle: React.FC<{
     }}
     style={{ backgroundColor: checked ? accent : undefined }}
     className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-      checked ? '' : 'bg-slate-300 dark:bg-[#2C3346]'
+      checked ? '' : 'bg-slate-300 dark:bg-[#264B3F]'
     }`}
   >
     <span
@@ -213,8 +213,8 @@ const EffectSlider: React.FC<{
 }> = ({ label, value, min, max, step, display, accent, onChange }) => (
   <div className="space-y-1">
     <div className="flex items-center justify-between text-[11px] font-semibold">
-      <span className="text-slate-600 dark:text-[#C8D0E4]">{label}</span>
-      <span className="tabular-nums font-mono text-[10px] text-slate-500 dark:text-[#949BB0]">
+      <span className="text-slate-600 dark:text-[#E1DBCB]">{label}</span>
+      <span className="tabular-nums font-mono text-[10px] text-slate-500 dark:text-[#B0A894]">
         {display}
       </span>
     </div>
@@ -302,19 +302,19 @@ export const PostProcessingMenuModal: React.FC<{
   return (
     <aside
       aria-label="Post-Processing Effects Menu"
-      className="fixed top-16 right-4 bottom-4 w-[368px] max-w-[calc(100vw-2rem)] z-40 flex flex-col rounded-2xl bg-white dark:bg-[#151822] border border-slate-200 dark:border-white/[0.12] shadow-2xl overflow-hidden"
+      className="fixed top-16 right-4 bottom-4 w-[368px] max-w-[calc(100vw-2rem)] z-40 flex flex-col rounded-2xl bg-white dark:bg-[#142821] border border-slate-200 dark:border-white/[0.12] shadow-2xl overflow-hidden"
     >
       {/* Header */}
       <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-200/80 dark:border-white/[0.08]">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-[#EC4899]/15 text-[#EC4899] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-[#E07A5F]/15 text-[#E07A5F] flex items-center justify-center shrink-0">
             <Film size={16} />
           </div>
           <div className="min-w-0">
             <h2 className="text-sm font-extrabold leading-tight truncate">
               Post-Processing FX
             </h2>
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0] truncate">
+            <p className="text-[11px] font-semibold text-slate-500 dark:text-[#B0A894] truncate">
               {cfg.enabled
                 ? `${getActivePostFxLabel(cfg) ?? 'Active'} · Live Cinema Pipeline`
                 : 'Bypassed · Toggle on or pick a look'}
@@ -328,14 +328,14 @@ export const PostProcessingMenuModal: React.FC<{
             onChange={(next) =>
               patchPost({ enabled: next }, { recordUndo: true, autoEnable: false })
             }
-            accent="#EC4899"
+            accent="#E07A5F"
             ariaLabel="Toggle Post-Processing Effects"
           />
           <button
             type="button"
             onClick={handleReset}
             title="Reset effects to defaults"
-            className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#C5CCE0] hover:text-slate-900 dark:hover:text-white flex items-center justify-center"
+            className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#DFD7C6] hover:text-slate-900 dark:hover:text-white flex items-center justify-center"
           >
             <RotateCcw size={13} />
           </button>
@@ -343,7 +343,7 @@ export const PostProcessingMenuModal: React.FC<{
             type="button"
             onClick={onClose}
             title="Close Post-Processing Effects"
-            className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-slate-500 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white flex items-center justify-center"
+            className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-slate-500 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white flex items-center justify-center"
           >
             <X size={14} />
           </button>
@@ -355,10 +355,10 @@ export const PostProcessingMenuModal: React.FC<{
         {/* One-Click Cinematic Looks */}
         <section className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
               Cinematic Looks
             </span>
-            <span className="text-[10px] font-semibold text-slate-400 dark:text-[#6B7285]">
+            <span className="text-[10px] font-semibold text-slate-400 dark:text-[#6A8678]">
               All levels
             </span>
           </div>
@@ -375,7 +375,7 @@ export const PostProcessingMenuModal: React.FC<{
                   onClick={() => patchPost(bundle.patch, { recordUndo: true })}
                   className={`group flex flex-col justify-end p-2.5 h-16 rounded-xl border text-left relative overflow-hidden transition-transform active:scale-[0.98] ${
                     active
-                      ? 'border-[#EC4899] ring-1 ring-[#EC4899]/50'
+                      ? 'border-[#E07A5F] ring-1 ring-[#E07A5F]/50'
                       : 'border-slate-200/70 dark:border-white/[0.1] hover:border-slate-400 dark:hover:border-white/25'
                   }`}
                   style={{ background: bundle.gradient }}
@@ -394,7 +394,7 @@ export const PostProcessingMenuModal: React.FC<{
         </section>
 
         {/* 1. Bloom Glow Controls */}
-        <section className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C212E] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
+        <section className="p-3 rounded-2xl bg-slate-50 dark:bg-[#19342B] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-extrabold">
               <Sparkles size={14} className="text-[#F59E0B]" />
@@ -437,7 +437,7 @@ export const PostProcessingMenuModal: React.FC<{
                   className={`py-1 rounded-lg text-[10px] font-bold border transition-colors ${
                     active
                       ? 'bg-[#F59E0B] text-white border-[#F59E0B]'
-                      : 'bg-white dark:bg-[#151822] border-slate-200/70 dark:border-white/[0.07] text-slate-600 dark:text-[#A8B1C6] hover:text-slate-900 dark:hover:text-white'
+                      : 'bg-white dark:bg-[#142821] border-slate-200/70 dark:border-white/[0.07] text-slate-600 dark:text-[#C6BDA8] hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {bp.label}
@@ -481,10 +481,10 @@ export const PostProcessingMenuModal: React.FC<{
         </section>
 
         {/* 2. Color Grading Filters */}
-        <section className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C212E] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
+        <section className="p-3 rounded-2xl bg-slate-50 dark:bg-[#19342B] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-extrabold">
-              <Palette size={14} className="text-[#EC4899]" />
+              <Palette size={14} className="text-[#E07A5F]" />
               <span>Color Grading Filters</span>
             </div>
             <SwitchToggle
@@ -495,7 +495,7 @@ export const PostProcessingMenuModal: React.FC<{
                   { recordUndo: true, autoEnable: next }
                 )
               }
-              accent="#EC4899"
+              accent="#E07A5F"
               ariaLabel="Toggle Color Grading Filters"
             />
           </div>
@@ -514,8 +514,8 @@ export const PostProcessingMenuModal: React.FC<{
                   onClick={() => applyFilterPreset(preset.id)}
                   className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-colors ${
                     active
-                      ? 'border-[#EC4899] bg-[#EC4899]/14 text-[#DB2777] dark:text-[#F472B6]'
-                      : 'border-transparent bg-white dark:bg-[#151822] text-slate-700 dark:text-[#B8C0D4] hover:border-slate-300 dark:hover:border-white/15'
+                      ? 'border-[#E07A5F] bg-[#E07A5F]/14 text-[#E07A5F] dark:text-[#E07A5F]'
+                      : 'border-transparent bg-white dark:bg-[#142821] text-slate-700 dark:text-[#D4CCB8] hover:border-slate-300 dark:hover:border-white/15'
                   }`}
                 >
                   <span
@@ -535,7 +535,7 @@ export const PostProcessingMenuModal: React.FC<{
             <button
               type="button"
               onClick={() => setShowFineTune((v) => !v)}
-              className="w-full flex items-center justify-between py-1 text-[11px] font-bold text-slate-600 dark:text-[#A8B1C6] hover:text-slate-900 dark:hover:text-white"
+              className="w-full flex items-center justify-between py-1 text-[11px] font-bold text-slate-600 dark:text-[#C6BDA8] hover:text-slate-900 dark:hover:text-white"
             >
               <span>Fine-Tune Color Balance</span>
               {showFineTune ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
@@ -550,7 +550,7 @@ export const PostProcessingMenuModal: React.FC<{
                   max={1.8}
                   step={0.02}
                   display={`${cfg.exposure.toFixed(2)}×`}
-                  accent="#EC4899"
+                  accent="#E07A5F"
                   onChange={(v) => patchPost({ colorGradingEnabled: true, exposure: v })}
                 />
                 <EffectSlider
@@ -560,7 +560,7 @@ export const PostProcessingMenuModal: React.FC<{
                   max={0.6}
                   step={0.02}
                   display={formatSignedPct(cfg.contrast)}
-                  accent="#EC4899"
+                  accent="#E07A5F"
                   onChange={(v) => patchPost({ colorGradingEnabled: true, contrast: v })}
                 />
                 <EffectSlider
@@ -570,7 +570,7 @@ export const PostProcessingMenuModal: React.FC<{
                   max={0.8}
                   step={0.02}
                   display={formatSignedPct(cfg.saturation)}
-                  accent="#EC4899"
+                  accent="#E07A5F"
                   onChange={(v) => patchPost({ colorGradingEnabled: true, saturation: v })}
                 />
                 <EffectSlider
@@ -586,7 +586,7 @@ export const PostProcessingMenuModal: React.FC<{
                       ? `Cool ${Math.round(Math.abs(cfg.temperature) * 100)}%`
                       : 'Neutral'
                   }
-                  accent={cfg.temperature >= 0 ? '#F59E0B' : '#38BDF8'}
+                  accent={cfg.temperature >= 0 ? '#F59E0B' : '#E0A83A'}
                   onChange={(v) => patchPost({ colorGradingEnabled: true, temperature: v })}
                 />
                 <EffectSlider
@@ -602,7 +602,7 @@ export const PostProcessingMenuModal: React.FC<{
                       ? `Green ${Math.round(Math.abs(cfg.tint) * 100)}%`
                       : 'Neutral'
                   }
-                  accent={cfg.tint >= 0 ? '#EC4899' : '#20B46A'}
+                  accent={cfg.tint >= 0 ? '#E07A5F' : '#20B46A'}
                   onChange={(v) => patchPost({ colorGradingEnabled: true, tint: v })}
                 />
                 <div className="grid grid-cols-2 gap-2.5 pt-0.5">
@@ -625,7 +625,7 @@ export const PostProcessingMenuModal: React.FC<{
                     max={0.5}
                     step={0.02}
                     display={formatSignedPct(cfg.shadowsCoolness)}
-                    accent="#6366F1"
+                    accent="#F2B84B"
                     onChange={(v) =>
                       patchPost({ colorGradingEnabled: true, shadowsCoolness: v })
                     }
@@ -637,10 +637,10 @@ export const PostProcessingMenuModal: React.FC<{
         </section>
 
         {/* 3. Cinematic Vignette Controls */}
-        <section className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C212E] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
+        <section className="p-3 rounded-2xl bg-slate-50 dark:bg-[#19342B] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-extrabold">
-              <Aperture size={14} className="text-[#7C5CFF]" />
+              <Aperture size={14} className="text-[#F2B84B]" />
               <span>Cinematic Vignette</span>
             </div>
             <SwitchToggle
@@ -654,13 +654,13 @@ export const PostProcessingMenuModal: React.FC<{
                   { recordUndo: true, autoEnable: next }
                 )
               }
-              accent="#7C5CFF"
+              accent="#F2B84B"
               ariaLabel="Toggle Cinematic Vignette"
             />
           </div>
 
           {/* Live Vignette Frame Preview */}
-          <div className="h-12 rounded-xl overflow-hidden border border-slate-200/70 dark:border-white/[0.08] relative bg-gradient-to-br from-[#38BDF8]/35 via-[#20B46A]/25 to-[#F59E0B]/30">
+          <div className="h-12 rounded-xl overflow-hidden border border-slate-200/70 dark:border-white/[0.08] relative bg-gradient-to-br from-[#E0A83A]/35 via-[#20B46A]/25 to-[#F59E0B]/30">
             <div
               className="absolute inset-0 transition-opacity"
               style={{
@@ -701,8 +701,8 @@ export const PostProcessingMenuModal: React.FC<{
                   }
                   className={`py-1 rounded-lg text-[10px] font-bold border transition-colors ${
                     active
-                      ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                      : 'bg-white dark:bg-[#151822] border-slate-200/70 dark:border-white/[0.07] text-slate-600 dark:text-[#A8B1C6] hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-[#F2B84B] text-[#0e1d18] border-[#F2B84B]'
+                      : 'bg-white dark:bg-[#142821] border-slate-200/70 dark:border-white/[0.07] text-slate-600 dark:text-[#C6BDA8] hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {vp.label}
@@ -719,7 +719,7 @@ export const PostProcessingMenuModal: React.FC<{
               max={1.0}
               step={0.02}
               display={`${Math.round(cfg.vignette * 100)}%`}
-              accent="#7C5CFF"
+              accent="#F2B84B"
               onChange={(v) =>
                 patchPost({
                   vignetteEnabled: v > 0.005,
@@ -734,7 +734,7 @@ export const PostProcessingMenuModal: React.FC<{
               max={1.0}
               step={0.02}
               display={`${Math.round(vignetteSoftness * 100)}%`}
-              accent="#7C5CFF"
+              accent="#F2B84B"
               onChange={(v) =>
                 patchPost({
                   vignetteEnabled: true,
@@ -746,7 +746,7 @@ export const PostProcessingMenuModal: React.FC<{
         </section>
 
         {/* 4. Optional Optical Sun Lens Flare (Collapsible) */}
-        <section className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C212E] border border-slate-200/70 dark:border-white/[0.06] space-y-2">
+        <section className="p-3 rounded-2xl bg-slate-50 dark:bg-[#19342B] border border-slate-200/70 dark:border-white/[0.06] space-y-2">
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
@@ -754,7 +754,7 @@ export const PostProcessingMenuModal: React.FC<{
               className="flex items-center gap-1.5 text-xs font-extrabold text-left"
             >
               {showLensFlare ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-              <Sun size={13} className="text-[#38BDF8]" />
+              <Sun size={13} className="text-[#E0A83A]" />
               <span>Optical Lens Flare</span>
             </button>
             <SwitchToggle
@@ -765,7 +765,7 @@ export const PostProcessingMenuModal: React.FC<{
                   { recordUndo: true, autoEnable: next }
                 )
               }
-              accent="#38BDF8"
+              accent="#E0A83A"
               ariaLabel="Toggle Optical Lens Flare"
             />
           </div>
@@ -779,7 +779,7 @@ export const PostProcessingMenuModal: React.FC<{
                 max={2.0}
                 step={0.02}
                 display={`${Math.round(cfg.lensFlareIntensity * 100)}%`}
-                accent="#38BDF8"
+                accent="#E0A83A"
                 onChange={(v) =>
                   patchPost({ lensFlareEnabled: true, lensFlareIntensity: v })
                 }
@@ -791,7 +791,7 @@ export const PostProcessingMenuModal: React.FC<{
                 max={1.5}
                 step={0.02}
                 display={`${Math.round(cfg.lensFlareGhosts * 100)}%`}
-                accent="#38BDF8"
+                accent="#E0A83A"
                 onChange={(v) =>
                   patchPost({ lensFlareEnabled: true, lensFlareGhosts: v })
                 }
@@ -803,7 +803,7 @@ export const PostProcessingMenuModal: React.FC<{
                 max={1.5}
                 step={0.02}
                 display={`${Math.round(cfg.lensFlareHalo * 100)}%`}
-                accent="#38BDF8"
+                accent="#E0A83A"
                 onChange={(v) =>
                   patchPost({ lensFlareEnabled: true, lensFlareHalo: v })
                 }
@@ -813,10 +813,10 @@ export const PostProcessingMenuModal: React.FC<{
         </section>
 
         {/* 4b. Screen-Space Reflections (Optional, OFF by default) */}
-        <section className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C212E] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
+        <section className="p-3 rounded-2xl bg-slate-50 dark:bg-[#19342B] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-extrabold">
-              <Droplets size={14} className="text-[#06B6D4]" />
+              <Droplets size={14} className="text-[#E0A83A]" />
               <span>Screen-Space Reflections</span>
             </div>
             <SwitchToggle
@@ -824,7 +824,7 @@ export const PostProcessingMenuModal: React.FC<{
               onChange={(next) =>
                 patchPost({ ssrEnabled: next }, { recordUndo: true, autoEnable: next })
               }
-              accent="#06B6D4"
+              accent="#E0A83A"
               ariaLabel="Toggle Screen-Space Reflections"
             />
           </div>
@@ -838,7 +838,7 @@ export const PostProcessingMenuModal: React.FC<{
                 max={1.5}
                 step={0.02}
                 display={`${Math.round((cfg.ssrIntensity ?? 0.65) * 100)}%`}
-                accent="#06B6D4"
+                accent="#E0A83A"
                 onChange={(v) => patchPost({ ssrEnabled: true, ssrIntensity: v })}
               />
               <EffectSlider
@@ -848,7 +848,7 @@ export const PostProcessingMenuModal: React.FC<{
                 max={0.9}
                 step={0.02}
                 display={(cfg.ssrMaxRoughness ?? 0.55).toFixed(2)}
-                accent="#06B6D4"
+                accent="#E0A83A"
                 onChange={(v) => patchPost({ ssrEnabled: true, ssrMaxRoughness: v })}
               />
             </div>
@@ -856,10 +856,10 @@ export const PostProcessingMenuModal: React.FC<{
         </section>
 
         {/* 4c. Half-Res Ground-Truth Ambient Occlusion (GTAO) */}
-        <section className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C212E] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
+        <section className="p-3 rounded-2xl bg-slate-50 dark:bg-[#19342B] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-extrabold">
-              <Sparkles size={14} className="text-[#8B5CF6]" />
+              <Sparkles size={14} className="text-[#F2B84B]" />
               <span>Ambient Occlusion (GTAO)</span>
             </div>
             <SwitchToggle
@@ -867,7 +867,7 @@ export const PostProcessingMenuModal: React.FC<{
               onChange={(next) =>
                 patchPost({ gtaoEnabled: next }, { recordUndo: true, autoEnable: next })
               }
-              accent="#8B5CF6"
+              accent="#F2B84B"
               ariaLabel="Toggle Ground-Truth Ambient Occlusion"
             />
           </div>
@@ -880,7 +880,7 @@ export const PostProcessingMenuModal: React.FC<{
                 max={1.6}
                 step={0.02}
                 display={`${Math.round((cfg.gtaoIntensity ?? 0.72) * 100)}%`}
-                accent="#8B5CF6"
+                accent="#F2B84B"
                 onChange={(v) => patchPost({ gtaoEnabled: true, gtaoIntensity: v })}
               />
               <EffectSlider
@@ -890,7 +890,7 @@ export const PostProcessingMenuModal: React.FC<{
                 max={2.4}
                 step={0.05}
                 display={`${(cfg.gtaoRadius ?? 0.85).toFixed(2)}m`}
-                accent="#8B5CF6"
+                accent="#F2B84B"
                 onChange={(v) => patchPost({ gtaoEnabled: true, gtaoRadius: v })}
               />
             </div>
@@ -898,7 +898,7 @@ export const PostProcessingMenuModal: React.FC<{
         </section>
 
         {/* 4d. Volumetric Sun Shafts (God Rays) & Tone Mapping */}
-        <section className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C212E] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
+        <section className="p-3 rounded-2xl bg-slate-50 dark:bg-[#19342B] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-extrabold">
               <Sun size={14} className="text-[#F59E0B]" />
@@ -929,10 +929,10 @@ export const PostProcessingMenuModal: React.FC<{
           )}
 
           <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold text-slate-600 dark:text-[#A3ABBF]">
+            <span className="text-[11px] font-bold text-slate-600 dark:text-[#BFB7A3]">
               Filmic Tone Mapper
             </span>
-            <div className="inline-flex rounded-lg bg-slate-200/70 dark:bg-[#141822] p-0.5">
+            <div className="inline-flex rounded-lg bg-slate-200/70 dark:bg-[#132821] p-0.5">
               {(['agx', 'aces'] as const).map((tm) => {
                 const active = (cfg.toneMapping ?? 'agx') === tm;
                 return (
@@ -942,8 +942,8 @@ export const PostProcessingMenuModal: React.FC<{
                     onClick={() => patchPost({ toneMapping: tm }, { recordUndo: true })}
                     className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase transition-colors ${
                       active
-                        ? 'bg-[#7C5CFF] text-white'
-                        : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-[#F2B84B] text-[#0e1d18]'
+                        : 'text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     {tm === 'agx' ? 'AgX' : 'ACES'}
@@ -955,10 +955,10 @@ export const PostProcessingMenuModal: React.FC<{
 
           <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2">
             <div>
-              <div className="text-[11px] font-bold text-slate-700 dark:text-[#C8D0E4]">
+              <div className="text-[11px] font-bold text-slate-700 dark:text-[#E1DBCB]">
                 Anti-Shimmer (TRAA)
               </div>
-              <div className="text-[10px] text-slate-500 dark:text-[#8E96AB]">
+              <div className="text-[10px] text-slate-500 dark:text-[#ABA28E]">
                 Temporal foliage &amp; edge smoothing
               </div>
             </div>
@@ -974,7 +974,7 @@ export const PostProcessingMenuModal: React.FC<{
         </section>
 
         {/* 5. Live Renderer Quality */}
-        <section className="p-3 rounded-2xl bg-slate-50 dark:bg-[#1C212E] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
+        <section className="p-3 rounded-2xl bg-slate-50 dark:bg-[#19342B] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-extrabold">
               <Gauge size={13} className="text-[#20B46A]" />
@@ -986,7 +986,7 @@ export const PostProcessingMenuModal: React.FC<{
           </div>
 
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+            <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-[#B0A894]">
               <span>Resolution Scale</span>
               <span className="font-mono tabular-nums">
                 {Math.round(store.viewportResolutionScale * 100)}%
@@ -1003,7 +1003,7 @@ export const PostProcessingMenuModal: React.FC<{
                     className={`py-1 rounded-lg text-[10px] font-bold tabular-nums border transition-colors ${
                       active
                         ? 'bg-[#20B46A] text-white border-[#20B46A]'
-                        : 'bg-white dark:bg-[#151822] border-slate-200/70 dark:border-white/[0.07] text-slate-600 dark:text-[#A8B1C6] hover:text-slate-900 dark:hover:text-white'
+                        : 'bg-white dark:bg-[#142821] border-slate-200/70 dark:border-white/[0.07] text-slate-600 dark:text-[#C6BDA8] hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     {scale}×
@@ -1014,7 +1014,7 @@ export const PostProcessingMenuModal: React.FC<{
           </div>
 
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+            <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-[#B0A894]">
               <span>Shadow Map Quality</span>
               <span className="font-mono">
                 {store.viewportShadowQuality === 'off'
@@ -1043,8 +1043,8 @@ export const PostProcessingMenuModal: React.FC<{
                     onClick={() => store.setViewportShadowQuality(opt.id)}
                     className={`py-1 rounded-lg text-[10px] font-bold border transition-colors ${
                       active
-                        ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                        : 'bg-white dark:bg-[#151822] border-slate-200/70 dark:border-white/[0.07] text-slate-600 dark:text-[#A8B1C6] hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-[#F2B84B] text-[#0e1d18] border-[#F2B84B]'
+                        : 'bg-white dark:bg-[#142821] border-slate-200/70 dark:border-white/[0.07] text-slate-600 dark:text-[#C6BDA8] hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     {opt.label}
@@ -1055,7 +1055,7 @@ export const PostProcessingMenuModal: React.FC<{
           </div>
 
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+            <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-[#B0A894]">
               <span>Terrain LOD &amp; Shader</span>
               <span className="font-mono capitalize">{store.terrainQuality}</span>
             </div>
@@ -1076,7 +1076,7 @@ export const PostProcessingMenuModal: React.FC<{
                     className={`py-1 rounded-lg text-[10px] font-bold border transition-colors ${
                       active
                         ? 'bg-[#EA580C] text-white border-[#EA580C]'
-                        : 'bg-white dark:bg-[#151822] border-slate-200/70 dark:border-white/[0.07] text-slate-600 dark:text-[#A8B1C6] hover:text-slate-900 dark:hover:text-white'
+                        : 'bg-white dark:bg-[#142821] border-slate-200/70 dark:border-white/[0.07] text-slate-600 dark:text-[#C6BDA8] hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     {opt.label}
@@ -1089,7 +1089,7 @@ export const PostProcessingMenuModal: React.FC<{
       </div>
 
       {/* Footer */}
-      <div className="shrink-0 px-4 py-2.5 bg-slate-50 dark:bg-[#11141D] border-t border-slate-200/80 dark:border-white/[0.08] text-[11px] font-semibold text-slate-500 dark:text-[#8E96AB]">
+      <div className="shrink-0 px-4 py-2.5 bg-slate-50 dark:bg-[#10231D] border-t border-slate-200/80 dark:border-white/[0.08] text-[11px] font-semibold text-slate-500 dark:text-[#ABA28E]">
         Applies live across both World editing and Play Mode
       </div>
     </aside>

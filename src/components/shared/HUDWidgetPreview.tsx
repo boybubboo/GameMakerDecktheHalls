@@ -152,9 +152,9 @@ function CustomJoystickRenderer({
   const styleId = widget.joystickStyle ?? 'modern';
   const shape = widget.shape ?? 'circle';
   const knobPct = Math.max(25, Math.min(65, widget.knobSizePct ?? 42));
-  const baseBg = widget.bgHex ?? widget.fillHex ?? '#1F2937';
+  const baseBg = widget.bgHex ?? widget.fillHex ?? '#1B3C31';
   const knobHex = widget.knobColorHex || '#FFFFFF';
-  const borderHex = widget.borderHex ?? '#94A3B8';
+  const borderHex = widget.borderHex ?? '#B8AD94';
   const glowHex = widget.glowHex ?? borderHex;
   const geom = getShapeGeometry(shape, widget.cornerRadius ?? 18, widget.paperTears ?? 0, seed);
   const baseVisual = buildSurfaceVisualStyles({
@@ -210,7 +210,7 @@ function CustomJoystickRenderer({
         <div
           className="w-[74%] h-[74%] rounded-full flex items-center justify-center relative"
           style={{
-            background: 'radial-gradient(circle at 50% 55%, #070B12 0%, #161E2E 68%, #283548 100%)',
+            background: 'radial-gradient(circle at 50% 55%, #091713 0%, #153329 68%, #224D3F 100%)',
             boxShadow: 'inset 0 6px 12px rgba(0,0,0,0.85)',
           }}
         >
@@ -223,7 +223,7 @@ function CustomJoystickRenderer({
                 height: '12px',
                 marginTop: '-6px',
                 transform: `rotate(${shaftAngle}deg)`,
-                background: 'linear-gradient(180deg, #94A3B8 0%, #334155 55%, #0F172A 100%)',
+                background: 'linear-gradient(180deg, #B8AD94 0%, #2B5A4A 55%, #122C23 100%)',
                 boxShadow: '0 3px 6px rgba(0,0,0,0.65)',
               }}
             />
@@ -235,7 +235,7 @@ function CustomJoystickRenderer({
               width: `${knobPct + 12}%`,
               height: `${knobPct + 12}%`,
               transform: `translate(${dx}px, ${dy}px)`,
-              background: `radial-gradient(circle at 35% 28%, rgba(255,255,255,0.34), transparent 45%), radial-gradient(circle at 50% 50%, ${knobHex} 0%, #111827 95%)`,
+              background: `radial-gradient(circle at 35% 28%, rgba(255,255,255,0.34), transparent 45%), radial-gradient(circle at 50% 50%, ${knobHex} 0%, #122B23 95%)`,
               boxShadow:
                 '0 8px 14px rgba(0,0,0,0.72), inset 0 2px 3px rgba(255,255,255,0.35), inset 0 -4px 8px rgba(0,0,0,0.7)',
               border: '2px solid rgba(255,255,255,0.16)',
@@ -271,7 +271,7 @@ function CustomJoystickRenderer({
         }`}
         style={{
           ...baseVisual.surfaceStyle,
-          background: `conic-gradient(from 45deg, #94A3B8, #334155, #CBD5E1, #1E293B, #94A3B8)`,
+          background: `conic-gradient(from 45deg, #B8AD94, #2B5A4A, #E1DACB, #1A4033, #B8AD94)`,
           border: `3px solid ${borderHex}`,
           boxShadow:
             'inset 0 2px 4px rgba(255,255,255,0.55), inset 0 -5px 10px rgba(0,0,0,0.65), 0 8px 16px rgba(0,0,0,0.5)',
@@ -288,7 +288,7 @@ function CustomJoystickRenderer({
             key={i}
             className={`pointer-events-none absolute ${pos} w-2 h-2 rounded-full border border-black/60`}
             style={{
-              background: 'linear-gradient(135deg, #F1F5F9, #475569)',
+              background: 'linear-gradient(135deg, #F8F6F2, #4D6358)',
               boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.8)',
             }}
           />
@@ -297,7 +297,7 @@ function CustomJoystickRenderer({
         <div
           className="w-[68%] h-[68%] rounded-full flex items-center justify-center relative"
           style={{
-            background: 'radial-gradient(circle, #0B1120 0%, #1E293B 68%, #64748B 100%)',
+            background: 'radial-gradient(circle, #0E231C 0%, #1A4033 68%, #698678 100%)',
             boxShadow: 'inset 0 6px 12px rgba(0,0,0,0.85)',
           }}
         >
@@ -309,7 +309,7 @@ function CustomJoystickRenderer({
                 height: '10px',
                 marginTop: '-5px',
                 transform: `rotate(${shaftAngle}deg)`,
-                background: 'linear-gradient(180deg, #F8FAFC 0%, #64748B 50%, #0F172A 100%)',
+                background: 'linear-gradient(180deg, #FBFBF9 0%, #698678 50%, #122C23 100%)',
               }}
             />
           )}
@@ -319,7 +319,7 @@ function CustomJoystickRenderer({
               width: `${knobPct + 10}%`,
               height: `${knobPct + 10}%`,
               transform: `translate(${dx}px, ${dy}px)`,
-              background: `radial-gradient(circle at 30% 25%, #FFFFFF 0%, ${knobHex} 38%, #1E293B 100%)`,
+              background: `radial-gradient(circle at 30% 25%, #FFFFFF 0%, ${knobHex} 38%, #1A4033 100%)`,
               boxShadow:
                 '0 7px 14px rgba(0,0,0,0.75), inset 0 2px 3px rgba(255,255,255,0.75)',
               border: '1.5px solid rgba(255,255,255,0.45)',
@@ -410,7 +410,7 @@ function CustomJoystickRenderer({
         }`}
         style={{
           ...baseVisual.surfaceStyle,
-          background: 'radial-gradient(circle, #1F2433 0%, #0E1118 80%)',
+          background: 'radial-gradient(circle, #1C382F 0%, #0E1E19 80%)',
           border: `3px solid ${borderHex}`,
           boxShadow: 'inset 0 5px 14px rgba(0,0,0,0.9), 0 8px 18px rgba(0,0,0,0.55)',
         }}
@@ -421,7 +421,7 @@ function CustomJoystickRenderer({
           style={{
             clipPath:
               'polygon(29% 0%, 71% 0%, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0% 71%, 0% 29%)',
-            background: 'radial-gradient(circle, #06080D 0%, #1C2333 100%)',
+            background: 'radial-gradient(circle, #081310 0%, #19392E 100%)',
             border: '2px solid rgba(255,255,255,0.16)',
           }}
         >
@@ -436,7 +436,7 @@ function CustomJoystickRenderer({
                 height: '8px',
                 marginTop: '-4px',
                 transform: `rotate(${shaftAngle}deg)`,
-                background: 'linear-gradient(180deg, #FFFFFF 0%, #94A3B8 55%, #1E293B 100%)',
+                background: 'linear-gradient(180deg, #FFFFFF 0%, #B8AD94 55%, #1A4033 100%)',
                 boxShadow: '0 3px 6px rgba(0,0,0,0.8)',
               }}
             />
@@ -680,8 +680,8 @@ function CustomButtonRenderer({
       ...extraStyle,
       background: `radial-gradient(circle at 32% 24%, rgba(255,255,255,0.78) 0%, rgba(255,255,255,0.22) 22%, ${fillHex} 52%, rgba(0,0,0,0.45) 100%)`,
       backgroundColor: fillHex,
-      border: `4px solid #1E2433`,
-      boxShadow: `0 6px 0 #0B0F19, 0 9px 16px rgba(0,0,0,0.65), inset 0 3px 5px rgba(255,255,255,0.7), inset 0 -5px 8px rgba(0,0,0,0.45)`,
+      border: `4px solid #1B382F`,
+      boxShadow: `0 6px 0 #0C1E18, 0 9px 16px rgba(0,0,0,0.65), inset 0 3px 5px rgba(255,255,255,0.7), inset 0 -5px 8px rgba(0,0,0,0.45)`,
     };
     overlayNodes = (
       <span
@@ -745,8 +745,8 @@ function CustomButtonRenderer({
   } else if (btnStyle === 'comicPop') {
     extraStyle = {
       ...extraStyle,
-      border: `3px solid #111827`,
-      boxShadow: `4px 4px 0 #111827`,
+      border: `3px solid #122B23`,
+      boxShadow: `4px 4px 0 #122B23`,
     };
   } else if (btnStyle === 'bevel3d') {
     extraStyle = {
@@ -833,7 +833,7 @@ export const HUDWidgetView: React.FC<{
   const opacity = Math.max(0.08, Math.min(1, widget.opacity ?? 0.92));
 
   const defaultBgHex =
-    widget.kind === 'minimap' ? '#0B2239' : '#0F1521';
+    widget.kind === 'minimap' ? '#E0A83A' : '#0F261E';
   const bgHex = widget.bgHex ?? defaultBgHex;
   const borderHex = widget.borderHex ?? 'rgba(255,255,255,0.22)';
   const textHex = widget.textHex ?? '#FFFFFF';
@@ -921,7 +921,7 @@ export const HUDWidgetView: React.FC<{
       className="w-full h-full relative select-none"
       style={{
         ...surface.outerStyle,
-        outline: isSelected ? '2.5px solid #6C4CF1' : 'none',
+        outline: isSelected ? '2.5px solid #F2B84B' : 'none',
         outlineOffset: '3px',
         borderRadius: resolvedShape === 'circle' ? '9999px' : '12px',
       }}
@@ -1014,7 +1014,7 @@ export const HUDWidgetView: React.FC<{
                   className="flex items-center justify-center relative text-[10px] font-bold overflow-hidden"
                   style={{
                     ...surface.surfaceStyle,
-                    borderColor: item?.held ? '#38BDF8' : borderHex,
+                    borderColor: item?.held ? '#E0A83A' : borderHex,
                     color: textHex,
                     fontFamily: fontStack,
                     letterSpacing: customLetterSpacing,
@@ -1060,13 +1060,13 @@ export const HUDWidgetView: React.FC<{
                 cy="50"
                 r="46"
                 fill={widget.surfaceTexture === 'parchment' ? '#C7A972' : '#2D5A3D'}
-                stroke={widget.surfaceTexture === 'holoGlass' ? '#22D3EE' : '#DFC78B'}
+                stroke={widget.surfaceTexture === 'holoGlass' ? '#E0A83A' : '#DFC78B'}
                 strokeWidth="2.5"
               />
               <path
                 d="M8,62 Q38,44 62,56 T94,42"
                 fill="none"
-                stroke={widget.surfaceTexture === 'parchment' ? '#6B7D8C' : '#2B8CE6'}
+                stroke={widget.surfaceTexture === 'parchment' ? '#6D8A7C' : '#E0A83A'}
                 strokeWidth="4"
                 strokeLinecap="round"
               />

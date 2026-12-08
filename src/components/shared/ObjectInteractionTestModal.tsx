@@ -267,7 +267,7 @@ export const ObjectInteractionTestModal: React.FC<ObjectInteractionTestModalProp
 
     const isSoftwareGl = detectSoftwareGl();
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#0E131D');
+    scene.background = new THREE.Color('#0E231C');
 
     const w = Math.max(320, mount.clientWidth || 540);
     const h = Math.max(260, mount.clientHeight || 420);
@@ -299,13 +299,13 @@ export const ObjectInteractionTestModal: React.FC<ObjectInteractionTestModalProp
 
     const floor = new THREE.Mesh(
       new THREE.CylinderGeometry(2.8, 2.8, 0.08, 32),
-      new THREE.MeshStandardMaterial({ color: '#1F2937', roughness: 0.92 })
+      new THREE.MeshStandardMaterial({ color: '#1B3C31', roughness: 0.92 })
     );
     floor.position.y = -0.04;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const grid = new THREE.GridHelper(5.2, 12, '#475569', '#293548');
+    const grid = new THREE.GridHelper(5.2, 12, '#4D6358', '#234D3F');
     grid.position.y = 0.002;
     scene.add(grid);
 
@@ -477,27 +477,27 @@ export const ObjectInteractionTestModal: React.FC<ObjectInteractionTestModalProp
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-5xl h-[86vh] max-h-[760px] rounded-3xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
-        <header className="shrink-0 px-5 py-3 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-3 bg-slate-50 dark:bg-[#131720]">
+      <div className="w-full max-w-5xl h-[86vh] max-h-[760px] rounded-3xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+        <header className="shrink-0 px-5 py-3 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-3 bg-slate-50 dark:bg-[#12261F]">
           <div className="min-w-0">
             <div className="text-sm font-extrabold truncate">
               Test & Calibrate Character Interaction — {title}
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+            <div className="text-[11px] text-slate-500 dark:text-[#B0A894]">
               Preview how the hero aligns to this object during an action and save calibrated offsets into the preset.
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-[#1F2430]"
+            className="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-[#1C352D]"
           >
             <X size={16} />
           </button>
         </header>
 
         <div className="flex-1 min-h-0 flex flex-col md:flex-row">
-          <div className="flex-1 min-h-[260px] relative bg-[#0E131D]">
+          <div className="flex-1 min-h-[260px] relative bg-[#0E231C]">
             <div ref={mountRef} className="w-full h-full" />
             <div className="absolute top-3 left-3 flex items-center gap-2">
               <button
@@ -533,7 +533,7 @@ export const ObjectInteractionTestModal: React.FC<ObjectInteractionTestModalProp
 
           <aside className="w-full md:w-[320px] shrink-0 border-t md:border-t-0 md:border-l border-slate-200/80 dark:border-white/[0.08] p-4 flex flex-col gap-4 overflow-y-auto maker-scroll">
             <div className="space-y-1.5">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                 Test Animation Action
               </div>
               <select
@@ -541,7 +541,7 @@ export const ObjectInteractionTestModal: React.FC<ObjectInteractionTestModalProp
                 onChange={(e) =>
                   handleSelectAttr(e.target.value as ObjectInteractionAttributeId)
                 }
-                className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
               >
                 {OBJECT_INTERACTION_ATTRIBUTES.map((attr) => {
                   const enabled = attributes.includes(attr.id);
@@ -552,14 +552,14 @@ export const ObjectInteractionTestModal: React.FC<ObjectInteractionTestModalProp
                   );
                 })}
               </select>
-              <p className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+              <p className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                 {activeMeta.description}
               </p>
             </div>
 
-            <div className="space-y-3 p-3 rounded-2xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.06]">
-              <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
-                <Sparkles size={12} className="text-[#7C5CFF]" />
+            <div className="space-y-3 p-3 rounded-2xl bg-slate-50 dark:bg-[#11241E] border border-slate-200/70 dark:border-white/[0.06]">
+              <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
+                <Sparkles size={12} className="text-[#F2B84B]" />
                 <span>Character Alignment</span>
               </div>
 
@@ -575,7 +575,7 @@ export const ObjectInteractionTestModal: React.FC<ObjectInteractionTestModalProp
                   step={0.02}
                   value={offsetX}
                   onChange={(e) => setOffsetX(Number(e.target.value))}
-                  className="w-full accent-[#7C5CFF]"
+                  className="w-full accent-[#F2B84B]"
                 />
               </label>
 
@@ -591,7 +591,7 @@ export const ObjectInteractionTestModal: React.FC<ObjectInteractionTestModalProp
                   step={0.02}
                   value={offsetY}
                   onChange={(e) => setOffsetY(Number(e.target.value))}
-                  className="w-full accent-[#7C5CFF]"
+                  className="w-full accent-[#F2B84B]"
                 />
               </label>
 
@@ -607,7 +607,7 @@ export const ObjectInteractionTestModal: React.FC<ObjectInteractionTestModalProp
                   step={0.02}
                   value={offsetZ}
                   onChange={(e) => setOffsetZ(Number(e.target.value))}
-                  className="w-full accent-[#7C5CFF]"
+                  className="w-full accent-[#F2B84B]"
                 />
               </label>
 
@@ -623,7 +623,7 @@ export const ObjectInteractionTestModal: React.FC<ObjectInteractionTestModalProp
                   step={5}
                   value={yawDeg}
                   onChange={(e) => setYawDeg(Number(e.target.value))}
-                  className="w-full accent-[#7C5CFF]"
+                  className="w-full accent-[#F2B84B]"
                 />
               </label>
             </div>
@@ -632,7 +632,7 @@ export const ObjectInteractionTestModal: React.FC<ObjectInteractionTestModalProp
               <button
                 type="button"
                 onClick={handleSaveCurrent}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-md"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-md"
               >
                 <Check size={14} />
                 <span>Save Calibration to Preset</span>
@@ -640,7 +640,7 @@ export const ObjectInteractionTestModal: React.FC<ObjectInteractionTestModalProp
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full py-2 px-4 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                className="w-full py-2 px-4 rounded-xl bg-slate-100 dark:bg-[#1C352D] text-xs font-bold"
               >
                 Close
               </button>

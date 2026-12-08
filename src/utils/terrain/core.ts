@@ -2304,6 +2304,43 @@ export function createInitialTerrain(): TerrainData {
   };
 }
 
+/** Small world for site scenes: about an eighth of the original island's area. */
+export const COMPACT_WORLD_RADIUS = 28;
+
+export function createCompactTerrain(): TerrainData {
+  const source = createInitialTerrain();
+  const k = IslandTerrain.radius / COMPACT_WORLD_RADIUS;
+  const size = COMPACT_WORLD_RADIUS;
+  const width = size + 1;
+  const step = (2 * COMPACT_WORLD_RADIUS) / size;
+  const srcWidth = source.size + 1;
+  const heights: number[] = new Array(width * width);
+  const layers: number[] = new Array(width * width);
+  for (let row = 0; row < width; row++) {
+    for (let col = 0; col < width; col++) {
+      const vx = -COMPACT_WORLD_RADIUS + col * step;
+      const vz = -COMPACT_WORLD_RADIUS + row * step;
+      const idx = row * width + col;
+      heights[idx] = Math.round(IslandTerrain.heightAt(vx * k, vz * k) * 1000) / 1000;
+      const sc = Math.min(source.size, Math.max(0, Math.round((col / size) * source.size)));
+      const sr = Math.min(source.size, Math.max(0, Math.round((row / size) * source.size)));
+      layers[idx] = source.layers[sr * srcWidth + sc];
+    }
+  }
+  return {
+    ...source,
+    size,
+    worldRadius: COMPACT_WORLD_RADIUS,
+    heights,
+    layers,
+    scatter: source.scatter
+      .filter((_, i) => i % 2 === 0)
+      .map((item) => ({ ...item, x: item.x / k, z: item.z / k })),
+    caves: [],
+    revision: 1,
+  };
+}
+
 export function ensureUpgradedTerrain(terrain: TerrainData | undefined): TerrainData {
   if (!terrain) return createInitialTerrain();
   const hasForestEcosystem = terrain.scatter.some(
@@ -2311,10 +2348,10 @@ export function ensureUpgradedTerrain(terrain: TerrainData | undefined): Terrain
   );
   const isCustomLargeWorld = (terrain.worldRadius ?? 0) > IslandTerrain.radius;
   if (
-    terrain.size >= IslandTerrain.gridSize &&
+    (terrain.size >= IslandTerrain.gridSize || (terrain.worldRadius ?? 0) === COMPACT_WORLD_RADIUS) &&
     terrain.size <= 1024 &&
     terrain.heights.length === (terrain.size + 1) * (terrain.size + 1) &&
-    (terrain.freeformWorld || hasForestEcosystem || isCustomLargeWorld)
+    (terrain.freeformWorld || hasForestEcosystem || isCustomLargeWorld || (terrain.worldRadius ?? 0) === COMPACT_WORLD_RADIUS)
   ) {
     let upgraded = terrain;
     if (

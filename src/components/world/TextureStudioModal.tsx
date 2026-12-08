@@ -150,7 +150,7 @@ function buildSlotShowcaseObject(
   }
 
   if (slot === 'rocks') {
-    const mat = makeShowcaseMat('#8A92A0', atlas.rock, 0.88);
+    const mat = makeShowcaseMat('#A0998A', atlas.rock, 0.88);
     if (!settings?.enabled) mat.flatShading = true;
     const g1 = applySeamlessBoxUVs(new THREE.DodecahedronGeometry(1.18, 0), 0.72);
     g1.scale(1.22, 0.84, 1.05);
@@ -269,7 +269,7 @@ function buildSlotShowcaseObject(
   }
 
   if (slot === 'cave') {
-    const mat = makeShowcaseMat('#727988', atlas.craggyCaveRock, 0.92);
+    const mat = makeShowcaseMat('#6E8C7D', atlas.craggyCaveRock, 0.92);
     const pGeo = applySeamlessBoxUVs(new THREE.DodecahedronGeometry(0.86, 0), 0.62);
     const left = new THREE.Mesh(pGeo, mat);
     left.scale.set(0.9, 1.5, 1.15);
@@ -284,8 +284,8 @@ function buildSlotShowcaseObject(
     const crystal = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.28, 0),
       new THREE.MeshStandardMaterial({
-        color: '#6CE5FF',
-        emissive: '#38BDF8',
+        color: '#F6D48A',
+        emissive: '#E0A83A',
         emissiveIntensity: 1.2,
         roughness: 0.2,
       })
@@ -359,7 +359,7 @@ export const TextureStudioModal: React.FC<TextureStudioModalProps> = ({
     if (!container) return;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#141A24');
+    scene.background = new THREE.Color('#132A22');
 
     const camera = new THREE.PerspectiveCamera(
       40,
@@ -377,20 +377,20 @@ export const TextureStudioModal: React.FC<TextureStudioModalProps> = ({
 
     let envTex: THREE.Texture | null = null;
 
-    const hemi = new THREE.HemisphereLight('#FFF5E0', '#334155', 1.15);
+    const hemi = new THREE.HemisphereLight('#FFF5E0', '#2B5A4A', 1.15);
     const key = new THREE.DirectionalLight('#FFF6E3', 2.2);
     key.position.set(5, 8, 6);
     key.castShadow = !isSwGl;
     key.shadow.mapSize.set(1024, 1024);
     key.shadow.bias = -0.0005;
-    const rim = new THREE.DirectionalLight('#7DD3FC', 0.65);
+    const rim = new THREE.DirectionalLight('#F6D48A', 0.65);
     rim.position.set(-5, 3, -5);
     scene.add(hemi, key, rim);
 
     // Subtle studio turntable plinth
     const plinth = new THREE.Mesh(
       new THREE.CylinderGeometry(2.55, 2.7, 0.28, 36),
-      new THREE.MeshStandardMaterial({ color: '#1F2735', roughness: 0.85, metalness: 0.08 })
+      new THREE.MeshStandardMaterial({ color: '#1B3A30', roughness: 0.85, metalness: 0.08 })
     );
     plinth.position.y = -0.14;
     plinth.receiveShadow = true;
@@ -559,20 +559,20 @@ export const TextureStudioModal: React.FC<TextureStudioModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-2.5 sm:p-4">
-      <div className="w-full max-w-6xl h-[min(92vh,800px)] rounded-2xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-6xl h-[min(92vh,800px)] rounded-2xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
         <header className="shrink-0 px-5 py-3 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-base font-extrabold tracking-tight flex items-center gap-2 truncate">
-              <Layers size={16} className="text-[#7C5CFF] shrink-0" />
+              <Layers size={16} className="text-[#F2B84B] shrink-0" />
               <span>Texture Maker</span>
               {activeCount > 0 && (
-                <span className="px-2 py-0.5 rounded-lg bg-[#7C5CFF]/15 text-[#7C5CFF] text-[11px] font-bold">
+                <span className="px-2 py-0.5 rounded-lg bg-[#F2B84B]/15 text-[#F2B84B] text-[11px] font-bold">
                   {activeCount} custom {activeCount === 1 ? 'surface' : 'surfaces'}
                 </span>
               )}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-[#949BB0] truncate">
+            <p className="text-xs text-slate-500 dark:text-[#B0A894] truncate">
               Upload seamless maps for trees, rocks, grass, bushes, flowers, paths, fruit, caves &amp; wooden bridges
             </p>
           </div>
@@ -589,17 +589,17 @@ export const TextureStudioModal: React.FC<TextureStudioModalProps> = ({
         {/* Body */}
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
           {/* Left: Live 3D Material Showcase + 2x2 Seamless Tile Check */}
-          <div className="relative lg:w-[46%] h-64 lg:h-auto shrink-0 bg-[#141A24] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08]">
+          <div className="relative lg:w-[46%] h-64 lg:h-auto shrink-0 bg-[#132A22] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08]">
             <div ref={mountRef} className="w-full h-full" />
 
             <div className="absolute top-3 left-3 pointer-events-none">
-              <div className="px-3 py-1.5 rounded-xl bg-[#10151E]/90 border border-white/[0.1] text-[11px] font-semibold text-slate-200">
+              <div className="px-3 py-1.5 rounded-xl bg-[#0F241D]/90 border border-white/[0.1] text-[11px] font-semibold text-slate-200">
                 {activeSlotInfo.label} Preview · Drag to orbit
               </div>
             </div>
 
             {showTileCheck && activeSettings?.enabled && activeSettings.textureId && (
-              <div className="absolute top-3 right-3 p-1.5 rounded-xl bg-[#10151E]/92 border border-white/[0.12] space-y-1">
+              <div className="absolute top-3 right-3 p-1.5 rounded-xl bg-[#0F241D]/92 border border-white/[0.12] space-y-1">
                 <div className="text-[9px] font-bold uppercase tracking-wider text-slate-300 text-center">
                   2×2 Seam Check
                 </div>
@@ -619,8 +619,8 @@ export const TextureStudioModal: React.FC<TextureStudioModalProps> = ({
                   onClick={() => setAutoSpin((s) => !s)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap ${
                     autoSpin
-                      ? 'bg-[#7C5CFF]/25 border-[#7C5CFF]/70 text-[#C4B5FD]'
-                      : 'bg-[#10151E]/90 border-white/[0.12] text-slate-300'
+                      ? 'bg-[#F2B84B]/25 border-[#F2B84B]/70 text-[#F6D48A]'
+                      : 'bg-[#0F241D]/90 border-white/[0.12] text-slate-300'
                   }`}
                 >
                   <RotateCw size={12} />
@@ -633,7 +633,7 @@ export const TextureStudioModal: React.FC<TextureStudioModalProps> = ({
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap ${
                     showTileCheck
                       ? 'bg-[#20B46A]/25 border-[#20B46A]/70 text-[#86EFAC]'
-                      : 'bg-[#10151E]/90 border-white/[0.12] text-slate-300'
+                      : 'bg-[#0F241D]/90 border-white/[0.12] text-slate-300'
                   }`}
                 >
                   <Grid2X2 size={12} />
@@ -649,7 +649,7 @@ export const TextureStudioModal: React.FC<TextureStudioModalProps> = ({
             <div className="space-y-2.5">
               {categories.map((cat) => (
                 <div key={cat} className="space-y-1.5">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-[#8E96AB]">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-[#ABA28E]">
                     {cat}
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
@@ -667,10 +667,10 @@ export const TextureStudioModal: React.FC<TextureStudioModalProps> = ({
                           onClick={() => setActiveSlot(slotInfo.id)}
                           className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-colors ${
                             isSel
-                              ? 'bg-[#7C5CFF]/15 border-[#7C5CFF] text-[#7C5CFF] dark:text-[#C4B5FD]'
+                              ? 'bg-[#F2B84B]/15 border-[#F2B84B] text-[#F2B84B] dark:text-[#F6D48A]'
                               : hasActive
                               ? 'bg-[#20B46A]/10 border-[#20B46A]/40 text-slate-800 dark:text-slate-100'
-                              : 'bg-slate-50 dark:bg-[#1B202C] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:border-[#7C5CFF]/60'
+                              : 'bg-slate-50 dark:bg-[#183229] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:border-[#F2B84B]/60'
                           }`}
                         >
                           {thumb ? (
@@ -696,10 +696,10 @@ export const TextureStudioModal: React.FC<TextureStudioModalProps> = ({
             </div>
 
             {/* Active Surface Controls */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.08] space-y-2.5">
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.08] space-y-2.5">
               <div>
                 <div className="text-xs font-extrabold">{activeSlotInfo.label}</div>
-                <p className="text-[11px] text-slate-500 dark:text-[#8E96AB]">
+                <p className="text-[11px] text-slate-500 dark:text-[#ABA28E]">
                   {activeSlotInfo.description}
                 </p>
               </div>

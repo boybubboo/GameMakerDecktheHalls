@@ -46,11 +46,11 @@ const GENERAL_SWATCHES = [
   { label: 'Sunlit Lime', hex: '#A4DF54' },
   { label: 'Autumn Gold', hex: '#F0B838' },
   { label: 'Crimson', hex: '#C6362C' },
-  { label: 'Sky Teal', hex: '#38BDF8' },
-  { label: 'Slate Stone', hex: '#6E7485' },
+  { label: 'Sky Teal', hex: '#E0A83A' },
+  { label: 'Slate Stone', hex: '#6B887A' },
   { label: 'Ivory Chalk', hex: '#EAE4D7' },
   { label: 'Deep Shadow', hex: '#2F2734' },
-  { label: 'Mystic Violet', hex: '#8B5CF6' },
+  { label: 'Mystic Violet', hex: '#F2B84B' },
 ];
 
 const MODE_OPTIONS: {
@@ -79,7 +79,7 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
   onAutoDapple,
   showPartTargets = false,
   partTargetLabels = { all: 'All Parts', leaves: 'Leaves / Petals', branches: 'Stems / Bark' },
-  accentColor = '#EC4899',
+  accentColor = '#E07A5F',
 }) => {
   const [confirmClear, setConfirmClear] = useState(false);
 
@@ -99,16 +99,16 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
   return (
     <div className="space-y-3">
       {/* Paint vs Orbit + Undo / Redo / Clear */}
-      <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#191E2A] border border-slate-200/80 dark:border-white/[0.08] space-y-2">
+      <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#173027] border border-slate-200/80 dark:border-white/[0.08] space-y-2">
         <div className="flex items-center justify-between gap-1.5">
-          <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-200/70 dark:bg-[#11141C]">
+          <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-200/70 dark:bg-[#11221C]">
             <button
               type="button"
               onClick={() => onChangeInteractionTool('paint')}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-extrabold transition-colors whitespace-nowrap ${
                 interactionTool === 'paint'
                   ? 'text-white shadow-xs'
-                  : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                  : 'text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
               }`}
               style={interactionTool === 'paint' ? { backgroundColor: accentColor } : undefined}
             >
@@ -120,8 +120,8 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
               onClick={() => onChangeInteractionTool('orbit')}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-extrabold transition-colors whitespace-nowrap ${
                 interactionTool === 'orbit'
-                  ? 'bg-[#7C5CFF] text-white shadow-xs'
-                  : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#F2B84B] text-[#0e1d18] shadow-xs'
+                  : 'text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Hand size={11} />
@@ -135,7 +135,7 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
               onClick={onUndoStroke}
               disabled={strokeCount === 0}
               title="Undo last paint stroke"
-              className="p-1.5 rounded-lg bg-white dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 disabled:opacity-35 hover:border-[#7C5CFF]"
+              className="p-1.5 rounded-lg bg-white dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 disabled:opacity-35 hover:border-[#F2B84B]"
             >
               <Undo2 size={12} />
             </button>
@@ -144,7 +144,7 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
               onClick={onRedoStroke}
               disabled={!canRedo}
               title="Redo paint stroke"
-              className="p-1.5 rounded-lg bg-white dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 disabled:opacity-35 hover:border-[#7C5CFF]"
+              className="p-1.5 rounded-lg bg-white dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 disabled:opacity-35 hover:border-[#F2B84B]"
             >
               <Redo2 size={12} />
             </button>
@@ -166,14 +166,14 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
                 onClick={() => setConfirmClear(true)}
                 disabled={strokeCount === 0}
                 title="Clear all vertex paint on this asset"
-                className="p-1.5 rounded-lg bg-white dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 hover:text-red-500 disabled:opacity-35"
+                className="p-1.5 rounded-lg bg-white dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 hover:text-red-500 disabled:opacity-35"
               >
                 <RotateCcw size={12} />
               </button>
             )}
           </div>
         </div>
-        <p className="text-[10px] text-slate-500 dark:text-[#8E96AB] leading-snug">
+        <p className="text-[10px] text-slate-500 dark:text-[#ABA28E] leading-snug">
           Drag directly on the 3D model to paint. Hold <strong className="text-slate-700 dark:text-slate-200">Space</strong> or right-drag to orbit · <strong className="text-slate-700 dark:text-slate-200">[ / ]</strong> resizes brush · {strokeCount} stroke{strokeCount === 1 ? '' : 's'}
         </p>
       </div>
@@ -195,7 +195,7 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
                 className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl border text-[10px] font-extrabold transition-colors ${
                   active
                     ? 'text-white shadow-xs border-transparent'
-                    : 'bg-slate-50 dark:bg-[#191E2A] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                    : 'bg-slate-50 dark:bg-[#173027] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-slate-300'
                 }`}
                 style={
                   active
@@ -235,7 +235,7 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
                   className={`inline-flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-lg border text-[10px] font-bold transition-colors whitespace-nowrap ${
                     active
                       ? 'bg-[#20B46A] border-[#20B46A] text-white'
-                      : 'bg-slate-50 dark:bg-[#191E2A] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                      : 'bg-slate-50 dark:bg-[#173027] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   {t.icon}
@@ -264,7 +264,7 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
                   className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-bold text-left transition-colors ${
                     active
                       ? 'bg-[#F59E0B] border-[#F59E0B] text-white'
-                      : 'bg-white/80 dark:bg-[#131720] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200'
+                      : 'bg-white/80 dark:bg-[#12261F] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200'
                   }`}
                 >
                   <span
@@ -302,7 +302,7 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
 
       {/* Color & Swatches when painting/hue-shifting */}
       {brush.mode !== 'erase' && brush.mode !== 'degrade' && (
-        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#191E2A] border border-slate-200/80 dark:border-white/[0.08] space-y-2.5">
+        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#173027] border border-slate-200/80 dark:border-white/[0.08] space-y-2.5">
           {brush.mode !== 'hueShift' && (
             <>
               <div className="flex items-center justify-between gap-2">
@@ -342,7 +342,7 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
                       }
                       className={`w-5 h-5 rounded-full border transition-transform ${
                         active
-                          ? 'scale-115 ring-2 ring-[#EC4899] border-white'
+                          ? 'scale-115 ring-2 ring-[#E07A5F] border-white'
                           : 'border-black/20 hover:scale-110'
                       }`}
                       style={{ backgroundColor: sw.hex }}
@@ -365,7 +365,7 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
               className="h-1.5 w-full rounded-full"
               style={{
                 background:
-                  'linear-gradient(90deg, #ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff2d55, #ff3b30)',
+                  'linear-gradient(90deg, #ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #d99a2b, #ff2d55, #ff3b30)',
               }}
             />
             <input
@@ -375,7 +375,7 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
               step={2}
               value={brush.hueShift}
               onChange={(e) => onChangeBrush((b) => ({ ...b, hueShift: Number(e.target.value) }))}
-              className="w-full h-1.5 accent-[#EC4899] cursor-pointer"
+              className="w-full h-1.5 accent-[#E07A5F] cursor-pointer"
             />
           </div>
 
@@ -397,7 +397,7 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
                 onChange={(e) =>
                   onChangeBrush((b) => ({ ...b, saturationShift: Number(e.target.value) }))
                 }
-                className="w-full h-1.5 accent-[#EC4899] cursor-pointer"
+                className="w-full h-1.5 accent-[#E07A5F] cursor-pointer"
               />
             </label>
             <label className="space-y-1">
@@ -417,7 +417,7 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
                 onChange={(e) =>
                   onChangeBrush((b) => ({ ...b, valueShift: Number(e.target.value) }))
                 }
-                className="w-full h-1.5 accent-[#EC4899] cursor-pointer"
+                className="w-full h-1.5 accent-[#E07A5F] cursor-pointer"
               />
             </label>
           </div>
@@ -441,7 +441,7 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
       )}
 
       {/* Brush Size, Opacity & Falloff */}
-      <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#191E2A] border border-slate-200/80 dark:border-white/[0.08] space-y-2">
+      <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#173027] border border-slate-200/80 dark:border-white/[0.08] space-y-2">
         <label className="block space-y-1">
           <div className="flex items-center justify-between text-[11px] font-bold">
             <span className="text-slate-700 dark:text-slate-200">Brush Size</span>
@@ -504,9 +504,9 @@ export const VertexPaintInspector: React.FC<VertexPaintInspectorProps> = ({
       <button
         type="button"
         onClick={onAutoDapple}
-        className="w-full py-2 px-3 rounded-xl bg-slate-900 dark:bg-[#23293A] hover:opacity-95 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+        className="w-full py-2 px-3 rounded-xl bg-slate-900 dark:bg-[#1F3F34] hover:opacity-95 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
       >
-        <Wand2 size={13} className="text-[#EC4899]" />
+        <Wand2 size={13} className="text-[#E07A5F]" />
         <span>
           {brush.mode === 'degrade'
             ? `Auto-Apply ${

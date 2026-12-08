@@ -80,13 +80,13 @@ export const SavedPosesSidebar: React.FC<SavedPosesSidebarProps> = ({
       {/* Capture Current Pose Form */}
       <form
         onSubmit={handleCaptureSubmit}
-        className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] space-y-2"
+        className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] space-y-2"
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold text-slate-600 dark:text-[#C8D0E4]">
+          <span className="text-[11px] font-bold text-slate-600 dark:text-[#E1DBCB]">
             Capture Pose
           </span>
-          <span className="text-[10px] font-semibold tabular-nums text-slate-500 dark:text-[#8E96AB]">
+          <span className="text-[10px] font-semibold tabular-nums text-slate-500 dark:text-[#ABA28E]">
             {currentPosedJointCount > 0 ? `${currentPosedJointCount} joints posed` : 'Rest pose'}
           </span>
         </div>
@@ -98,13 +98,13 @@ export const SavedPosesSidebar: React.FC<SavedPosesSidebarProps> = ({
           disabled={disabled}
           placeholder={`Pose ${poses.length + 1} (e.g. Walk Stride)`}
           aria-label="New saved pose name"
-          className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1A1F2C] border border-slate-200/80 dark:border-white/[0.1] text-xs font-semibold placeholder:text-slate-400 dark:placeholder:text-[#6B7285] focus:outline-none focus:border-[#7C5CFF] disabled:opacity-45"
+          className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.1] text-xs font-semibold placeholder:text-slate-400 dark:placeholder:text-[#6A8678] focus:outline-none focus:border-[#F2B84B] disabled:opacity-45"
         />
 
         <button
           type="submit"
           disabled={disabled}
-          className="w-full py-2 px-3 rounded-lg bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-45"
+          className="w-full py-2 px-3 rounded-lg bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-45"
         >
           <Camera size={13} />
           <span>Capture Current Pose</span>
@@ -124,7 +124,7 @@ export const SavedPosesSidebar: React.FC<SavedPosesSidebarProps> = ({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Filter saved poses…"
             aria-label="Filter saved poses"
-            className="w-full pl-7 pr-7 py-1.5 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.08] text-xs font-medium focus:outline-none focus:border-[#7C5CFF]"
+            className="w-full pl-7 pr-7 py-1.5 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/70 dark:border-white/[0.08] text-xs font-medium focus:outline-none focus:border-[#F2B84B]"
           />
           {searchQuery && (
             <button
@@ -142,25 +142,25 @@ export const SavedPosesSidebar: React.FC<SavedPosesSidebarProps> = ({
       {/* Saved Pose Thumbnails Grid */}
       {poses.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.12] p-4 text-center space-y-2">
-          <div className="mx-auto w-9 h-9 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center">
+          <div className="mx-auto w-9 h-9 rounded-xl bg-[#F2B84B]/15 text-[#F2B84B] flex items-center justify-center">
             <Sparkles size={16} />
           </div>
-          <div className="text-xs font-bold text-slate-700 dark:text-[#D5DCF0]">
+          <div className="text-xs font-bold text-slate-700 dark:text-[#EAE6DB]">
             No Saved Poses Yet
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-[#8E96AB] leading-relaxed">
+          <p className="text-[11px] text-slate-500 dark:text-[#ABA28E] leading-relaxed">
             Pose your character&apos;s joints in the 3D stage and click{' '}
             <strong className="text-slate-700 dark:text-white">Capture Current Pose</strong> to save
             reusable thumbnails you can drop onto any frame.
           </p>
         </div>
       ) : filteredPoses.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.1] p-3 text-center text-[11px] text-slate-500 dark:text-[#8E96AB]">
+        <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.1] p-3 text-center text-[11px] text-slate-500 dark:text-[#ABA28E]">
           No poses match &ldquo;{searchQuery}&rdquo;.
         </div>
       ) : (
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-[#8E96AB]">
+          <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-[#ABA28E]">
             <span>Tap thumbnail to apply to {currentPlayheadPercent}%</span>
             <span className="tabular-nums">{filteredPoses.length}</span>
           </div>
@@ -176,8 +176,8 @@ export const SavedPosesSidebar: React.FC<SavedPosesSidebarProps> = ({
                   key={pose.id}
                   className={`group rounded-xl border overflow-hidden transition-colors flex flex-col ${
                     isActive
-                      ? 'border-[#7C5CFF] bg-[#7C5CFF]/10'
-                      : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E] hover:border-[#7C5CFF]/55'
+                      ? 'border-[#F2B84B] bg-[#F2B84B]/10'
+                      : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#11241E] hover:border-[#F2B84B]/55'
                   }`}
                 >
                   {/* Thumbnail Click Target: Apply Pose to Current Frame */}
@@ -186,7 +186,7 @@ export const SavedPosesSidebar: React.FC<SavedPosesSidebarProps> = ({
                     disabled={disabled}
                     onClick={() => onApplyPose(pose)}
                     title={`Apply "${pose.name}" to current frame (${currentPlayheadPercent}%)`}
-                    className="relative aspect-square w-full bg-[#111521] overflow-hidden focus:outline-none disabled:opacity-50"
+                    className="relative aspect-square w-full bg-[#10271F] overflow-hidden focus:outline-none disabled:opacity-50"
                   >
                     {pose.thumbnailDataUrl ? (
                       <img
@@ -195,19 +195,19 @@ export const SavedPosesSidebar: React.FC<SavedPosesSidebarProps> = ({
                         className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.04]"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-[#5B647A]">
+                      <div className="w-full h-full flex items-center justify-center text-[#5E776B]">
                         <User size={28} />
                       </div>
                     )}
 
                     {/* Joint count badge */}
-                    <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-[#0F1117]/80 text-[9px] font-bold text-[#D5DCF0] tabular-nums">
+                    <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-[#0F1D18]/80 text-[9px] font-bold text-[#EAE6DB] tabular-nums">
                       {jointCount > 0 ? `${jointCount}j` : 'Rest'}
                     </span>
 
                     {/* Hover Apply prompt */}
-                    <div className="absolute inset-0 bg-[#0F1117]/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-1.5">
-                      <span className="px-2 py-1 rounded-lg bg-[#7C5CFF] text-white text-[10px] font-extrabold shadow">
+                    <div className="absolute inset-0 bg-[#0F1D18]/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-1.5">
+                      <span className="px-2 py-1 rounded-lg bg-[#F2B84B] text-[#0e1d18] text-[10px] font-extrabold shadow">
                         Apply Frame
                       </span>
                     </div>
@@ -230,7 +230,7 @@ export const SavedPosesSidebar: React.FC<SavedPosesSidebarProps> = ({
                           }}
                           autoFocus
                           aria-label="Rename pose"
-                          className="min-w-0 flex-1 px-1.5 py-0.5 rounded bg-white dark:bg-[#1F2430] border border-[#7C5CFF] text-[11px] font-bold focus:outline-none"
+                          className="min-w-0 flex-1 px-1.5 py-0.5 rounded bg-white dark:bg-[#1C352D] border border-[#F2B84B] text-[11px] font-bold focus:outline-none"
                         />
                         <button
                           type="button"
@@ -268,7 +268,7 @@ export const SavedPosesSidebar: React.FC<SavedPosesSidebarProps> = ({
                         disabled={disabled}
                         onClick={() => onApplyPose(pose, { saveKeyframe: true })}
                         title={`Apply "${pose.name}" and save keyframe at ${currentPlayheadPercent}%`}
-                        className="flex-1 py-1 px-1.5 rounded-md bg-[#7C5CFF]/15 hover:bg-[#7C5CFF] text-[#6A48F5] dark:text-[#C4B5FD] hover:text-white text-[10px] font-bold inline-flex items-center justify-center gap-1 transition-colors disabled:opacity-40"
+                        className="flex-1 py-1 px-1.5 rounded-md bg-[#F2B84B]/15 hover:bg-[#F2B84B] text-[#F2B84B] dark:text-[#F6D48A] hover:text-white text-[10px] font-bold inline-flex items-center justify-center gap-1 transition-colors disabled:opacity-40"
                       >
                         <KeyRound size={10} />
                         <span>+Key</span>
@@ -280,7 +280,7 @@ export const SavedPosesSidebar: React.FC<SavedPosesSidebarProps> = ({
                         onClick={() => onApplyPose(pose, { mirror: true })}
                         title={`Apply mirrored (L↔R) version of "${pose.name}" to current frame`}
                         aria-label={`Apply mirrored ${pose.name}`}
-                        className="p-1 rounded-md bg-slate-200/75 dark:bg-[#1F2430] text-slate-600 dark:text-[#B8C0D6] hover:bg-[#7C5CFF] hover:text-white transition-colors disabled:opacity-40"
+                        className="p-1 rounded-md bg-slate-200/75 dark:bg-[#1C352D] text-slate-600 dark:text-[#D6CDB8] hover:bg-[#F2B84B] hover:text-white transition-colors disabled:opacity-40"
                       >
                         <FlipHorizontal2 size={11} />
                       </button>
@@ -291,7 +291,7 @@ export const SavedPosesSidebar: React.FC<SavedPosesSidebarProps> = ({
                         onClick={() => onOverwritePose(pose.id)}
                         title={`Overwrite "${pose.name}" with current pose & thumbnail`}
                         aria-label={`Update ${pose.name}`}
-                        className="p-1 rounded-md bg-slate-200/75 dark:bg-[#1F2430] text-slate-600 dark:text-[#B8C0D6] hover:bg-slate-300 dark:hover:bg-[#2A3142] transition-colors disabled:opacity-40"
+                        className="p-1 rounded-md bg-slate-200/75 dark:bg-[#1C352D] text-slate-600 dark:text-[#D6CDB8] hover:bg-slate-300 dark:hover:bg-[#24473B] transition-colors disabled:opacity-40"
                       >
                         <RefreshCw size={10} />
                       </button>

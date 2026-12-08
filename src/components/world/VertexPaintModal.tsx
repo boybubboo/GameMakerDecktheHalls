@@ -83,7 +83,7 @@ const LEAF_SWATCHES = [
   { label: 'Russet Orange', hex: '#E06E26' },
   { label: 'Crimson Maple', hex: '#C6362C' },
   { label: 'Frost Mint', hex: '#9EE0D4' },
-  { label: 'Mystic Bloom', hex: '#9C6CE8' },
+  { label: 'Mystic Bloom', hex: '#F2B84B' },
 ];
 
 const BARK_SWATCHES = [
@@ -163,7 +163,7 @@ const BrushSlider: React.FC<BrushSliderProps> = ({
   max,
   step,
   display,
-  accent = '#7C5CFF',
+  accent = '#F2B84B',
   hint,
   trackBg,
   onChange,
@@ -171,7 +171,7 @@ const BrushSlider: React.FC<BrushSliderProps> = ({
   <div className="space-y-1">
     <div className="flex items-center justify-between gap-2 text-xs font-semibold">
       <span className="text-slate-700 dark:text-slate-200 truncate">{label}</span>
-      <span className="tabular-nums font-mono text-[11px] text-slate-500 dark:text-[#949BB0] shrink-0">
+      <span className="tabular-nums font-mono text-[11px] text-slate-500 dark:text-[#B0A894] shrink-0">
         {display ?? value.toFixed(step >= 1 ? 0 : 2)}
       </span>
     </div>
@@ -192,7 +192,7 @@ const BrushSlider: React.FC<BrushSliderProps> = ({
       className="w-full h-1.5 cursor-pointer"
     />
     {hint && (
-      <p className="text-[10px] text-slate-400 dark:text-[#7D859B] leading-snug">{hint}</p>
+      <p className="text-[10px] text-slate-400 dark:text-[#7E9A8C] leading-snug">{hint}</p>
     )}
   </div>
 );
@@ -473,7 +473,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
         : null;
     const colHex =
       brush.mode === 'erase'
-        ? '#F8FAFC'
+        ? '#FBFBF9'
         : degradeSwatch
         ? degradeSwatch
         : brush.mode === 'hueShift'
@@ -526,7 +526,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#131822');
+    scene.background = new THREE.Color('#122821');
     let envTex: THREE.Texture | null = null;
 
     const camera = new THREE.PerspectiveCamera(
@@ -551,7 +551,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
     };
     controls.update();
 
-    const hemi = new THREE.HemisphereLight('#E4F2FF', '#3F4B3E', 1.15);
+    const hemi = new THREE.HemisphereLight('#F6D48A', '#3F4B3E', 1.15);
     scene.add(hemi);
 
     const keyLight = new THREE.DirectionalLight('#FFF6E6', 1.95);
@@ -567,7 +567,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
     keyLight.shadow.bias = -0.0008;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#8AC7FF', 0.72);
+    const rimLight = new THREE.DirectionalLight('#F6D48A', 0.72);
     rimLight.position.set(-9, 6, -8);
     scene.add(rimLight);
 
@@ -575,7 +575,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
     const stageGroup = new THREE.Group();
     const plinth = new THREE.Mesh(
       new THREE.CylinderGeometry(3.4, 3.65, 0.34, 40),
-      new THREE.MeshStandardMaterial({ color: '#26323F', roughness: 0.88, metalness: 0.06 })
+      new THREE.MeshStandardMaterial({ color: '#214438', roughness: 0.88, metalness: 0.06 })
     );
     plinth.position.y = -0.17;
     plinth.receiveShadow = true;
@@ -585,7 +585,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
     plinthRingGeo.rotateX(-Math.PI / 2);
     const plinthRing = new THREE.Mesh(
       plinthRingGeo,
-      new THREE.MeshBasicMaterial({ color: '#7C5CFF', transparent: true, opacity: 0.35 })
+      new THREE.MeshBasicMaterial({ color: '#F2B84B', transparent: true, opacity: 0.35 })
     );
     plinthRing.position.y = 0.008;
     stageGroup.add(plinthRing);
@@ -1045,20 +1045,20 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/75">
-      <div className="w-full max-w-[1320px] h-[92dvh] rounded-3xl bg-white dark:bg-[#141822] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-[1320px] h-[92dvh] rounded-3xl bg-white dark:bg-[#132821] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
         {/* Top Studio Header */}
-        <header className="shrink-0 px-4 py-3 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-slate-50/80 dark:bg-[#10141C]">
+        <header className="shrink-0 px-4 py-3 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-slate-50/80 dark:bg-[#10221C]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#F2B84B]/15 text-[#F2B84B] flex items-center justify-center shrink-0">
               <Paintbrush size={18} />
             </div>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-black leading-tight truncate">
                 Paint Maker &amp; Degrader
               </h2>
-              <p className="text-[11px] font-semibold text-slate-500 dark:text-[#8E96AB] truncate">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-[#ABA28E] truncate">
                 Paint color, hue shifts &amp; surface degradation (chips, cracks, moss, scorch, rust) ·{' '}
-                <span className="text-[#7C5CFF] font-bold">{activeTargetLabel}</span>
+                <span className="text-[#F2B84B] font-bold">{activeTargetLabel}</span>
               </p>
             </div>
           </div>
@@ -1068,7 +1068,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
             <select
               value={targetSource}
               onChange={(e) => setTargetSource(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.1] text-xs font-bold max-w-[220px]"
+              className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.1] text-xs font-bold max-w-[220px]"
             >
               <option value="forestTree">
                 Tree Maker ({currentLevel?.canopyEngine?.treeType ?? 'oak'} forest)
@@ -1084,7 +1084,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-xl bg-slate-200/80 dark:bg-[#232938] hover:bg-slate-300 dark:hover:bg-[#2E364A] flex items-center justify-center"
+              className="w-8 h-8 rounded-xl bg-slate-200/80 dark:bg-[#1F3D33] hover:bg-slate-300 dark:hover:bg-[#274F42] flex items-center justify-center"
               aria-label="Close Vertex Painter"
             >
               <X size={16} />
@@ -1095,7 +1095,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
         {/* Main Split Body */}
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
           {/* Left: Full 3D Interactive Paint Canvas */}
-          <div className="relative flex-1 min-h-[300px] bg-[#131822] overflow-hidden">
+          <div className="relative flex-1 min-h-[300px] bg-[#122821] overflow-hidden">
             <div
               ref={mountRef}
               className={`w-full h-full ${
@@ -1106,21 +1106,21 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
             />
 
             {/* Top-Left Compact Controls Hint (solid dark surface, zero backdrop-blur) */}
-            <div className="pointer-events-none absolute top-3 left-3 px-3 py-1.5 rounded-xl bg-[#0F131C]/90 border border-white/10 text-white text-[11px] font-semibold">
+            <div className="pointer-events-none absolute top-3 left-3 px-3 py-1.5 rounded-xl bg-[#0F221C]/90 border border-white/10 text-white text-[11px] font-semibold">
               {spaceOrbiting || interactionTool === 'orbit'
                 ? 'Orbit Mode · Drag to rotate · Scroll to zoom'
                 : 'Left-drag on leaves/branches to paint · Right-drag or hold Space to orbit · [ / ] size'}
             </div>
 
             {/* Bottom Center Ergonomic Action Dock */}
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[96%] flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-2 rounded-2xl bg-[#111622]/95 border border-white/12 shadow-xl">
-              <div className="inline-flex items-center gap-1 p-0.5 rounded-xl bg-[#1C2232]">
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[96%] flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-2 rounded-2xl bg-[#102820]/95 border border-white/12 shadow-xl">
+              <div className="inline-flex items-center gap-1 p-0.5 rounded-xl bg-[#19382D]">
                 <button
                   type="button"
                   onClick={() => setInteractionTool('paint')}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-colors ${
                     interactionTool === 'paint' && !spaceOrbiting
-                      ? 'bg-[#7C5CFF] text-white'
+                      ? 'bg-[#F2B84B] text-[#0e1d18]'
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
@@ -1132,7 +1132,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                   onClick={() => setInteractionTool('orbit')}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-colors ${
                     interactionTool === 'orbit' || spaceOrbiting
-                      ? 'bg-[#7C5CFF] text-white'
+                      ? 'bg-[#F2B84B] text-[#0e1d18]'
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
@@ -1149,7 +1149,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                     className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-colors ${
                       showLeaves
                         ? 'bg-[#20B46A]/20 border-[#20B46A]/60 text-[#7CE5AE]'
-                        : 'bg-[#1C2232] border-white/10 text-slate-400'
+                        : 'bg-[#19382D] border-white/10 text-slate-400'
                     }`}
                     title="Hide leaves to easily paint inner branches"
                   >
@@ -1162,7 +1162,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                     className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-colors ${
                       showBranches
                         ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
-                        : 'bg-[#1C2232] border-white/10 text-slate-400'
+                        : 'bg-[#19382D] border-white/10 text-slate-400'
                     }`}
                     title="Hide trunk & branches to inspect canopy undersides"
                   >
@@ -1179,7 +1179,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                 disabled={savedStrokes.length === 0}
                 onClick={handleUndo}
                 title="Undo stroke (Ctrl/Cmd+Z)"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#1C2232] hover:bg-[#273046] disabled:opacity-40 text-slate-200 text-[11px] font-bold"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#19382D] hover:bg-[#214B3D] disabled:opacity-40 text-slate-200 text-[11px] font-bold"
               >
                 <Undo2 size={12} />
                 <span>Undo</span>
@@ -1189,7 +1189,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                 disabled={redoStack.length === 0}
                 onClick={handleRedo}
                 title="Redo stroke (Ctrl/Cmd+Shift+Z)"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#1C2232] hover:bg-[#273046] disabled:opacity-40 text-slate-200 text-[11px] font-bold"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#19382D] hover:bg-[#214B3D] disabled:opacity-40 text-slate-200 text-[11px] font-bold"
               >
                 <Redo2 size={12} />
               </button>
@@ -1197,7 +1197,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                 type="button"
                 onClick={handleResetCamera}
                 title="Reset camera angle"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#1C2232] hover:bg-[#273046] text-slate-200 text-[11px] font-bold"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#19382D] hover:bg-[#214B3D] text-slate-200 text-[11px] font-bold"
               >
                 <RotateCcw size={12} />
               </button>
@@ -1215,12 +1215,12 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
           </div>
 
           {/* Right: Brush Controls Inspector */}
-          <aside className="w-full lg:w-[370px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] flex flex-col min-h-0 bg-white dark:bg-[#141822]">
+          <aside className="w-full lg:w-[370px] shrink-0 border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] flex flex-col min-h-0 bg-white dark:bg-[#132821]">
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {/* 1. Target Surface Mask (Leaves vs Branches) */}
               {isTreeTarget && (
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB] block">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E] block">
                     Paint Target Mask
                   </span>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -1232,7 +1232,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                         className={`flex flex-col items-center justify-center gap-1 py-2 px-1.5 rounded-xl text-[11px] font-bold border transition-colors ${
                           brush.target === t.id
                             ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                            : 'bg-white dark:bg-[#151923] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                            : 'bg-white dark:bg-[#142922] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                         }`}
                       >
                         {t.icon}
@@ -1244,8 +1244,8 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
               )}
 
               {/* 2. Brush Mode */}
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB] block">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E] block">
                   Brush Mode
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -1269,8 +1269,8 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                         brush.mode === m.id
                           ? m.id === 'degrade'
                             ? 'bg-[#D97706]/15 border-[#D97706] text-[#D97706] dark:text-[#FBBF24]'
-                            : 'bg-[#7C5CFF]/15 border-[#7C5CFF] text-[#7C5CFF]'
-                          : 'bg-white dark:bg-[#151923] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300'
+                            : 'bg-[#F2B84B]/15 border-[#F2B84B] text-[#F2B84B]'
+                          : 'bg-white dark:bg-[#142922] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300'
                       }`}
                     >
                       <div className="flex items-center gap-1.5 text-xs font-extrabold">
@@ -1284,8 +1284,8 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
               </div>
 
               {/* 3. Brush Geometry: Size, Opacity & Softness */}
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB] block">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E] block">
                   Brush Size &amp; Opacity
                 </span>
                 <BrushSlider
@@ -1295,7 +1295,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                   max={2.4}
                   step={0.02}
                   display={`${brush.radius.toFixed(2)}m`}
-                  accent="#7C5CFF"
+                  accent="#F2B84B"
                   onChange={(v) => setBrush((b) => ({ ...b, radius: v }))}
                 />
                 <BrushSlider
@@ -1305,7 +1305,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                   max={1}
                   step={0.02}
                   display={`${Math.round(brush.opacity * 100)}%`}
-                  accent="#7C5CFF"
+                  accent="#F2B84B"
                   onChange={(v) => setBrush((b) => ({ ...b, opacity: v }))}
                 />
                 <BrushSlider
@@ -1323,9 +1323,9 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
 
               {/* 4. Degrade & Weathering Controls */}
               {brush.mode === 'degrade' && (
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                       Degrade &amp; Weather Form
                     </span>
                     <span className="text-[10px] font-bold text-[#D97706] dark:text-[#FBBF24] capitalize">
@@ -1344,7 +1344,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                           className={`flex items-center gap-1.5 py-1.5 px-2 rounded-xl text-[11px] font-bold border transition-colors ${
                             active
                               ? 'bg-[#D97706]/15 border-[#D97706] text-[#D97706] dark:text-[#FBBF24]'
-                              : 'bg-white dark:bg-[#151923] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                              : 'bg-white dark:bg-[#142922] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                           }`}
                         >
                           <span
@@ -1375,9 +1375,9 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
 
               {/* 5. Color & Hue Shift Controls */}
               {brush.mode !== 'erase' && brush.mode !== 'degrade' && (
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                       Color &amp; Hue Shift
                     </span>
                     {brush.mode !== 'hueShift' && (
@@ -1399,7 +1399,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
 
                   {brush.mode !== 'hueShift' && (
                     <>
-                      <label className="flex items-center justify-between p-2 rounded-xl bg-white dark:bg-[#151923] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold cursor-pointer">
+                      <label className="flex items-center justify-between p-2 rounded-xl bg-white dark:bg-[#142922] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold cursor-pointer">
                         <span>Brush Color</span>
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-[11px] text-slate-500 uppercase">
@@ -1415,7 +1415,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                       </label>
 
                       <div className="space-y-1.5">
-                        <span className="text-[10px] font-bold text-slate-500 dark:text-[#8E96AB] block">
+                        <span className="text-[10px] font-bold text-slate-500 dark:text-[#ABA28E] block">
                           Leaf &amp; Foliage Tones
                         </span>
                         <div className="flex flex-wrap gap-1.5">
@@ -1429,14 +1429,14 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                               }
                               className={`w-6 h-6 rounded-lg border-2 transition-transform hover:scale-110 ${
                                 brush.color.toLowerCase() === sw.hex.toLowerCase()
-                                  ? 'border-white ring-2 ring-[#7C5CFF]'
+                                  ? 'border-white ring-2 ring-[#F2B84B]'
                                   : 'border-black/15 dark:border-white/15'
                               }`}
                               style={{ backgroundColor: sw.hex }}
                             />
                           ))}
                         </div>
-                        <span className="text-[10px] font-bold text-slate-500 dark:text-[#8E96AB] block pt-1">
+                        <span className="text-[10px] font-bold text-slate-500 dark:text-[#ABA28E] block pt-1">
                           Bark &amp; Moss Tones
                         </span>
                         <div className="flex flex-wrap gap-1.5">
@@ -1450,7 +1450,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                               }
                               className={`w-6 h-6 rounded-lg border-2 transition-transform hover:scale-110 ${
                                 brush.color.toLowerCase() === sw.hex.toLowerCase()
-                                  ? 'border-white ring-2 ring-[#7C5CFF]'
+                                  ? 'border-white ring-2 ring-[#F2B84B]'
                                   : 'border-black/15 dark:border-white/15'
                               }`}
                               style={{ backgroundColor: sw.hex }}
@@ -1468,8 +1468,8 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                     max={180}
                     step={1}
                     display={`${brush.hueShift > 0 ? '+' : ''}${Math.round(brush.hueShift)}°`}
-                    accent="#7C5CFF"
-                    trackBg="linear-gradient(90deg, #ff3b3b, #ffae24, #d4e83a, #32d260, #25c5d9, #4d6bff, #b84dff, #ff3b9a, #ff3b3b)"
+                    accent="#F2B84B"
+                    trackBg="linear-gradient(90deg, #ff3b3b, #ffae24, #d4e83a, #32d260, #e0a83a, #4d6bff, #f2b84b, #e07a5f, #ff3b3b)"
                     hint={
                       brush.mode === 'hueShift'
                         ? 'Rotates the existing leaf/bark texture hue per-vertex while keeping every texture detail crisp.'
@@ -1500,7 +1500,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                       display={`${brush.saturationShift > 0 ? '+' : ''}${Math.round(
                         brush.saturationShift * 100
                       )}%`}
-                      accent="#7C5CFF"
+                      accent="#F2B84B"
                       onChange={(v) => setBrush((b) => ({ ...b, saturationShift: v }))}
                     />
                     <BrushSlider
@@ -1512,7 +1512,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                       display={`${brush.valueShift > 0 ? '+' : ''}${Math.round(
                         brush.valueShift * 100
                       )}%`}
-                      accent="#7C5CFF"
+                      accent="#F2B84B"
                       onChange={(v) => setBrush((b) => ({ ...b, valueShift: v }))}
                     />
                   </div>
@@ -1520,7 +1520,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
               )}
 
               {/* 6. One-Click Auto-Dapple / Auto-Degrade Helper */}
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2">
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2">
                 <button
                   type="button"
                   onClick={handleAutoDapple}
@@ -1540,7 +1540,7 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
                       : 'Whole Object'}
                   </span>
                 </button>
-                <p className="text-[10px] text-slate-400 dark:text-[#7D859B] leading-snug">
+                <p className="text-[10px] text-slate-400 dark:text-[#7E9A8C] leading-snug">
                   {brush.mode === 'degrade'
                     ? 'Stamps organic weathering & surface wear patches using your active degrade form and strength. Fully undoable!'
                     : 'Stamps soft non-repetitive painterly color patches using your current brush & hue settings. Fully undoable!'}
@@ -1549,14 +1549,14 @@ export const VertexPaintModal: React.FC<VertexPaintModalProps> = ({
             </div>
 
             {/* Bottom Footer */}
-            <footer className="shrink-0 px-4 py-3 border-t border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#10141C] flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold text-slate-500 dark:text-[#8E96AB] tabular-nums">
+            <footer className="shrink-0 px-4 py-3 border-t border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#10221C] flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-[#ABA28E] tabular-nums">
                 {savedStrokes.length} {savedStrokes.length === 1 ? 'stroke' : 'strokes'} saved
               </span>
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl bg-[#7C5CFF] hover:bg-[#6B4AEF] text-white text-xs font-extrabold"
+                className="px-4 py-2 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-extrabold"
               >
                 Done Painting
               </button>

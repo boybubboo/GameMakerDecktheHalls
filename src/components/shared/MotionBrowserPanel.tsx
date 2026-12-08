@@ -83,8 +83,8 @@ const CATEGORY_COLOR_MAP: Record<MotionLibraryCategory, string> = {
   combat: '#F2545B',
   working: '#F59E0B',
   pleasure: '#20B46A',
-  social: '#A855F7',
-  custom: '#06B6D4',
+  social: '#F2B84B',
+  custom: '#E0A83A',
 };
 
 const CATEGORY_LABEL_MAP: Record<MotionLibraryCategory, string> = {
@@ -205,10 +205,10 @@ const AnimatedMotionThumbCard: React.FC<{
         onMouseLeave={() => setHovered(false)}
         className={`group flex flex-col rounded-2xl border overflow-hidden transition-all ${
           isSelected
-            ? 'border-[#06B6D4] ring-2 ring-[#06B6D4]/40 bg-white dark:bg-[#1B2230]'
+            ? 'border-[#E0A83A] ring-2 ring-[#E0A83A]/40 bg-white dark:bg-[#18362C]'
             : isActive
-            ? 'border-[#7C5CFF] ring-2 ring-[#7C5CFF]/30 bg-white dark:bg-[#1B1F2B]'
-            : 'border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#171A23] hover:border-slate-300 dark:hover:border-white/20'
+            ? 'border-[#F2B84B] ring-2 ring-[#F2B84B]/30 bg-white dark:bg-[#193129]'
+            : 'border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#162922] hover:border-slate-300 dark:hover:border-white/20'
         }`}
       >
         {/* Curved-corner animated sprite preview stage */}
@@ -220,7 +220,7 @@ const AnimatedMotionThumbCard: React.FC<{
               ? `Select "${preset.name}" for batch categorization`
               : `Preview "${preset.name}" on current character`
           }
-          className="relative aspect-square w-full overflow-hidden rounded-t-2xl bg-gradient-to-b from-[#1E2436] via-[#171C2A] to-[#111520] flex items-center justify-center focus:outline-none"
+          className="relative aspect-square w-full overflow-hidden rounded-t-2xl bg-gradient-to-b from-[#1A3B30] via-[#153027] to-[#10261F] flex items-center justify-center focus:outline-none"
         >
           {sprite ? (
             <div
@@ -251,7 +251,7 @@ const AnimatedMotionThumbCard: React.FC<{
             <span
               className={`pointer-events-none absolute top-2 left-2 w-5 h-5 rounded-md flex items-center justify-center border ${
                 isSelected
-                  ? 'bg-[#06B6D4] border-[#06B6D4] text-slate-950'
+                  ? 'bg-[#E0A83A] border-[#E0A83A] text-slate-950'
                   : 'bg-black/60 border-white/40 text-white/80'
               }`}
             >
@@ -293,7 +293,7 @@ const AnimatedMotionThumbCard: React.FC<{
             <div className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
               {preset.name}
             </div>
-            <div className="text-[10px] text-slate-500 dark:text-[#949BB0] truncate tabular-nums">
+            <div className="text-[10px] text-slate-500 dark:text-[#B0A894] truncate tabular-nums">
               {preset.duration.toFixed(1)}s · {preset.loop ? 'Loop' : 'One-shot'} ·{' '}
               {preset.sourceType === 'mixamo'
                 ? 'Mixamo'
@@ -319,7 +319,7 @@ const AnimatedMotionThumbCard: React.FC<{
                   );
                 }}
                 aria-label={`Category for ${preset.name}`}
-                className="w-full px-1.5 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.08] text-[10px] font-bold text-slate-700 dark:text-[#C8D0E4]"
+                className="w-full px-1.5 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/70 dark:border-white/[0.08] text-[10px] font-bold text-slate-700 dark:text-[#E1DBCB]"
               >
                 {MOTION_LIBRARY_CATEGORIES.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -335,7 +335,7 @@ const AnimatedMotionThumbCard: React.FC<{
                 }}
                 aria-label={`Action slot for ${preset.name}`}
                 title="Behavior / prop slot when previewed or assigned"
-                className="w-full px-1.5 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.08] text-[10px] font-semibold text-slate-700 dark:text-[#C8D0E4]"
+                className="w-full px-1.5 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/70 dark:border-white/[0.08] text-[10px] font-semibold text-slate-700 dark:text-[#E1DBCB]"
               >
                 {MOTION_SLOT_METADATA.map((m) => (
                   <option key={m.slot} value={m.slot}>
@@ -359,7 +359,7 @@ const AnimatedMotionThumbCard: React.FC<{
               type="button"
               onClick={onAddToChain}
               title="Append this motion to the active Logic Chain sequence"
-              className="flex-1 px-2 py-1.5 rounded-xl bg-[#06B6D4]/12 hover:bg-[#06B6D4] text-[#0891B2] dark:text-[#22D3EE] hover:text-slate-950 text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors"
+              className="flex-1 px-2 py-1.5 rounded-xl bg-[#E0A83A]/12 hover:bg-[#E0A83A] text-[#E0A83A] dark:text-[#E0A83A] hover:text-slate-950 text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors"
             >
               <Plus size={10} />
               <span>Chain</span>
@@ -542,18 +542,18 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-2.5 sm:p-5">
-      <div className="w-full max-w-6xl h-[90vh] flex flex-col rounded-2xl bg-[#F4F5F8] dark:bg-[#12151E] border border-slate-200 dark:border-white/[0.1] shadow-2xl overflow-hidden text-slate-900 dark:text-white">
+      <div className="w-full max-w-6xl h-[90vh] flex flex-col rounded-2xl bg-[#F8F7F4] dark:bg-[#11241E] border border-slate-200 dark:border-white/[0.1] shadow-2xl overflow-hidden text-slate-900 dark:text-white">
         {/* Header */}
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-white dark:bg-[#171A23] border-b border-slate-200/80 dark:border-white/[0.08]">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-white dark:bg-[#162922] border-b border-slate-200/80 dark:border-white/[0.08]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#F2B84B]/15 text-[#F2B84B] flex items-center justify-center shrink-0">
               <Sparkles size={18} />
             </div>
             <div className="min-w-0">
               <h2 className="text-sm font-black tracking-tight truncate">
                 Visual Motion Library Browser
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-[#949BB0] truncate">
+              <p className="text-[11px] text-slate-500 dark:text-[#B0A894] truncate">
                 {customLibrary.length} imported &amp; custom · {builtInPresets.length} built-in ·{' '}
                 {savedSequences.length + builtInChains.length} chained sequences
               </p>
@@ -574,7 +574,7 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
             <button
               type="button"
               onClick={onOpenBulkImport}
-              className="px-3 py-1.5 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm"
+              className="px-3 py-1.5 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm"
             >
               <FolderUp size={13} />
               <span>Bulk Import Mixamo</span>
@@ -589,8 +589,8 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
                 title="Select multiple motions to categorize them in batch"
                 className={`px-2.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
                   selectMode
-                    ? 'bg-[#06B6D4] text-slate-950'
-                    : 'bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142]'
+                    ? 'bg-[#E0A83A] text-slate-950'
+                    : 'bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#24473B]'
                 }`}
               >
                 <CheckSquare size={12} />
@@ -605,7 +605,7 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
                   setActiveTab('custom');
                 }}
                 title="Move all imported Mixamo motions to Uncategorized and strip mistaken sword/combat slots"
-                className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-[#F59E0B]/20 hover:text-[#D97706] dark:hover:text-[#FBBF24] text-xs font-bold inline-flex items-center gap-1.5"
+                className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-[#F59E0B]/20 hover:text-[#D97706] dark:hover:text-[#FBBF24] text-xs font-bold inline-flex items-center gap-1.5"
               >
                 <RotateCcw size={12} />
                 <span>Decategorize Mixamo ({mixamoCount})</span>
@@ -615,9 +615,9 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
               type="button"
               onClick={() => packInputRef.current?.click()}
               title="Import a saved Motion Pack (.json)"
-              className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-xs font-bold inline-flex items-center gap-1.5"
+              className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#24473B] text-xs font-bold inline-flex items-center gap-1.5"
             >
-              <Upload size={12} className="text-[#06B6D4]" />
+              <Upload size={12} className="text-[#E0A83A]" />
               <span>Import Pack</span>
             </button>
             <button
@@ -625,7 +625,7 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
               disabled={customLibrary.length === 0 && savedSequences.length === 0}
               onClick={handleExportPack}
               title="Export your imported Mixamo motions and saved chains as a reusable .json pack"
-              className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] disabled:opacity-40 text-xs font-bold inline-flex items-center gap-1.5"
+              className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#24473B] disabled:opacity-40 text-xs font-bold inline-flex items-center gap-1.5"
             >
               <Download size={12} className="text-[#20B46A]" />
               <span>Export Pack</span>
@@ -634,7 +634,7 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close Motion Browser"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1C352D]"
             >
               <X size={16} />
             </button>
@@ -642,15 +642,15 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
         </div>
 
         {/* Category Tabs + Search Filter Row */}
-        <div className="shrink-0 px-5 py-3 bg-white/80 dark:bg-[#171A23]/80 border-b border-slate-200/70 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="shrink-0 px-5 py-3 bg-white/80 dark:bg-[#162922]/80 border-b border-slate-200/70 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-1">
             <button
               type="button"
               onClick={() => setActiveTab('all')}
               className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
                 activeTab === 'all'
-                  ? 'bg-[#7C5CFF] text-white'
-                  : 'text-slate-600 dark:text-[#A5AEC4] hover:bg-slate-100 dark:hover:bg-[#1F2430]'
+                  ? 'bg-[#F2B84B] text-[#0e1d18]'
+                  : 'text-slate-600 dark:text-[#C4BBA5] hover:bg-slate-100 dark:hover:bg-[#1C352D]'
               }`}
             >
               All ({categoryCounts.all})
@@ -665,7 +665,7 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
                   className={`px-3 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors ${
                     active
                       ? 'text-white shadow-sm'
-                      : 'text-slate-600 dark:text-[#A5AEC4] hover:bg-slate-100 dark:hover:bg-[#1F2430]'
+                      : 'text-slate-600 dark:text-[#C4BBA5] hover:bg-slate-100 dark:hover:bg-[#1C352D]'
                   }`}
                   style={active ? { backgroundColor: cat.accent } : undefined}
                 >
@@ -686,8 +686,8 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
               onClick={() => setActiveTab('chains')}
               className={`px-3 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors ${
                 activeTab === 'chains'
-                  ? 'bg-[#06B6D4] text-slate-950'
-                  : 'text-slate-600 dark:text-[#A5AEC4] hover:bg-slate-100 dark:hover:bg-[#1F2430]'
+                  ? 'bg-[#E0A83A] text-slate-950'
+                  : 'text-slate-600 dark:text-[#C4BBA5] hover:bg-slate-100 dark:hover:bg-[#1C352D]'
               }`}
             >
               <Link2 size={12} />
@@ -701,7 +701,7 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
                 value={sourceFilter}
                 onChange={(e) => setSourceFilter(e.target.value as 'all' | 'imported' | 'builtin')}
                 aria-label="Filter motion source"
-                className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
               >
                 <option value="all">All Sources</option>
                 <option value="imported">Imported / Custom ({customLibrary.length})</option>
@@ -718,7 +718,7 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search motions…"
-                className="w-44 sm:w-56 pl-8 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold focus:outline-none focus:border-[#7C5CFF]"
+                className="w-44 sm:w-56 pl-8 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold focus:outline-none focus:border-[#F2B84B]"
               />
             </div>
           </div>
@@ -731,9 +731,9 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
         )}
 
         {selectMode && activeTab !== 'chains' && (
-          <div className="shrink-0 px-5 py-2.5 bg-[#06B6D4]/10 border-b border-[#06B6D4]/25 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="shrink-0 px-5 py-2.5 bg-[#E0A83A]/10 border-b border-[#E0A83A]/25 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
-              <span className="font-extrabold text-[#0E7490] dark:text-[#22D3EE]">
+              <span className="font-extrabold text-[#E0A83A] dark:text-[#E0A83A]">
                 {selectedIds.size} selected
               </span>
               <button
@@ -744,7 +744,7 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
                     .map((e) => e.preset.id);
                   setSelectedIds(new Set(visibleCustomIds));
                 }}
-                className="px-2 py-1 rounded-lg bg-white/80 dark:bg-[#1F2430] font-bold hover:bg-white dark:hover:bg-[#2A3142]"
+                className="px-2 py-1 rounded-lg bg-white/80 dark:bg-[#1C352D] font-bold hover:bg-white dark:hover:bg-[#24473B]"
               >
                 Select All Shown
               </button>
@@ -752,7 +752,7 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedIds(new Set())}
-                  className="px-2 py-1 rounded-lg bg-white/80 dark:bg-[#1F2430] font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                  className="px-2 py-1 rounded-lg bg-white/80 dark:bg-[#1C352D] font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white"
                 >
                   Clear
                 </button>
@@ -763,7 +763,7 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
                 value={batchCategory}
                 onChange={(e) => setBatchCategory(e.target.value as MotionLibraryCategory)}
                 aria-label="Batch target category"
-                className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1F2430] border border-slate-200 dark:border-white/[0.1] text-xs font-bold"
+                className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1C352D] border border-slate-200 dark:border-white/[0.1] text-xs font-bold"
               >
                 {MOTION_LIBRARY_CATEGORIES.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -775,7 +775,7 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
                 value={batchSlot}
                 onChange={(e) => setBatchSlot(e.target.value as CustomClipSlot | 'keep')}
                 aria-label="Batch target slot"
-                className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1F2430] border border-slate-200 dark:border-white/[0.1] text-xs font-semibold"
+                className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1C352D] border border-slate-200 dark:border-white/[0.1] text-xs font-semibold"
               >
                 <option value="keep">Keep / Clean Slot</option>
                 {MOTION_SLOT_METADATA.map((m) => (
@@ -807,7 +807,7 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
                   });
                   setSelectedIds(new Set());
                 }}
-                className="px-3 py-1 rounded-lg bg-[#06B6D4] hover:bg-[#0891B2] disabled:opacity-40 text-slate-950 font-extrabold"
+                className="px-3 py-1 rounded-lg bg-[#E0A83A] hover:bg-[#E0A83A] disabled:opacity-40 text-slate-950 font-extrabold"
               >
                 Apply to {selectedIds.size}
               </button>
@@ -822,18 +822,18 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
               {/* Saved Custom Motion Sequences */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-[#949BB0]">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-[#B0A894]">
                     Your Saved Sequences ({filteredSavedSequences.length})
                   </h3>
-                  <span className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                  <span className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                     Use any sequence name inside Character Logic &rarr; play an action
                   </span>
                 </div>
 
                 {filteredSavedSequences.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-slate-300 dark:border-white/[0.12] bg-white/60 dark:bg-[#171A23]/60 p-6 text-center space-y-1.5">
+                  <div className="rounded-2xl border border-dashed border-slate-300 dark:border-white/[0.12] bg-white/60 dark:bg-[#162922]/60 p-6 text-center space-y-1.5">
                     <div className="text-xs font-bold">No saved motion sequences yet</div>
-                    <p className="text-[11px] text-slate-500 dark:text-[#949BB0] max-w-md mx-auto">
+                    <p className="text-[11px] text-slate-500 dark:text-[#B0A894] max-w-md mx-auto">
                       Click &ldquo;+ Chain&rdquo; on any motion card or open the Logic Chains tab to assemble motions, smooth transitions, and click Save Sequence.
                     </p>
                   </div>
@@ -844,13 +844,13 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
                       return (
                         <div
                           key={seq.id}
-                          className="rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#171A23] p-4 flex flex-col justify-between gap-3"
+                          className="rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#162922] p-4 flex flex-col justify-between gap-3"
                         >
                           <div className="space-y-1.5">
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
                                 <div className="text-sm font-extrabold truncate">{seq.name}</div>
-                                <div className="text-[10px] text-slate-500 dark:text-[#949BB0] tabular-nums">
+                                <div className="text-[10px] text-slate-500 dark:text-[#B0A894] tabular-nums">
                                   {seq.steps.length} steps · {totalSec.toFixed(1)}s ·{' '}
                                   {CATEGORY_LABEL_MAP[seq.category]}
                                 </div>
@@ -859,17 +859,17 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
                                 type="button"
                                 onClick={() => onDeleteSequence(seq.id)}
                                 title="Delete saved sequence"
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-[#F2545B] hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-[#F2545B] hover:bg-slate-100 dark:hover:bg-[#1C352D]"
                               >
                                 <Trash2 size={13} />
                               </button>
                             </div>
                             {seq.description && (
-                              <p className="text-[11px] text-slate-500 dark:text-[#949BB0] line-clamp-2">
+                              <p className="text-[11px] text-slate-500 dark:text-[#B0A894] line-clamp-2">
                                 {seq.description}
                               </p>
                             )}
-                            <div className="text-[11px] font-semibold text-slate-700 dark:text-[#C8D0E4] pt-1 leading-relaxed">
+                            <div className="text-[11px] font-semibold text-slate-700 dark:text-[#E1DBCB] pt-1 leading-relaxed">
                               {seq.steps.map((st) => st.label).join(' → ')}
                             </div>
                           </div>
@@ -880,7 +880,7 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
                               onLoadSequence(seq);
                               onClose();
                             }}
-                            className="w-full py-2 rounded-xl bg-[#06B6D4] hover:bg-[#0891B2] text-slate-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors"
+                            className="w-full py-2 rounded-xl bg-[#E0A83A] hover:bg-[#E0A83A] text-slate-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors"
                           >
                             <Play size={12} className="fill-current" />
                             <span>Load in Chain Studio</span>
@@ -894,7 +894,7 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
 
               {/* Built-In Chained Logic Presets */}
               <div className="space-y-3">
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-[#949BB0]">
+                <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-[#B0A894]">
                   Built-In Seamless Chains ({filteredBuiltInChains.length})
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -903,17 +903,17 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
                     return (
                       <div
                         key={chain.id}
-                        className="rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#171A23] p-4 flex flex-col justify-between gap-3"
+                        className="rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#162922] p-4 flex flex-col justify-between gap-3"
                       >
                         <div className="space-y-1.5">
                           <div className="text-sm font-extrabold truncate">{chain.name}</div>
-                          <div className="text-[10px] text-slate-500 dark:text-[#949BB0] tabular-nums">
+                          <div className="text-[10px] text-slate-500 dark:text-[#B0A894] tabular-nums">
                             {chain.steps.length} steps · {totalSec.toFixed(1)}s · Built-in Template
                           </div>
-                          <p className="text-[11px] text-slate-500 dark:text-[#949BB0] line-clamp-2">
+                          <p className="text-[11px] text-slate-500 dark:text-[#B0A894] line-clamp-2">
                             {chain.description}
                           </p>
-                          <div className="text-[11px] font-semibold text-slate-700 dark:text-[#C8D0E4] pt-1 leading-relaxed">
+                          <div className="text-[11px] font-semibold text-slate-700 dark:text-[#E1DBCB] pt-1 leading-relaxed">
                             {chain.steps.map((st) => st.label).join(' → ')}
                           </div>
                         </div>
@@ -923,7 +923,7 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
                             onLoadSequence(chain);
                             onClose();
                           }}
-                          className="w-full py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-[#06B6D4] hover:text-slate-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors"
+                          className="w-full py-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-[#E0A83A] hover:text-slate-950 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors"
                         >
                           <Play size={12} className="fill-current" />
                           <span>Open &amp; Customize Chain</span>
@@ -936,19 +936,19 @@ export const MotionBrowserPanel: React.FC<MotionBrowserPanelProps> = ({
             </div>
           ) : filteredEntries.length === 0 ? (
             <div className="h-64 flex flex-col items-center justify-center text-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-slate-200/70 dark:bg-[#1F2430] text-slate-400 flex items-center justify-center">
+              <div className="w-12 h-12 rounded-2xl bg-slate-200/70 dark:bg-[#1C352D] text-slate-400 flex items-center justify-center">
                 <Film size={22} />
               </div>
               <div className="space-y-1">
                 <div className="text-sm font-extrabold">No motions match this filter</div>
-                <p className="text-xs text-slate-500 dark:text-[#949BB0] max-w-sm">
+                <p className="text-xs text-slate-500 dark:text-[#B0A894] max-w-sm">
                   Try another category or drag-and-drop Mixamo .FBX / .GLB files via Bulk Import Mixamo.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onOpenBulkImport}
-                className="px-4 py-2 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-extrabold inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-extrabold inline-flex items-center gap-1.5"
               >
                 <FolderUp size={13} />
                 <span>Bulk Import Mixamo</span>

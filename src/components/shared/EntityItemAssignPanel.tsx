@@ -157,7 +157,7 @@ export const EntityItemAssignPanel: React.FC<{
   };
 
   return (
-    <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5 border border-slate-200/60 dark:border-white/[0.06]">
+    <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2.5 border border-slate-200/60 dark:border-white/[0.06]">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <Backpack size={13} className="text-[#20B46A]" />
@@ -174,7 +174,7 @@ export const EntityItemAssignPanel: React.FC<{
         )}
       </div>
 
-      <p className="text-[11px] text-slate-500 dark:text-[#949BB0] leading-snug">{actionLabel}</p>
+      <p className="text-[11px] text-slate-500 dark:text-[#B0A894] leading-snug">{actionLabel}</p>
 
       {isEnabled && (
         <div className="space-y-2 pt-0.5">
@@ -200,7 +200,7 @@ export const EntityItemAssignPanel: React.FC<{
                   name: ent.kind === 'pickup' && chosen ? chosen.name : ent.name,
                 }));
               }}
-              className="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+              className="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-white dark:bg-[#162922] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
             >
               <option value="">None</option>
               <optgroup label="Hold & Tools">
@@ -244,7 +244,7 @@ export const EntityItemAssignPanel: React.FC<{
 
           {entity.pickupItemId && (
             <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-              <span className="text-slate-500 dark:text-[#949BB0]">Quantity</span>
+              <span className="text-slate-500 dark:text-[#B0A894]">Quantity</span>
               <div className="inline-flex items-center gap-1.5">
                 <button
                   type="button"
@@ -254,7 +254,7 @@ export const EntityItemAssignPanel: React.FC<{
                       pickupQty: Math.max(1, (ent.pickupQty ?? 1) - 1),
                     }))
                   }
-                  className="w-6 h-6 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/70 dark:border-white/[0.08] font-bold"
+                  className="w-6 h-6 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/70 dark:border-white/[0.08] font-bold"
                 >
                   −
                 </button>
@@ -267,7 +267,7 @@ export const EntityItemAssignPanel: React.FC<{
                       pickupQty: Math.min(10, (ent.pickupQty ?? 1) + 1),
                     }))
                   }
-                  className="w-6 h-6 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/70 dark:border-white/[0.08] font-bold"
+                  className="w-6 h-6 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/70 dark:border-white/[0.08] font-bold"
                 >
                   +
                 </button>
@@ -288,7 +288,7 @@ export const EntityItemAssignPanel: React.FC<{
               <button
                 type="button"
                 onClick={() => setShowingStudio(true)}
-                className="px-2.5 py-1.5 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] text-[11px] font-bold hover:bg-[#7C5CFF]/25 inline-flex items-center justify-center gap-1 whitespace-nowrap"
+                className="px-2.5 py-1.5 rounded-xl bg-[#F2B84B]/15 text-[#F2B84B] text-[11px] font-bold hover:bg-[#F2B84B]/25 inline-flex items-center justify-center gap-1 whitespace-nowrap"
                 title="Customize inventory panel, categories, stats & world collectibles"
               >
                 <SlidersHorizontal size={11} />
@@ -296,19 +296,19 @@ export const EntityItemAssignPanel: React.FC<{
               </button>
             </div>
           ) : (
-            <div className="p-2.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/70 dark:border-white/[0.08] space-y-2">
+            <div className="p-2.5 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/70 dark:border-white/[0.08] space-y-2">
               <input
                 type="text"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="Item name (e.g. Golden Apple)…"
-                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#20B46A]"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#20B46A]"
               />
               <div className="flex gap-1.5">
                 <select
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value as InventoryItemCategory)}
-                  className="flex-1 px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] font-semibold"
+                  className="flex-1 px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-[11px] font-semibold"
                 >
                   <option value="consumable">Consume</option>
                   <option value="tool">Tool (Hold)</option>
@@ -330,7 +330,7 @@ export const EntityItemAssignPanel: React.FC<{
                 <select
                   value={newToolKind}
                   onChange={(e) => setNewToolKind(e.target.value as ToolActionKind)}
-                  className="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] font-semibold"
+                  className="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-[11px] font-semibold"
                 >
                   <option value="axe">Axe (chops trees)</option>
                   <option value="fishingPole">Fishing Pole (fishes water)</option>
@@ -343,7 +343,7 @@ export const EntityItemAssignPanel: React.FC<{
                 <select
                   value={newWearSlot}
                   onChange={(e) => setNewWearSlot(e.target.value as WearSlot)}
-                  className="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] font-semibold"
+                  className="w-full px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-[11px] font-semibold"
                 >
                   <option value="head">Headgear (+Speed)</option>
                   <option value="body">Cloak / Armor (+2 Max HP)</option>
@@ -360,7 +360,7 @@ export const EntityItemAssignPanel: React.FC<{
                     max={8}
                     value={newHeal}
                     onChange={(e) => setNewHeal(Math.max(1, Math.min(8, Number(e.target.value))))}
-                    className="w-14 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-center"
+                    className="w-14 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-center"
                   />
                 </div>
               )}
@@ -369,7 +369,7 @@ export const EntityItemAssignPanel: React.FC<{
                 <button
                   type="button"
                   onClick={() => setCreatingNew(false)}
-                  className="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] font-bold"
+                  className="flex-1 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-[11px] font-bold"
                 >
                   Cancel
                 </button>

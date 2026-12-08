@@ -75,10 +75,10 @@ const STAGE_TABS: {
   accent: string;
 }[] = [
   { id: 'world', title: 'World', symbol: 'map.fill', accent: '#16A34A' },
-  { id: 'cast', title: 'Cast', symbol: 'person.2.fill', accent: '#0284C7' },
-  { id: 'motion', title: 'Motion', symbol: 'motion.studio', accent: '#6D4AFF' },
-  { id: 'logic', title: 'Logic', symbol: 'arrow.triangle.branch', accent: '#9333EA' },
-  { id: 'audio', title: 'Audio', symbol: 'speaker.wave.2.fill', accent: '#EC4899' },
+  { id: 'cast', title: 'Cast', symbol: 'person.2.fill', accent: '#E0A83A' },
+  { id: 'motion', title: 'Motion', symbol: 'motion.studio', accent: '#F2B84B' },
+  { id: 'logic', title: 'Logic', symbol: 'arrow.triangle.branch', accent: '#D99A2B' },
+  { id: 'audio', title: 'Audio', symbol: 'speaker.wave.2.fill', accent: '#E07A5F' },
   { id: 'interface', title: 'Interface', symbol: 'slider.horizontal.3', accent: '#D97706' },
 ];
 
@@ -150,10 +150,10 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
   const hasBlockingPublishIssue = store.issues.some((i) => i.isBlocking);
 
   return (
-    <div className="h-dvh min-h-0 flex flex-col bg-[#F4F5F8] dark:bg-[#0F1117] text-slate-900 dark:text-[#F3F5FA] overflow-hidden transition-colors">
+    <div className="h-dvh min-h-0 flex flex-col bg-[#F8F7F4] dark:bg-[#0F1D18] text-slate-900 dark:text-[#F9F7F4] overflow-hidden transition-colors">
       {/* Unified Studio Header: Project | 5 High-Contrast Stage Tabs | Create, AI, History, Settings, Publish, Play */}
       <Profiler id="EditorShell.Header" onRender={onEditorProfilerRender}>
-        <header className="shrink-0 bg-white dark:bg-[#151822] border-b border-slate-200/80 dark:border-white/[0.08] px-3 sm:px-4 py-2 flex items-center justify-between gap-4 z-30">
+        <header className="shrink-0 bg-white dark:bg-[#142821] border-b border-slate-200/80 dark:border-white/[0.08] px-3 sm:px-4 py-2 flex items-center justify-between gap-4 z-30">
           {/* Left: Back + Project Title */}
           <div className="flex items-center gap-2.5 shrink-0 min-w-0">
             <button
@@ -161,7 +161,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
               onClick={() => store.closeProject()}
               title="Back to all games"
               aria-label="Back to all games"
-              className="h-9 px-2.5 rounded-xl bg-slate-100 dark:bg-[#1E2331] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-[#272D3E] inline-flex items-center gap-1.5 text-xs font-bold transition-colors shrink-0 whitespace-nowrap"
+              className="h-9 px-2.5 rounded-xl bg-slate-100 dark:bg-[#1B362D] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-[#224338] inline-flex items-center gap-1.5 text-xs font-bold transition-colors shrink-0 whitespace-nowrap"
             >
               <ChevronLeft size={15} strokeWidth={2.5} />
               <span className="hidden xl:inline">Games</span>
@@ -175,7 +175,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
           {/* Center: Bold, Contrasty Stage Tabs */}
           <nav
             aria-label="Editor Stages"
-            className="flex items-center justify-center gap-1.5 p-1 rounded-2xl bg-slate-100/90 dark:bg-[#10131C] border border-slate-200/80 dark:border-white/[0.07] shrink-0"
+            className="flex items-center justify-center gap-1.5 p-1 rounded-2xl bg-slate-100/90 dark:bg-[#10221C] border border-slate-200/80 dark:border-white/[0.07] shrink-0"
           >
             {STAGE_TABS.map((tab) => {
               const active = store.selectedTab === tab.id;
@@ -187,7 +187,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                   className={`h-8 sm:h-9 inline-flex items-center gap-2 px-3 sm:px-4 rounded-xl text-xs sm:text-[13px] font-extrabold tracking-tight transition-all shrink-0 whitespace-nowrap ${
                     active
                       ? 'text-white shadow-sm'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-[#1C2130] hover:text-slate-950 dark:hover:text-white'
+                      : 'text-slate-700 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-[#19362C] hover:text-slate-950 dark:hover:text-white'
                   }`}
                   style={
                     active
@@ -218,8 +218,8 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                 }}
                 className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors border ${
                   createMenuOpen
-                    ? 'bg-[#6D4AFF] border-[#6D4AFF] text-white'
-                    : 'bg-[#6D4AFF]/12 dark:bg-[#7C5CFF]/18 border-[#6D4AFF]/25 text-[#5B3DF5] dark:text-[#C4B5FD] hover:bg-[#6D4AFF]/20'
+                    ? 'bg-[#F2B84B] border-[#F2B84B] text-white'
+                    : 'bg-[#F2B84B]/12 dark:bg-[#F2B84B]/18 border-[#F2B84B]/25 text-[#D99A2B] dark:text-[#F6D48A] hover:bg-[#F2B84B]/20'
                 }`}
               >
                 <Wand2 size={14} />
@@ -233,7 +233,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                     className="fixed inset-0 z-20"
                     onClick={() => setCreateMenuOpen(false)}
                   />
-                  <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-white dark:bg-[#171A23] shadow-2xl border border-slate-200/80 dark:border-white/[0.1] py-1.5 z-30">
+                  <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-white dark:bg-[#162922] shadow-2xl border border-slate-200/80 dark:border-white/[0.1] py-1.5 z-30">
                     <div className="px-3.5 py-1 text-[11px] font-bold text-slate-400">
                       Maker Studios
                     </div>
@@ -242,7 +242,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                         label: 'Object Maker',
                         desc: 'Sculpt props & mechanisms',
                         Icon: Shapes,
-                        color: '#7C5CFF',
+                        color: '#F2B84B',
                         action: () => store.openObjectMaker(),
                       },
                       {
@@ -256,14 +256,14 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                         label: 'Character Maker',
                         desc: 'Clay rig, morphs & voices',
                         Icon: User,
-                        color: '#A855F7',
+                        color: '#F2B84B',
                         action: () => store.openCharacterMaker(),
                       },
                       {
                         label: 'Creature Maker',
                         desc: 'Animals, beasts & abilities',
                         Icon: Sparkles,
-                        color: '#EC4899',
+                        color: '#E07A5F',
                         action: () => store.openMonsterMaker(),
                       },
                       {
@@ -294,7 +294,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setCreateMenuOpen(false);
                             item.action();
                           }}
-                          className="w-full px-3.5 py-2 flex items-center gap-2.5 text-left hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                          className="w-full px-3.5 py-2 flex items-center gap-2.5 text-left hover:bg-slate-100 dark:hover:bg-[#1C352D]"
                         >
                           <span
                             className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
@@ -304,7 +304,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                           </span>
                           <div className="min-w-0">
                             <div className="text-xs font-extrabold leading-tight">{item.label}</div>
-                            <div className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                            <div className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                               {item.desc}
                             </div>
                           </div>
@@ -320,13 +320,13 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                       {
                         label: 'Atmosphere & Sky',
                         Icon: CloudSun,
-                        color: '#0EA5E9',
+                        color: '#E0A83A',
                         action: () => store.setShowingAtmosphereDrawer(!store.showingAtmosphereDrawer),
                       },
                       {
                         label: 'Texture Maker',
                         Icon: Layers,
-                        color: '#7C5CFF',
+                        color: '#F2B84B',
                         action: () => store.setShowingTextureStudio(true),
                       },
                       {
@@ -341,7 +341,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                       {
                         label: 'Vertex Paint',
                         Icon: Paintbrush,
-                        color: '#EC4899',
+                        color: '#E07A5F',
                         action: () =>
                           store.setVertexPaintTarget(store.selectedEntityID ?? 'forestTree'),
                       },
@@ -361,7 +361,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setCreateMenuOpen(false);
                             item.action();
                           }}
-                          className="w-full px-3.5 py-1.5 flex items-center gap-2.5 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                          className="w-full px-3.5 py-1.5 flex items-center gap-2.5 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1C352D]"
                         >
                           <Icon size={14} style={{ color: item.color }} />
                           <span>{item.label}</span>
@@ -382,8 +382,8 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
               aria-pressed={aiPanelState.isOpen}
               className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors shrink-0 border ${
                 aiPanelState.isOpen
-                  ? 'bg-[#6D4AFF] border-[#6D4AFF] text-white shadow-xs'
-                  : 'bg-slate-100 dark:bg-[#1E2331] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:border-[#6D4AFF]/50'
+                  ? 'bg-[#F2B84B] border-[#F2B84B] text-white shadow-xs'
+                  : 'bg-slate-100 dark:bg-[#1B362D] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:border-[#F2B84B]/50'
               }`}
             >
               <Sparkles size={14} className={aiPanelState.isOpen ? 'text-white' : 'text-[#F59E0B]'} />
@@ -391,14 +391,14 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
             </button>
 
             {/* Undo / Redo Group */}
-            <div className="hidden sm:inline-flex items-center h-9 rounded-xl bg-slate-100 dark:bg-[#1E2331] border border-slate-200/80 dark:border-white/[0.08] p-0.5 shrink-0">
+            <div className="hidden sm:inline-flex items-center h-9 rounded-xl bg-slate-100 dark:bg-[#1B362D] border border-slate-200/80 dark:border-white/[0.08] p-0.5 shrink-0">
               <button
                 type="button"
                 disabled={!store.canUndo}
                 onClick={() => store.undo()}
                 title={store.canUndo ? `Undo ${store.undoLabel}` : 'Undo'}
                 aria-label="Undo"
-                className="w-8 h-full rounded-lg flex items-center justify-center disabled:opacity-35 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-[#2A3142] transition-colors"
+                className="w-8 h-full rounded-lg flex items-center justify-center disabled:opacity-35 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-[#24473B] transition-colors"
               >
                 <Undo2 size={14} />
               </button>
@@ -408,7 +408,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                 onClick={() => store.redo()}
                 title="Redo"
                 aria-label="Redo"
-                className="w-8 h-full rounded-lg flex items-center justify-center disabled:opacity-35 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-[#2A3142] transition-colors"
+                className="w-8 h-full rounded-lg flex items-center justify-center disabled:opacity-35 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-[#24473B] transition-colors"
               >
                 <Redo2 size={14} />
               </button>
@@ -427,7 +427,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                 className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors border shrink-0 ${
                   settingsMenuOpen
                     ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-transparent'
-                    : 'bg-slate-100 dark:bg-[#1E2331] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-[#272D3E]'
+                    : 'bg-slate-100 dark:bg-[#1B362D] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-[#224338]'
                 }`}
               >
                 <Settings size={14} />
@@ -440,23 +440,23 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                     className="fixed inset-0 z-20"
                     onClick={() => setSettingsMenuOpen(false)}
                   />
-                  <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-white dark:bg-[#171A23] shadow-2xl border border-slate-200/80 dark:border-white/[0.1] p-2.5 space-y-2 z-30">
+                  <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-white dark:bg-[#162922] shadow-2xl border border-slate-200/80 dark:border-white/[0.1] p-2.5 space-y-2 z-30">
                     <div className="px-1.5 py-0.5 text-[11px] font-bold text-slate-400">
                       Preferences
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.06]">
+                    <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#11241E] border border-slate-200/70 dark:border-white/[0.06]">
                       <span className="text-xs font-bold">Appearance</span>
                       <ThemeToggle theme={store.theme} onChange={store.setTheme} compact />
                     </div>
 
-                    <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.06] cursor-pointer">
+                    <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#11241E] border border-slate-200/70 dark:border-white/[0.06] cursor-pointer">
                       <span className="text-xs font-bold">Guided Workflow Hints</span>
                       <input
                         type="checkbox"
                         checked={hintsEnabled}
                         onChange={(e) => setHintsEnabled(e.target.checked)}
-                        className="accent-[#6D4AFF] w-4 h-4"
+                        className="accent-[#F2B84B] w-4 h-4"
                       />
                     </label>
 
@@ -471,13 +471,13 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setSettingsMenuOpen(false);
                             store.setShowingAtmosphereDrawer(!store.showingAtmosphereDrawer);
                           }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                          className="w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1C352D]"
                         >
                           <span className="flex items-center gap-2.5">
                             <TimeOfDayIcon
                               preset={activeTimePreset}
                               size={14}
-                              className="text-[#0EA5E9]"
+                              className="text-[#E0A83A]"
                             />
                             <span>Atmosphere &amp; Sky</span>
                           </span>
@@ -490,10 +490,10 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setSettingsMenuOpen(false);
                             store.setShowingAssetVault(true);
                           }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                          className="w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1C352D]"
                         >
                           <span className="flex items-center gap-2.5">
-                            <Box size={14} className="text-[#7C5CFF]" />
+                            <Box size={14} className="text-[#F2B84B]" />
                             <span>3D Asset Vault</span>
                           </span>
                           <span className="text-[11px] font-bold tabular-nums text-slate-400">
@@ -507,7 +507,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setSettingsMenuOpen(false);
                             store.setShowingPresets(true);
                           }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1C352D]"
                         >
                           <Save size={14} className="text-[#20B46A]" />
                           <span>Save &amp; Load Presets</span>
@@ -519,7 +519,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setSettingsMenuOpen(false);
                             store.setShowingDirector(true);
                           }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1C352D]"
                         >
                           <Clapperboard size={14} className="text-[#F59E0B]" />
                           <span>Story Director</span>
@@ -531,7 +531,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setSettingsMenuOpen(false);
                             store.setShowingIdeas(true);
                           }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1C352D]"
                         >
                           <Lightbulb size={14} className="text-[#F59E0B]" />
                           <span>Ideas Coach</span>
@@ -543,9 +543,9 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                             setSettingsMenuOpen(false);
                             setShowingExportZip(true);
                           }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-slate-100 dark:hover:bg-[#1C352D]"
                         >
-                          <FileArchive size={14} className="text-[#7C5CFF]" />
+                          <FileArchive size={14} className="text-[#F2B84B]" />
                           <span>Export Adventure ZIP</span>
                         </button>
                       </div>
@@ -562,14 +562,14 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
               title="Publish & Share Game"
               className={`relative h-9 inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors border shrink-0 ${
                 store.showingPublish
-                  ? 'bg-[#0284C7] border-[#0284C7] text-white'
-                  : 'bg-[#0EA5E9]/12 border-[#0EA5E9]/30 text-[#0284C7] dark:text-[#38BDF8] hover:bg-[#0EA5E9]/20'
+                  ? 'bg-[#E0A83A] border-[#E0A83A] text-white'
+                  : 'bg-[#E0A83A]/12 border-[#E0A83A]/30 text-[#E0A83A] dark:text-[#E0A83A] hover:bg-[#E0A83A]/20'
               }`}
             >
               <MakerIcon
                 symbol="paperplane.fill"
                 size={13}
-                color={store.showingPublish ? '#FFFFFF' : '#0EA5E9'}
+                color={store.showingPublish ? '#FFFFFF' : '#E0A83A'}
               />
               <span className="hidden sm:inline">Publish</span>
               {hasBlockingPublishIssue && !store.showingPublish && (

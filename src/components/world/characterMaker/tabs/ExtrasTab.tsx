@@ -27,7 +27,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
 }) => (
                 <>
                   {/* Ears */}
-                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#18342B] space-y-3">
                     <div className="text-xs font-extrabold">Ears &amp; Antennae</div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {EAR_OPTIONS.map((opt) => (
@@ -49,8 +49,8 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                           }
                           className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border ${
                             doc.earStyle === opt.id
-                              ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                              : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                              ? 'bg-[#F2B84B] text-[#0e1d18] border-[#F2B84B]'
+                              : 'bg-white dark:bg-[#132821] border-slate-200/70 dark:border-white/[0.07]'
                           }`}
                         >
                           {opt.label}
@@ -101,7 +101,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                                       true
                                     )
                                   }
-                                  className="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-[#141722] text-[10px] font-bold hover:text-[#7C5CFF]"
+                                  className="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-[#132821] text-[10px] font-bold hover:text-[#F2B84B]"
                                 >
                                   Reset
                                 </button>
@@ -164,7 +164,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                                     true
                                   )
                                 }
-                                className="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-[#141722] text-[10px] font-bold hover:text-[#7C5CFF]"
+                                className="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-[#132821] text-[10px] font-bold hover:text-[#F2B84B]"
                               >
                                 Reset
                               </button>
@@ -214,7 +214,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                                   onChange={(e) =>
                                     updateDoc((d) => ({ ...d, innerEarEnabled: e.target.checked }), true)
                                   }
-                                  className="accent-[#7C5CFF]"
+                                  className="accent-[#F2B84B]"
                                 />
                                 <span>Enabled</span>
                               </label>
@@ -240,7 +240,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                                 )}
                                 {renderColorRow(
                                   'Inner Ear Color',
-                                  doc.innerEarColor ?? '#F9A8D4',
+                                  doc.innerEarColor ?? '#E07A5F',
                                   (hex) => updateDoc((d) => ({ ...d, innerEarColor: hex }))
                                 )}
                               </>
@@ -252,7 +252,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                   </div>
 
                   {/* Tail */}
-                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#18342B] space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-extrabold">Tail</span>
                       {doc.tailStyle === 'squirrelPlume' && (
@@ -277,7 +277,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                               true
                             )
                           }
-                          className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#7C5CFF]/15 text-[#7C5CFF] hover:bg-[#7C5CFF]/25 transition-colors"
+                          className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#F2B84B]/15 text-[#F2B84B] hover:bg-[#F2B84B]/25 transition-colors"
                         >
                           Storybook S-Curve
                         </button>
@@ -312,8 +312,8 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                           }
                           className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border ${
                             doc.tailStyle === opt.id
-                              ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                              : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                              ? 'bg-[#F2B84B] text-[#0e1d18] border-[#F2B84B]'
+                              : 'bg-white dark:bg-[#132821] border-slate-200/70 dark:border-white/[0.07]'
                           }`}
                         >
                           {opt.label}
@@ -400,7 +400,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                   </div>
 
                   {/* Horns */}
-                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#18342B] space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-extrabold">Horns</span>
                       <div className="flex gap-1">
@@ -411,8 +411,8 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                             onClick={() => updateDoc((d) => ({ ...d, hornCount: cnt }), true)}
                             className={`px-2 py-0.5 rounded-lg text-[11px] font-extrabold ${
                               doc.hornCount === cnt
-                                ? 'bg-[#7C5CFF] text-white'
-                                : 'bg-white dark:bg-[#141722]'
+                                ? 'bg-[#F2B84B] text-[#0e1d18]'
+                                : 'bg-white dark:bg-[#132821]'
                             }`}
                           >
                             {cnt}
@@ -430,8 +430,8 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                               onClick={() => updateDoc((d) => ({ ...d, hornStyle: opt.id }), true)}
                               className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border ${
                                 doc.hornStyle === opt.id
-                                  ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                                  : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                                  ? 'bg-[#F2B84B] text-[#0e1d18] border-[#F2B84B]'
+                                  : 'bg-white dark:bg-[#132821] border-slate-200/70 dark:border-white/[0.07]'
                               }`}
                             >
                               {opt.label}
@@ -464,7 +464,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                   </div>
 
                   {/* Wings */}
-                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#18342B] space-y-3">
                     <div className="text-xs font-extrabold">Wings</div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {WING_OPTIONS.map((opt) => (
@@ -474,8 +474,8 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                           onClick={() => updateDoc((d) => ({ ...d, wingStyle: opt.id }), true)}
                           className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border ${
                             doc.wingStyle === opt.id
-                              ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                              : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                              ? 'bg-[#F2B84B] text-[#0e1d18] border-[#F2B84B]'
+                              : 'bg-white dark:bg-[#132821] border-slate-200/70 dark:border-white/[0.07]'
                           }`}
                         >
                           {opt.label}
@@ -512,7 +512,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                   </div>
 
                   {/* Whiskers & Hair */}
-                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#18342B] space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-extrabold">Whisker Pairs</span>
                       <div className="flex gap-1">
@@ -523,8 +523,8 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                             onClick={() => updateDoc((d) => ({ ...d, whiskerPairs: cnt }), true)}
                             className={`px-2 py-0.5 rounded-lg text-[11px] font-extrabold ${
                               doc.whiskerPairs === cnt
-                                ? 'bg-[#7C5CFF] text-white'
-                                : 'bg-white dark:bg-[#141722]'
+                                ? 'bg-[#F2B84B] text-[#0e1d18]'
+                                : 'bg-white dark:bg-[#132821]'
                             }`}
                           >
                             {cnt}
@@ -553,7 +553,7 @@ export const ExtrasTab: React.FC<ExtrasTabProps> = ({
                       <button
                         type="button"
                         onClick={() => setInspectorTab('coat')}
-                        className="w-full py-2 px-3 rounded-xl bg-[#7C5CFF]/15 hover:bg-[#7C5CFF]/25 text-[#7C5CFF] text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition-colors"
+                        className="w-full py-2 px-3 rounded-xl bg-[#F2B84B]/15 hover:bg-[#F2B84B]/25 text-[#F2B84B] text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <Sparkles size={13} />
                         <span>Open Hair, Fur, Scales &amp; Spikes Studio →</span>

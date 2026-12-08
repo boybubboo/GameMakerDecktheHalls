@@ -149,7 +149,7 @@ function upgradeRotateGizmoForTouch(transformControls: TransformControls) {
       } else if (mesh.name === 'Z') {
         mesh.geometry = makeRingGeo(0.5, 0.026, 12, 64, [0, Math.PI / 2, 0]);
         if (mat?.color) {
-          mat.color.set('#38BDF8');
+          mat.color.set('#E0A83A');
           mat.opacity = 0.94;
         }
         oldGeo.dispose();
@@ -163,7 +163,7 @@ function upgradeRotateGizmoForTouch(transformControls: TransformControls) {
       } else if (mesh.name === 'XYZE') {
         mesh.geometry = makeRingGeo(0.5, 0.011, 8, 48, [0, Math.PI / 2, 0]);
         if (mat?.color) {
-          mat.color.set('#E2E8F0');
+          mat.color.set('#EFEBE3');
           mat.opacity = 0.28;
         }
         oldGeo.dispose();
@@ -737,7 +737,7 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#111521');
+    scene.background = new THREE.Color('#10271F');
     let envTex: THREE.Texture | null = null;
 
     const camera = new THREE.PerspectiveCamera(
@@ -753,23 +753,23 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
 
     const detachedGizmoHandles: { parent: THREE.Object3D; child: THREE.Object3D }[] = [];
 
-    const hemi = new THREE.HemisphereLight('#DCEBFF', '#293042', 0.95);
+    const hemi = new THREE.HemisphereLight('#DCEBFF', '#23473B', 0.95);
     const key = new THREE.DirectionalLight('#FFF5E0', 1.85);
     key.position.set(3.5, 6, 4.2);
-    const rim = new THREE.DirectionalLight('#8B7CFF', 0.9);
+    const rim = new THREE.DirectionalLight('#F2B84B', 0.9);
     rim.position.set(-4, 3.5, -3.5);
     scene.add(hemi, key, rim);
 
     // Turntable floor + grid + forward (+Z) indicator chevron
     const floor = new THREE.Mesh(
       new THREE.CylinderGeometry(1.85, 1.95, 0.08, 44),
-      new THREE.MeshStandardMaterial({ color: '#1B2030', roughness: 0.85, metalness: 0.08 })
+      new THREE.MeshStandardMaterial({ color: '#18362C', roughness: 0.85, metalness: 0.08 })
     );
     floor.position.y = -0.04;
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const grid = new THREE.GridHelper(3.4, 12, '#3A4462', '#262D42');
+    const grid = new THREE.GridHelper(3.4, 12, '#45574E', '#21473A');
     grid.position.y = 0.004;
     scene.add(grid);
 
@@ -777,7 +777,7 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
     const groundRingMesh = new THREE.Mesh(
       new THREE.RingGeometry(0.46, 0.505, 44),
       new THREE.MeshBasicMaterial({
-        color: '#22D3EE',
+        color: '#E0A83A',
         side: THREE.DoubleSide,
         transparent: true,
         opacity: 0.48,
@@ -800,7 +800,7 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
     arrowGeo.rotateX(Math.PI / 2);
     const arrowMesh = new THREE.Mesh(
       arrowGeo,
-      new THREE.MeshBasicMaterial({ color: '#7C5CFF', side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: '#F2B84B', side: THREE.DoubleSide })
     );
     arrowMesh.position.set(0, 0.012, 1.32);
     scene.add(arrowMesh);
@@ -834,7 +834,7 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
 
     const ghostLinesGeo = new THREE.BufferGeometry();
     const ghostLinesMat = new THREE.LineBasicMaterial({
-      color: '#22D3EE',
+      color: '#E0A83A',
       depthTest: false,
       transparent: true,
       opacity: 0.85,
@@ -1326,7 +1326,7 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
               const isHovered = hoveredBone === bName;
               const hasEdit = Boolean(cur.workingBones[bName]);
               const mat = mesh.material as THREE.MeshBasicMaterial;
-              const baseColor = String(mesh.userData.baseColor || '#38BDF8');
+              const baseColor = String(mesh.userData.baseColor || '#E0A83A');
               mat.color.set(baseColor);
               if (isSelected) {
                 mat.opacity = 1.0;
@@ -1801,7 +1801,7 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
 
       const helper = new THREE.SkeletonHelper(inst.modelRoot);
       const helperMat = helper.material as THREE.LineBasicMaterial;
-      helperMat.color.set('#22D3EE');
+      helperMat.color.set('#E0A83A');
       helperMat.depthTest = false;
       helperMat.transparent = true;
       helperMat.opacity = 0.9;
@@ -2309,7 +2309,7 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
   }, [cameraPreset, cameraResetNonce]);
 
   return (
-    <div className={`overflow-hidden bg-[#111521] relative ${containerClassName}`}>
+    <div className={`overflow-hidden bg-[#10271F] relative ${containerClassName}`}>
       <div ref={mountRef} className="w-full h-full touch-none" />
       <div className="pointer-events-none absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] font-medium text-white/75">
         <span>

@@ -240,7 +240,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
   const [stampMode, setStampMode] = useState<StampApplyMode>('both');
   const [stampTileScale, setStampTileScale] = useState<number>(1.25);
   const [embossDepth, setEmbossDepth] = useState<number>(0.55);
-  const [paintColor, setPaintColor] = useState<string>(doc.extremityTipColor || doc.torso.color || '#7C5CFF');
+  const [paintColor, setPaintColor] = useState<string>(doc.extremityTipColor || doc.torso.color || '#F2B84B');
   const [paintMix, setPaintMix] = useState<number>(0.65);
 
   const [boneOffsets, setBoneOffsets] = useState<MonsterSculptBoneOffset[]>(
@@ -564,14 +564,14 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#111520');
-    scene.fog = new THREE.FogExp2('#111520', 0.025);
+    scene.background = new THREE.Color('#10261F');
+    scene.fog = new THREE.FogExp2('#10261F', 0.025);
     let envTex: THREE.Texture | null = null;
 
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.04, 80);
     camera.position.set(1.85, 1.38, 2.55);
 
-    const hemi = new THREE.HemisphereLight('#DAE4FF', '#232837', 0.9);
+    const hemi = new THREE.HemisphereLight('#DAE4FF', '#1F3C32', 0.9);
     scene.add(hemi);
 
     const keyLight = new THREE.DirectionalLight('#FFF7EA', 1.8);
@@ -580,19 +580,19 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
     keyLight.shadow.mapSize.set(1024, 1024);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#7DD3FC', 0.85);
+    const rimLight = new THREE.DirectionalLight('#F6D48A', 0.85);
     rimLight.position.set(-4.0, 3.0, -4.2);
     scene.add(rimLight);
 
     const floorMesh = new THREE.Mesh(
       new THREE.CylinderGeometry(1.8, 1.95, 0.08, 48),
-      new THREE.MeshStandardMaterial({ color: '#181E2D', roughness: 0.82, metalness: 0.08 })
+      new THREE.MeshStandardMaterial({ color: '#163329', roughness: 0.82, metalness: 0.08 })
     );
     floorMesh.position.y = -0.04;
     floorMesh.receiveShadow = true;
     scene.add(floorMesh);
 
-    const grid = new THREE.GridHelper(7, 14, '#2C344D', '#1C2233');
+    const grid = new THREE.GridHelper(7, 14, '#255243', '#19392E');
     grid.position.y = -0.001;
     scene.add(grid);
 
@@ -604,7 +604,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
     const cursorRing = new THREE.Mesh(
       ringGeo,
       new THREE.MeshBasicMaterial({
-        color: '#38BDF8',
+        color: '#E0A83A',
         side: THREE.DoubleSide,
         depthTest: false,
         transparent: true,
@@ -618,7 +618,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
     const mirrorCursorRing = new THREE.Mesh(
       ringGeo,
       new THREE.MeshBasicMaterial({
-        color: '#A78BFA',
+        color: '#F2B84B',
         side: THREE.DoubleSide,
         depthTest: false,
         transparent: true,
@@ -1282,12 +1282,12 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
           doc.bellyColor,
           doc.upperArm.color,
           doc.extremityTipColor,
-          '#F8FAFC',
-          '#1E293B',
+          '#FBFBF9',
+          '#1A4033',
           '#DC2626',
           '#16A34A',
           '#F59E0B',
-          '#7C5CFF',
+          '#F2B84B',
         ].filter(Boolean))
       ),
     [doc.torso.color, doc.head.color, doc.bellyColor, doc.upperArm.color, doc.extremityTipColor]
@@ -1295,9 +1295,9 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 sm:p-4">
-      <div className="w-full max-w-[1380px] h-[92dvh] bg-[#141824] border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-slate-100">
+      <div className="w-full max-w-[1380px] h-[92dvh] bg-[#132A22] border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-slate-100">
         {/* Top Studio Bar (3 zones) */}
-        <div className="flex items-center justify-between gap-4 px-5 py-3 border-b border-white/10 bg-[#181D2B] shrink-0">
+        <div className="flex items-center justify-between gap-4 px-5 py-3 border-b border-white/10 bg-[#163128] shrink-0">
           <div className="min-w-0">
             <h2 className="text-sm sm:text-base font-bold text-white truncate">
               3D Sculpt &amp; Texture Stamp Studio
@@ -1362,7 +1362,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
         {/* Main 3-Column Workspace */}
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
           {/* Left Rail: Sculpt Brushes & Mesh Detail */}
-          <aside className="w-full lg:w-[244px] border-b lg:border-b-0 lg:border-r border-white/10 bg-[#161B28] p-4 flex flex-col gap-5 overflow-y-auto shrink-0">
+          <aside className="w-full lg:w-[244px] border-b lg:border-b-0 lg:border-r border-white/10 bg-[#142E25] p-4 flex flex-col gap-5 overflow-y-auto shrink-0">
             <div>
               <div className="text-xs font-semibold text-slate-300 mb-2">Sculpt Brushes</div>
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-1.5">
@@ -1380,7 +1380,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
                       }}
                       className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-left text-xs font-semibold transition-colors whitespace-nowrap ${
                         active
-                          ? 'bg-[#7C5CFF] border-[#7C5CFF] text-white'
+                          ? 'bg-[#F2B84B] border-[#F2B84B] text-[#0e1d18]'
                           : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/[0.08]'
                       }`}
                     >
@@ -1413,7 +1413,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
                   step="0.01"
                   value={brushSize}
                   onChange={(e) => setBrushSize(parseFloat(e.target.value))}
-                  className="w-full accent-[#7C5CFF]"
+                  className="w-full accent-[#F2B84B]"
                 />
               </div>
 
@@ -1431,7 +1431,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
                   step="0.02"
                   value={brushStrength}
                   onChange={(e) => setBrushStrength(parseFloat(e.target.value))}
-                  className="w-full accent-[#7C5CFF]"
+                  className="w-full accent-[#F2B84B]"
                 />
               </div>
             </div>
@@ -1445,7 +1445,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
                 onClick={() => setSymmetry((v) => !v)}
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-lg border text-xs font-semibold transition-colors ${
                   symmetry
-                    ? 'bg-[#7C5CFF]/15 border-[#7C5CFF]/50 text-white'
+                    ? 'bg-[#F2B84B]/15 border-[#F2B84B]/50 text-white'
                     : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/[0.08]'
                 }`}
               >
@@ -1510,9 +1510,9 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
           </aside>
 
           {/* Center 3D Sculpting Canvas */}
-          <div className="flex-1 min-w-0 min-h-[320px] flex flex-col bg-[#111520] relative">
+          <div className="flex-1 min-w-0 min-h-[320px] flex flex-col bg-[#10261F] relative">
             {/* Viewport HUD Top Bar */}
-            <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#151A27]/95 border-b border-white/10 flex-wrap z-10">
+            <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[#132D24]/95 border-b border-white/10 flex-wrap z-10">
               <div className="flex items-center gap-1">
                 {(
                   [
@@ -1554,7 +1554,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
                     step="0.05"
                     value={magnify}
                     onChange={(e) => applyMagnifyLevel(parseFloat(e.target.value))}
-                    className="w-20 accent-[#7C5CFF]"
+                    className="w-20 accent-[#F2B84B]"
                   />
                   <button
                     type="button"
@@ -1574,7 +1574,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
                     type="button"
                     onClick={() => setWalkTest(false)}
                     className={`px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap ${
-                      !walkTest ? 'bg-[#7C5CFF] text-white' : 'text-slate-300 hover:text-white'
+                      !walkTest ? 'bg-[#F2B84B] text-[#0e1d18]' : 'text-slate-300 hover:text-white'
                     }`}
                   >
                     Sculpt Pose
@@ -1583,7 +1583,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
                     type="button"
                     onClick={() => setWalkTest(true)}
                     className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap ${
-                      walkTest ? 'bg-[#7C5CFF] text-white' : 'text-slate-300 hover:text-white'
+                      walkTest ? 'bg-[#F2B84B] text-[#0e1d18]' : 'text-slate-300 hover:text-white'
                     }`}
                   >
                     <Play className="w-3 h-3" />
@@ -1600,13 +1600,13 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
                 className={`w-full h-full ${walkTest ? 'cursor-grab' : 'cursor-crosshair'}`}
               />
               {contextLost && (
-                <div className="absolute inset-0 flex items-center justify-center bg-[#111520]/90 text-xs text-slate-300">
+                <div className="absolute inset-0 flex items-center justify-center bg-[#10261F]/90 text-xs text-slate-300">
                   Restoring 3D sculpting viewport...
                 </div>
               )}
 
               <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
-                <div className="px-3 py-1.5 rounded-lg bg-[#0D1018]/85 border border-white/10 text-[11px] text-slate-300">
+                <div className="px-3 py-1.5 rounded-lg bg-[#0D1E19]/85 border border-white/10 text-[11px] text-slate-300">
                   {walkTest
                     ? 'Previewing walk animation · Drag to orbit · Switch to Sculpt Pose to edit clay'
                     : 'Left-drag character to sculpt · Left-drag background or Right-drag to orbit · Scroll to magnify'}
@@ -1616,7 +1616,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
           </div>
 
           {/* Right Panel: Auto-Fit Bones & Seamless Texture Stamp / Paint */}
-          <aside className="w-full lg:w-[296px] border-t lg:border-t-0 lg:border-l border-white/10 bg-[#161B28] p-4 flex flex-col gap-5 overflow-y-auto shrink-0">
+          <aside className="w-full lg:w-[296px] border-t lg:border-t-0 lg:border-l border-white/10 bg-[#142E25] p-4 flex flex-col gap-5 overflow-y-auto shrink-0">
             {/* Skeleton & Bone Adjustment */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
@@ -1662,7 +1662,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#7C5CFF]" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#F2B84B]" />
                   Seamless Texture Stamp
                 </span>
                 {tool !== 'stamp' && (
@@ -1672,7 +1672,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
                       setTool('stamp');
                       setWalkTest(false);
                     }}
-                    className="text-[11px] font-semibold text-[#A78BFA] hover:underline whitespace-nowrap"
+                    className="text-[11px] font-semibold text-[#F2B84B] hover:underline whitespace-nowrap"
                   >
                     Use Stamp Brush
                   </button>
@@ -1695,7 +1695,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
                       }}
                       className={`flex flex-col items-center gap-1 p-1.5 rounded-lg border text-center transition-colors ${
                         active
-                          ? 'bg-[#7C5CFF]/20 border-[#7C5CFF] text-white'
+                          ? 'bg-[#F2B84B]/20 border-[#F2B84B] text-white'
                           : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/[0.08]'
                       }`}
                     >
@@ -1730,7 +1730,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
                   onClick={() => fileInputRef.current?.click()}
                   className={`w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold transition-colors ${
                     selectedPatternId === 'custom' && customPattern
-                      ? 'bg-[#7C5CFF]/20 border-[#7C5CFF] text-white'
+                      ? 'bg-[#F2B84B]/20 border-[#F2B84B] text-white'
                       : 'bg-white/[0.04] border-white/10 text-slate-200 hover:bg-white/10'
                   }`}
                 >
@@ -1769,7 +1769,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
                       onClick={() => setStampMode(m.id)}
                       className={`py-1.5 rounded-md text-[11px] font-semibold whitespace-nowrap transition-colors ${
                         stampMode === m.id
-                          ? 'bg-[#7C5CFF] text-white'
+                          ? 'bg-[#F2B84B] text-[#0e1d18]'
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
@@ -1795,7 +1795,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
                     step="0.05"
                     value={stampTileScale}
                     onChange={(e) => setStampTileScale(parseFloat(e.target.value))}
-                    className="w-full accent-[#7C5CFF]"
+                    className="w-full accent-[#F2B84B]"
                   />
                 </div>
 
@@ -1814,7 +1814,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
                       step="0.05"
                       value={embossDepth}
                       onChange={(e) => setEmbossDepth(parseFloat(e.target.value))}
-                      className="w-full accent-[#7C5CFF]"
+                      className="w-full accent-[#F2B84B]"
                     />
                   </div>
                 )}
@@ -1864,7 +1864,7 @@ export const CharacterSketchModal: React.FC<CharacterSketchModalProps> = ({
                         step="0.05"
                         value={paintMix}
                         onChange={(e) => setPaintMix(parseFloat(e.target.value))}
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </div>
                   </>

@@ -511,7 +511,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     <div className="h-full min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden maker-scroll">
       {/* Left Sidebar: AI Interface Designer OR Themes, Chat, Inventory & Widget List */}
       {aiPanelState.isOpen ? (
-        <aside className="w-full lg:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] overflow-hidden flex flex-col">
+        <aside className="w-full lg:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#16302A] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] overflow-hidden flex flex-col">
           <ContextualAiPanel
             store={store}
             initialContext={aiPanelState.preferredContext ?? 'interface'}
@@ -520,13 +520,13 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           />
         </aside>
       ) : (
-        <aside className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+        <aside className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#16302A] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-extrabold">Interface Studio</h2>
             <button
               type="button"
               onClick={() => store.resetHUDToDefault()}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-bold text-slate-600 dark:text-[#949BB0] hover:text-[#7C5CFF] whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1E3A31] text-[10px] font-bold text-slate-600 dark:text-[#A9AE9A] hover:text-[#F2B84B] whitespace-nowrap"
               title="Reset controls & HUD layout"
             >
               <RotateCcw size={10} />
@@ -538,7 +538,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           <button
             type="button"
             onClick={() => setContextualAiPanelOpen(true, 'interface')}
-            className="w-full p-3 rounded-2xl bg-gradient-to-r from-[#7C5CFF] to-[#EC4899] text-white text-left shadow-sm hover:brightness-105 transition-all flex items-center gap-2.5"
+            className="w-full p-3 rounded-2xl bg-gradient-to-r from-[#F2B84B] to-[#E0A83A] text-[#0E1D18] text-left shadow-sm hover:brightness-105 transition-all flex items-center gap-2.5"
           >
             <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
               <Sparkles size={16} />
@@ -567,8 +567,8 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     onClick={() => applyFullInterfaceTheme(preset)}
                     className={`p-2 rounded-xl border text-left transition-all ${
                       active
-                        ? 'border-[#7C5CFF] ring-2 ring-[#7C5CFF]/25 bg-[#7C5CFF]/10'
-                        : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1B1F2B] hover:border-[#7C5CFF]/45'
+                        ? 'border-[#F2B84B] ring-2 ring-[#F2B84B]/25 bg-[#F2B84B]/10'
+                        : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#16302A] hover:border-[#F2B84B]/45'
                     }`}
                     title={preset.tagline}
                   >
@@ -586,19 +586,19 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           </div>
 
           {/* Dialogue Display Mode: Floating 3D Chat Bubbles vs Bottom Chat Panel */}
-          <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+          <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1E3A31] space-y-2.5">
             <div className="flex items-center justify-between">
               <FieldLabel text="Speech Bubbles & Chat" />
               <button
                 type="button"
                 onClick={() => setShowingChatStudio(true)}
-                className="text-[11px] font-bold text-[#7C5CFF] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                className="text-[11px] font-bold text-[#F2B84B] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
               >
                 <SlidersHorizontal size={11} />
                 <span>Style Studio</span>
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white dark:bg-[#171A23]">
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white dark:bg-[#16302A]">
               <button
                 type="button"
                 onClick={() =>
@@ -612,8 +612,8 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 }
                 className={`py-1.5 px-2 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                   chatSettings.displayMode === 'bubbles'
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'text-slate-600 dark:text-[#949BB0]'
+                    ? 'bg-[#F2B84B] text-white'
+                    : 'text-slate-600 dark:text-[#A9AE9A]'
                 }`}
               >
                 <MessageCircle size={12} />
@@ -632,8 +632,8 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 }
                 className={`py-1.5 px-2 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                   chatSettings.displayMode === 'bottomPanel'
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'text-slate-600 dark:text-[#949BB0]'
+                    ? 'bg-[#F2B84B] text-white'
+                    : 'text-slate-600 dark:text-[#A9AE9A]'
                 }`}
               >
                 <PanelBottom size={12} />
@@ -642,7 +642,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             </div>
 
             <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.08] space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-[#A9AE9A]">
                 <span>Dialogue Format</span>
                 <span>
                   {(chatSettings.dialogueMode ?? 'both') === 'both'
@@ -652,7 +652,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     : 'Text only'}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white dark:bg-[#171A23]">
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white dark:bg-[#16302A]">
                 {(
                   [
                     { id: 'text', label: 'Text' },
@@ -676,8 +676,8 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       }
                       className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-colors whitespace-nowrap ${
                         active
-                          ? 'bg-[#7C5CFF] text-white'
-                          : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                          ? 'bg-[#F2B84B] text-white'
+                          : 'text-slate-600 dark:text-[#A9AE9A] hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       {opt.label}
@@ -689,7 +689,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           </div>
 
           {/* Inventory & Workbench Customizer */}
-          <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
+          <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1E3A31] space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <Backpack size={13} className="text-[#20B46A]" />
@@ -698,13 +698,13 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               <button
                 type="button"
                 onClick={() => setShowingInventoryStudio(true)}
-                className="text-[11px] font-bold text-[#7C5CFF] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                className="text-[11px] font-bold text-[#F2B84B] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
               >
                 <SlidersHorizontal size={11} />
                 <span>Customize</span>
               </button>
             </div>
-            <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-[#949BB0]">
+            <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-[#A9AE9A]">
               <span>Hotkey: {formatKeyCodeLabel(invConfig.toggleKey)}</span>
               <span className="tabular-nums">
                 {invConfig.categories.length} tabs ·{' '}
@@ -714,13 +714,13 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           </div>
 
           {/* Play Bar, Prompts & Hints Customizer */}
-          <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
+          <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1E3A31] space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <PanelTop size={13} className="text-[#7C5CFF]" />
+                <PanelTop size={13} className="text-[#F2B84B]" />
                 <FieldLabel text="Play Bar & Prompts" />
               </div>
-              <span className="text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+              <span className="text-[10px] font-bold text-slate-500 dark:text-[#A9AE9A]">
                 {currentProject.hud.chrome?.topBar || currentProject.hud.chrome?.prompts
                   ? 'Custom'
                   : 'Theme'}
@@ -732,17 +732,17 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 onClick={() => selectChromeSection('topBar')}
                 className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-left transition-colors ${
                   selectedChrome === 'topBar'
-                    ? 'bg-[#7C5CFF]/15 border-[#7C5CFF]/60 text-[#7C5CFF]'
-                    : 'bg-white dark:bg-[#171A23] border-transparent hover:border-[#7C5CFF]/35'
+                    ? 'bg-[#F2B84B]/15 border-[#F2B84B]/60 text-[#F2B84B]'
+                    : 'bg-white dark:bg-[#16302A] border-transparent hover:border-[#F2B84B]/35'
                 }`}
               >
                 <div className="min-w-0">
                   <div className="text-xs font-bold truncate">Top Action Bar</div>
-                  <div className="text-[10px] text-slate-500 dark:text-[#949BB0] truncate">
+                  <div className="text-[10px] text-slate-500 dark:text-[#A9AE9A] truncate">
                     Map · Bag · View · Pause · Sound · Bubbles
                   </div>
                 </div>
-                <span className="text-[10px] font-bold shrink-0 text-slate-500 dark:text-[#949BB0]">
+                <span className="text-[10px] font-bold shrink-0 text-slate-500 dark:text-[#A9AE9A]">
                   {resolvedChrome.showTopBar ? 'On' : 'Off'}
                 </span>
               </button>
@@ -751,17 +751,17 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 onClick={() => selectChromeSection('prompts')}
                 className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-left transition-colors ${
                   selectedChrome === 'prompts'
-                    ? 'bg-[#7C5CFF]/15 border-[#7C5CFF]/60 text-[#7C5CFF]'
-                    : 'bg-white dark:bg-[#171A23] border-transparent hover:border-[#7C5CFF]/35'
+                    ? 'bg-[#F2B84B]/15 border-[#F2B84B]/60 text-[#F2B84B]'
+                    : 'bg-white dark:bg-[#16302A] border-transparent hover:border-[#F2B84B]/35'
                 }`}
               >
                 <div className="min-w-0">
                   <div className="text-xs font-bold truncate">Prompts, Hints & Toasts</div>
-                  <div className="text-[10px] text-slate-500 dark:text-[#949BB0] truncate">
+                  <div className="text-[10px] text-slate-500 dark:text-[#A9AE9A] truncate">
                     &ldquo;Press E…&rdquo; · Control Strip · Banners
                   </div>
                 </div>
-                <span className="text-[10px] font-bold shrink-0 text-slate-500 dark:text-[#949BB0]">
+                <span className="text-[10px] font-bold shrink-0 text-slate-500 dark:text-[#A9AE9A]">
                   Style
                 </span>
               </button>
@@ -789,14 +789,14 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   onClick={() => selectWidget(w.id)}
                   className={`flex items-center gap-2.5 p-2 rounded-xl border cursor-pointer ${
                     selected
-                      ? 'bg-[#7C5CFF]/15 border-[#7C5CFF]/50'
-                      : 'border-transparent hover:bg-slate-100 dark:hover:bg-[#1F2430]'
+                      ? 'bg-[#F2B84B]/15 border-[#F2B84B]/50'
+                      : 'border-transparent hover:bg-slate-100 dark:hover:bg-[#1E3A31]'
                   }`}
                 >
                   <MakerIcon symbol={meta.symbol} size={15} color={w.fillHex} />
                   <div className="min-w-0 flex-1">
                     <div className="text-xs font-bold truncate">{w.label || meta.title}</div>
-                    <div className="text-[10px] text-slate-500 dark:text-[#949BB0] truncate">
+                    <div className="text-[10px] text-slate-500 dark:text-[#A9AE9A] truncate">
                       {subtitle} · {w.width}×{w.height}
                     </div>
                   </div>
@@ -825,9 +825,9 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     key={kind}
                     type="button"
                     onClick={() => store.addWidget(kind)}
-                    className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#272D3C] text-[11px] font-bold text-left"
+                    className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-[11px] font-bold text-left"
                   >
-                    <Plus size={11} className="text-[#7C5CFF] shrink-0" />
+                    <Plus size={11} className="text-[#F2B84B] shrink-0" />
                     <span className="truncate">{meta.title}</span>
                   </button>
                 );
@@ -850,7 +850,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               )}
             </div>
             {/* Backdrop switcher for testing ghost opacity & glowing themes */}
-            <div className="flex items-center gap-1 bg-slate-200/80 dark:bg-[#1F2430] p-0.5 rounded-xl">
+            <div className="flex items-center gap-1 bg-slate-200/80 dark:bg-[#1E3A31] p-0.5 rounded-xl">
               {PREVIEW_BACKDROPS.map((b) => (
                 <button
                   key={b.id}
@@ -859,7 +859,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-colors whitespace-nowrap ${
                     backdrop === b.id
                       ? 'bg-white dark:bg-[#2D3446] text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                      : 'text-slate-600 dark:text-[#A9AE9A] hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {b.label}
@@ -888,7 +888,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 }}
                 title="Click to customize Play Mode Top Bar (Map, Bag, View, Pause, Sound, Bubbles)"
                 className={`absolute top-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 p-1 rounded-xl cursor-pointer transition-transform hover:scale-[1.02] ${
-                  selectedChrome === 'topBar' ? 'ring-2 ring-[#7C5CFF] ring-offset-2 ring-offset-transparent' : ''
+                  selectedChrome === 'topBar' ? 'ring-2 ring-[#F2B84B] ring-offset-2 ring-offset-transparent' : ''
                 }`}
               >
                 <div
@@ -1028,7 +1028,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 }}
                 title="Click to customize interaction prompts, control hints & toast banners"
                 className={`absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1 p-1 rounded-xl cursor-pointer transition-transform hover:scale-[1.02] ${
-                  selectedChrome === 'prompts' ? 'ring-2 ring-[#7C5CFF] ring-offset-2 ring-offset-transparent' : ''
+                  selectedChrome === 'prompts' ? 'ring-2 ring-[#F2B84B] ring-offset-2 ring-offset-transparent' : ''
                 }`}
               >
                 <div
@@ -1109,7 +1109,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             })}
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#949BB0] px-1">
+          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#A9AE9A] px-1">
             <span>
               Drag HUD panels, or click the top bar, prompt hints, or speech bubble to style them.
             </span>
@@ -1121,7 +1121,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       </main>
 
       {/* Right Inspector: Unrestricted Material, Shape & Wear, 3D Controls & Layout Studio */}
-      <aside className="w-full lg:w-84 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] flex flex-col overflow-hidden">
+      <aside className="w-full lg:w-84 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#16302A] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] flex flex-col overflow-hidden">
         {selectedChrome ? (
           <HudChromeInspector
             section={selectedChrome}
@@ -1194,7 +1194,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   <button
                     type="button"
                     onClick={handleCopyStyleToAllWidgets}
-                    className="px-2 py-1 rounded-lg bg-[#7C5CFF]/15 text-[#7C5CFF] hover:bg-[#7C5CFF]/25 text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
+                    className="px-2 py-1 rounded-lg bg-[#F2B84B]/15 text-[#F2B84B] hover:bg-[#F2B84B]/25 text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
                     title="Apply this element's material, wear, font & opacity to every HUD widget"
                   >
                     <Copy size={10} />
@@ -1204,7 +1204,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               </div>
 
               {/* 4 clean single-line studio tabs */}
-              <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#1F2430]">
+              <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#1E3A31]">
                 {(
                   [
                     { id: 'style', label: 'Style', icon: Palette },
@@ -1219,8 +1219,8 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     onClick={() => setInspectorTab(id)}
                     className={`py-1.5 px-1 rounded-lg text-[10.5px] font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                       inspectorTab === id
-                        ? 'bg-[#7C5CFF] text-white shadow-xs'
-                        : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-[#F2B84B] text-white shadow-xs'
+                        : 'text-slate-600 dark:text-[#A9AE9A] hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     <Icon size={11} />
@@ -1260,8 +1260,8 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             }
                             className={`px-2 py-1.5 rounded-xl border text-left flex items-center gap-2 transition-all ${
                               active
-                                ? 'border-[#7C5CFF] bg-[#7C5CFF]/12 text-[#7C5CFF]'
-                                : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1B1F2B] hover:border-[#7C5CFF]/40'
+                                ? 'border-[#F2B84B] bg-[#F2B84B]/12 text-[#F2B84B]'
+                                : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#16302A] hover:border-[#F2B84B]/40'
                             }`}
                             title={tex.blurb}
                           >
@@ -1300,7 +1300,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         return (
                           <label
                             key={key}
-                            className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-[11px] font-semibold cursor-pointer"
+                            className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E3A31] text-[11px] font-semibold cursor-pointer"
                           >
                             <span className="truncate">{label}</span>
                             <input
@@ -1331,7 +1331,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           }
                           className={`w-6 h-6 rounded-full border ${
                             currentWidget.fillHex === hex
-                              ? 'ring-2 ring-slate-900 dark:ring-white ring-offset-1 dark:ring-offset-[#171A23]'
+                              ? 'ring-2 ring-slate-900 dark:ring-white ring-offset-1 dark:ring-offset-[#16302A]'
                               : 'border-black/20'
                           }`}
                           style={{ backgroundColor: hex }}
@@ -1363,7 +1363,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             false
                           )
                         }
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </label>
 
@@ -1387,7 +1387,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             false
                           )
                         }
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </label>
 
@@ -1411,7 +1411,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             false
                           )
                         }
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </label>
                   </div>
@@ -1425,7 +1425,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         disabled={loadingCustomFont}
                         onClick={() => triggerLoadTypeface('widget')}
                         title="Load a .ttf, .otf, .woff, or .woff2 typeface into the list"
-                        className="px-2 py-1 rounded-lg bg-[#7C5CFF]/15 hover:bg-[#7C5CFF]/25 text-[#7C5CFF] text-[10.5px] font-bold inline-flex items-center gap-1 transition-colors disabled:opacity-50"
+                        className="px-2 py-1 rounded-lg bg-[#F2B84B]/15 hover:bg-[#F2B84B]/25 text-[#F2B84B] text-[10.5px] font-bold inline-flex items-center gap-1 transition-colors disabled:opacity-50"
                       >
                         <Upload size={11} />
                         <span>{loadingCustomFont ? 'Loading...' : 'Load Font'}</span>
@@ -1441,7 +1441,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             fontFamily: e.target.value as ChatFontId,
                           }))
                         }
-                        className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+                        className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1E3A31] text-xs font-semibold"
                       >
                         {customFonts.length > 0 && (
                           <optgroup label="Loaded Custom Typefaces">
@@ -1494,7 +1494,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 }));
                               }}
                               title="Reset to Auto size"
-                              className="text-[10px] font-bold text-[#7C5CFF] hover:underline"
+                              className="text-[10px] font-bold text-[#F2B84B] hover:underline"
                             >
                               Auto
                             </button>
@@ -1514,7 +1514,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             false
                           )
                         }
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </label>
 
@@ -1540,7 +1540,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   }));
                                 }}
                                 title="Reset kerning to 0px"
-                                className="text-[10px] font-bold text-[#7C5CFF] hover:underline"
+                                className="text-[10px] font-bold text-[#F2B84B] hover:underline"
                               >
                                 Reset
                               </button>
@@ -1560,7 +1560,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             false
                           )
                         }
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </label>
 
@@ -1575,8 +1575,8 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         }
                         className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border transition-colors whitespace-nowrap ${
                           currentWidget.uppercase
-                            ? 'bg-[#7C5CFF] border-[#7C5CFF] text-white'
-                            : 'bg-slate-100 dark:bg-[#1F2430] border-transparent text-slate-600 dark:text-[#949BB0]'
+                            ? 'bg-[#F2B84B] border-[#F2B84B] text-white'
+                            : 'bg-slate-100 dark:bg-[#1E3A31] border-transparent text-slate-600 dark:text-[#A9AE9A]'
                         }`}
                       >
                         ALL CAPS
@@ -1591,8 +1591,8 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         }
                         className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border transition-colors whitespace-nowrap ${
                           currentWidget.textGlow
-                            ? 'bg-[#7C5CFF] border-[#7C5CFF] text-white'
-                            : 'bg-slate-100 dark:bg-[#1F2430] border-transparent text-slate-600 dark:text-[#949BB0]'
+                            ? 'bg-[#F2B84B] border-[#F2B84B] text-white'
+                            : 'bg-slate-100 dark:bg-[#1E3A31] border-transparent text-slate-600 dark:text-[#A9AE9A]'
                         }`}
                       >
                         Text Glow
@@ -1622,8 +1622,8 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             }
                             className={`py-1.5 px-1.5 rounded-xl text-[10.5px] font-bold border flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                               active
-                                ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 text-[#7C5CFF]'
-                                : 'border-transparent bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                                ? 'border-[#F2B84B] bg-[#F2B84B]/15 text-[#F2B84B]'
+                                : 'border-transparent bg-slate-100 dark:bg-[#1E3A31] text-slate-600 dark:text-[#A9AE9A]'
                             }`}
                           >
                             <span>{sh.icon}</span>
@@ -1652,8 +1652,8 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             }
                             className={`py-1.5 px-1.5 rounded-xl text-[10.5px] font-bold border transition-colors whitespace-nowrap ${
                               active
-                                ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 text-[#7C5CFF]'
-                                : 'border-transparent bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                                ? 'border-[#F2B84B] bg-[#F2B84B]/15 text-[#F2B84B]'
+                                : 'border-transparent bg-slate-100 dark:bg-[#1E3A31] text-slate-600 dark:text-[#A9AE9A]'
                             }`}
                           >
                             {bs.label}
@@ -1683,7 +1683,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               false
                             )
                           }
-                          className="w-full accent-[#7C5CFF]"
+                          className="w-full accent-[#F2B84B]"
                         />
                       </label>
                       <label className="space-y-1">
@@ -1706,7 +1706,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               false
                             )
                           }
-                          className="w-full accent-[#7C5CFF]"
+                          className="w-full accent-[#F2B84B]"
                         />
                       </label>
                     </div>
@@ -1735,7 +1735,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             false
                           )
                         }
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </label>
 
@@ -1759,7 +1759,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             false
                           )
                         }
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </label>
 
@@ -1783,7 +1783,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             false
                           )
                         }
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </label>
 
@@ -1807,7 +1807,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             false
                           )
                         }
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </label>
 
@@ -1831,7 +1831,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             false
                           )
                         }
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </label>
                   </div>
@@ -1849,7 +1849,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       onChange={(e) =>
                         updateCurrent('label widget', (w) => ({ ...w, label: e.target.value }), false)
                       }
-                      className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1E3A31] text-xs font-semibold"
                     />
                   </div>
 
@@ -1871,7 +1871,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 fillHex: meta ? meta.defaultColor : w.fillHex,
                               }));
                             }}
-                            className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+                            className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1E3A31] text-xs font-semibold"
                           >
                             {ActionButtonBindings.map((b) => (
                               <option key={b.id} value={b.id}>
@@ -1899,12 +1899,12 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 }
                                 className={`p-2 rounded-xl border text-left transition-all ${
                                   active
-                                    ? 'border-[#7C5CFF] bg-[#7C5CFF]/15'
-                                    : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1B1F2B] hover:border-[#7C5CFF]/40'
+                                    ? 'border-[#F2B84B] bg-[#F2B84B]/15'
+                                    : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#16302A] hover:border-[#F2B84B]/40'
                                 }`}
                               >
                                 <div className="text-xs font-extrabold">{bs.label}</div>
-                                <div className="text-[10px] text-slate-500 dark:text-[#949BB0]">
+                                <div className="text-[10px] text-slate-500 dark:text-[#A9AE9A]">
                                   {bs.blurb}
                                 </div>
                               </button>
@@ -1935,12 +1935,12 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 }
                                 className={`p-2 rounded-xl border text-left transition-all ${
                                   active
-                                    ? 'border-[#7C5CFF] bg-[#7C5CFF]/15'
-                                    : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1B1F2B] hover:border-[#7C5CFF]/40'
+                                    ? 'border-[#F2B84B] bg-[#F2B84B]/15'
+                                    : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#16302A] hover:border-[#F2B84B]/40'
                                 }`}
                               >
                                 <div className="text-xs font-extrabold">{js.label}</div>
-                                <div className="text-[10px] text-slate-500 dark:text-[#949BB0]">
+                                <div className="text-[10px] text-slate-500 dark:text-[#A9AE9A]">
                                   {js.blurb}
                                 </div>
                               </button>
@@ -1950,7 +1950,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       </div>
 
                       <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
-                        <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-[11px] font-semibold cursor-pointer">
+                        <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1E3A31] text-[11px] font-semibold cursor-pointer">
                           <span>Stick / Ball-Top Knob Color</span>
                           <input
                             type="color"
@@ -1986,7 +1986,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 false
                               )
                             }
-                            className="w-full accent-[#7C5CFF]"
+                            className="w-full accent-[#F2B84B]"
                           />
                         </label>
                       </div>
@@ -2012,8 +2012,8 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               }
                               className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border transition-colors whitespace-nowrap ${
                                 active
-                                  ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 text-[#7C5CFF]'
-                                  : 'border-transparent bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                                  ? 'border-[#F2B84B] bg-[#F2B84B]/15 text-[#F2B84B]'
+                                  : 'border-transparent bg-slate-100 dark:bg-[#1E3A31] text-slate-600 dark:text-[#A9AE9A]'
                               }`}
                             >
                               {bs.label}
@@ -2035,7 +2035,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             binding: e.target.value,
                           }))
                         }
-                        className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1E3A31] text-xs font-semibold"
                       >
                         {StatLibrary.map((s) => (
                           <option key={s.id} value={s.id}>
@@ -2063,7 +2063,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           offsetY: 0,
                         }))
                       }
-                      className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1E3A31] text-xs font-semibold"
                     >
                       {WidgetAnchors.map((a) => (
                         <option key={a.id} value={a.id}>
@@ -2081,7 +2081,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         onClick={() =>
                           updateCurrent('square size', (w) => ({ ...w, height: w.width }))
                         }
-                        className="text-[10px] font-bold text-[#7C5CFF] hover:underline"
+                        className="text-[10px] font-bold text-[#F2B84B] hover:underline"
                       >
                         Make square
                       </button>
@@ -2104,7 +2104,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             false
                           )
                         }
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </label>
 
@@ -2125,7 +2125,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             false
                           )
                         }
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </label>
 
@@ -2142,7 +2142,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               false
                             )
                           }
-                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold tabular-nums"
+                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E3A31] text-xs font-bold tabular-nums"
                         />
                       </label>
                       <label className="space-y-1">
@@ -2157,7 +2157,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               false
                             )
                           }
-                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-bold tabular-nums"
+                          className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1E3A31] text-xs font-bold tabular-nums"
                         />
                       </label>
                     </div>
@@ -2167,7 +2167,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     <button
                       type="button"
                       onClick={handleDuplicateSelected}
-                      className="w-full py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#272D3C] text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                      className="w-full py-2 rounded-xl bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-xs font-bold inline-flex items-center justify-center gap-1.5"
                     >
                       <Copy size={13} />
                       <span>Duplicate element</span>
@@ -2189,7 +2189,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           <div className="flex-1 overflow-y-auto maker-scroll p-4 space-y-4">
             <div className="space-y-1">
               <h3 className="text-sm font-extrabold">Global Interface Controls</h3>
-              <p className="text-[11px] text-slate-500 dark:text-[#949BB0] leading-relaxed">
+              <p className="text-[11px] text-slate-500 dark:text-[#A9AE9A] leading-relaxed">
                 Click any joystick, button, bar, or panel on the canvas to customize its material,
                 organic wear, burned edges, 3D button style, shape, font, and size — or adjust all
                 elements together below.
@@ -2197,7 +2197,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             </div>
 
             {/* Global Ghost Opacity */}
-            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
+            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1E3A31] space-y-2">
               <FieldLabel text="Ghost Back All HUD Elements" />
               <label className="block space-y-1">
                 <div className="flex justify-between text-[11px] font-semibold">
@@ -2227,13 +2227,13 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       false
                     );
                   }}
-                  className="w-full accent-[#7C5CFF]"
+                  className="w-full accent-[#F2B84B]"
                 />
               </label>
             </div>
 
             {/* Global Typeface */}
-            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1E3A31] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <FieldLabel text="Global HUD Typeface" />
                 <button
@@ -2241,7 +2241,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   disabled={loadingCustomFont}
                   onClick={() => triggerLoadTypeface('global')}
                   title="Load a .ttf, .otf, .woff, or .woff2 typeface into the list"
-                  className="px-2 py-1 rounded-lg bg-[#7C5CFF]/15 hover:bg-[#7C5CFF]/25 text-[#7C5CFF] text-[10.5px] font-bold inline-flex items-center gap-1 transition-colors disabled:opacity-50"
+                  className="px-2 py-1 rounded-lg bg-[#F2B84B]/15 hover:bg-[#F2B84B]/25 text-[#F2B84B] text-[10.5px] font-bold inline-flex items-center gap-1 transition-colors disabled:opacity-50"
                 >
                   <Upload size={11} />
                   <span>{loadingCustomFont ? 'Loading...' : 'Load Font'}</span>
@@ -2260,7 +2260,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     },
                   }));
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold"
+                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#16302A] text-xs font-semibold"
               >
                 {customFonts.length > 0 && (
                   <optgroup label="Loaded Custom Typefaces">
@@ -2289,8 +2289,8 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         key={cf.id}
                         className={`inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-lg text-[10.5px] font-bold border ${
                           isActive
-                            ? 'bg-[#7C5CFF]/15 border-[#7C5CFF] text-[#7C5CFF]'
-                            : 'bg-white dark:bg-[#171A23] border-slate-200/70 dark:border-white/[0.08] text-slate-600 dark:text-[#949BB0]'
+                            ? 'bg-[#F2B84B]/15 border-[#F2B84B] text-[#F2B84B]'
+                            : 'bg-white dark:bg-[#16302A] border-slate-200/70 dark:border-white/[0.08] text-slate-600 dark:text-[#A9AE9A]'
                         }`}
                       >
                         <button
@@ -2348,7 +2348,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             },
                           }));
                         }}
-                        className="text-[10px] font-bold text-[#7C5CFF] hover:underline"
+                        className="text-[10px] font-bold text-[#F2B84B] hover:underline"
                       >
                         Auto
                       </button>
@@ -2376,7 +2376,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       false
                     );
                   }}
-                  className="w-full accent-[#7C5CFF]"
+                  className="w-full accent-[#F2B84B]"
                 />
               </label>
 
@@ -2405,7 +2405,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               },
                             }));
                           }}
-                          className="text-[10px] font-bold text-[#7C5CFF] hover:underline"
+                          className="text-[10px] font-bold text-[#F2B84B] hover:underline"
                         >
                           Reset
                         </button>
@@ -2433,7 +2433,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       false
                     );
                   }}
-                  className="w-full accent-[#7C5CFF]"
+                  className="w-full accent-[#F2B84B]"
                 />
               </label>
             </div>
@@ -2441,7 +2441,7 @@ export const InterfaceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             <button
               type="button"
               onClick={() => setContextualAiPanelOpen(true, 'interface')}
-              className="w-full py-2.5 px-3 rounded-xl bg-[#7C5CFF] hover:bg-[#6A4AF0] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
+              className="w-full py-2.5 px-3 rounded-xl bg-[#F2B84B] hover:bg-[#6A4AF0] text-[#0E1D18] text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
             >
               <Sparkles size={14} />
               <span>Let AI Materialize Your UI</span>

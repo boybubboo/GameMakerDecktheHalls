@@ -30,6 +30,7 @@ import {
   createDrivingTerrain,
   createFloatingIslandTerrain,
   createInitialTerrain,
+  createCompactTerrain,
   DrivingWaypoints,
   fromMountainCaveLocal,
   IslandTerrain,
@@ -101,7 +102,7 @@ export function createBlankLevel(
     requiredCount: 3,
     objectives: [{ id: uid(), text: 'Reach the portal', isOptional: false }],
     entities: [],
-    terrain: createInitialTerrain(),
+    terrain: createCompactTerrain(),
     audio: defaultLevelAudio('calm'),
     weather: environmentType === 'openWorld' ? 'fireflies' : 'none',
     vistaPreset: environmentType === 'openWorld' || environmentType === 'castle' ? 'alpineValley' : 'none',
@@ -2118,6 +2119,27 @@ function buildDungeonBuilderProject(name: string): GameProject {
 export function projectFromTemplate(name: string, template: GameTemplate): GameProject {
   const cleanName = name.trim() || template.name;
   switch (template.id) {
+    case 'scratch': {
+      const proj = buildThemedProject(cleanName, 'meadow', 'sunny', ['Land 1'], 'Crab', 'Guide', 'tree', '#2f5d3a', 'A blank flat field under open sky.', 'StandardHumanoid', 'openWorld');
+      const lvl = proj.levels[0];
+      const base = lvl.terrain ?? createCompactTerrain();
+      lvl.terrain = {
+        ...base,
+        heights: base.heights.map(() => 0.4),
+        layers: base.layers.map(() => 0),
+        scatter: [],
+        caves: [],
+        waterBodies: [],
+        roads: [],
+        revision: (base.revision ?? 1) + 1,
+      };
+      lvl.entities = [];
+      lvl.weather = 'none';
+      lvl.vistaPreset = 'none';
+      lvl.vistaItems = [];
+      lvl.fog = 0.08;
+      return proj;
+    }
     case 'rpg':
       return buildRpgProject(cleanName);
     case 'floatingIsland':

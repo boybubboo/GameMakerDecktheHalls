@@ -50,13 +50,13 @@ export function renderSideSelector(opts: SideSelectorOptions) {
             type="checkbox"
             checked={opts.mirrorSides}
             onChange={(e) => opts.onToggleMirror(e.target.checked)}
-            className="accent-[#7C5CFF] rounded"
+            className="accent-[#F2B84B] rounded"
           />
           <span>Mirror Sides</span>
         </label>
       </div>
 
-      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white/80 dark:bg-[#141722]">
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white/80 dark:bg-[#132821]">
         {(
           [
             { id: 'both', label: 'Both Sides' },
@@ -70,8 +70,8 @@ export function renderSideSelector(opts: SideSelectorOptions) {
             onClick={() => opts.onChangeSide(sideOpt.id)}
             className={`py-1 rounded-lg text-[10px] font-extrabold transition-colors ${
               opts.editSide === sideOpt.id
-                ? 'bg-[#7C5CFF] text-white'
-                : 'text-slate-500 dark:text-[#8D95AA] hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-[#F2B84B] text-[#0e1d18]'
+                : 'text-slate-500 dark:text-[#AAA18D] hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             {sideOpt.label}
@@ -80,7 +80,7 @@ export function renderSideSelector(opts: SideSelectorOptions) {
       </div>
 
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-bold text-slate-600 dark:text-[#A4ACC0]">
+        <span className="text-[10px] font-bold text-slate-600 dark:text-[#C0B8A4]">
           {opts.editSide === 'both'
             ? 'Both Sides Active'
             : opts.editSide === 'left'
@@ -92,7 +92,7 @@ export function renderSideSelector(opts: SideSelectorOptions) {
             type="checkbox"
             checked={opts.sideEnabled}
             onChange={(e) => opts.onToggleEnabled(e.target.checked)}
-            className="accent-[#7C5CFF] rounded"
+            className="accent-[#F2B84B] rounded"
           />
           <span>Visible</span>
         </label>
@@ -108,7 +108,7 @@ export function createSliderRowRenderer(
   return (label, value, min, max, step, onChange, unit = '') => (
     <label className="block space-y-1">
       <div className="flex items-center justify-between text-[11px] font-bold">
-        <span className="text-slate-600 dark:text-[#AEB7CC]">{label}</span>
+        <span className="text-slate-600 dark:text-[#CCC3AE]">{label}</span>
         <span className="tabular-nums text-slate-900 dark:text-white">
           {step < 0.01 ? value.toFixed(3) : step < 1 ? value.toFixed(2) : Math.round(value)}
           {unit}
@@ -125,7 +125,7 @@ export function createSliderRowRenderer(
         onPointerCancel={endSliderDrag}
         onBlur={endSliderDrag}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-[#7C5CFF] cursor-pointer"
+        className="w-full accent-[#F2B84B] cursor-pointer"
       />
     </label>
   );
@@ -134,7 +134,7 @@ export function createSliderRowRenderer(
 export const renderColorRowControl: ColorRowRenderer = (label, value, onChange) => (
   <div className="space-y-1.5">
     <div className="flex items-center justify-between">
-      <span className="text-[11px] font-bold text-slate-600 dark:text-[#AEB7CC]">{label}</span>
+      <span className="text-[11px] font-bold text-slate-600 dark:text-[#CCC3AE]">{label}</span>
       <label className="inline-flex items-center gap-1.5 cursor-pointer">
         <span className="text-[10px] font-mono text-slate-500">{value.toUpperCase()}</span>
         <input
@@ -153,7 +153,7 @@ export const renderColorRowControl: ColorRowRenderer = (label, value, onChange) 
           onClick={() => onChange(hex)}
           className={`w-4 h-4 rounded-full border transition-transform ${
             value.toLowerCase() === hex.toLowerCase()
-              ? 'border-white scale-115 ring-1 ring-[#7C5CFF]'
+              ? 'border-white scale-115 ring-1 ring-[#F2B84B]'
               : 'border-black/20 hover:scale-110'
           }`}
           style={{ backgroundColor: hex }}
@@ -338,11 +338,11 @@ export const BrowRidgeToolSection: React.FC<BrowRidgeToolSectionProps> = ({
     ];
 
     return (
-      <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-2.5">
+      <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#18342B] space-y-2.5">
         <div className="flex items-center justify-between">
           <div>
             <div className="text-xs font-extrabold">Sculpted Brow Ridges</div>
-            <div className="text-[10px] text-slate-500 dark:text-[#8D95AA]">
+            <div className="text-[10px] text-slate-500 dark:text-[#AAA18D]">
               Contour-hugging overhanging ridge tapering smoothly back into the head
             </div>
           </div>
@@ -352,7 +352,7 @@ export const BrowRidgeToolSection: React.FC<BrowRidgeToolSectionProps> = ({
             onChange={(e) =>
               updateDoc((d) => ({ ...d, browRidgeEnabled: e.target.checked }), true)
             }
-            className="accent-[#7C5CFF]"
+            className="accent-[#F2B84B]"
           />
         </div>
         {doc.browRidgeEnabled && (
@@ -378,7 +378,7 @@ export const BrowRidgeToolSection: React.FC<BrowRidgeToolSectionProps> = ({
               })}
 
             {doc.eyeCount > 2 && (
-              <label className="flex items-center justify-between text-[11px] font-bold px-2 py-1.5 rounded-xl bg-white/60 dark:bg-[#141722]/75 cursor-pointer select-none">
+              <label className="flex items-center justify-between text-[11px] font-bold px-2 py-1.5 rounded-xl bg-white/60 dark:bg-[#132821]/75 cursor-pointer select-none">
                 <span>Apply to All {doc.eyeCount} Eyes</span>
                 <input
                   type="checkbox"
@@ -386,7 +386,7 @@ export const BrowRidgeToolSection: React.FC<BrowRidgeToolSectionProps> = ({
                   onChange={(e) =>
                     updateDoc((d) => ({ ...d, browRidgeApplyAllEyes: e.target.checked }), true)
                   }
-                  className="accent-[#7C5CFF]"
+                  className="accent-[#F2B84B]"
                 />
               </label>
             )}
@@ -397,7 +397,7 @@ export const BrowRidgeToolSection: React.FC<BrowRidgeToolSectionProps> = ({
                   key={preset.id}
                   type="button"
                   onClick={() => patchBrowRidgeSide(preset.values, true)}
-                  className="py-1 px-2 rounded-xl text-[10px] font-bold bg-white/80 dark:bg-[#141722] border border-slate-200/70 dark:border-white/[0.07] hover:border-[#7C5CFF] hover:text-[#7C5CFF] transition-colors"
+                  className="py-1 px-2 rounded-xl text-[10px] font-bold bg-white/80 dark:bg-[#132821] border border-slate-200/70 dark:border-white/[0.07] hover:border-[#F2B84B] hover:text-[#F2B84B] transition-colors"
                 >
                   {preset.label}
                 </button>
@@ -509,7 +509,7 @@ export const BrowRidgeToolSection: React.FC<BrowRidgeToolSectionProps> = ({
                   <button
                     type="button"
                     onClick={() => patchBrowRidgeSide({ color: doc.head.color }, true)}
-                    className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-[#141722] text-[10px] font-bold text-slate-600 dark:text-[#C8D0E4] hover:text-[#7C5CFF]"
+                    className="px-2 py-0.5 rounded-lg bg-white/80 dark:bg-[#132821] text-[10px] font-bold text-slate-600 dark:text-[#E1DBCB] hover:text-[#F2B84B]"
                   >
                     Match Head Color
                   </button>

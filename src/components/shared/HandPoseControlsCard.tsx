@@ -131,15 +131,15 @@ export const HandPoseControlsCard: React.FC<HandPoseControlsCardProps> = ({
     : 'Auto';
 
   return (
-    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.08] space-y-2.5">
+    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#11241E] border border-slate-200/70 dark:border-white/[0.08] space-y-2.5">
       {/* Header + Hand Side Selector */}
       <div className="flex items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-[#D5DCEB] whitespace-nowrap">
+        <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-[#E9E3D7] whitespace-nowrap">
           <Hand size={13} className="text-[#F59E0B] shrink-0" />
           <span>Hand Grip & Gestures</span>
         </div>
 
-        <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-200/80 dark:bg-[#1C2130] border border-slate-300/60 dark:border-white/[0.08]">
+        <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-200/80 dark:bg-[#19362C] border border-slate-300/60 dark:border-white/[0.08]">
           {(
             [
               ['right', 'R'],
@@ -154,7 +154,7 @@ export const HandPoseControlsCard: React.FC<HandPoseControlsCardProps> = ({
               className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold transition-colors whitespace-nowrap ${
                 target === id
                   ? 'bg-[#F59E0B] text-slate-950 shadow-xs'
-                  : 'text-slate-600 dark:text-[#9FA8BF] hover:text-slate-900 dark:hover:text-white'
+                  : 'text-slate-600 dark:text-[#BFB59F] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {label}
@@ -164,7 +164,7 @@ export const HandPoseControlsCard: React.FC<HandPoseControlsCardProps> = ({
       </div>
 
       {/* Quiet inline status line + Reset to Auto */}
-      <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-[#8E96AB]">
+      <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-[#ABA28E]">
         <span className="truncate tabular-nums">
           {targetLabel} · {activePresetLabel}
           {keyedHandCount > 0 ? ` · ${keyedHandCount} keyed` : ''}
@@ -174,7 +174,7 @@ export const HandPoseControlsCard: React.FC<HandPoseControlsCardProps> = ({
             type="button"
             onClick={() => onClearHandKeysInMove(target)}
             title="Clear manual hand keyframes for this hand and return to automatic grip"
-            className="inline-flex items-center gap-1 font-bold text-slate-600 dark:text-[#A5AEC4] hover:text-[#F2545B] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 font-bold text-slate-600 dark:text-[#C4BBA5] hover:text-[#F2545B] whitespace-nowrap shrink-0"
           >
             <RotateCcw size={10} />
             <span>Auto</span>
@@ -195,7 +195,7 @@ export const HandPoseControlsCard: React.FC<HandPoseControlsCardProps> = ({
               className={`px-2 py-1.5 rounded-lg text-[11px] font-bold transition-colors whitespace-nowrap truncate ${
                 isActive
                   ? 'bg-[#F59E0B] text-slate-950 shadow-xs'
-                  : 'bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-[#D9E0F2] hover:border-[#F59E0B]/70 hover:text-[#D97706] dark:hover:text-[#FBBF24]'
+                  : 'bg-white dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-[#EDE8DE] hover:border-[#F59E0B]/70 hover:text-[#D97706] dark:hover:text-[#FBBF24]'
               }`}
             >
               {preset.label}
@@ -208,9 +208,9 @@ export const HandPoseControlsCard: React.FC<HandPoseControlsCardProps> = ({
       <div className="space-y-2 pt-1 border-t border-slate-200/60 dark:border-white/[0.06]">
         {/* Hand / Finger Bend */}
         <div className="space-y-0.5">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-[#D5DCEB]">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-[#E9E3D7]">
             <span>Hand / Finger Bend</span>
-            <span className="font-mono text-[10px] tabular-nums text-slate-500 dark:text-[#A5AEC4]">
+            <span className="font-mono text-[10px] tabular-nums text-slate-500 dark:text-[#C4BBA5]">
               {Math.round(displayPose.fingerBend * 100)}%
             </span>
           </div>
@@ -228,9 +228,9 @@ export const HandPoseControlsCard: React.FC<HandPoseControlsCardProps> = ({
 
         {/* Thumb Bend */}
         <div className="space-y-0.5">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-[#D5DCEB]">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-[#E9E3D7]">
             <span>Thumb Bend</span>
-            <span className="font-mono text-[10px] tabular-nums text-slate-500 dark:text-[#A5AEC4]">
+            <span className="font-mono text-[10px] tabular-nums text-slate-500 dark:text-[#C4BBA5]">
               {Math.round(displayPose.thumbBend * 100)}%
             </span>
           </div>
@@ -248,9 +248,9 @@ export const HandPoseControlsCard: React.FC<HandPoseControlsCardProps> = ({
 
         {/* Pointer / Index Finger Bend */}
         <div className="space-y-0.5">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-[#D5DCEB]">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-[#E9E3D7]">
             <span>Pointer Finger Bend</span>
-            <span className="font-mono text-[10px] tabular-nums text-slate-500 dark:text-[#A5AEC4]">
+            <span className="font-mono text-[10px] tabular-nums text-slate-500 dark:text-[#C4BBA5]">
               {Math.round(displayPose.indexBend * 100)}%
             </span>
           </div>
@@ -262,7 +262,7 @@ export const HandPoseControlsCard: React.FC<HandPoseControlsCardProps> = ({
             value={displayPose.indexBend}
             onChange={(e) => handleIndexBendChange(Number(e.target.value))}
             aria-label="Pointer Finger Bend"
-            className="w-full accent-[#7C5CFF]"
+            className="w-full accent-[#F2B84B]"
           />
         </div>
       </div>
@@ -287,7 +287,7 @@ export const HandPoseControlsCard: React.FC<HandPoseControlsCardProps> = ({
           type="button"
           onClick={() => onApplyHandToWholeMove(target)}
           title={`Hold this ${targetLabel.toLowerCase()} pose across the entire move (great for Mixamo sword/tool clips)`}
-          className="px-2 py-1.5 rounded-lg bg-[#7C5CFF]/15 hover:bg-[#7C5CFF]/25 text-[#6A48F5] dark:text-[#C4B5FD] text-[10px] font-extrabold inline-flex items-center justify-center whitespace-nowrap transition-colors"
+          className="px-2 py-1.5 rounded-lg bg-[#F2B84B]/15 hover:bg-[#F2B84B]/25 text-[#F2B84B] dark:text-[#F6D48A] text-[10px] font-extrabold inline-flex items-center justify-center whitespace-nowrap transition-colors"
         >
           <span>Hold Move</span>
         </button>
@@ -296,7 +296,7 @@ export const HandPoseControlsCard: React.FC<HandPoseControlsCardProps> = ({
           type="button"
           onClick={handleReleaseClick}
           title={`Open ${targetLabel.toLowerCase()} to release held object and key at ${playheadPct}%`}
-          className="px-2 py-1.5 rounded-lg bg-slate-200/80 dark:bg-[#1F2430] hover:bg-slate-300 dark:hover:bg-[#2A3142] text-slate-800 dark:text-[#E2E8F5] text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors"
+          className="px-2 py-1.5 rounded-lg bg-slate-200/80 dark:bg-[#1C352D] hover:bg-slate-300 dark:hover:bg-[#24473B] text-slate-800 dark:text-[#F1EEE6] text-[10px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors"
         >
           <LockOpen size={10} />
           <span>Release</span>

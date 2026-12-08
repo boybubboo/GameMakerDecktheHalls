@@ -68,12 +68,12 @@ const ATMOSPHERE_ATTRIBUTES: {
   accent: string;
   Icon: React.FC<{ size?: number; className?: string }>;
 }[] = [
-  { id: 'skyTime', label: 'Sky & Time of Day', hint: 'Sun, moon, stars, aurora & clouds', accent: '#0EA5E9', Icon: CloudSun },
-  { id: 'fogMist', label: 'Fog & Ground Mist', hint: 'Rolling mist, edge fade & drift', accent: '#38BDF8', Icon: CloudFog },
-  { id: 'weatherWind', label: 'Weather & Wind', hint: 'Rain, snow, storm & wind gusts', accent: '#0284C7', Icon: Wind },
+  { id: 'skyTime', label: 'Sky & Time of Day', hint: 'Sun, moon, stars, aurora & clouds', accent: '#E0A83A', Icon: CloudSun },
+  { id: 'fogMist', label: 'Fog & Ground Mist', hint: 'Rolling mist, edge fade & drift', accent: '#E0A83A', Icon: CloudFog },
+  { id: 'weatherWind', label: 'Weather & Wind', hint: 'Rain, snow, storm & wind gusts', accent: '#E0A83A', Icon: Wind },
   { id: 'sunRays', label: 'God Rays & Dust', hint: '3D light shafts & floating motes', accent: '#F59E0B', Icon: Sun },
-  { id: 'styleBiome', label: 'Visual Style & Biome', hint: 'Shading look & terrain colors', accent: '#A855F7', Icon: Palette },
-  { id: 'postFx', label: 'Post FX & Lighting', hint: 'Bloom glow, vignette & color', accent: '#EC4899', Icon: Film },
+  { id: 'styleBiome', label: 'Visual Style & Biome', hint: 'Shading look & terrain colors', accent: '#F2B84B', Icon: Palette },
+  { id: 'postFx', label: 'Post FX & Lighting', hint: 'Bloom glow, vignette & color', accent: '#E07A5F', Icon: Film },
   { id: 'horizonVista', label: '360° Horizon Vista', hint: 'Distant mountains & forest ring', accent: '#16A34A', Icon: Mountain },
 ];
 
@@ -86,10 +86,10 @@ interface DomainCardMeta {
 }
 
 const OPEN_WORLD_LAND_DOMAINS: DomainCardMeta[] = [
-  { id: 'select', label: 'Select & Move', hint: 'Pick or drag items', accent: '#6D4AFF', Icon: Crosshair },
+  { id: 'select', label: 'Select & Move', hint: 'Pick or drag items', accent: '#F2B84B', Icon: Crosshair },
   { id: 'mountains', label: 'Mountains', hint: 'Peaks, cliffs & rock', accent: '#D97706', Icon: Mountain },
-  { id: 'water', label: 'Water', hint: 'Lakes, rivers & shore', accent: '#0284C7', Icon: Waves },
-  { id: 'caves', label: 'Caves', hint: 'Carve grottos', accent: '#9333EA', Icon: Mountain },
+  { id: 'water', label: 'Water', hint: 'Lakes, rivers & shore', accent: '#E0A83A', Icon: Waves },
+  { id: 'caves', label: 'Caves', hint: 'Carve grottos', accent: '#D99A2B', Icon: Mountain },
   { id: 'grass', label: 'Grass', hint: 'Meadows & turf', accent: '#16A34A', Icon: Sprout },
   { id: 'dirtRoads', label: 'Dirt & Roads', hint: 'Paths, trails & stone', accent: '#B45309', Icon: Route },
   { id: 'buildings', label: 'Buildings', hint: 'Walls, roofs & doors', accent: '#EA580C', Icon: Box },
@@ -98,7 +98,7 @@ const OPEN_WORLD_LAND_DOMAINS: DomainCardMeta[] = [
 ];
 
 const ARENA_DOMAINS: DomainCardMeta[] = [
-  { id: 'select', label: 'Select & Move', hint: 'Pick or arrange items', accent: '#6D4AFF', Icon: Crosshair },
+  { id: 'select', label: 'Select & Move', hint: 'Pick or arrange items', accent: '#F2B84B', Icon: Crosshair },
   { id: 'buildings', label: 'Buildings & Doors', hint: 'Walls, roofs & gates', accent: '#EA580C', Icon: Box },
   { id: 'particleFx', label: 'Particle FX', hint: 'Fireflies, embers, magic & sparks', accent: '#F59E0B', Icon: Sparkles },
   { id: 'platformerKit', label: 'Interactive Modules', hint: 'Movers, traps & gates', accent: '#16A34A', Icon: Gamepad2 },
@@ -229,8 +229,8 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
     }[] = [
       { id: 'terrain', label: 'Paint Land', hint: 'Draw islands & continents', swatch: WORLD_TERRAIN_YELLOW },
       { id: 'eraseTerrain', label: 'Erase to Ocean', hint: 'Carve coastlines & bays', swatch: '#EF4444' },
-      { id: 'select', label: 'Select Land', hint: 'Click a region on map', swatch: '#6D4AFF' },
-      { id: 'clearLand', label: 'Unassign Land', hint: 'Clear land tint only', swatch: '#94A3B8' },
+      { id: 'select', label: 'Select Land', hint: 'Click a region on map', swatch: '#F2B84B' },
+      { id: 'clearLand', label: 'Unassign Land', hint: 'Clear land tint only', swatch: '#B8AD94' },
     ];
 
     const handleCreateLand = () => {
@@ -246,16 +246,16 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
       <aside
         onPointerDownCapture={(e) => publishGuidanceFromControlEvent(e, 'World Map')}
         onFocusCapture={(e) => publishGuidanceFromControlEvent(e, 'World Map')}
-        className="w-full lg:w-[296px] xl:w-[312px] shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#151822] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] flex flex-col min-h-0 overflow-hidden"
+        className="w-full lg:w-[296px] xl:w-[312px] shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#142821] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] flex flex-col min-h-0 overflow-hidden"
       >
-        <div className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-[#11141D]">
+        <div className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-[#10231D]">
           <div className="flex items-center gap-2 min-w-0">
             <Globe size={16} style={{ color: WORLD_TERRAIN_YELLOW }} className="shrink-0" />
             <div className="min-w-0">
               <div className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
                 World Map Builder
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-[#8E96AB] truncate">
+              <div className="text-[11px] text-slate-500 dark:text-[#ABA28E] truncate">
                 2 easy steps to launch your world
               </div>
             </div>
@@ -265,7 +265,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
             onClick={onCollapsePanel}
             title="Hide left panel"
             aria-label="Hide left panel"
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-[#949BB0] dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#1F2430]"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-[#B0A894] dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#1C352D]"
           >
             <PanelLeftClose size={14} />
           </button>
@@ -344,8 +344,8 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                     }}
                     className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition-all ${
                       active
-                        ? 'bg-[#6D4AFF]/14 border-[#6D4AFF] text-slate-950 dark:text-white shadow-xs'
-                        : 'bg-slate-50 dark:bg-[#1B1F2B] border-slate-200/70 dark:border-white/[0.06] text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-white/20'
+                        ? 'bg-[#F2B84B]/14 border-[#F2B84B] text-slate-950 dark:text-white shadow-xs'
+                        : 'bg-slate-50 dark:bg-[#193129] border-slate-200/70 dark:border-white/[0.06] text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-white/20'
                     }`}
                   >
                     {item.id === 'select' ? (
@@ -370,7 +370,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-extrabold leading-tight">{item.label}</div>
-                      <div className="text-[11px] text-slate-500 dark:text-[#8E96AB] truncate">
+                      <div className="text-[11px] text-slate-500 dark:text-[#ABA28E] truncate">
                         {item.hint}
                       </div>
                     </div>
@@ -381,11 +381,11 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
           </div>
 
           {/* Brush Size */}
-          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B1F2B] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
+          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#193129] border border-slate-200/70 dark:border-white/[0.06] space-y-2.5">
             <div>
               <div className="flex items-center justify-between text-xs font-bold mb-1">
                 <span>Brush Size</span>
-                <span className="tabular-nums text-[#6D4AFF] dark:text-[#A5B4FC]">
+                <span className="tabular-nums text-[#F2B84B] dark:text-[#A5B4FC]">
                   {brushRadius}m
                 </span>
               </div>
@@ -399,7 +399,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                 data-hint-title="World Brush Size"
                 data-hint-detail="Drag right for massive continents or left for narrow peninsulas and small islands."
                 onChange={(e) => setBrushRadius(Number(e.target.value))}
-                className="w-full accent-[#6D4AFF]"
+                className="w-full accent-[#F2B84B]"
               />
             </div>
 
@@ -456,7 +456,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                       className={`flex items-center gap-1.5 p-1.5 rounded-xl border transition-colors ${
                         paintingThisLand
                           ? 'bg-emerald-500/12 border-emerald-500 ring-1 ring-emerald-500/35'
-                          : 'bg-slate-50 dark:bg-[#1B1F2B] border-slate-200/70 dark:border-white/[0.06]'
+                          : 'bg-slate-50 dark:bg-[#193129] border-slate-200/70 dark:border-white/[0.06]'
                       }`}
                     >
                       <button
@@ -488,7 +488,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                           store.enterWorldEditorScope(reg.levelId);
                         }}
                         title={`Enter ${reg.name} to sculpt terrain and place objects`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#6D4AFF] hover:bg-[#5B3DF5] text-white text-[11px] font-bold shrink-0 whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F2B84B] hover:bg-[#D99A2B] text-white text-[11px] font-bold shrink-0 whitespace-nowrap"
                       >
                         <span>Edit</span>
                         <ArrowRight size={11} />
@@ -508,7 +508,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                   if (e.key === 'Enter') handleCreateLand();
                 }}
                 placeholder={`Land ${wmRegions.length + 1} name…`}
-                className="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1B1F2B] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold focus:outline-none focus:border-emerald-500"
+                className="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#193129] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold focus:outline-none focus:border-emerald-500"
               />
               <button
                 type="button"
@@ -584,11 +584,11 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
             : primaryTabLabel
         )
       }
-      className="w-full lg:w-[296px] xl:w-[312px] shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#151822] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] flex flex-col min-h-0 overflow-hidden"
+      className="w-full lg:w-[296px] xl:w-[312px] shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#142821] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] flex flex-col min-h-0 overflow-hidden"
     >
       {/* Top Primary Mode Switcher: Land Elements | Props & Cast | Landmarks */}
-      <div className="shrink-0 p-2 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center gap-1.5 bg-slate-50/70 dark:bg-[#11141D]">
-        <div className="flex-1 grid grid-cols-3 gap-0.5 p-0.5 rounded-xl bg-slate-200/75 dark:bg-[#1C212E]">
+      <div className="shrink-0 p-2 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center gap-1.5 bg-slate-50/70 dark:bg-[#10231D]">
+        <div className="flex-1 grid grid-cols-3 gap-0.5 p-0.5 rounded-xl bg-slate-200/75 dark:bg-[#19342B]">
           <button
             type="button"
             onClick={() => {
@@ -600,8 +600,8 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
             }}
             className={`py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold transition-colors whitespace-nowrap truncate ${
               !isAtmosphereActive && activeTab === 'build'
-                ? 'bg-white dark:bg-[#272E3F] text-[#6D4AFF] dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-[#9FA8BE] hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white dark:bg-[#224439] text-[#F2B84B] dark:text-white shadow-xs'
+                : 'text-slate-600 dark:text-[#BEB59F] hover:text-slate-900 dark:hover:text-white'
             }`}
             title={primaryTabLabel}
           >
@@ -618,8 +618,8 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
             }}
             className={`py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold transition-colors whitespace-nowrap truncate ${
               !isAtmosphereActive && activeTab === 'props'
-                ? 'bg-white dark:bg-[#272E3F] text-[#6D4AFF] dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-[#9FA8BE] hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white dark:bg-[#224439] text-[#F2B84B] dark:text-white shadow-xs'
+                : 'text-slate-600 dark:text-[#BEB59F] hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             Props &amp; Cast
@@ -639,8 +639,8 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
             }}
             className={`py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold transition-colors whitespace-nowrap truncate ${
               !isAtmosphereActive && activeTab === 'landmarks'
-                ? 'bg-white dark:bg-[#272E3F] text-[#0284C7] dark:text-[#38BDF8] shadow-xs'
-                : 'text-slate-600 dark:text-[#9FA8BE] hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white dark:bg-[#224439] text-[#E0A83A] dark:text-[#E0A83A] shadow-xs'
+                : 'text-slate-600 dark:text-[#BEB59F] hover:text-slate-900 dark:hover:text-white'
             }`}
             title="Geographical Landmarks (Water, Caves & Trails)"
           >
@@ -652,7 +652,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
           onClick={onCollapsePanel}
           title="Hide left panel to expand viewport"
           aria-label="Hide left panel"
-          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-[#949BB0] dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#1F2430] shrink-0"
+          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-[#B0A894] dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#1C352D] shrink-0"
         >
           <PanelLeftClose size={14} />
         </button>
@@ -674,7 +674,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                   value={platQuery}
                   onChange={(e) => setPlatQuery(e.target.value)}
                   placeholder="Find platforms, vines, traps…"
-                  className="w-full pl-7 pr-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1B1F2B] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold focus:outline-none focus:border-[#16A34A]"
+                  className="w-full pl-7 pr-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#193129] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold focus:outline-none focus:border-[#16A34A]"
                 />
               </div>
 
@@ -684,8 +684,8 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                   onClick={() => setPlatCategory('all')}
                   className={`px-2 py-1 rounded-lg text-[10px] font-extrabold transition-colors ${
                     platCategory === 'all' && !platQuery.trim()
-                      ? 'bg-[#6D4AFF] text-white'
-                      : 'bg-slate-100 dark:bg-[#1B1F2B] text-slate-600 dark:text-[#9FA8BE]'
+                      ? 'bg-[#F2B84B] text-white'
+                      : 'bg-slate-100 dark:bg-[#193129] text-slate-600 dark:text-[#BEB59F]'
                   }`}
                 >
                   All
@@ -700,7 +700,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                       className={`px-2 py-1 rounded-lg text-[10px] font-extrabold transition-colors ${
                         active
                           ? 'text-white'
-                          : 'bg-slate-100 dark:bg-[#1B1F2B] text-slate-600 dark:text-[#9FA8BE]'
+                          : 'bg-slate-100 dark:bg-[#193129] text-slate-600 dark:text-[#BEB59F]'
                       }`}
                       style={active ? { backgroundColor: cat.accent } : undefined}
                     >
@@ -714,7 +714,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
             {/* Platformer Modules 2-per-row Animated Square Grid */}
             <div className="flex-1 min-h-0 overflow-y-auto maker-scroll p-2.5">
               {filteredPlatModules.length === 0 ? (
-                <div className="p-4 rounded-2xl border border-dashed border-slate-300 dark:border-white/15 text-center text-xs text-slate-500 dark:text-[#8E96AB]">
+                <div className="p-4 rounded-2xl border border-dashed border-slate-300 dark:border-white/15 text-center text-xs text-slate-500 dark:text-[#ABA28E]">
                   No mechanics match “{platQuery}”.
                 </div>
               ) : (
@@ -737,7 +737,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                         className={`relative group rounded-2xl border transition-all cursor-grab active:cursor-grabbing ${
                           armed
                             ? 'bg-[#16A34A]/12 border-[#16A34A] ring-2 ring-[#16A34A]/30 text-slate-950 dark:text-white'
-                            : 'bg-slate-50 dark:bg-[#1B1F2B] border-slate-200/80 dark:border-white/[0.08] hover:border-[#6D4AFF]/55 hover:bg-white dark:hover:bg-[#222737] text-slate-800 dark:text-slate-100'
+                            : 'bg-slate-50 dark:bg-[#193129] border-slate-200/80 dark:border-white/[0.08] hover:border-[#F2B84B]/55 hover:bg-white dark:hover:bg-[#1E3C32] text-slate-800 dark:text-slate-100'
                         }`}
                         title={`${spec.label}: ${spec.shortDesc}`}
                       >
@@ -762,7 +762,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                           }
                           className="w-full p-2 flex flex-col items-center text-center focus:outline-none"
                         >
-                          <div className="w-full h-[54px] rounded-xl bg-white dark:bg-[#11141D] border border-slate-200/60 dark:border-white/[0.06] flex items-center justify-center overflow-hidden text-slate-600 dark:text-slate-300 group-hover:scale-[1.03] transition-transform">
+                          <div className="w-full h-[54px] rounded-xl bg-white dark:bg-[#10231D] border border-slate-200/60 dark:border-white/[0.06] flex items-center justify-center overflow-hidden text-slate-600 dark:text-slate-300 group-hover:scale-[1.03] transition-transform">
                             <PlatformerModuleAnim
                               moduleId={spec.id}
                               accent={spec.accent}
@@ -785,7 +785,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                           className={`absolute top-2.5 right-2.5 w-6 h-6 rounded-lg flex items-center justify-center border transition-all ${
                             armed
                               ? 'opacity-100 bg-[#16A34A] border-[#16A34A] text-white shadow-xs'
-                              : 'opacity-0 group-hover:opacity-100 focus:opacity-100 bg-white/95 dark:bg-[#252B3B]/95 border-slate-200/90 dark:border-white/[0.12] text-[#16A34A] hover:bg-[#16A34A] hover:text-white shadow-xs'
+                              : 'opacity-0 group-hover:opacity-100 focus:opacity-100 bg-white/95 dark:bg-[#204036]/95 border-slate-200/90 dark:border-white/[0.12] text-[#16A34A] hover:bg-[#16A34A] hover:text-white shadow-xs'
                           }`}
                         >
                           <Plus size={12} strokeWidth={2.6} />
@@ -798,10 +798,10 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
             </div>
 
             {/* Live Hovered / Armed Detail Bar */}
-            <div className="shrink-0 px-2.5 py-2 border-t border-slate-200/70 dark:border-white/[0.07] bg-slate-50/90 dark:bg-[#131620] min-h-[54px] flex items-center gap-2.5">
+            <div className="shrink-0 px-2.5 py-2 border-t border-slate-200/70 dark:border-white/[0.07] bg-slate-50/90 dark:bg-[#12261F] min-h-[54px] flex items-center gap-2.5">
               {inspectedPlatSpec ? (
                 <>
-                  <div className="w-14 h-9 rounded-lg bg-white dark:bg-[#0F1117] border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300">
+                  <div className="w-14 h-9 rounded-lg bg-white dark:bg-[#0F1D18] border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300">
                     <PlatformerModuleAnim
                       moduleId={inspectedPlatSpec.id}
                       accent={inspectedPlatSpec.accent}
@@ -812,20 +812,20 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                     <div className="text-[11px] font-extrabold text-slate-900 dark:text-white truncate">
                       {inspectedPlatSpec.label}
                     </div>
-                    <div className="text-[10px] leading-snug text-slate-500 dark:text-[#9FA8BE] line-clamp-2">
+                    <div className="text-[10px] leading-snug text-slate-500 dark:text-[#BEB59F] line-clamp-2">
                       {inspectedPlatSpec.shortDesc}
                     </div>
                   </div>
                 </>
               ) : (
-                <div className="text-[11px] leading-snug text-slate-500 dark:text-[#8E96AB]">
+                <div className="text-[11px] leading-snug text-slate-500 dark:text-[#ABA28E]">
                   Hover any tile to preview how it works · Click or drag into your level, or press + to drop.
                 </div>
               )}
             </div>
 
             {/* Footer Shortcuts */}
-            <div className="shrink-0 p-2.5 border-t border-slate-200/80 dark:border-white/[0.08] grid grid-cols-2 gap-1.5 bg-slate-50/70 dark:bg-[#11141D]">
+            <div className="shrink-0 p-2.5 border-t border-slate-200/80 dark:border-white/[0.08] grid grid-cols-2 gap-1.5 bg-slate-50/70 dark:bg-[#10231D]">
               <button
                 type="button"
                 onClick={() => onSelectDomain('platformerKit')}
@@ -837,7 +837,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
               <button
                 type="button"
                 onClick={onOpenLandSettings}
-                className="px-2.5 py-2 rounded-xl bg-white dark:bg-[#1B1F2B] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold inline-flex items-center justify-center gap-1"
+                className="px-2.5 py-2 rounded-xl bg-white dark:bg-[#193129] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold inline-flex items-center justify-center gap-1"
               >
                 <SlidersHorizontal size={12} />
                 <span>Stage Style</span>
@@ -848,7 +848,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
           <div className="flex-1 min-h-0 overflow-y-auto maker-scroll p-3 space-y-4">
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-white">
-                <Car size={15} className="text-[#0284C7]" />
+                <Car size={15} className="text-[#E0A83A]" />
                 <span>Vehicle &amp; Handling</span>
               </div>
               <select
@@ -865,7 +865,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                     },
                   }))
                 }
-                className="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1B1F2B] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                className="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#193129] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
               >
                 {CAR_PRESETS.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -887,7 +887,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                     },
                   }))
                 }
-                className="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1B1F2B] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                className="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#193129] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
               >
                 {DRIVING_PHYSICS_PRESETS.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -898,7 +898,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
               <button
                 type="button"
                 onClick={onOpenLandSettings}
-                className="w-full px-3 py-2 rounded-xl bg-[#0284C7]/12 text-[#0284C7] dark:text-[#38BDF8] text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
+                className="w-full px-3 py-2 rounded-xl bg-[#E0A83A]/12 text-[#E0A83A] dark:text-[#E0A83A] text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
               >
                 <SlidersHorizontal size={13} />
                 <span>Wheels, Wings &amp; Colors</span>
@@ -906,22 +906,22 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[11px] font-bold text-slate-500 dark:text-[#8E96AB]">
+              <div className="text-[11px] font-bold text-slate-500 dark:text-[#ABA28E]">
                 Quick Track Props
               </div>
               <div className="grid grid-cols-1 gap-1.5">
                 {[
-                  { preset: 'boostPad' as PropPresetId, label: 'Add Boost Pad', color: '#06B6D4' },
+                  { preset: 'boostPad' as PropPresetId, label: 'Add Boost Pad', color: '#E0A83A' },
                   { preset: 'ramp' as PropPresetId, label: 'Add Stunt Ramp', color: '#D97706' },
                   { preset: 'roadBarrier' as PropPresetId, label: 'Add Hazard Barrier', color: '#EF4444' },
                   { preset: 'checkpointArch' as PropPresetId, label: 'Add Rally Arch', color: '#16A34A' },
-                  { preset: 'flightCube' as PropPresetId, label: 'Add Flight Cube', color: '#6D4AFF' },
+                  { preset: 'flightCube' as PropPresetId, label: 'Add Flight Cube', color: '#F2B84B' },
                 ].map((item) => (
                   <button
                     key={item.preset}
                     type="button"
                     onClick={() => spawnDriveProp(item.preset, item.label.replace('Add ', ''))}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#1B1F2B] border border-slate-200/70 dark:border-white/[0.06] hover:border-slate-300 dark:hover:border-white/20 text-xs font-bold"
+                    className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#193129] border border-slate-200/70 dark:border-white/[0.06] hover:border-slate-300 dark:hover:border-white/20 text-xs font-bold"
                   >
                     <span>{item.label}</span>
                     <Plus size={13} style={{ color: item.color }} />
@@ -931,7 +931,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
             </div>
 
             <div className="space-y-1.5 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
-              <div className="text-[11px] font-bold text-slate-500 dark:text-[#8E96AB]">
+              <div className="text-[11px] font-bold text-slate-500 dark:text-[#ABA28E]">
                 Terrain &amp; Scenery
               </div>
               <div className="grid grid-cols-2 gap-1.5">
@@ -946,7 +946,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                       className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-[11px] font-bold transition-colors ${
                         active
                           ? 'text-white border-transparent'
-                          : 'bg-slate-50 dark:bg-[#1B1F2B] border-slate-200/70 dark:border-white/[0.06] text-slate-700 dark:text-slate-200'
+                          : 'bg-slate-50 dark:bg-[#193129] border-slate-200/70 dark:border-white/[0.06] text-slate-700 dark:text-slate-200'
                       }`}
                       style={active ? { backgroundColor: d.accent } : undefined}
                     >
@@ -962,7 +962,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
           /* Standard Open World / Floating Island / Dungeon / Castle / Sci-Fi Left Elements Palette */
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
             <div className="flex-1 min-h-0 overflow-y-auto maker-scroll p-3 space-y-1.5">
-              <div className="text-[11px] font-bold text-slate-500 dark:text-[#8E96AB] px-0.5 pb-0.5">
+              <div className="text-[11px] font-bold text-slate-500 dark:text-[#ABA28E] px-0.5 pb-0.5">
                 {envType === 'openWorld'
                   ? `Form ${currentLevel.name}`
                   : 'Structure & Mechanics'}
@@ -979,7 +979,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition-all ${
                       active
                         ? 'text-white border-transparent shadow-sm'
-                        : 'bg-slate-50 dark:bg-[#1B1F2B] border-slate-200/70 dark:border-white/[0.06] text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-white/20'
+                        : 'bg-slate-50 dark:bg-[#193129] border-slate-200/70 dark:border-white/[0.06] text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-white/20'
                     }`}
                     style={active ? { backgroundColor: d.accent } : undefined}
                   >
@@ -997,7 +997,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                       <div className="text-xs font-extrabold leading-tight">{d.label}</div>
                       <div
                         className={`text-[11px] truncate ${
-                          active ? 'text-white/85' : 'text-slate-500 dark:text-[#8E96AB]'
+                          active ? 'text-white/85' : 'text-slate-500 dark:text-[#ABA28E]'
                         }`}
                       >
                         {d.hint}
@@ -1014,7 +1014,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition-all ${
                     store.activeWorldDomain === 'platformerKit'
                       ? 'bg-[#16A34A] text-white border-transparent shadow-sm'
-                      : 'bg-slate-50 dark:bg-[#1B1F2B] border-slate-200/70 dark:border-white/[0.06] text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-white/20'
+                      : 'bg-slate-50 dark:bg-[#193129] border-slate-200/70 dark:border-white/[0.06] text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-white/20'
                   }`}
                 >
                   <span
@@ -1033,7 +1033,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                       className={`text-[11px] truncate ${
                         store.activeWorldDomain === 'platformerKit'
                           ? 'text-white/85'
-                          : 'text-slate-500 dark:text-[#8E96AB]'
+                          : 'text-slate-500 dark:text-[#ABA28E]'
                       }`}
                     >
                       Movers, vines, traps &amp; pads
@@ -1044,14 +1044,14 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
             </div>
 
             {/* Clean Footer Actions */}
-            <div className="shrink-0 p-2.5 border-t border-slate-200/80 dark:border-white/[0.08] grid grid-cols-2 gap-1.5 bg-slate-50/70 dark:bg-[#11141D]">
+            <div className="shrink-0 p-2.5 border-t border-slate-200/80 dark:border-white/[0.08] grid grid-cols-2 gap-1.5 bg-slate-50/70 dark:bg-[#10231D]">
               <button
                 type="button"
                 onClick={() => store.setShowingFxLibrary(!store.showingFxLibrary)}
                 className={`px-2.5 py-2 rounded-xl border text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-colors ${
                   store.showingFxLibrary
                     ? 'bg-[#F59E0B] border-[#F59E0B] text-white'
-                    : 'bg-white dark:bg-[#1B1F2B] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200'
+                    : 'bg-white dark:bg-[#193129] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200'
                 }`}
               >
                 <Sparkles size={12} />
@@ -1060,7 +1060,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
               <button
                 type="button"
                 onClick={onOpenLandSettings}
-                className="px-2.5 py-2 rounded-xl bg-white dark:bg-[#1B1F2B] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 text-[11px] font-bold inline-flex items-center justify-center gap-1 hover:border-[#6D4AFF]/50"
+                className="px-2.5 py-2 rounded-xl bg-white dark:bg-[#193129] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 text-[11px] font-bold inline-flex items-center justify-center gap-1 hover:border-[#F2B84B]/50"
               >
                 <SlidersHorizontal size={12} />
                 <span>Land Rules</span>
@@ -1072,7 +1072,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           <div className="shrink-0 px-3 py-2 border-b border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2 bg-sky-500/8">
             <div className="flex items-center gap-2 min-w-0">
-              <CloudSun size={14} className="text-[#0EA5E9] shrink-0" />
+              <CloudSun size={14} className="text-[#E0A83A] shrink-0" />
               <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
                 Atmosphere &amp; Weather
               </span>
@@ -1080,13 +1080,13 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
             <button
               type="button"
               onClick={() => onSelectDomain('select')}
-              className="px-2 py-0.5 rounded-lg bg-white dark:bg-[#1B1F2B] border border-slate-200/80 dark:border-white/[0.08] text-[10px] font-bold text-slate-600 dark:text-slate-200 hover:border-[#0EA5E9]"
+              className="px-2 py-0.5 rounded-lg bg-white dark:bg-[#193129] border border-slate-200/80 dark:border-white/[0.08] text-[10px] font-bold text-slate-600 dark:text-slate-200 hover:border-[#E0A83A]"
             >
               Done
             </button>
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto maker-scroll p-2.5 space-y-1.5">
-            <div className="text-[11px] font-bold text-slate-500 dark:text-[#8E96AB] px-0.5 pb-0.5">
+            <div className="text-[11px] font-bold text-slate-500 dark:text-[#ABA28E] px-0.5 pb-0.5">
               Select an attribute to tune on the right
             </div>
             {ATMOSPHERE_ATTRIBUTES.map((attr) => {
@@ -1108,7 +1108,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl border text-left transition-all ${
                     active
                       ? 'text-white border-transparent shadow-sm'
-                      : 'bg-slate-50 dark:bg-[#1B1F2B] border-slate-200/70 dark:border-white/[0.06] text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-white/20'
+                      : 'bg-slate-50 dark:bg-[#193129] border-slate-200/70 dark:border-white/[0.06] text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-white/20'
                   }`}
                   style={active ? { backgroundColor: attr.accent } : undefined}
                 >
@@ -1126,7 +1126,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                     <div className="text-xs font-extrabold leading-tight">{attr.label}</div>
                     <div
                       className={`text-[10.5px] truncate ${
-                        active ? 'text-white/85' : 'text-slate-500 dark:text-[#8E96AB]'
+                        active ? 'text-white/85' : 'text-slate-500 dark:text-[#ABA28E]'
                       }`}
                     >
                       {attr.hint}
@@ -1147,21 +1147,21 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
             )}
           </div>
 
-          <div className="shrink-0 p-2.5 border-t border-slate-200/80 dark:border-white/[0.08] grid grid-cols-2 gap-1.5 bg-slate-50/70 dark:bg-[#11141D]">
+          <div className="shrink-0 p-2.5 border-t border-slate-200/80 dark:border-white/[0.08] grid grid-cols-2 gap-1.5 bg-slate-50/70 dark:bg-[#10231D]">
             <button
               type="button"
               onClick={() => store.setShowingSkybox(true)}
-              className="px-2.5 py-2 rounded-xl bg-white dark:bg-[#1B1F2B] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 text-[11px] font-bold inline-flex items-center justify-center gap-1 hover:border-[#0EA5E9]"
+              className="px-2.5 py-2 rounded-xl bg-white dark:bg-[#193129] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 text-[11px] font-bold inline-flex items-center justify-center gap-1 hover:border-[#E0A83A]"
             >
-              <Sun size={12} className="text-[#0EA5E9]" />
+              <Sun size={12} className="text-[#E0A83A]" />
               <span>Skybox Modal</span>
             </button>
             <button
               type="button"
               onClick={() => store.setShowingPostFx(true)}
-              className="px-2.5 py-2 rounded-xl bg-white dark:bg-[#1B1F2B] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 text-[11px] font-bold inline-flex items-center justify-center gap-1 hover:border-[#EC4899]"
+              className="px-2.5 py-2 rounded-xl bg-white dark:bg-[#193129] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 text-[11px] font-bold inline-flex items-center justify-center gap-1 hover:border-[#E07A5F]"
             >
-              <Film size={12} className="text-[#EC4899]" />
+              <Film size={12} className="text-[#E07A5F]" />
               <span>Post FX</span>
             </button>
           </div>
@@ -1180,7 +1180,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                 value={landmarkQuery}
                 onChange={(e) => setLandmarkQuery(e.target.value)}
                 placeholder="Search lakes, rivers, caves, trails…"
-                className="w-full pl-7 pr-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1B1F2B] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold focus:outline-none focus:border-[#0284C7]"
+                className="w-full pl-7 pr-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#193129] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold focus:outline-none focus:border-[#E0A83A]"
               />
             </div>
 
@@ -1191,8 +1191,8 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                   onClick={() => onSelectDomain('water')}
                   className={`py-1.5 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors ${
                     store.activeWorldDomain === 'water'
-                      ? 'bg-[#0284C7] border-[#0284C7] text-white'
-                      : 'bg-slate-50 dark:bg-[#1B1F2B] border-slate-200/70 dark:border-white/[0.06] text-[#0284C7] dark:text-[#38BDF8]'
+                      ? 'bg-[#E0A83A] border-[#E0A83A] text-white'
+                      : 'bg-slate-50 dark:bg-[#193129] border-slate-200/70 dark:border-white/[0.06] text-[#E0A83A] dark:text-[#E0A83A]'
                   }`}
                 >
                   <Waves size={11} />
@@ -1203,8 +1203,8 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                   onClick={() => onSelectDomain('caves')}
                   className={`py-1.5 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors ${
                     store.activeWorldDomain === 'caves'
-                      ? 'bg-[#9333EA] border-[#9333EA] text-white'
-                      : 'bg-slate-50 dark:bg-[#1B1F2B] border-slate-200/70 dark:border-white/[0.06] text-[#9333EA] dark:text-[#C084FC]'
+                      ? 'bg-[#D99A2B] border-[#D99A2B] text-white'
+                      : 'bg-slate-50 dark:bg-[#193129] border-slate-200/70 dark:border-white/[0.06] text-[#D99A2B] dark:text-[#F2B84B]'
                   }`}
                 >
                   <Mountain size={11} />
@@ -1216,7 +1216,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                   className={`py-1.5 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors ${
                     store.activeWorldDomain === 'dirtRoads'
                       ? 'bg-[#B45309] border-[#B45309] text-white'
-                      : 'bg-slate-50 dark:bg-[#1B1F2B] border-slate-200/70 dark:border-white/[0.06] text-[#B45309] dark:text-[#FBBF24]'
+                      : 'bg-slate-50 dark:bg-[#193129] border-slate-200/70 dark:border-white/[0.06] text-[#B45309] dark:text-[#FBBF24]'
                   }`}
                 >
                   <Route size={11} />
@@ -1233,7 +1233,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                 <div className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
                   Open World Landmarks
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-[#8E96AB] leading-snug">
+                <p className="text-[11px] text-slate-500 dark:text-[#ABA28E] leading-snug">
                   Geographical landmarks (lakes, rivers, caves, and trails) are available in Open World lands.
                 </p>
               </div>
@@ -1241,12 +1241,12 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
               <>
                 {/* Water Bodies */}
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-[#7D859B] px-1">
+                  <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-[#7E9A8C] px-1">
                     <span>Water Bodies</span>
                     <span className="tabular-nums">{waterBodiesInLand.length}</span>
                   </div>
                   {waterBodiesInLand.length === 0 ? (
-                    <div className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#1B1F2B] text-[11px] text-slate-500 dark:text-[#8E96AB]">
+                    <div className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#193129] text-[11px] text-slate-500 dark:text-[#ABA28E]">
                       No water bodies yet. Use + Water above to paint lakes or rivers.
                     </div>
                   ) : (
@@ -1272,8 +1272,8 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                             }}
                             className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left text-xs font-semibold transition-colors ${
                               active
-                                ? 'bg-[#0EA5E9]/15 border-[#0EA5E9] text-[#0284C7] dark:text-[#38BDF8]'
-                                : 'bg-slate-50 dark:bg-[#1B1F2B] border-slate-200/70 dark:border-white/[0.06] hover:border-[#0EA5E9]/50'
+                                ? 'bg-[#E0A83A]/15 border-[#E0A83A] text-[#E0A83A] dark:text-[#E0A83A]'
+                                : 'bg-slate-50 dark:bg-[#193129] border-slate-200/70 dark:border-white/[0.06] hover:border-[#E0A83A]/50'
                             }`}
                           >
                             <span
@@ -1291,12 +1291,12 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
 
                 {/* Caves */}
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-[#7D859B] px-1">
+                  <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-[#7E9A8C] px-1">
                     <span>Caves &amp; Grottos</span>
                     <span className="tabular-nums">{cavesInLand.length}</span>
                   </div>
                   {cavesInLand.length === 0 ? (
-                    <div className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#1B1F2B] text-[11px] text-slate-500 dark:text-[#8E96AB]">
+                    <div className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#193129] text-[11px] text-slate-500 dark:text-[#ABA28E]">
                       No caves carved yet. Use + Cave above to carve walk-in grottos.
                     </div>
                   ) : (
@@ -1322,11 +1322,11 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                             }}
                             className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left text-xs font-semibold transition-colors ${
                               active
-                                ? 'bg-[#A855F7]/15 border-[#A855F7] text-[#A855F7]'
-                                : 'bg-slate-50 dark:bg-[#1B1F2B] border-slate-200/70 dark:border-white/[0.06] hover:border-[#A855F7]/50'
+                                ? 'bg-[#F2B84B]/15 border-[#F2B84B] text-[#F2B84B]'
+                                : 'bg-slate-50 dark:bg-[#193129] border-slate-200/70 dark:border-white/[0.06] hover:border-[#F2B84B]/50'
                             }`}
                           >
-                            <Mountain size={14} className="text-[#A855F7] shrink-0" />
+                            <Mountain size={14} className="text-[#F2B84B] shrink-0" />
                             <span className="truncate flex-1">{c.name || `Cave Grotto ${idx + 1}`}</span>
                           </button>
                         );
@@ -1337,12 +1337,12 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
 
                 {/* Trails & Roads */}
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-[#7D859B] px-1">
+                  <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-[#7E9A8C] px-1">
                     <span>Trails &amp; Roads</span>
                     <span className="tabular-nums">{roadsInLand.length}</span>
                   </div>
                   {roadsInLand.length === 0 ? (
-                    <div className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#1B1F2B] text-[11px] text-slate-500 dark:text-[#8E96AB]">
+                    <div className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#193129] text-[11px] text-slate-500 dark:text-[#ABA28E]">
                       No trails painted yet. Use + Trail above to draw roads or paths.
                     </div>
                   ) : (
@@ -1370,7 +1370,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                             className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left text-xs font-semibold transition-colors ${
                               active
                                 ? 'bg-[#C2854E]/18 border-[#C2854E] text-[#C2854E]'
-                                : 'bg-slate-50 dark:bg-[#1B1F2B] border-slate-200/70 dark:border-white/[0.06] hover:border-[#C2854E]/50'
+                                : 'bg-slate-50 dark:bg-[#193129] border-slate-200/70 dark:border-white/[0.06] hover:border-[#C2854E]/50'
                             }`}
                           >
                             <Route size={14} className="text-[#C2854E] shrink-0" />
@@ -1401,8 +1401,8 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
               }}
               className={`flex-1 py-1 px-2 rounded-lg text-[11px] font-bold transition-colors ${
                 propsSubTab === 'assets'
-                  ? 'bg-[#6D4AFF]/15 text-[#6D4AFF] dark:text-[#C4B5FD]'
-                  : 'text-slate-500 dark:text-[#8E96AB] hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#F2B84B]/15 text-[#F2B84B] dark:text-[#F6D48A]'
+                  : 'text-slate-500 dark:text-[#ABA28E] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Asset Vault ({store.customAssets.length})
@@ -1419,8 +1419,8 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
               }}
               className={`flex-1 py-1 px-2 rounded-lg text-[11px] font-bold transition-colors ${
                 propsSubTab === 'scene'
-                  ? 'bg-[#6D4AFF]/15 text-[#6D4AFF] dark:text-[#C4B5FD]'
-                  : 'text-slate-500 dark:text-[#8E96AB] hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#F2B84B]/15 text-[#F2B84B] dark:text-[#F6D48A]'
+                  : 'text-slate-500 dark:text-[#ABA28E] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               In This Land

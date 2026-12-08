@@ -69,17 +69,17 @@ export const ExportProjectZipModal: React.FC<ExportProjectZipModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl overflow-hidden"
+        className="w-full max-w-md rounded-2xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="px-5 py-4 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#F2B84B]/15 text-[#F2B84B] flex items-center justify-center shrink-0">
               <FileArchive size={17} />
             </div>
             <div className="min-w-0">
               <h2 className="text-sm font-extrabold truncate">Export Adventure (.zip)</h2>
-              <p className="text-[11px] text-slate-500 dark:text-[#949BB0] truncate">
+              <p className="text-[11px] text-slate-500 dark:text-[#B0A894] truncate">
                 Save your 3D world, rules, HUD &amp; assets locally
               </p>
             </div>
@@ -96,7 +96,7 @@ export const ExportProjectZipModal: React.FC<ExportProjectZipModalProps> = ({
 
         <div className="p-5 space-y-4">
           {/* Project Summary Card */}
-          <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.06]">
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-100 dark:bg-[#1C352D] border border-slate-200/70 dark:border-white/[0.06]">
             <IconBadge
               symbol={currentProject.symbol}
               tint={currentProject.colorHex}
@@ -104,11 +104,11 @@ export const ExportProjectZipModal: React.FC<ExportProjectZipModalProps> = ({
             />
             <div className="min-w-0 flex-1">
               <div className="text-sm font-extrabold truncate">{currentProject.name}</div>
-              <div className="text-[11px] text-slate-500 dark:text-[#949BB0] tabular-nums">
+              <div className="text-[11px] text-slate-500 dark:text-[#B0A894] tabular-nums">
                 {stats.levels} level{stats.levels === 1 ? '' : 's'} · {stats.entities} entities ·{' '}
                 {stats.rules} rule{stats.rules === 1 ? '' : 's'} · {stats.widgets} HUD parts
               </div>
-              <div className="text-[11px] font-mono text-[#7C5CFF] truncate mt-0.5">
+              <div className="text-[11px] font-mono text-[#F2B84B] truncate mt-0.5">
                 {targetFilename}
               </div>
             </div>
@@ -116,7 +116,7 @@ export const ExportProjectZipModal: React.FC<ExportProjectZipModalProps> = ({
 
           {/* Creator / Version label */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-600 dark:text-[#A3ACBF]">
+            <label className="text-xs font-bold text-slate-600 dark:text-[#BFB7A3]">
               Creator or version label (optional)
             </label>
             <input
@@ -124,38 +124,38 @@ export const ExportProjectZipModal: React.FC<ExportProjectZipModalProps> = ({
               value={sharedBy}
               onChange={(e) => setSharedBy(e.target.value)}
               placeholder="e.g. Adventure Build v1"
-              className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]"
+              className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#F2B84B]"
             />
           </div>
 
           {/* Include binary assets toggle */}
-          <label className="flex items-center justify-between gap-3 py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold cursor-pointer">
+          <label className="flex items-center justify-between gap-3 py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold cursor-pointer">
             <span>Include custom 3D `.glb` models, textures &amp; voiceovers</span>
             <input
               type="checkbox"
               checked={includeAssets}
               onChange={(e) => setIncludeAssets(e.target.checked)}
-              className="accent-[#7C5CFF] w-4 h-4 shrink-0"
+              className="accent-[#F2B84B] w-4 h-4 shrink-0"
             />
           </label>
 
           {/* Bundle contents preview */}
-          <div className="rounded-xl bg-slate-50 dark:bg-[#12151D] border border-slate-200/80 dark:border-white/[0.06] p-3 space-y-1.5">
-            <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-[#7D859A]">
+          <div className="rounded-xl bg-slate-50 dark:bg-[#11231D] border border-slate-200/80 dark:border-white/[0.06] p-3 space-y-1.5">
+            <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-[#7E998B]">
               Included in ZIP
             </div>
-            <div className="grid grid-cols-1 gap-1 text-[11px] text-slate-600 dark:text-[#A3ACBF]">
+            <div className="grid grid-cols-1 gap-1 text-[11px] text-slate-600 dark:text-[#BFB7A3]">
               <div className="flex items-center gap-2">
-                <FileCode2 size={12} className="text-[#7C5CFF] shrink-0" />
+                <FileCode2 size={12} className="text-[#F2B84B] shrink-0" />
                 <span className="font-mono font-semibold">project.json</span>
-                <span className="text-slate-400 dark:text-[#6B7285] truncate">
+                <span className="text-slate-400 dark:text-[#6A8678] truncate">
                   — Levels, terrain, cast, rules &amp; HUD
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <FileText size={12} className="text-[#38BDF8] shrink-0" />
+                <FileText size={12} className="text-[#E0A83A] shrink-0" />
                 <span className="font-mono font-semibold">manifest.json &amp; README.txt</span>
-                <span className="text-slate-400 dark:text-[#6B7285] truncate">
+                <span className="text-slate-400 dark:text-[#6A8678] truncate">
                   — Metadata &amp; index
                 </span>
               </div>
@@ -163,7 +163,7 @@ export const ExportProjectZipModal: React.FC<ExportProjectZipModalProps> = ({
                 <div className="flex items-center gap-2">
                   <Layers size={12} className="text-[#20B46A] shrink-0" />
                   <span className="font-mono font-semibold">assets/ textures/ voiceovers/</span>
-                  <span className="text-slate-400 dark:text-[#6B7285] truncate">
+                  <span className="text-slate-400 dark:text-[#6A8678] truncate">
                     — Referenced binaries
                   </span>
                 </div>
@@ -183,7 +183,7 @@ export const ExportProjectZipModal: React.FC<ExportProjectZipModalProps> = ({
                 <CheckCircle2 size={14} />
                 <span>Downloaded {lastResult.filename}</span>
               </div>
-              <div className="text-[11px] text-slate-600 dark:text-[#A3ACBF] font-mono tabular-nums">
+              <div className="text-[11px] text-slate-600 dark:text-[#BFB7A3] font-mono tabular-nums">
                 {formatBytes(lastResult.zipBytes)} · {lastResult.fileCount} files
                 {lastResult.assetCount + lastResult.textureCount + lastResult.voiceCount > 0
                   ? ` (${lastResult.assetCount} 3D, ${lastResult.textureCount} tex, ${lastResult.voiceCount} audio)`
@@ -196,7 +196,7 @@ export const ExportProjectZipModal: React.FC<ExportProjectZipModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#272D3C] text-xs font-bold"
+              className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#224137] text-xs font-bold"
             >
               Close
             </button>
@@ -204,7 +204,7 @@ export const ExportProjectZipModal: React.FC<ExportProjectZipModalProps> = ({
               type="button"
               disabled={exporting}
               onClick={() => void handleExportZip()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-extrabold disabled:opacity-50 shadow-sm shadow-[#7C5CFF]/25"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-extrabold disabled:opacity-50 shadow-sm shadow-[#F2B84B]/25"
             >
               <Download size={14} />
               <span>{exporting ? 'Bundling ZIP…' : 'Download ZIP'}</span>

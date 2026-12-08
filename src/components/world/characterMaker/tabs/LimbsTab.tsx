@@ -35,7 +35,7 @@ export const LimbsTab: React.FC<LimbsTabProps> = ({
 }) => (
                 <>
                   {/* Hands (2..5 Fingers with Thumb, Paw, Claw, Hoof) */}
-                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#18342B] space-y-3">
                     <div className="text-xs font-extrabold">Hands &amp; Fingers (With Thumb)</div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {HAND_OPTIONS.map((opt) => (
@@ -45,8 +45,8 @@ export const LimbsTab: React.FC<LimbsTabProps> = ({
                           onClick={() => updateDoc((d) => ({ ...d, handStyle: opt.id }), true)}
                           className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border text-left ${
                             doc.handStyle === opt.id
-                              ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                              : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                              ? 'bg-[#F2B84B] text-[#0e1d18] border-[#F2B84B]'
+                              : 'bg-white dark:bg-[#132821] border-slate-200/70 dark:border-white/[0.07]'
                           }`}
                         >
                           {opt.label}
@@ -223,8 +223,8 @@ export const LimbsTab: React.FC<LimbsTabProps> = ({
                                   }
                                   className={`py-1 px-1.5 rounded-lg text-[10px] font-extrabold border transition-colors ${
                                     active
-                                      ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                                      : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07] text-slate-700 dark:text-slate-200 hover:border-[#7C5CFF]/60'
+                                      ? 'bg-[#F2B84B] text-[#0e1d18] border-[#F2B84B]'
+                                      : 'bg-white dark:bg-[#132821] border-slate-200/70 dark:border-white/[0.07] text-slate-700 dark:text-slate-200 hover:border-[#F2B84B]/60'
                                   }`}
                                 >
                                   {preset.label}
@@ -238,8 +238,8 @@ export const LimbsTab: React.FC<LimbsTabProps> = ({
                               onClick={onTogglePreviewHeldObject}
                               className={`w-full py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold border flex items-center justify-center gap-1.5 transition-colors ${
                                 previewHeldObject
-                                  ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                                  : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.08] text-[#7C5CFF] hover:bg-[#7C5CFF] hover:text-white'
+                                  ? 'bg-[#F2B84B] text-[#0e1d18] border-[#F2B84B]'
+                                  : 'bg-white dark:bg-[#132821] border-slate-200/70 dark:border-white/[0.08] text-[#F2B84B] hover:bg-[#F2B84B] hover:text-white'
                               }`}
                             >
                               <Hand size={13} />
@@ -263,7 +263,7 @@ export const LimbsTab: React.FC<LimbsTabProps> = ({
                           onClick={() =>
                             updateDoc((d) => ({ ...d, wingTipColor: d.lowerArm.color }), true)
                           }
-                          className="w-full py-1 px-2.5 rounded-xl bg-white dark:bg-[#141722] border border-slate-200/70 dark:border-white/[0.08] text-[10px] font-extrabold text-[#7C5CFF] hover:bg-[#7C5CFF] hover:text-white transition-colors"
+                          className="w-full py-1 px-2.5 rounded-xl bg-white dark:bg-[#132821] border border-slate-200/70 dark:border-white/[0.08] text-[10px] font-extrabold text-[#F2B84B] hover:bg-[#F2B84B] hover:text-white transition-colors"
                         >
                           Match Wing Arm Color
                         </button>
@@ -272,7 +272,7 @@ export const LimbsTab: React.FC<LimbsTabProps> = ({
                   </div>
 
                   {/* Feet */}
-                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#18342B] space-y-3">
                     <div className="text-xs font-extrabold">Feet / Hoofs / Paws</div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {FOOT_OPTIONS.map((opt) => (
@@ -282,8 +282,8 @@ export const LimbsTab: React.FC<LimbsTabProps> = ({
                           onClick={() => updateDoc((d) => ({ ...d, footStyle: opt.id }), true)}
                           className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border ${
                             doc.footStyle === opt.id
-                              ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                              : 'bg-white dark:bg-[#141722] border-slate-200/70 dark:border-white/[0.07]'
+                              ? 'bg-[#F2B84B] text-[#0e1d18] border-[#F2B84B]'
+                              : 'bg-white dark:bg-[#132821] border-slate-200/70 dark:border-white/[0.07]'
                           }`}
                         >
                           {opt.label}
@@ -313,14 +313,14 @@ export const LimbsTab: React.FC<LimbsTabProps> = ({
                       onClick={() =>
                         updateDoc((d) => ({ ...d, extremityTipColor: d.lowerLeg.color }), true)
                       }
-                      className="w-full py-1 px-2.5 rounded-xl bg-white dark:bg-[#141722] border border-slate-200/70 dark:border-white/[0.08] text-[10px] font-extrabold text-[#7C5CFF] hover:bg-[#7C5CFF] hover:text-white transition-colors"
+                      className="w-full py-1 px-2.5 rounded-xl bg-white dark:bg-[#132821] border border-slate-200/70 dark:border-white/[0.08] text-[10px] font-extrabold text-[#F2B84B] hover:bg-[#F2B84B] hover:text-white transition-colors"
                     >
                       Match Lower Leg Color
                     </button>
                   </div>
 
                   {/* Extra Arms Pair */}
-                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#18342B] space-y-3">
                     <label className="flex items-center justify-between text-xs font-extrabold">
                       <span>Extra Arm Pair (4-Armed)</span>
                       <input
@@ -329,7 +329,7 @@ export const LimbsTab: React.FC<LimbsTabProps> = ({
                         onChange={(e) =>
                           updateDoc((d) => ({ ...d, extraArmsEnabled: e.target.checked }), true)
                         }
-                        className="accent-[#7C5CFF]"
+                        className="accent-[#F2B84B]"
                       />
                     </label>
                     {doc.extraArmsEnabled && (
@@ -367,7 +367,7 @@ export const LimbsTab: React.FC<LimbsTabProps> = ({
                   </div>
 
                   {/* Extra Legs Pair */}
-                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#1B1F2E] space-y-3">
+                  <div className="p-3 rounded-2xl bg-slate-100/80 dark:bg-[#18342B] space-y-3">
                     <label className="flex items-center justify-between text-xs font-extrabold">
                       <span>Extra Hind Leg Pair (4-Legged)</span>
                       <input
@@ -376,7 +376,7 @@ export const LimbsTab: React.FC<LimbsTabProps> = ({
                         onChange={(e) =>
                           updateDoc((d) => ({ ...d, extraLegsEnabled: e.target.checked }), true)
                         }
-                        className="accent-[#7C5CFF]"
+                        className="accent-[#F2B84B]"
                       />
                     </label>
                     {doc.extraLegsEnabled && (

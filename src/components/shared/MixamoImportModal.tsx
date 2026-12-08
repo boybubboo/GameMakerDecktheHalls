@@ -321,12 +321,12 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
       <div
         className={`w-full ${
           mode === 'bulk' ? 'max-w-4xl' : 'max-w-2xl'
-        } max-h-[90vh] flex flex-col rounded-2xl bg-white dark:bg-[#171A23] border border-slate-200 dark:border-white/[0.1] shadow-2xl overflow-hidden text-slate-900 dark:text-white`}
+        } max-h-[90vh] flex flex-col rounded-2xl bg-white dark:bg-[#162922] border border-slate-200 dark:border-white/[0.1] shadow-2xl overflow-hidden text-slate-900 dark:text-white`}
       >
         {/* Header */}
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-200/80 dark:border-white/[0.08]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-[#F2B84B]/15 text-[#F2B84B] flex items-center justify-center shrink-0">
               {mode === 'bulk' ? <Layers size={16} /> : <Film size={16} />}
             </div>
             <div className="min-w-0">
@@ -335,7 +335,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                   ? 'Bulk Mixamo Library Importer'
                   : `Import Mixamo Motion · ${actorLabel}`}
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-[#949BB0] truncate">
+              <p className="text-[11px] text-slate-500 dark:text-[#B0A894] truncate">
                 {mode === 'bulk'
                   ? 'Drop a folder of Mixamo .fbx / .glb files — auto-retargeted for all SDF & GLB characters'
                   : 'Convert Mixamo .fbx or .glb animations into universal editable keyframes'}
@@ -345,14 +345,14 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
 
           <div className="flex items-center gap-2">
             {onImportBulkLibrary && (
-              <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+              <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
                 <button
                   type="button"
                   onClick={() => setMode('single')}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                     mode === 'single'
-                      ? 'bg-[#7C5CFF] text-white'
-                      : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-[#F2B84B] text-[#0e1d18]'
+                      : 'text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   Single Clip
@@ -362,8 +362,8 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                   onClick={() => setMode('bulk')}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                     mode === 'bulk'
-                      ? 'bg-[#7C5CFF] text-white'
-                      : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-[#F2B84B] text-[#0e1d18]'
+                      : 'text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   Bulk Library ({bulkItems.length})
@@ -374,7 +374,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close Mixamo importer"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1C352D]"
             >
               <X size={16} />
             </button>
@@ -431,8 +431,8 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
             }}
             className={`rounded-2xl border-2 border-dashed p-4 flex flex-col sm:flex-row items-center justify-between gap-3 transition-colors ${
               dragActive
-                ? 'border-[#7C5CFF] bg-[#7C5CFF]/10'
-                : 'border-slate-300 dark:border-white/[0.14] bg-slate-50 dark:bg-[#12151E]'
+                ? 'border-[#F2B84B] bg-[#F2B84B]/10'
+                : 'border-slate-300 dark:border-white/[0.14] bg-slate-50 dark:bg-[#11241E]'
             }`}
           >
             <div className="space-y-0.5 text-center sm:text-left">
@@ -443,7 +443,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                   ? `Loaded: ${source.fileName}`
                   : 'Drop Mixamo .FBX / .GLB Files (1 or Many)'}
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+              <div className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                 Works with Mixamo &ldquo;Without Skin&rdquo; FBXs, full character FBXs, animated GLBs, or exported .JSON Motion Packs.
               </div>
             </div>
@@ -453,9 +453,9 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                   type="button"
                   disabled={loading || bulkConverting}
                   onClick={() => packInputRef.current?.click()}
-                  className="px-3 py-2 rounded-xl bg-slate-200/80 dark:bg-[#1F2430] hover:bg-slate-300 dark:hover:bg-[#2A3142] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                  className="px-3 py-2 rounded-xl bg-slate-200/80 dark:bg-[#1C352D] hover:bg-slate-300 dark:hover:bg-[#24473B] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
                 >
-                  <FileJson size={13} className="text-[#06B6D4]" />
+                  <FileJson size={13} className="text-[#E0A83A]" />
                   <span>Load Pack</span>
                 </button>
               )}
@@ -471,7 +471,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                       setSource(emb);
                       applyClipSelection(emb, 0);
                     }}
-                    className="px-3 py-2 rounded-xl bg-slate-200/80 dark:bg-[#1F2430] hover:bg-slate-300 dark:hover:bg-[#2A3142] text-xs font-bold whitespace-nowrap"
+                    className="px-3 py-2 rounded-xl bg-slate-200/80 dark:bg-[#1C352D] hover:bg-slate-300 dark:hover:bg-[#24473B] text-xs font-bold whitespace-nowrap"
                   >
                     Use GLB Clip
                   </button>
@@ -484,7 +484,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                     ? bulkInputRef.current?.click()
                     : fileInputRef.current?.click()
                 }
-                className="px-3.5 py-2 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                className="px-3.5 py-2 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 {mode === 'bulk' ? <FolderUp size={13} /> : <Upload size={13} />}
                 <span>
@@ -499,7 +499,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
           </div>
 
           {bulkProgress && (
-            <div className="rounded-xl border border-[#7C5CFF]/30 bg-[#7C5CFF]/8 px-3.5 py-2.5 space-y-1.5">
+            <div className="rounded-xl border border-[#F2B84B]/30 bg-[#F2B84B]/8 px-3.5 py-2.5 space-y-1.5">
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="truncate">
                   {bulkConverting ? 'Retargeting' : 'Scanning'}: {bulkProgress.file || 'Finishing…'}
@@ -510,7 +510,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
               </div>
               <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
                 <div
-                  className="h-full bg-[#7C5CFF] transition-all duration-150"
+                  className="h-full bg-[#F2B84B] transition-all duration-150"
                   style={{
                     width: `${Math.round(
                       (bulkProgress.done / Math.max(1, bulkProgress.total)) * 100
@@ -532,7 +532,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
           {mode === 'bulk' && bulkItems.length > 0 && (
             <div className="space-y-3">
               {/* Batch controls bar */}
-              <div className="rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E] p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#11241E] p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
@@ -542,7 +542,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                         prev.map((it) => (it.error ? it : { ...it, selected: !allOn }))
                       );
                     }}
-                    className="font-bold text-[#7C5CFF] hover:underline"
+                    className="font-bold text-[#F2B84B] hover:underline"
                   >
                     {selectedBulkCount === bulkItems.filter((i) => !i.error).length
                       ? 'Unselect All'
@@ -550,11 +550,11 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                   </button>
                   <span className="text-slate-400">·</span>
                   <label className="inline-flex items-center gap-1.5 font-semibold">
-                    <span className="text-slate-500 dark:text-[#949BB0]">Density</span>
+                    <span className="text-slate-500 dark:text-[#B0A894]">Density</span>
                     <select
                       value={bulkKeyframes}
                       onChange={(e) => setBulkKeyframes(Number(e.target.value))}
-                      className="px-2 py-1 rounded-lg bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                      className="px-2 py-1 rounded-lg bg-white dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
                     >
                       {KEYFRAME_DENSITIES.map((d) => (
                         <option key={d.count} value={d.count}>
@@ -568,7 +568,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                       type="checkbox"
                       checked={bulkLockFacing}
                       onChange={(e) => setBulkLockFacing(e.target.checked)}
-                      className="accent-[#7C5CFF]"
+                      className="accent-[#F2B84B]"
                     />
                     <span>Lock Forward Facing</span>
                   </label>
@@ -580,14 +580,14 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                       type="checkbox"
                       checked={autoCategorize}
                       onChange={(e) => setAutoCategorize(e.target.checked)}
-                      className="accent-[#7C5CFF]"
+                      className="accent-[#F2B84B]"
                     />
                     <span>Auto-Guess Category</span>
                   </label>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                  <span className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                     Arm Trim {bulkSpreadDeg > 0 ? '+' : ''}
                     {bulkSpreadDeg}°
                   </span>
@@ -598,7 +598,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                     step={1}
                     value={bulkSpreadDeg}
                     onChange={(e) => setBulkSpreadDeg(Number(e.target.value))}
-                    className="w-24 accent-[#7C5CFF]"
+                    className="w-24 accent-[#F2B84B]"
                   />
                   <button
                     type="button"
@@ -620,8 +620,8 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                         item.error
                           ? 'bg-[#F2545B]/5 opacity-75'
                           : item.selected
-                          ? 'bg-white dark:bg-[#171A23]'
-                          : 'bg-slate-50/70 dark:bg-[#12151E]/60 opacity-65'
+                          ? 'bg-white dark:bg-[#162922]'
+                          : 'bg-slate-50/70 dark:bg-[#11241E]/60 opacity-65'
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -630,7 +630,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                           disabled={Boolean(item.error)}
                           checked={item.selected}
                           onChange={(e) => updateBulkItem(item.id, { selected: e.target.checked })}
-                          className="accent-[#7C5CFF] w-4 h-4 shrink-0"
+                          className="accent-[#F2B84B] w-4 h-4 shrink-0"
                         />
                         <div className="min-w-0 flex-1 space-y-0.5">
                           <input
@@ -638,9 +638,9 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                             disabled={Boolean(item.error)}
                             value={item.name}
                             onChange={(e) => updateBulkItem(item.id, { name: e.target.value })}
-                            className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-transparent focus:border-[#7C5CFF] text-xs font-bold"
+                            className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] border border-transparent focus:border-[#F2B84B] text-xs font-bold"
                           />
-                          <div className="text-[10px] text-slate-500 dark:text-[#949BB0] truncate pl-0.5">
+                          <div className="text-[10px] text-slate-500 dark:text-[#B0A894] truncate pl-0.5">
                             {item.error ? (
                               <span className="text-[#F2545B] font-semibold">{item.error}</span>
                             ) : (
@@ -663,7 +663,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                               })
                             }
                             aria-label="Category"
-                            className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] text-[11px] font-bold"
+                            className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] border border-slate-200/70 dark:border-white/[0.08] text-[11px] font-bold"
                           >
                             {MOTION_LIBRARY_CATEGORIES.map((c) => (
                               <option key={c.id} value={c.id}>
@@ -680,7 +680,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                               })
                             }
                             aria-label="Slot"
-                            className="w-32 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] text-[11px] font-semibold"
+                            className="w-32 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] border border-slate-200/70 dark:border-white/[0.08] text-[11px] font-semibold"
                           >
                             {slotOptions.map((opt) => (
                               <option key={opt.slot} value={opt.slot}>
@@ -695,7 +695,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                             className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
                               item.loop
                                 ? 'border-[#20B46A]/40 bg-[#20B46A]/12 text-[#16A34A] dark:text-[#4ADE80]'
-                                : 'border-slate-200 dark:border-white/10 text-slate-500 dark:text-[#949BB0]'
+                                : 'border-slate-200 dark:border-white/10 text-slate-500 dark:text-[#B0A894]'
                             }`}
                           >
                             {item.loop ? 'Loop' : 'One-shot'}
@@ -711,8 +711,8 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                             }
                             className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
                               item.upperBodyFriendly
-                                ? 'border-[#06B6D4]/40 bg-[#06B6D4]/12 text-[#0891B2] dark:text-[#22D3EE]'
-                                : 'border-slate-200 dark:border-white/10 text-slate-500 dark:text-[#949BB0]'
+                                ? 'border-[#E0A83A]/40 bg-[#E0A83A]/12 text-[#E0A83A] dark:text-[#E0A83A]'
+                                : 'border-slate-200 dark:border-white/10 text-slate-500 dark:text-[#B0A894]'
                             }`}
                           >
                             Upper
@@ -729,7 +729,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
           {/* SINGLE CLIP FORM */}
           {mode === 'single' && source && (
             <>
-              <div className="rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#11241E] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 size={14} className="text-[#20B46A] shrink-0" />
                   <span className="font-semibold">
@@ -737,13 +737,13 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                       ? 'Embedded GLB Clip Source'
                       : `${source.format.toUpperCase()} Armature`}
                   </span>
-                  <span className="text-slate-500 dark:text-[#949BB0]">
+                  <span className="text-slate-500 dark:text-[#B0A894]">
                     · {mappedRoleCount} humanoid roles mapped · Source arms{' '}
                     {Math.round(source.sourceArmAngleFromDownDeg)}°
                   </span>
                 </div>
                 {activeDiag && (
-                  <span className="font-mono text-[11px] text-slate-600 dark:text-[#A5AEC4]">
+                  <span className="font-mono text-[11px] text-slate-600 dark:text-[#C4BBA5]">
                     {activeDiag.duration}s · {activeDiag.trackCount} tracks
                   </span>
                 )}
@@ -751,13 +751,13 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
 
               {source.clips.length > 1 && (
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#A5AEC4]">
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4BBA5]">
                     Animation Clip
                   </label>
                   <select
                     value={selectedClipIdx}
                     onChange={(e) => applyClipSelection(source, Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold"
                   >
                     {source.diagnostics.map((d, i) => (
                       <option key={`${d.name}_${i}`} value={i}>
@@ -770,7 +770,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#A5AEC4]">
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4BBA5]">
                     Move Name
                   </label>
                   <input
@@ -778,17 +778,17 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                     value={moveName}
                     onChange={(e) => setMoveName(e.target.value)}
                     placeholder="e.g. Swagger Walk"
-                    className="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#A5AEC4]">
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4BBA5]">
                     Library Category
                   </label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as MotionLibraryCategory)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold"
                   >
                     {MOTION_LIBRARY_CATEGORIES.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -798,13 +798,13 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#A5AEC4]">
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4BBA5]">
                     Action Slot
                   </label>
                   <select
                     value={slot}
                     onChange={(e) => setSlot(e.target.value as CustomClipSlot)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold"
+                    className="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold"
                   >
                     {slotOptions.map((opt) => (
                       <option key={opt.slot} value={opt.slot}>
@@ -816,7 +816,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-[#A5AEC4]">
+                <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-[#C4BBA5]">
                   <span>Timeline Keyframe Density</span>
                   <span>Preserves peaks &amp; contact poses</span>
                 </div>
@@ -830,8 +830,8 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                         onClick={() => setTargetKeyframes(opt.count)}
                         className={`p-2 rounded-xl border text-left transition-colors ${
                           active
-                            ? 'border-[#7C5CFF] bg-[#7C5CFF]/12 text-slate-900 dark:text-white'
-                            : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E] text-slate-600 dark:text-[#949BB0]'
+                            ? 'border-[#F2B84B] bg-[#F2B84B]/12 text-slate-900 dark:text-white'
+                            : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#11241E] text-slate-600 dark:text-[#B0A894]'
                         }`}
                       >
                         <div className="text-xs font-bold">{opt.label}</div>
@@ -842,14 +842,14 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E] p-3.5 space-y-3">
+              <div className="rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#11241E] p-3.5 space-y-3">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold">
                   <label className="inline-flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={universalLibrary}
                       onChange={(e) => setUniversalLibrary(e.target.checked)}
-                      className="accent-[#7C5CFF] w-4 h-4"
+                      className="accent-[#F2B84B] w-4 h-4"
                     />
                     <span>Universal Rig Fit (SDF + all GLBs)</span>
                   </label>
@@ -858,7 +858,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                       type="checkbox"
                       checked={loop}
                       onChange={(e) => setLoop(e.target.checked)}
-                      className="accent-[#7C5CFF] w-4 h-4"
+                      className="accent-[#F2B84B] w-4 h-4"
                     />
                     <span>Seamless Loop</span>
                   </label>
@@ -867,7 +867,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                       type="checkbox"
                       checked={fitArmRestPose}
                       onChange={(e) => setFitArmRestPose(e.target.checked)}
-                      className="accent-[#7C5CFF] w-4 h-4"
+                      className="accent-[#F2B84B] w-4 h-4"
                     />
                     <span>Auto-Fit T-Pose ↔ A-Pose Arms</span>
                   </label>
@@ -876,7 +876,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                       type="checkbox"
                       checked={upperBodyFriendly}
                       onChange={(e) => setUpperBodyFriendly(e.target.checked)}
-                      className="accent-[#7C5CFF] w-4 h-4"
+                      className="accent-[#F2B84B] w-4 h-4"
                     />
                     <span>Upper-Body Walk Blend</span>
                   </label>
@@ -885,7 +885,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                       type="checkbox"
                       checked={lockForwardFacing}
                       onChange={(e) => setLockForwardFacing(e.target.checked)}
-                      className="accent-[#7C5CFF] w-4 h-4"
+                      className="accent-[#F2B84B] w-4 h-4"
                     />
                     <span>Lock Forward Facing</span>
                   </label>
@@ -893,7 +893,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
 
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-[11px] font-semibold">
-                    <span className="text-slate-600 dark:text-[#A5AEC4]">
+                    <span className="text-slate-600 dark:text-[#C4BBA5]">
                       Shoulder Width Trim (prevent hip clipping on stylized characters)
                     </span>
                     <span className="font-mono tabular-nums">
@@ -908,7 +908,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                     step={1}
                     value={armSpreadAdjustDeg}
                     onChange={(e) => setArmSpreadAdjustDeg(Number(e.target.value))}
-                    className="w-full accent-[#7C5CFF]"
+                    className="w-full accent-[#F2B84B]"
                   />
                 </div>
               </div>
@@ -917,8 +917,8 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 flex items-center justify-between gap-2 px-5 py-3.5 border-t border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#12151E]">
-          <span className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-5 py-3.5 border-t border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#11241E]">
+          <span className="text-[11px] text-slate-500 dark:text-[#B0A894]">
             {mode === 'bulk'
               ? `${selectedBulkCount} motion${selectedBulkCount === 1 ? '' : 's'} ready · normalized for SDF & GLB rigs`
               : 'Universal normalization keeps arms clean across every character'}
@@ -927,7 +927,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-[#A5AEC4] hover:bg-slate-200/70 dark:hover:bg-[#1F2430]"
+              className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-[#C4BBA5] hover:bg-slate-200/70 dark:hover:bg-[#1C352D]"
             >
               Cancel
             </button>
@@ -936,7 +936,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                 type="button"
                 disabled={selectedBulkCount === 0 || bulkConverting || loading}
                 onClick={() => void handleConfirmBulk()}
-                className="px-4 py-2 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] disabled:opacity-40 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
+                className="px-4 py-2 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] disabled:opacity-40 text-[#0e1d18] text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
               >
                 <Sparkles size={13} />
                 <span>
@@ -950,7 +950,7 @@ export const MixamoImportModal: React.FC<MixamoImportModalProps> = ({
                 type="button"
                 disabled={!source || loading}
                 onClick={handleConfirmSingle}
-                className="px-4 py-2 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] disabled:opacity-40 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
+                className="px-4 py-2 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] disabled:opacity-40 text-[#0e1d18] text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
               >
                 <Sparkles size={13} />
                 <span>Load onto Timeline</span>

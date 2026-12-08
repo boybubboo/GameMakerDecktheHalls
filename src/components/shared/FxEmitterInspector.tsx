@@ -46,8 +46,8 @@ const SliderRow: React.FC<SliderRowProps> = ({
 }) => (
   <div className="space-y-1">
     <div className="flex items-center justify-between text-[11px] font-semibold">
-      <span className="text-slate-700 dark:text-[#C8D0E4]">{label}</span>
-      <span className="font-mono tabular-nums text-slate-500 dark:text-[#949BB0]">
+      <span className="text-slate-700 dark:text-[#E1DBCB]">{label}</span>
+      <span className="font-mono tabular-nums text-slate-500 dark:text-[#B0A894]">
         {decimals === 0 ? Math.round(value) : value.toFixed(decimals)}
         {unit}
       </span>
@@ -59,7 +59,7 @@ const SliderRow: React.FC<SliderRowProps> = ({
       step={step}
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
-      className="w-full accent-[#7C5CFF]"
+      className="w-full accent-[#F2B84B]"
     />
   </div>
 );
@@ -144,7 +144,7 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
           className={`px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap ${
             cfg.enabled
               ? 'bg-[#20B46A] text-white'
-              : 'bg-slate-200 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+              : 'bg-slate-200 dark:bg-[#1C352D] text-slate-600 dark:text-[#B0A894]'
           }`}
         >
           <Power size={11} />
@@ -160,7 +160,7 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
             if (!cfg.enabled) patchFx({ enabled: true }, false);
             onTriggerBurst(entity.id);
           }}
-          className="flex-1 py-1.5 px-3 rounded-lg bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+          className="flex-1 py-1.5 px-3 rounded-lg bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
         >
           <Zap size={12} />
           <span>
@@ -185,7 +185,7 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
             className={`p-1.5 rounded-lg transition-colors ${
               savedFlash
                 ? 'bg-[#20B46A] text-white'
-                : 'bg-slate-100 dark:bg-[#1F2430] hover:bg-[#7C5CFF]/15 hover:text-[#7C5CFF] text-slate-600 dark:text-[#C8D0E4]'
+                : 'bg-slate-100 dark:bg-[#1C352D] hover:bg-[#F2B84B]/15 hover:text-[#F2B84B] text-slate-600 dark:text-[#E1DBCB]'
             }`}
           >
             {savedFlash ? <Check size={13} /> : <BookmarkPlus size={13} />}
@@ -195,7 +195,7 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
           type="button"
           onClick={() => applyPreset(cfg.preset)}
           title="Reset parameters to preset defaults"
-          className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-slate-600 dark:text-[#C8D0E4]"
+          className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#24473B] text-slate-600 dark:text-[#E1DBCB]"
         >
           <RotateCcw size={13} />
         </button>
@@ -203,13 +203,13 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
 
       {/* Grouped Preset Selector */}
       <div className="space-y-1.5">
-        <label className="block text-[11px] font-bold text-slate-500 dark:text-[#949BB0]">
+        <label className="block text-[11px] font-bold text-slate-500 dark:text-[#B0A894]">
           Effect Preset
         </label>
         <select
           value={cfg.preset}
           onChange={(e) => applyPreset(e.target.value as FxEmitterPresetId)}
-          className="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+          className="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
         >
           {CATEGORY_ORDER.map((cat) => (
             <optgroup key={cat} label={FX_CATEGORY_LABELS[cat]}>
@@ -221,7 +221,7 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
             </optgroup>
           ))}
         </select>
-        <p className="text-[11px] text-slate-500 dark:text-[#8E96AB] leading-snug">
+        <p className="text-[11px] text-slate-500 dark:text-[#ABA28E] leading-snug">
           {presetMeta.summary}
         </p>
       </div>
@@ -256,8 +256,8 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
         <div className="space-y-2.5 pt-2.5 border-t border-slate-200/60 dark:border-white/[0.06]">
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1 text-[11px] font-semibold">
-              <span className="text-slate-600 dark:text-[#A5AEC4]">Start Color</span>
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+              <span className="text-slate-600 dark:text-[#C4BBA5]">Start Color</span>
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
                 <input
                   type="color"
                   value={cfg.startColor}
@@ -268,8 +268,8 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
               </div>
             </label>
             <label className="space-y-1 text-[11px] font-semibold">
-              <span className="text-slate-600 dark:text-[#A5AEC4]">End Color</span>
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+              <span className="text-slate-600 dark:text-[#C4BBA5]">End Color</span>
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
                 <input
                   type="color"
                   value={cfg.endColor}
@@ -388,7 +388,7 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
       {isCustomMesh && (
         <div className="space-y-2.5 pt-2.5 border-t border-slate-200/60 dark:border-white/[0.06]">
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-bold text-slate-500 dark:text-[#949BB0]">
+            <label className="block text-[11px] font-bold text-slate-500 dark:text-[#B0A894]">
               Particle 3D Mesh / Object
             </label>
             <select
@@ -396,7 +396,7 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
               onChange={(e) =>
                 patchFx({ customMeshAssetId: e.target.value || undefined }, true)
               }
-              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
             >
               <option value="">Built-in 3D Leaf (Fallback)</option>
               {store.customAssets.map((asset) => (
@@ -408,7 +408,7 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
             <button
               type="button"
               onClick={() => store.setShowingAssetVault(true)}
-              className="w-full py-1.5 px-2.5 rounded-lg bg-[#7C5CFF]/12 hover:bg-[#7C5CFF]/20 text-[#7C5CFF] text-[11px] font-bold inline-flex items-center justify-center gap-1.5"
+              className="w-full py-1.5 px-2.5 rounded-lg bg-[#F2B84B]/12 hover:bg-[#F2B84B]/20 text-[#F2B84B] text-[11px] font-bold inline-flex items-center justify-center gap-1.5"
             >
               <Box size={12} />
               <span>Import / Pick Custom 3D Model</span>
@@ -418,8 +418,8 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
           {!cfg.customMeshAssetId && (
             <div className="grid grid-cols-2 gap-2">
               <label className="space-y-1 text-[11px] font-semibold">
-                <span className="text-slate-600 dark:text-[#A5AEC4]">Leaf Color A</span>
-                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+                <span className="text-slate-600 dark:text-[#C4BBA5]">Leaf Color A</span>
+                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
                   <input
                     type="color"
                     value={cfg.startColor}
@@ -430,8 +430,8 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
                 </div>
               </label>
               <label className="space-y-1 text-[11px] font-semibold">
-                <span className="text-slate-600 dark:text-[#A5AEC4]">Leaf Color B</span>
-                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+                <span className="text-slate-600 dark:text-[#C4BBA5]">Leaf Color B</span>
+                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
                   <input
                     type="color"
                     value={cfg.endColor}
@@ -556,8 +556,8 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
         <div className="space-y-2.5 pt-2.5 border-t border-slate-200/60 dark:border-white/[0.06]">
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1 text-[11px] font-semibold">
-              <span className="text-slate-600 dark:text-[#A5AEC4]">Foam Color</span>
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+              <span className="text-slate-600 dark:text-[#C4BBA5]">Foam Color</span>
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
                 <input
                   type="color"
                   value={cfg.startColor}
@@ -568,8 +568,8 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
               </div>
             </label>
             <label className="space-y-1 text-[11px] font-semibold">
-              <span className="text-slate-600 dark:text-[#A5AEC4]">Droplet Color</span>
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+              <span className="text-slate-600 dark:text-[#C4BBA5]">Droplet Color</span>
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
                 <input
                   type="color"
                   value={cfg.endColor}
@@ -655,8 +655,8 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
       {isLightning && (
         <div className="space-y-2.5 pt-2.5 border-t border-slate-200/60 dark:border-white/[0.06]">
           <label className="space-y-1 text-[11px] font-semibold block">
-            <span className="text-slate-600 dark:text-[#A5AEC4]">Glow Color</span>
-            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+            <span className="text-slate-600 dark:text-[#C4BBA5]">Glow Color</span>
+            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
               <input
                 type="color"
                 value={cfg.startColor}
@@ -679,14 +679,14 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
           />
 
           <div className="space-y-1">
-            <span className="text-[11px] font-semibold text-slate-700 dark:text-[#C8D0E4]">
+            <span className="text-[11px] font-semibold text-slate-700 dark:text-[#E1DBCB]">
               Target Direction Offset (X, Y, Z)
             </span>
             <div className="grid grid-cols-3 gap-1.5">
               {(['X', 'Y', 'Z'] as const).map((axis, idx) => (
                 <label
                   key={axis}
-                  className="flex flex-col gap-0.5 text-[10px] font-bold text-slate-500 dark:text-[#8E96AB]"
+                  className="flex flex-col gap-0.5 text-[10px] font-bold text-slate-500 dark:text-[#ABA28E]"
                 >
                   <span>{axis}</span>
                   <input
@@ -702,7 +702,7 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
                       next[idx] = Number(e.target.value) || 0;
                       patchFx({ targetOffset: next });
                     }}
-                    className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] font-mono text-xs tabular-nums"
+                    className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] font-mono text-xs tabular-nums"
                   />
                 </label>
               ))}
@@ -761,8 +761,8 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
       {isWeather && (
         <div className="space-y-2.5 pt-2.5 border-t border-slate-200/60 dark:border-white/[0.06]">
           <label className="space-y-1 text-[11px] font-semibold block">
-            <span className="text-slate-600 dark:text-[#A5AEC4]">Tint Color</span>
-            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+            <span className="text-slate-600 dark:text-[#C4BBA5]">Tint Color</span>
+            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
               <input
                 type="color"
                 value={cfg.startColor}
@@ -851,8 +851,8 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
         <div className="space-y-2.5 pt-2.5 border-t border-slate-200/60 dark:border-white/[0.06]">
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1 text-[11px] font-semibold">
-              <span className="text-slate-600 dark:text-[#A5AEC4]">Primary Color</span>
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+              <span className="text-slate-600 dark:text-[#C4BBA5]">Primary Color</span>
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
                 <input
                   type="color"
                   value={cfg.startColor}
@@ -863,8 +863,8 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
               </div>
             </label>
             <label className="space-y-1 text-[11px] font-semibold">
-              <span className="text-slate-600 dark:text-[#A5AEC4]">Accent / Wing</span>
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+              <span className="text-slate-600 dark:text-[#C4BBA5]">Accent / Wing</span>
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
                 <input
                   type="color"
                   value={cfg.endColor}
@@ -876,15 +876,15 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
             </label>
           </div>
 
-          <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.08] cursor-pointer">
-            <span className="text-xs font-bold text-slate-700 dark:text-[#D5DCF0]">
+          <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#11241E] border border-slate-200/70 dark:border-white/[0.08] cursor-pointer">
+            <span className="text-xs font-bold text-slate-700 dark:text-[#EAE6DB]">
               Glow / Emissive Aura
             </span>
             <input
               type="checkbox"
               checked={Boolean(cfg.glowEnabled)}
               onChange={(e) => patchFx({ glowEnabled: e.target.checked }, true)}
-              className="accent-[#7C5CFF] w-4 h-4"
+              className="accent-[#F2B84B] w-4 h-4"
             />
           </label>
 
@@ -914,8 +914,8 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
                     onClick={() => patchFx({ critterCount: opt.count }, true)}
                     className={`py-1 px-1.5 rounded-lg text-[10px] font-bold border transition-colors ${
                       cfg.critterCount === opt.count
-                        ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                        : 'bg-slate-100 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-[#A5AEC4] hover:border-[#7C5CFF]'
+                        ? 'bg-[#F2B84B] text-[#0e1d18] border-[#F2B84B]'
+                        : 'bg-slate-100 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-[#C4BBA5] hover:border-[#F2B84B]'
                     }`}
                   >
                     {opt.label}
@@ -925,7 +925,7 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
 
               {/* Flight Pattern Selector */}
               <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#A5AEC4]">
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-[#C4BBA5]">
                   Flight Formation / Pattern
                 </label>
                 <select
@@ -933,7 +933,7 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
                   onChange={(e) =>
                     patchFx({ flightPattern: e.target.value as BirdFlightPattern }, true)
                   }
-                  className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                  className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
                 >
                   <option value="vFormation">V-Formation (Migrating)</option>
                   <option value="flock">Cohesive Flock</option>
@@ -944,7 +944,7 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
 
               {/* Random vs Directional Path */}
               <div className="space-y-1">
-                <span className="block text-[11px] font-bold text-slate-600 dark:text-[#A5AEC4]">
+                <span className="block text-[11px] font-bold text-slate-600 dark:text-[#C4BBA5]">
                   Flight Direction
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -962,8 +962,8 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
                         onClick={() => patchFx({ flightMode: mode.id }, true)}
                         className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border transition-colors ${
                           active
-                            ? 'bg-[#7C5CFF] text-white border-[#7C5CFF]'
-                            : 'bg-slate-100 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-[#A5AEC4]'
+                            ? 'bg-[#F2B84B] text-[#0e1d18] border-[#F2B84B]'
+                            : 'bg-slate-100 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-[#C4BBA5]'
                         }`}
                       >
                         {mode.label}
@@ -987,15 +987,15 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
               )}
 
               {/* Occasional Landing */}
-              <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.08] cursor-pointer">
-                <span className="text-xs font-bold text-slate-700 dark:text-[#D5DCF0]">
+              <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#11241E] border border-slate-200/70 dark:border-white/[0.08] cursor-pointer">
+                <span className="text-xs font-bold text-slate-700 dark:text-[#EAE6DB]">
                   Land Occasionally
                 </span>
                 <input
                   type="checkbox"
                   checked={Boolean(cfg.landingEnabled)}
                   onChange={(e) => patchFx({ landingEnabled: e.target.checked }, true)}
-                  className="accent-[#7C5CFF] w-4 h-4"
+                  className="accent-[#F2B84B] w-4 h-4"
                 />
               </label>
 
@@ -1077,29 +1077,29 @@ export const FxEmitterInspector: React.FC<FxEmitterInspectorProps> = ({
         <div className="space-y-2.5 pt-2.5 border-t border-slate-200/60 dark:border-white/[0.06]">
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1 text-[11px] font-semibold">
-              <span className="text-slate-600 dark:text-[#A5AEC4]">Core / Primary Color</span>
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+              <span className="text-slate-600 dark:text-[#C4BBA5]">Core / Primary Color</span>
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
                 <input
                   type="color"
                   value={cfg.startColor}
                   onChange={(e) => patchFx({ startColor: e.target.value })}
                   className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0"
                 />
-                <span className="font-mono text-[10px] uppercase text-slate-600 dark:text-[#C8D0E4]">
+                <span className="font-mono text-[10px] uppercase text-slate-600 dark:text-[#E1DBCB]">
                   {cfg.startColor}
                 </span>
               </div>
             </label>
             <label className="space-y-1 text-[11px] font-semibold">
-              <span className="text-slate-600 dark:text-[#A5AEC4]">Rim / Accent Color</span>
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+              <span className="text-slate-600 dark:text-[#C4BBA5]">Rim / Accent Color</span>
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
                 <input
                   type="color"
                   value={cfg.endColor}
                   onChange={(e) => patchFx({ endColor: e.target.value })}
                   className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0"
                 />
-                <span className="font-mono text-[10px] uppercase text-slate-600 dark:text-[#C8D0E4]">
+                <span className="font-mono text-[10px] uppercase text-slate-600 dark:text-[#E1DBCB]">
                   {cfg.endColor}
                 </span>
               </div>

@@ -90,17 +90,17 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
           <button
             type="button"
             onClick={onBackToGlobal}
-            className="text-[10.5px] font-bold text-slate-500 hover:text-slate-900 dark:text-[#949BB0] dark:hover:text-white whitespace-nowrap"
+            className="text-[10.5px] font-bold text-slate-500 hover:text-slate-900 dark:text-[#A9AE9A] dark:hover:text-white whitespace-nowrap"
           >
             Done
           </button>
         </div>
-        <p className="text-[11px] text-slate-500 dark:text-[#949BB0] leading-snug">{subtitle}</p>
+        <p className="text-[11px] text-slate-500 dark:text-[#A9AE9A] leading-snug">{subtitle}</p>
         <div className="flex items-center gap-1.5 pt-0.5">
           <button
             type="button"
             onClick={onCopyToOtherSection}
-            className="flex-1 py-1.5 px-2 rounded-lg bg-[#7C5CFF]/15 hover:bg-[#7C5CFF]/25 text-[#7C5CFF] text-[10.5px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap"
+            className="flex-1 py-1.5 px-2 rounded-lg bg-[#F2B84B]/15 hover:bg-[#F2B84B]/25 text-[#F2B84B] text-[10.5px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap"
           >
             <Copy size={10} />
             <span>{section === 'topBar' ? 'Copy to Prompts' : 'Copy to Top Bar'}</span>
@@ -110,7 +110,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
             disabled={!hasOverrides}
             onClick={onResetToTheme}
             title="Clear custom overrides so this section inherits the active HUD theme"
-            className="py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#272D3C] text-[10.5px] font-bold text-slate-600 dark:text-[#949BB0] inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40"
+            className="py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-[10.5px] font-bold text-slate-600 dark:text-[#A9AE9A] inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40"
           >
             <RotateCcw size={10} />
             <span>Sync Theme</span>
@@ -120,7 +120,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
 
       <div className="flex-1 overflow-y-auto maker-scroll p-4 space-y-4">
         {/* Visibility Toggles */}
-        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
+        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1E3A31] space-y-2">
           <FieldLabel text="Visibility & Badges" />
           {section === 'topBar' ? (
             <label className="flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer">
@@ -134,7 +134,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                     showTopBar: e.target.checked,
                   }))
                 }
-                className="accent-[#7C5CFF] w-4 h-4"
+                className="accent-[#F2B84B] w-4 h-4"
               />
             </label>
           ) : (
@@ -149,7 +149,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                     showControlHints: e.target.checked,
                   }))
                 }
-                className="accent-[#7C5CFF] w-4 h-4"
+                className="accent-[#F2B84B] w-4 h-4"
               />
             </label>
           )}
@@ -164,7 +164,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                   showKeycapBadges: e.target.checked,
                 }))
               }
-              className="accent-[#7C5CFF] w-4 h-4"
+              className="accent-[#F2B84B] w-4 h-4"
             />
           </label>
         </div>
@@ -190,8 +190,8 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                   }
                   className={`p-1.5 rounded-xl border text-left transition-colors ${
                     active
-                      ? 'border-[#7C5CFF] bg-[#7C5CFF]/15'
-                      : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1F2430] hover:border-[#7C5CFF]/40'
+                      ? 'border-[#F2B84B] bg-[#F2B84B]/15'
+                      : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#1E3A31] hover:border-[#F2B84B]/40'
                   }`}
                 >
                   <div
@@ -221,7 +221,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
               return (
                 <label
                   key={key}
-                  className="flex flex-col items-center gap-1 p-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] cursor-pointer"
+                  className="flex flex-col items-center gap-1 p-1.5 rounded-xl bg-slate-100 dark:bg-[#1E3A31] cursor-pointer"
                 >
                   <input
                     type="color"
@@ -235,7 +235,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                     }
                     className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent"
                   />
-                  <span className="text-[9.5px] font-bold text-slate-600 dark:text-[#949BB0]">
+                  <span className="text-[9.5px] font-bold text-slate-600 dark:text-[#A9AE9A]">
                     {label}
                   </span>
                 </label>
@@ -262,8 +262,8 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                   }
                   className={`py-1.5 px-1 rounded-lg text-[10px] font-bold border truncate transition-colors ${
                     active
-                      ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 text-[#7C5CFF]'
-                      : 'border-transparent bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                      ? 'border-[#F2B84B] bg-[#F2B84B]/15 text-[#F2B84B]'
+                      : 'border-transparent bg-slate-100 dark:bg-[#1E3A31] text-slate-600 dark:text-[#A9AE9A]'
                   }`}
                 >
                   {sh.label}
@@ -287,8 +287,8 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                   }
                   className={`py-1 px-1.5 rounded-lg text-[10px] font-bold border truncate ${
                     active
-                      ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 text-[#7C5CFF]'
-                      : 'border-transparent bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                      ? 'border-[#F2B84B] bg-[#F2B84B]/15 text-[#F2B84B]'
+                      : 'border-transparent bg-slate-100 dark:bg-[#1E3A31] text-slate-600 dark:text-[#A9AE9A]'
                   }`}
                 >
                   {bs.label}
@@ -315,7 +315,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                   false
                 )
               }
-              className="w-full accent-[#7C5CFF]"
+              className="w-full accent-[#F2B84B]"
             />
           </label>
 
@@ -337,7 +337,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                   false
                 )
               }
-              className="w-full accent-[#7C5CFF]"
+              className="w-full accent-[#F2B84B]"
             />
           </label>
 
@@ -359,7 +359,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                   false
                 )
               }
-              className="w-full accent-[#7C5CFF]"
+              className="w-full accent-[#F2B84B]"
             />
           </label>
 
@@ -383,7 +383,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                   false
                 )
               }
-              className="w-full accent-[#7C5CFF]"
+              className="w-full accent-[#F2B84B]"
             />
           </label>
 
@@ -408,7 +408,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                     false
                   )
                 }
-                className="w-full accent-[#7C5CFF]"
+                className="w-full accent-[#F2B84B]"
               />
             </label>
             <label className="block space-y-1">
@@ -431,7 +431,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                     false
                   )
                 }
-                className="w-full accent-[#7C5CFF]"
+                className="w-full accent-[#F2B84B]"
               />
             </label>
           </div>
@@ -446,7 +446,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
               disabled={loadingCustomFont}
               onClick={onTriggerLoadFont}
               title="Load a .ttf, .otf, .woff, or .woff2 typeface into the list"
-              className="px-2 py-1 rounded-lg bg-[#7C5CFF]/15 hover:bg-[#7C5CFF]/25 text-[#7C5CFF] text-[10.5px] font-bold inline-flex items-center gap-1 transition-colors disabled:opacity-50"
+              className="px-2 py-1 rounded-lg bg-[#F2B84B]/15 hover:bg-[#F2B84B]/25 text-[#F2B84B] text-[10.5px] font-bold inline-flex items-center gap-1 transition-colors disabled:opacity-50"
             >
               <Upload size={11} />
               <span>{loadingCustomFont ? 'Loading...' : 'Load Font'}</span>
@@ -462,7 +462,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                   fontFamily: e.target.value as ChatFontId,
                 }))
               }
-              className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+              className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1E3A31] text-xs font-semibold"
             >
               {customFonts.length > 0 && (
                 <optgroup label="Loaded Custom Typefaces">
@@ -513,7 +513,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                         fontSize: undefined,
                       }));
                     }}
-                    className="text-[10px] font-bold text-[#7C5CFF] hover:underline"
+                    className="text-[10px] font-bold text-[#F2B84B] hover:underline"
                   >
                     Auto
                   </button>
@@ -533,7 +533,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                   false
                 )
               }
-              className="w-full accent-[#7C5CFF]"
+              className="w-full accent-[#F2B84B]"
             />
           </label>
 
@@ -556,7 +556,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                         letterSpacing: 0,
                       }));
                     }}
-                    className="text-[10px] font-bold text-[#7C5CFF] hover:underline"
+                    className="text-[10px] font-bold text-[#F2B84B] hover:underline"
                   >
                     Reset
                   </button>
@@ -576,7 +576,7 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
                   false
                 )
               }
-              className="w-full accent-[#7C5CFF]"
+              className="w-full accent-[#F2B84B]"
             />
           </label>
 
@@ -591,8 +591,8 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
               }
               className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border transition-colors whitespace-nowrap ${
                 el.uppercase
-                  ? 'bg-[#7C5CFF] border-[#7C5CFF] text-white'
-                  : 'bg-slate-100 dark:bg-[#1F2430] border-transparent text-slate-600 dark:text-[#949BB0]'
+                  ? 'bg-[#F2B84B] border-[#F2B84B] text-white'
+                  : 'bg-slate-100 dark:bg-[#1E3A31] border-transparent text-slate-600 dark:text-[#A9AE9A]'
               }`}
             >
               ALL CAPS
@@ -607,8 +607,8 @@ export const HudChromeInspector: React.FC<HudChromeInspectorProps> = ({
               }
               className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border transition-colors whitespace-nowrap ${
                 el.textGlow
-                  ? 'bg-[#7C5CFF] border-[#7C5CFF] text-white'
-                  : 'bg-slate-100 dark:bg-[#1F2430] border-transparent text-slate-600 dark:text-[#949BB0]'
+                  ? 'bg-[#F2B84B] border-[#F2B84B] text-white'
+                  : 'bg-slate-100 dark:bg-[#1E3A31] border-transparent text-slate-600 dark:text-[#A9AE9A]'
               }`}
             >
               Text Glow

@@ -161,7 +161,7 @@ export const InventoryStudioModal: React.FC<{
       id,
       name: 'New Relic',
       category: 'consumable',
-      colorHex: '#A855F7',
+      colorHex: '#F2B84B',
       icon: 'sparkles',
       meshKind: 'potion',
       description: 'Custom adventure item created for your world.',
@@ -260,11 +260,11 @@ export const InventoryStudioModal: React.FC<{
       onClick={onClose}
     >
       <div
-        className="w-full max-w-5xl max-h-[90vh] flex flex-col rounded-2xl bg-[#111520] text-[#F1F5F9] border border-white/12 shadow-2xl overflow-hidden"
+        className="w-full max-w-5xl max-h-[90vh] flex flex-col rounded-2xl bg-[#10261F] text-[#F8F6F2] border border-white/12 shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Bar */}
-        <header className="px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-[#161B29]">
+        <header className="px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-[#142F26]">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-[#20B46A]/18 border border-[#20B46A]/35 flex items-center justify-center text-[#20B46A]">
               <Backpack size={18} />
@@ -273,7 +273,7 @@ export const InventoryStudioModal: React.FC<{
               <h2 className="text-sm font-extrabold tracking-tight">
                 Inventory &amp; Item Maker
               </h2>
-              <p className="text-[11px] text-[#94A3B8]">
+              <p className="text-[11px] text-[#B8AD94]">
                 Tailor categories, item readouts, keybinds, recipes, and world harvestables for {currentProject.name}
               </p>
             </div>
@@ -287,7 +287,7 @@ export const InventoryStudioModal: React.FC<{
                   createDefaultInventoryConfig()
                 )
               }
-              className="px-2.5 py-1.5 rounded-lg bg-white/6 hover:bg-white/12 text-[11px] font-bold text-[#CBD5E1] inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="px-2.5 py-1.5 rounded-lg bg-white/6 hover:bg-white/12 text-[11px] font-bold text-[#E1DACB] inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <RotateCcw size={12} />
               <span>Reset Defaults</span>
@@ -295,7 +295,7 @@ export const InventoryStudioModal: React.FC<{
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-lg bg-white/8 hover:bg-white/15 flex items-center justify-center text-[#CBD5E1]"
+              className="w-8 h-8 rounded-lg bg-white/8 hover:bg-white/15 flex items-center justify-center text-[#E1DACB]"
               aria-label="Close Inventory &amp; Item Maker"
             >
               <X size={16} />
@@ -304,7 +304,7 @@ export const InventoryStudioModal: React.FC<{
         </header>
 
         {/* Sub-nav Tabs */}
-        <div className="px-5 py-2.5 border-b border-white/8 bg-[#131824] flex flex-wrap items-center gap-1.5">
+        <div className="px-5 py-2.5 border-b border-white/8 bg-[#122A22] flex flex-wrap items-center gap-1.5">
           {(
             [
               { id: 'panel', label: 'Panel & Categories', icon: Layers },
@@ -322,8 +322,8 @@ export const InventoryStudioModal: React.FC<{
                 onClick={() => setTab(t.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'text-[#94A3B8] hover:text-white hover:bg-white/6'
+                    ? 'bg-[#F2B84B] text-[#0e1d18]'
+                    : 'text-[#B8AD94] hover:text-white hover:bg-white/6'
                 }`}
               >
                 <Icon size={13} />
@@ -338,13 +338,13 @@ export const InventoryStudioModal: React.FC<{
           {tab === 'panel' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div className="lg:col-span-5 space-y-4">
-                <div className="p-4 rounded-xl bg-[#161C2B] border border-white/8 space-y-3">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#94A3B8]">
+                <div className="p-4 rounded-xl bg-[#143127] border border-white/8 space-y-3">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#B8AD94]">
                     Popup Window &amp; Keybind
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-semibold text-[#CBD5E1]">
+                    <label className="text-[11px] font-semibold text-[#E1DACB]">
                       Panel Title (use {'{heroName}'} for character name)
                     </label>
                     <input
@@ -356,12 +356,12 @@ export const InventoryStudioModal: React.FC<{
                           panelTitle: e.target.value,
                         }))
                       }
-                      className="w-full px-3 py-2 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-semibold"
+                      className="w-full px-3 py-2 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-semibold"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-semibold text-[#CBD5E1]">
+                    <label className="text-[11px] font-semibold text-[#E1DACB]">
                       Subtitle / Prompt
                     </label>
                     <input
@@ -373,13 +373,13 @@ export const InventoryStudioModal: React.FC<{
                           panelSubtitle: e.target.value,
                         }))
                       }
-                      className="w-full px-3 py-2 rounded-lg bg-[#0E131E] border border-white/10 text-xs"
+                      className="w-full px-3 py-2 rounded-lg bg-[#0E231C] border border-white/10 text-xs"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-semibold text-[#CBD5E1] flex items-center gap-1.5">
-                      <Keyboard size={13} className="text-[#7C5CFF]" />
+                    <label className="text-[11px] font-semibold text-[#E1DACB] flex items-center gap-1.5">
+                      <Keyboard size={13} className="text-[#F2B84B]" />
                       <span>Open / Close Hotkey</span>
                     </label>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -388,8 +388,8 @@ export const InventoryStudioModal: React.FC<{
                         onClick={() => setCapturingKey(true)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-extrabold border transition-colors ${
                           capturingKey
-                            ? 'bg-[#7C5CFF] border-[#7C5CFF] text-white animate-pulse'
-                            : 'bg-[#0E131E] border-white/15 text-white hover:border-[#7C5CFF]'
+                            ? 'bg-[#F2B84B] border-[#F2B84B] text-[#0e1d18] animate-pulse'
+                            : 'bg-[#0E231C] border-white/15 text-white hover:border-[#F2B84B]'
                         }`}
                       >
                         {capturingKey
@@ -409,7 +409,7 @@ export const InventoryStudioModal: React.FC<{
                           className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border ${
                             config.toggleKey === qk.code
                               ? 'bg-[#20B46A]/20 border-[#20B46A] text-[#4ADE80]'
-                              : 'bg-[#0E131E] border-white/10 text-[#94A3B8] hover:text-white'
+                              : 'bg-[#0E231C] border-white/10 text-[#B8AD94] hover:text-white'
                           }`}
                         >
                           {qk.label}
@@ -430,7 +430,7 @@ export const InventoryStudioModal: React.FC<{
                             allowMixWorkbench: e.target.checked,
                           }))
                         }
-                        className="accent-[#7C5CFF] w-4 h-4"
+                        className="accent-[#F2B84B] w-4 h-4"
                       />
                     </label>
                     {config.allowMixWorkbench && (
@@ -445,7 +445,7 @@ export const InventoryStudioModal: React.FC<{
                             }))
                           }
                           placeholder="Workbench title"
-                          className="px-2.5 py-1.5 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-semibold"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-semibold"
                         />
                         <input
                           type="text"
@@ -457,7 +457,7 @@ export const InventoryStudioModal: React.FC<{
                             }))
                           }
                           placeholder="Mix button label"
-                          className="px-2.5 py-1.5 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-semibold"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-semibold"
                         />
                       </div>
                     )}
@@ -469,17 +469,17 @@ export const InventoryStudioModal: React.FC<{
               <div className="lg:col-span-7 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#94A3B8]">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#B8AD94]">
                       Custom Inventory Categories &amp; Contextual Stat Labels
                     </h3>
-                    <p className="text-[11px] text-[#64748B]">
+                    <p className="text-[11px] text-[#698678]">
                       Adapt tabs &amp; readout labels to match your genre (e.g. Weapons, Apparel, Herbs &amp; Alchemy, Relics)
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={handleAddCategory}
-                    className="px-3 py-1.5 rounded-lg bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                    className="px-3 py-1.5 rounded-lg bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                   >
                     <Plus size={13} />
                     <span>Add Category</span>
@@ -490,7 +490,7 @@ export const InventoryStudioModal: React.FC<{
                   {config.categories.map((cat) => (
                     <div
                       key={cat.id}
-                      className="p-3.5 rounded-xl bg-[#161C2B] border border-white/8 space-y-2.5"
+                      className="p-3.5 rounded-xl bg-[#143127] border border-white/8 space-y-2.5"
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <input
@@ -499,7 +499,7 @@ export const InventoryStudioModal: React.FC<{
                           onChange={(e) =>
                             updateCategory(cat.id, (c) => ({ ...c, label: e.target.value }))
                           }
-                          className="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-bold"
+                          className="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-bold"
                         />
                         <select
                           value={cat.statProfile}
@@ -509,7 +509,7 @@ export const InventoryStudioModal: React.FC<{
                               statProfile: e.target.value as InventoryStatProfile,
                             }))
                           }
-                          className="px-2.5 py-1.5 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-semibold"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-semibold"
                           title="Contextual inspector layout for items in this category"
                         >
                           <option value="auto">Auto by Item Type</option>
@@ -524,7 +524,7 @@ export const InventoryStudioModal: React.FC<{
                           <button
                             type="button"
                             onClick={() => deleteCategory(cat.id)}
-                            className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#F2545B] hover:bg-white/6"
+                            className="p-1.5 rounded-lg text-[#B8AD94] hover:text-[#F2545B] hover:bg-white/6"
                             title="Delete category"
                           >
                             <Trash2 size={14} />
@@ -534,7 +534,7 @@ export const InventoryStudioModal: React.FC<{
 
                       {cat.id !== 'all' && (
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[10px] font-bold text-[#64748B] mr-1">
+                          <span className="text-[10px] font-bold text-[#698678] mr-1">
                             Includes:
                           </span>
                           {(
@@ -562,8 +562,8 @@ export const InventoryStudioModal: React.FC<{
                                 }
                                 className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition-colors ${
                                   checked
-                                    ? 'bg-[#7C5CFF]/25 border-[#7C5CFF]/60 text-white'
-                                    : 'bg-[#0E131E] border-white/8 text-[#64748B]'
+                                    ? 'bg-[#F2B84B]/25 border-[#F2B84B]/60 text-white'
+                                    : 'bg-[#0E231C] border-white/8 text-[#698678]'
                                 }`}
                               >
                                 {mc.label}
@@ -585,7 +585,7 @@ export const InventoryStudioModal: React.FC<{
                               }))
                             }
                             placeholder="Primary stat label"
-                            className="px-2 py-1 rounded-md bg-[#0E131E] border border-white/8 text-[11px]"
+                            className="px-2 py-1 rounded-md bg-[#0E231C] border border-white/8 text-[11px]"
                           />
                           <input
                             type="text"
@@ -597,7 +597,7 @@ export const InventoryStudioModal: React.FC<{
                               }))
                             }
                             placeholder="Secondary label"
-                            className="px-2 py-1 rounded-md bg-[#0E131E] border border-white/8 text-[11px]"
+                            className="px-2 py-1 rounded-md bg-[#0E231C] border border-white/8 text-[11px]"
                           />
                           <input
                             type="text"
@@ -609,7 +609,7 @@ export const InventoryStudioModal: React.FC<{
                               }))
                             }
                             placeholder="Tertiary label"
-                            className="px-2 py-1 rounded-md bg-[#0E131E] border border-white/8 text-[11px]"
+                            className="px-2 py-1 rounded-md bg-[#0E231C] border border-white/8 text-[11px]"
                           />
                         </div>
                       )}
@@ -630,7 +630,7 @@ export const InventoryStudioModal: React.FC<{
                     value={itemSearch}
                     onChange={(e) => setItemSearch(e.target.value)}
                     placeholder="Filter items…"
-                    className="flex-1 px-3 py-1.5 rounded-lg bg-[#161C2B] border border-white/10 text-xs"
+                    className="flex-1 px-3 py-1.5 rounded-lg bg-[#143127] border border-white/10 text-xs"
                   />
                   <button
                     type="button"
@@ -652,8 +652,8 @@ export const InventoryStudioModal: React.FC<{
                         onClick={() => setSelectedItemId(item.id)}
                         className={`w-full p-2.5 rounded-xl border text-left flex items-center gap-3 transition-colors ${
                           active
-                            ? 'bg-[#1D2436] border-[#7C5CFF]'
-                            : 'bg-[#161C2B] border-white/6 hover:border-white/20'
+                            ? 'bg-[#193B30] border-[#F2B84B]'
+                            : 'bg-[#143127] border-white/6 hover:border-white/20'
                         }`}
                       >
                         <ItemThumbnailArt
@@ -664,7 +664,7 @@ export const InventoryStudioModal: React.FC<{
                         />
                         <div className="min-w-0 flex-1">
                           <div className="text-xs font-bold truncate text-white">{item.name}</div>
-                          <div className="text-[10px] text-[#94A3B8] capitalize truncate">
+                          <div className="text-[10px] text-[#B8AD94] capitalize truncate">
                             {item.category}
                             {item.attackBonus ? ` · +${item.attackBonus} ATK` : ''}
                             {item.defenseBonus ? ` · +${item.defenseBonus} DEF` : ''}
@@ -681,7 +681,7 @@ export const InventoryStudioModal: React.FC<{
               {/* Item Editor */}
               <div className="lg:col-span-7">
                 {selectedItem ? (
-                  <div className="p-4 rounded-xl bg-[#161C2B] border border-white/10 space-y-4">
+                  <div className="p-4 rounded-xl bg-[#143127] border border-white/10 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <ItemThumbnailArt
@@ -691,7 +691,7 @@ export const InventoryStudioModal: React.FC<{
                         />
                         <div>
                           <div className="text-sm font-extrabold">{selectedItem.name}</div>
-                          <div className="text-[11px] text-[#94A3B8] font-mono">
+                          <div className="text-[11px] text-[#B8AD94] font-mono">
                             {selectedItem.id}
                           </div>
                         </div>
@@ -720,18 +720,18 @@ export const InventoryStudioModal: React.FC<{
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <div className="sm:col-span-2 space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-[#94A3B8]">
+                        <label className="text-[10px] font-bold uppercase text-[#B8AD94]">
                           Item Name
                         </label>
                         <input
                           type="text"
                           value={selectedItem.name}
                           onChange={(e) => patchSelectedItem({ name: e.target.value })}
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-bold"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-bold"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-[#94A3B8]">
+                        <label className="text-[10px] font-bold uppercase text-[#B8AD94]">
                           Tint Color
                         </label>
                         <div className="flex items-center gap-2">
@@ -746,7 +746,7 @@ export const InventoryStudioModal: React.FC<{
                             }
                             className="w-9 h-8 rounded border-0 bg-transparent cursor-pointer"
                           />
-                          <span className="text-[11px] font-mono text-[#CBD5E1]">
+                          <span className="text-[11px] font-mono text-[#E1DACB]">
                             {selectedItem.colorHex}
                           </span>
                         </div>
@@ -755,7 +755,7 @@ export const InventoryStudioModal: React.FC<{
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-[#94A3B8]">
+                        <label className="text-[10px] font-bold uppercase text-[#B8AD94]">
                           Behavior Category
                         </label>
                         <select
@@ -765,7 +765,7 @@ export const InventoryStudioModal: React.FC<{
                               category: e.target.value as InventoryItemCategory,
                             })
                           }
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-semibold"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-semibold"
                         >
                           <option value="weapon">Weapon (Hold &amp; Fight)</option>
                           <option value="tool">Tool (Hold &amp; Use)</option>
@@ -777,7 +777,7 @@ export const InventoryStudioModal: React.FC<{
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-[#94A3B8]">
+                        <label className="text-[10px] font-bold uppercase text-[#B8AD94]">
                           Artwork &amp; 3D Mesh
                         </label>
                         <select
@@ -790,7 +790,7 @@ export const InventoryStudioModal: React.FC<{
                               icon: opt?.defaultIcon ?? selectedItem.icon,
                             });
                           }}
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-semibold"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-semibold"
                         >
                           {MESH_OPTIONS.map((m) => (
                             <option key={m.kind} value={m.kind}>
@@ -801,7 +801,7 @@ export const InventoryStudioModal: React.FC<{
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-[#94A3B8]">
+                        <label className="text-[10px] font-bold uppercase text-[#B8AD94]">
                           Custom Tab Override
                         </label>
                         <select
@@ -811,7 +811,7 @@ export const InventoryStudioModal: React.FC<{
                               customCategoryId: e.target.value || undefined,
                             })
                           }
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-semibold"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-semibold"
                         >
                           <option value="">Auto by Category</option>
                           {config.categories
@@ -826,9 +826,9 @@ export const InventoryStudioModal: React.FC<{
                     </div>
 
                     {/* Character Body Part Attachment */}
-                    <div className="flex flex-wrap items-end gap-2.5 p-3 rounded-lg bg-[#0E131E] border border-white/8">
+                    <div className="flex flex-wrap items-end gap-2.5 p-3 rounded-lg bg-[#0E231C] border border-white/8">
                       <div className="flex-1 min-w-[200px] space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-[#94A3B8]">
+                        <label className="text-[10px] font-bold uppercase text-[#B8AD94]">
                           Attach Body Part (Motion Studio)
                         </label>
                         <select
@@ -842,7 +842,7 @@ export const InventoryStudioModal: React.FC<{
                                 : undefined,
                             })
                           }
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#161C2B] border border-white/10 text-xs font-semibold"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#143127] border border-white/10 text-xs font-semibold"
                         >
                           <option value="">Unassigned (Assign in Object Editor)</option>
                           {OBJECT_BODY_PART_OPTIONS.map((opt) => (
@@ -855,7 +855,7 @@ export const InventoryStudioModal: React.FC<{
                       <button
                         type="button"
                         onClick={() => store.openObjectMakerForInventoryItem(selectedItem.id)}
-                        className="px-3 py-1.5 rounded-lg bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                        className="px-3 py-1.5 rounded-lg bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
                       >
                         <Wrench size={12} />
                         <span>Open in Object Editor</span>
@@ -864,9 +864,9 @@ export const InventoryStudioModal: React.FC<{
 
                     {/* Contextual Fields by Type */}
                     {(selectedItem.category === 'tool' || selectedItem.category === 'weapon') && (
-                      <div className="grid grid-cols-3 gap-2.5 p-3 rounded-lg bg-[#0E131E] border border-white/8">
+                      <div className="grid grid-cols-3 gap-2.5 p-3 rounded-lg bg-[#0E231C] border border-white/8">
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-[#94A3B8]">
+                          <label className="text-[10px] font-bold text-[#B8AD94]">
                             Tool Action
                           </label>
                           <select
@@ -874,7 +874,7 @@ export const InventoryStudioModal: React.FC<{
                             onChange={(e) =>
                               patchSelectedItem({ toolKind: e.target.value as ToolActionKind })
                             }
-                            className="w-full px-2 py-1 rounded bg-[#161C2B] text-xs font-semibold"
+                            className="w-full px-2 py-1 rounded bg-[#143127] text-xs font-semibold"
                           >
                             <option value="sword">Blade / Melee</option>
                             <option value="axe">Axe (Chop Trees)</option>
@@ -884,7 +884,7 @@ export const InventoryStudioModal: React.FC<{
                           </select>
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-[#94A3B8]">
+                          <label className="text-[10px] font-bold text-[#B8AD94]">
                             Attack / Damage
                           </label>
                           <input
@@ -895,11 +895,11 @@ export const InventoryStudioModal: React.FC<{
                             onChange={(e) =>
                               patchSelectedItem({ attackBonus: Number(e.target.value) })
                             }
-                            className="w-full px-2 py-1 rounded bg-[#161C2B] text-xs font-bold tabular-nums"
+                            className="w-full px-2 py-1 rounded bg-[#143127] text-xs font-bold tabular-nums"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-[#94A3B8]">
+                          <label className="text-[10px] font-bold text-[#B8AD94]">
                             Reach (m)
                           </label>
                           <input
@@ -911,22 +911,22 @@ export const InventoryStudioModal: React.FC<{
                             onChange={(e) =>
                               patchSelectedItem({ weaponRange: Number(e.target.value) })
                             }
-                            className="w-full px-2 py-1 rounded bg-[#161C2B] text-xs font-bold tabular-nums"
+                            className="w-full px-2 py-1 rounded bg-[#143127] text-xs font-bold tabular-nums"
                           />
                         </div>
                       </div>
                     )}
 
                     {selectedItem.category === 'wearable' && (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-lg bg-[#0E131E] border border-white/8">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-lg bg-[#0E231C] border border-white/8">
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-[#94A3B8]">Slot</label>
+                          <label className="text-[10px] font-bold text-[#B8AD94]">Slot</label>
                           <select
                             value={selectedItem.wearSlot ?? 'body'}
                             onChange={(e) =>
                               patchSelectedItem({ wearSlot: e.target.value as WearSlot })
                             }
-                            className="w-full px-2 py-1 rounded bg-[#161C2B] text-xs font-semibold"
+                            className="w-full px-2 py-1 rounded bg-[#143127] text-xs font-semibold"
                           >
                             <option value="head">Headgear</option>
                             <option value="body">Body / Armor</option>
@@ -935,7 +935,7 @@ export const InventoryStudioModal: React.FC<{
                           </select>
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-[#94A3B8]">Defense</label>
+                          <label className="text-[10px] font-bold text-[#B8AD94]">Defense</label>
                           <input
                             type="number"
                             min={0}
@@ -944,11 +944,11 @@ export const InventoryStudioModal: React.FC<{
                             onChange={(e) =>
                               patchSelectedItem({ defenseBonus: Number(e.target.value) })
                             }
-                            className="w-full px-2 py-1 rounded bg-[#161C2B] text-xs font-bold tabular-nums"
+                            className="w-full px-2 py-1 rounded bg-[#143127] text-xs font-bold tabular-nums"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-[#94A3B8]">+Max HP</label>
+                          <label className="text-[10px] font-bold text-[#B8AD94]">+Max HP</label>
                           <input
                             type="number"
                             min={0}
@@ -957,11 +957,11 @@ export const InventoryStudioModal: React.FC<{
                             onChange={(e) =>
                               patchSelectedItem({ maxHealthBonus: Number(e.target.value) })
                             }
-                            className="w-full px-2 py-1 rounded bg-[#161C2B] text-xs font-bold tabular-nums"
+                            className="w-full px-2 py-1 rounded bg-[#143127] text-xs font-bold tabular-nums"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-[#94A3B8]">+Speed %</label>
+                          <label className="text-[10px] font-bold text-[#B8AD94]">+Speed %</label>
                           <input
                             type="number"
                             min={0}
@@ -970,7 +970,7 @@ export const InventoryStudioModal: React.FC<{
                             onChange={(e) =>
                               patchSelectedItem({ speedBonus: Number(e.target.value) / 100 })
                             }
-                            className="w-full px-2 py-1 rounded bg-[#161C2B] text-xs font-bold tabular-nums"
+                            className="w-full px-2 py-1 rounded bg-[#143127] text-xs font-bold tabular-nums"
                           />
                         </div>
                       </div>
@@ -979,9 +979,9 @@ export const InventoryStudioModal: React.FC<{
                     {(selectedItem.category === 'consumable' ||
                       selectedItem.category === 'resource' ||
                       selectedItem.category === 'material') && (
-                      <div className="grid grid-cols-3 gap-2.5 p-3 rounded-lg bg-[#0E131E] border border-white/8">
+                      <div className="grid grid-cols-3 gap-2.5 p-3 rounded-lg bg-[#0E231C] border border-white/8">
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-[#94A3B8]">
+                          <label className="text-[10px] font-bold text-[#B8AD94]">
                             Restore HP
                           </label>
                           <input
@@ -992,11 +992,11 @@ export const InventoryStudioModal: React.FC<{
                             onChange={(e) =>
                               patchSelectedItem({ healAmount: Number(e.target.value) })
                             }
-                            className="w-full px-2 py-1 rounded bg-[#161C2B] text-xs font-bold tabular-nums"
+                            className="w-full px-2 py-1 rounded bg-[#143127] text-xs font-bold tabular-nums"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-[#94A3B8]">
+                          <label className="text-[10px] font-bold text-[#B8AD94]">
                             Stamina
                           </label>
                           <input
@@ -1007,11 +1007,11 @@ export const InventoryStudioModal: React.FC<{
                             onChange={(e) =>
                               patchSelectedItem({ staminaAmount: Number(e.target.value) })
                             }
-                            className="w-full px-2 py-1 rounded bg-[#161C2B] text-xs font-bold tabular-nums"
+                            className="w-full px-2 py-1 rounded bg-[#143127] text-xs font-bold tabular-nums"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-[#94A3B8]">
+                          <label className="text-[10px] font-bold text-[#B8AD94]">
                             Magic / Mana
                           </label>
                           <input
@@ -1022,7 +1022,7 @@ export const InventoryStudioModal: React.FC<{
                             onChange={(e) =>
                               patchSelectedItem({ magicAmount: Number(e.target.value) })
                             }
-                            className="w-full px-2 py-1 rounded bg-[#161C2B] text-xs font-bold tabular-nums"
+                            className="w-full px-2 py-1 rounded bg-[#143127] text-xs font-bold tabular-nums"
                           />
                         </div>
                       </div>
@@ -1030,18 +1030,18 @@ export const InventoryStudioModal: React.FC<{
 
                     {/* Dynamic Rich Metadata Schema (power, durability, magic_effect, rarity, weight) */}
                     {resolvedSelectedMeta && (
-                      <div className="p-3 rounded-lg bg-[#0E131E] border border-[#7C5CFF]/25 space-y-2.5">
+                      <div className="p-3 rounded-lg bg-[#0E231C] border border-[#F2B84B]/25 space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#A78BFA]">
+                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#F2B84B]">
                             Item Metadata Schema
                           </span>
-                          <span className="text-[10px] text-[#94A3B8] font-mono">
+                          <span className="text-[10px] text-[#B8AD94] font-mono">
                             power: {resolvedSelectedMeta.power} · dur: {resolvedSelectedMeta.durability}/{resolvedSelectedMeta.maxDurability}
                           </span>
                         </div>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                           <div className="space-y-1">
-                            <label className="text-[10px] font-bold text-[#94A3B8]">Power</label>
+                            <label className="text-[10px] font-bold text-[#B8AD94]">Power</label>
                             <input
                               type="number"
                               min={0}
@@ -1050,11 +1050,11 @@ export const InventoryStudioModal: React.FC<{
                               onChange={(e) =>
                                 patchSelectedMeta({ power: Math.max(0, Number(e.target.value)) })
                               }
-                              className="w-full px-2 py-1 rounded bg-[#161C2B] text-xs font-bold tabular-nums"
+                              className="w-full px-2 py-1 rounded bg-[#143127] text-xs font-bold tabular-nums"
                             />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[10px] font-bold text-[#94A3B8]">Durability</label>
+                            <label className="text-[10px] font-bold text-[#B8AD94]">Durability</label>
                             <input
                               type="number"
                               min={1}
@@ -1067,17 +1067,17 @@ export const InventoryStudioModal: React.FC<{
                                   maxDurability: Math.max(val, resolvedSelectedMeta.maxDurability),
                                 });
                               }}
-                              className="w-full px-2 py-1 rounded bg-[#161C2B] text-xs font-bold tabular-nums"
+                              className="w-full px-2 py-1 rounded bg-[#143127] text-xs font-bold tabular-nums"
                             />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[10px] font-bold text-[#94A3B8]">Rarity</label>
+                            <label className="text-[10px] font-bold text-[#B8AD94]">Rarity</label>
                             <select
                               value={resolvedSelectedMeta.rarity}
                               onChange={(e) =>
                                 patchSelectedMeta({ rarity: e.target.value as ItemRarity })
                               }
-                              className="w-full px-2 py-1 rounded bg-[#161C2B] text-xs font-semibold capitalize"
+                              className="w-full px-2 py-1 rounded bg-[#143127] text-xs font-semibold capitalize"
                             >
                               <option value="common">Common</option>
                               <option value="uncommon">Uncommon</option>
@@ -1087,7 +1087,7 @@ export const InventoryStudioModal: React.FC<{
                             </select>
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[10px] font-bold text-[#94A3B8]">Weight (kg)</label>
+                            <label className="text-[10px] font-bold text-[#B8AD94]">Weight (kg)</label>
                             <input
                               type="number"
                               min={0.1}
@@ -1097,7 +1097,7 @@ export const InventoryStudioModal: React.FC<{
                               onChange={(e) =>
                                 patchSelectedMeta({ weight: Math.max(0.1, Number(e.target.value)) })
                               }
-                              className="w-full px-2 py-1 rounded bg-[#161C2B] text-xs font-bold tabular-nums"
+                              className="w-full px-2 py-1 rounded bg-[#143127] text-xs font-bold tabular-nums"
                             />
                           </div>
                         </div>
@@ -1107,19 +1107,19 @@ export const InventoryStudioModal: React.FC<{
                     {/* Descriptions, Lore & Magic Notes */}
                     <div className="space-y-2">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-[#94A3B8]">
+                        <label className="text-[10px] font-bold uppercase text-[#B8AD94]">
                           Summary Description
                         </label>
                         <textarea
                           rows={2}
                           value={selectedItem.description}
                           onChange={(e) => patchSelectedItem({ description: e.target.value })}
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#0E131E] border border-white/10 text-xs"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#0E231C] border border-white/10 text-xs"
                         />
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold uppercase text-[#94A3B8]">
+                          <label className="text-[10px] font-bold uppercase text-[#B8AD94]">
                             Magic Effect (magic_effect)
                           </label>
                           <input
@@ -1135,11 +1135,11 @@ export const InventoryStudioModal: React.FC<{
                               });
                             }}
                             placeholder="e.g. Heals +3 HP, grants forest clarity"
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#0E131E] border border-white/10 text-xs"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#0E231C] border border-white/10 text-xs"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[10px] font-bold uppercase text-[#94A3B8]">
+                          <label className="text-[10px] font-bold uppercase text-[#B8AD94]">
                             World Lore / Notes
                           </label>
                           <input
@@ -1147,7 +1147,7 @@ export const InventoryStudioModal: React.FC<{
                             value={selectedItem.lore ?? ''}
                             onChange={(e) => patchSelectedItem({ lore: e.target.value })}
                             placeholder="e.g. Gathered under mossy oaks"
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#0E131E] border border-white/10 text-xs"
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#0E231C] border border-white/10 text-xs"
                           />
                         </div>
                       </div>
@@ -1156,7 +1156,7 @@ export const InventoryStudioModal: React.FC<{
                     {/* Creator Custom Contextual Stat Rows */}
                     <div className="space-y-2 pt-2 border-t border-white/8">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold uppercase text-[#94A3B8]">
+                        <span className="text-[10px] font-bold uppercase text-[#B8AD94]">
                           Custom Contextual Stat Rows (displayed in Workbench Inspector)
                         </span>
                         <button
@@ -1168,7 +1168,7 @@ export const InventoryStudioModal: React.FC<{
                             ];
                             patchSelectedItem({ customStats: next });
                           }}
-                          className="text-[11px] font-bold text-[#7C5CFF] hover:underline inline-flex items-center gap-1"
+                          className="text-[11px] font-bold text-[#F2B84B] hover:underline inline-flex items-center gap-1"
                         >
                           <Plus size={12} />
                           <span>Add Stat Row</span>
@@ -1185,7 +1185,7 @@ export const InventoryStudioModal: React.FC<{
                               patchSelectedItem({ customStats: next });
                             }}
                             placeholder="Label (e.g. Element)"
-                            className="w-36 px-2.5 py-1 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-semibold"
+                            className="w-36 px-2.5 py-1 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-semibold"
                           />
                           <input
                             type="text"
@@ -1196,7 +1196,7 @@ export const InventoryStudioModal: React.FC<{
                               patchSelectedItem({ customStats: next });
                             }}
                             placeholder="Value (e.g. Woodland)"
-                            className="flex-1 px-2.5 py-1 rounded-lg bg-[#0E131E] border border-white/10 text-xs"
+                            className="flex-1 px-2.5 py-1 rounded-lg bg-[#0E231C] border border-white/10 text-xs"
                           />
                           <button
                             type="button"
@@ -1206,7 +1206,7 @@ export const InventoryStudioModal: React.FC<{
                               );
                               patchSelectedItem({ customStats: next });
                             }}
-                            className="p-1 text-[#94A3B8] hover:text-[#F2545B]"
+                            className="p-1 text-[#B8AD94] hover:text-[#F2545B]"
                           >
                             <X size={13} />
                           </button>
@@ -1215,7 +1215,7 @@ export const InventoryStudioModal: React.FC<{
                     </div>
                   </div>
                 ) : (
-                  <div className="p-6 rounded-xl bg-[#161C2B] border border-white/8 text-xs text-[#94A3B8]">
+                  <div className="p-6 rounded-xl bg-[#143127] border border-white/8 text-xs text-[#B8AD94]">
                     Select or create an item on the left to customize its artwork, lore, magic properties, and contextual stats.
                   </div>
                 )}
@@ -1225,17 +1225,17 @@ export const InventoryStudioModal: React.FC<{
 
           {tab === 'recipes' && (
             <div className="space-y-4">
-              <div className="p-4 rounded-xl bg-[#161C2B] border border-white/10 space-y-3">
-                <div className="text-xs font-extrabold uppercase tracking-wider text-[#94A3B8]">
+              <div className="p-4 rounded-xl bg-[#143127] border border-white/10 space-y-3">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#B8AD94]">
                   Create Mixing / Crafting Recipe
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                   <div className="sm:col-span-3 space-y-1">
-                    <label className="text-[10px] font-bold text-[#94A3B8]">Ingredient A</label>
+                    <label className="text-[10px] font-bold text-[#B8AD94]">Ingredient A</label>
                     <select
                       value={newRecA}
                       onChange={(e) => setNewRecA(e.target.value)}
-                      className="w-full px-2.5 py-2 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-semibold"
+                      className="w-full px-2.5 py-2 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-semibold"
                     >
                       {catalog.map((i) => (
                         <option key={i.id} value={i.id}>
@@ -1245,11 +1245,11 @@ export const InventoryStudioModal: React.FC<{
                     </select>
                   </div>
                   <div className="sm:col-span-3 space-y-1">
-                    <label className="text-[10px] font-bold text-[#94A3B8]">Ingredient B</label>
+                    <label className="text-[10px] font-bold text-[#B8AD94]">Ingredient B</label>
                     <select
                       value={newRecB}
                       onChange={(e) => setNewRecB(e.target.value)}
-                      className="w-full px-2.5 py-2 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-semibold"
+                      className="w-full px-2.5 py-2 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-semibold"
                     >
                       {catalog.map((i) => (
                         <option key={i.id} value={i.id}>
@@ -1259,11 +1259,11 @@ export const InventoryStudioModal: React.FC<{
                     </select>
                   </div>
                   <div className="sm:col-span-3 space-y-1">
-                    <label className="text-[10px] font-bold text-[#94A3B8]">Result Item</label>
+                    <label className="text-[10px] font-bold text-[#B8AD94]">Result Item</label>
                     <select
                       value={newRecResult}
                       onChange={(e) => setNewRecResult(e.target.value)}
-                      className="w-full px-2.5 py-2 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-semibold"
+                      className="w-full px-2.5 py-2 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-semibold"
                     >
                       {catalog.map((i) => (
                         <option key={i.id} value={i.id}>
@@ -1273,14 +1273,14 @@ export const InventoryStudioModal: React.FC<{
                     </select>
                   </div>
                   <div className="sm:col-span-1 space-y-1">
-                    <label className="text-[10px] font-bold text-[#94A3B8]">Qty</label>
+                    <label className="text-[10px] font-bold text-[#B8AD94]">Qty</label>
                     <input
                       type="number"
                       min={1}
                       max={10}
                       value={newRecQty}
                       onChange={(e) => setNewRecQty(Math.max(1, Number(e.target.value)))}
-                      className="w-full px-2 py-2 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-bold text-center tabular-nums"
+                      className="w-full px-2 py-2 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-bold text-center tabular-nums"
                     />
                   </div>
                   <div className="sm:col-span-2">
@@ -1299,7 +1299,7 @@ export const InventoryStudioModal: React.FC<{
                         store.addCraftingRecipe(rec);
                         setNewRecipeTitle('');
                       }}
-                      className="w-full py-2 px-3 rounded-lg bg-[#A855F7] hover:bg-[#9333EA] text-white text-xs font-extrabold whitespace-nowrap"
+                      className="w-full py-2 px-3 rounded-lg bg-[#F2B84B] hover:bg-[#D99A2B] text-white text-xs font-extrabold whitespace-nowrap"
                     >
                       Add Recipe
                     </button>
@@ -1316,19 +1316,19 @@ export const InventoryStudioModal: React.FC<{
                   return (
                     <div
                       key={r.id}
-                      className="p-3 rounded-xl bg-[#161C2B] border border-white/8 flex items-center justify-between gap-3"
+                      className="p-3 rounded-xl bg-[#143127] border border-white/8 flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <ItemThumbnailArt meshKind={a.meshKind} colorHex={a.colorHex} size={32} />
-                        <span className="text-xs font-bold text-[#94A3B8]">+</span>
+                        <span className="text-xs font-bold text-[#B8AD94]">+</span>
                         <ItemThumbnailArt meshKind={b.meshKind} colorHex={b.colorHex} size={32} />
-                        <span className="text-xs font-bold text-[#94A3B8]">→</span>
+                        <span className="text-xs font-bold text-[#B8AD94]">→</span>
                         <ItemThumbnailArt meshKind={res.meshKind} colorHex={res.colorHex} size={34} />
                         <div className="min-w-0 ml-1">
                           <div className="text-xs font-extrabold truncate text-white">
                             {res.name} {r.resultQty > 1 ? `×${r.resultQty}` : ''}
                           </div>
-                          <div className="text-[10px] text-[#94A3B8] truncate">
+                          <div className="text-[10px] text-[#B8AD94] truncate">
                             {a.name} + {b.name}
                           </div>
                         </div>
@@ -1336,7 +1336,7 @@ export const InventoryStudioModal: React.FC<{
                       <button
                         type="button"
                         onClick={() => store.deleteCraftingRecipe(r.id)}
-                        className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#F2545B] hover:bg-white/6 shrink-0"
+                        className="p-1.5 rounded-lg text-[#B8AD94] hover:text-[#F2545B] hover:bg-white/6 shrink-0"
                         title="Remove recipe"
                       >
                         <Trash2 size={13} />
@@ -1350,7 +1350,7 @@ export const InventoryStudioModal: React.FC<{
 
           {tab === 'world' && (
             <div className="space-y-4">
-              <div className="p-3.5 rounded-xl bg-[#161C2B] border border-white/8 flex flex-wrap items-center justify-between gap-2 text-xs text-[#CBD5E1]">
+              <div className="p-3.5 rounded-xl bg-[#143127] border border-white/8 flex flex-wrap items-center justify-between gap-2 text-xs text-[#E1DACB]">
                 <div>
                   Enable which world terrain props players can harvest directly in Play Mode. Collected props vanish cleanly from the terrain and go straight into the player&apos;s inventory.
                 </div>
@@ -1367,8 +1367,8 @@ export const InventoryStudioModal: React.FC<{
                       key={rule.scatterKind}
                       className={`p-4 rounded-xl border transition-colors space-y-3 ${
                         rule.enabled
-                          ? 'bg-[#161C2B] border-[#20B46A]/35'
-                          : 'bg-[#131722] border-white/6 opacity-75'
+                          ? 'bg-[#143127] border-[#20B46A]/35'
+                          : 'bg-[#122821] border-white/6 opacity-75'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-3">
@@ -1382,13 +1382,13 @@ export const InventoryStudioModal: React.FC<{
                           )}
                           <div>
                             <div className="text-xs font-extrabold text-white">{rule.label}</div>
-                            <div className="text-[10px] font-mono text-[#64748B]">
+                            <div className="text-[10px] font-mono text-[#698678]">
                               scatter:{rule.scatterKind}
                             </div>
                           </div>
                         </div>
                         <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
-                          <span className={rule.enabled ? 'text-[#4ADE80]' : 'text-[#64748B]'}>
+                          <span className={rule.enabled ? 'text-[#4ADE80]' : 'text-[#698678]'}>
                             {rule.enabled ? 'Collectible' : 'Scenery Only'}
                           </span>
                           <input
@@ -1405,7 +1405,7 @@ export const InventoryStudioModal: React.FC<{
                       {rule.enabled && (
                         <div className="grid grid-cols-12 gap-2">
                           <div className="col-span-6 space-y-1">
-                            <label className="text-[10px] font-bold text-[#94A3B8]">
+                            <label className="text-[10px] font-bold text-[#B8AD94]">
                               Grants Item
                             </label>
                             <select
@@ -1413,7 +1413,7 @@ export const InventoryStudioModal: React.FC<{
                               onChange={(e) =>
                                 updateWorldRule(rule.scatterKind, { itemId: e.target.value })
                               }
-                              className="w-full px-2 py-1.5 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-semibold"
+                              className="w-full px-2 py-1.5 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-semibold"
                             >
                               {catalog.map((i) => (
                                 <option key={i.id} value={i.id}>
@@ -1423,7 +1423,7 @@ export const InventoryStudioModal: React.FC<{
                             </select>
                           </div>
                           <div className="col-span-2 space-y-1">
-                            <label className="text-[10px] font-bold text-[#94A3B8]">Qty</label>
+                            <label className="text-[10px] font-bold text-[#B8AD94]">Qty</label>
                             <input
                               type="number"
                               min={1}
@@ -1434,11 +1434,11 @@ export const InventoryStudioModal: React.FC<{
                                   qty: Math.max(1, Math.min(5, Number(e.target.value))),
                                 })
                               }
-                              className="w-full px-2 py-1.5 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-bold text-center tabular-nums"
+                              className="w-full px-2 py-1.5 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-bold text-center tabular-nums"
                             />
                           </div>
                           <div className="col-span-4 space-y-1">
-                            <label className="text-[10px] font-bold text-[#94A3B8]">
+                            <label className="text-[10px] font-bold text-[#B8AD94]">
                               Method
                             </label>
                             <select
@@ -1448,7 +1448,7 @@ export const InventoryStudioModal: React.FC<{
                                   collectMethod: e.target.value as 'interact' | 'walkOver',
                                 })
                               }
-                              className="w-full px-2 py-1.5 rounded-lg bg-[#0E131E] border border-white/10 text-xs font-semibold"
+                              className="w-full px-2 py-1.5 rounded-lg bg-[#0E231C] border border-white/10 text-xs font-semibold"
                             >
                               <option value="interact">Press E</option>
                               <option value="walkOver">Walk-Over</option>

@@ -224,7 +224,7 @@ export const MotionAssignModal: React.FC<MotionAssignModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="motion-assign-title"
-        className="w-full max-w-xl rounded-2xl bg-[#161923] border border-white/[0.12] text-slate-100 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="w-full max-w-xl rounded-2xl bg-[#152922] border border-white/[0.12] text-slate-100 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08]">
@@ -250,7 +250,7 @@ export const MotionAssignModal: React.FC<MotionAssignModalProps> = ({
         {/* Body */}
         <div className="p-5 space-y-5 overflow-y-auto maker-scroll">
           {/* Safety & Fit-Check Summary */}
-          <div className="rounded-xl border border-white/[0.08] bg-[#10131C] p-3.5 space-y-2.5">
+          <div className="rounded-xl border border-white/[0.08] bg-[#10221C] p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="inline-flex items-center gap-2 text-xs font-bold">
                 {fitReport.status === 'safe' ? (
@@ -276,7 +276,7 @@ export const MotionAssignModal: React.FC<MotionAssignModalProps> = ({
                   <li key={`${w.code}_${i}`} className="flex items-start gap-2">
                     <span
                       className={`mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 ${
-                        w.severity === 'caution' ? 'bg-[#F59E0B]' : 'bg-[#38BDF8]'
+                        w.severity === 'caution' ? 'bg-[#F59E0B]' : 'bg-[#E0A83A]'
                       }`}
                     />
                     <span>{w.message}</span>
@@ -296,7 +296,7 @@ export const MotionAssignModal: React.FC<MotionAssignModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onUpdatePreset(autoFitPresetTiming(evaluatedPreset))}
-                    className="px-2.5 py-1 rounded-lg bg-[#7C5CFF]/20 hover:bg-[#7C5CFF]/30 text-[#C4B5FD] text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                    className="px-2.5 py-1 rounded-lg bg-[#F2B84B]/20 hover:bg-[#F2B84B]/30 text-[#F6D48A] text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                   >
                     <Wand2 size={11} />
                     <span>Auto-Fit Timing</span>
@@ -306,7 +306,7 @@ export const MotionAssignModal: React.FC<MotionAssignModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onUpdatePreset(autoBlendLoopSeam(evaluatedPreset))}
-                    className="px-2.5 py-1 rounded-lg bg-[#06B6D4]/20 hover:bg-[#06B6D4]/30 text-[#67E8F9] text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                    className="px-2.5 py-1 rounded-lg bg-[#E0A83A]/20 hover:bg-[#E0A83A]/30 text-[#F6D48A] text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                   >
                     <Sparkles size={11} />
                     <span>Blend Loop Seam</span>
@@ -335,7 +335,7 @@ export const MotionAssignModal: React.FC<MotionAssignModalProps> = ({
               id="assign-slot-select"
               value={slot}
               onChange={(e) => setSlot(e.target.value as CustomClipSlot)}
-              className="w-full px-3 py-2 rounded-xl bg-[#1F2430] border border-white/[0.1] text-xs font-bold text-white"
+              className="w-full px-3 py-2 rounded-xl bg-[#1C352D] border border-white/[0.1] text-xs font-bold text-white"
             >
               <optgroup label="Recommended for this character">
                 {slotOptions.primary.map((s) => (
@@ -372,8 +372,8 @@ export const MotionAssignModal: React.FC<MotionAssignModalProps> = ({
                     onClick={() => setScope(ch.scope)}
                     className={`w-full text-left px-3.5 py-2.5 rounded-xl border transition-colors ${
                       active
-                        ? 'border-[#7C5CFF] bg-[#7C5CFF]/15'
-                        : 'border-white/[0.08] bg-[#10131C] hover:border-white/[0.18]'
+                        ? 'border-[#F2B84B] bg-[#F2B84B]/15'
+                        : 'border-white/[0.08] bg-[#10221C] hover:border-white/[0.18]'
                     }`}
                   >
                     <div className="text-xs font-bold text-white">{ch.label}</div>
@@ -389,7 +389,7 @@ export const MotionAssignModal: React.FC<MotionAssignModalProps> = ({
                   value={selectedEntityId}
                   onChange={(e) => setSelectedEntityId(e.target.value)}
                   aria-label="Choose placed level character"
-                  className="w-full px-3 py-2 rounded-xl bg-[#1F2430] border border-white/[0.1] text-xs font-semibold text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-[#1C352D] border border-white/[0.1] text-xs font-semibold text-white"
                 >
                   {levelCharacters.map((ent) => (
                     <option key={ent.id} value={ent.id}>
@@ -402,15 +402,15 @@ export const MotionAssignModal: React.FC<MotionAssignModalProps> = ({
           </div>
 
           {/* Logic Rule Trigger Tip */}
-          <div className="rounded-xl bg-[#10131C] border border-white/[0.06] px-3.5 py-2.5 text-[11px] text-slate-400">
+          <div className="rounded-xl bg-[#10221C] border border-white/[0.06] px-3.5 py-2.5 text-[11px] text-slate-400">
             Logic Rules can also trigger this variation anytime using{' '}
             <span className="text-white font-semibold">play an action</span> →{' '}
-            <span className="font-mono text-[#C4B5FD]">"{evaluatedPreset.name}"</span>.
+            <span className="font-mono text-[#F6D48A]">"{evaluatedPreset.name}"</span>.
           </div>
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-t border-white/[0.08] bg-[#12151E]">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-t border-white/[0.08] bg-[#11241E]">
           <button
             type="button"
             disabled={submitting}

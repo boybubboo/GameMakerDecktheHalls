@@ -36,13 +36,13 @@ const SliderControl: React.FC<SliderControlProps> = ({
   max,
   step,
   display,
-  accent = '#7C5CFF',
+  accent = '#F2B84B',
   onChange,
 }) => (
   <div className="space-y-1">
     <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
       <span className="text-slate-600 dark:text-slate-300 truncate">{label}</span>
-      <span className="font-mono tabular-nums text-[10px] text-slate-500 dark:text-[#949BB0] shrink-0">
+      <span className="font-mono tabular-nums text-[10px] text-slate-500 dark:text-[#B0A894] shrink-0">
         {display ?? value.toFixed(step >= 1 ? 0 : 2)}
       </span>
     </div>
@@ -78,7 +78,7 @@ export const SurfaceTextureControls: React.FC<SurfaceTextureControlsProps> = ({
   value,
   onChange,
   compact = false,
-  accent = '#7C5CFF',
+  accent = '#F2B84B',
 }) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [maxRes, setMaxRes] = useState<CustomTextureResolution>(512);
@@ -170,7 +170,7 @@ export const SurfaceTextureControls: React.FC<SurfaceTextureControlsProps> = ({
 
         <div className="flex items-center gap-1.5 flex-wrap">
           {settings.textureId && (
-            <label className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer select-none">
+            <label className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={settings.enabled}
@@ -185,7 +185,7 @@ export const SurfaceTextureControls: React.FC<SurfaceTextureControlsProps> = ({
             value={maxRes}
             onChange={(e) => setMaxRes(Number(e.target.value) as CustomTextureResolution)}
             title="Auto-resize uploaded images down to this max power-of-2 resolution"
-            className="px-2 py-1 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold"
+            className="px-2 py-1 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold"
           >
             {RES_OPTIONS.map((r) => (
               <option key={r} value={r}>
@@ -215,7 +215,7 @@ export const SurfaceTextureControls: React.FC<SurfaceTextureControlsProps> = ({
 
       {/* Active Texture Badge + On-the-spot Downsize */}
       {activeMeta && (
-        <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white dark:bg-[#151922] border border-slate-200/80 dark:border-white/[0.08]">
+        <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white dark:bg-[#142821] border border-slate-200/80 dark:border-white/[0.08]">
           <img
             src={activeMeta.thumbnailDataUrl}
             alt={activeMeta.name}
@@ -223,7 +223,7 @@ export const SurfaceTextureControls: React.FC<SurfaceTextureControlsProps> = ({
           />
           <div className="min-w-0 flex-1">
             <div className="text-xs font-bold truncate">{activeMeta.name}</div>
-            <div className="text-[10px] font-mono text-slate-500 dark:text-[#8E96AB] flex flex-wrap items-center gap-1.5">
+            <div className="text-[10px] font-mono text-slate-500 dark:text-[#ABA28E] flex flex-wrap items-center gap-1.5">
               <span>
                 {activeMeta.width}×{activeMeta.height}
               </span>
@@ -249,7 +249,7 @@ export const SurfaceTextureControls: React.FC<SurfaceTextureControlsProps> = ({
                       isCur
                         ? 'bg-slate-200 dark:bg-white/[0.12] border-transparent text-slate-700 dark:text-white'
                         : canDownsize
-                        ? 'border-slate-200 dark:border-white/[0.12] text-slate-600 dark:text-slate-300 hover:border-[#7C5CFF]'
+                        ? 'border-slate-200 dark:border-white/[0.12] text-slate-600 dark:text-slate-300 hover:border-[#F2B84B]'
                         : 'opacity-35 border-transparent text-slate-400 cursor-not-allowed'
                     }`}
                   >
@@ -274,7 +274,7 @@ export const SurfaceTextureControls: React.FC<SurfaceTextureControlsProps> = ({
       {/* Project Texture Library Picker */}
       {store.customTextures.length > 0 && (
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#8E96AB]">
+          <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-[#ABA28E]">
             <span>Project Texture Library ({store.customTextures.length})</span>
             <span>Click to assign</span>
           </div>
@@ -286,7 +286,7 @@ export const SurfaceTextureControls: React.FC<SurfaceTextureControlsProps> = ({
                   key={tex.id}
                   className={`relative group shrink-0 w-16 rounded-lg overflow-hidden border transition-all ${
                     selected
-                      ? 'border-[#7C5CFF] ring-2 ring-[#7C5CFF]/40'
+                      ? 'border-[#F2B84B] ring-2 ring-[#F2B84B]/40'
                       : 'border-slate-200/80 dark:border-white/[0.1] hover:border-slate-400'
                   }`}
                 >
@@ -309,7 +309,7 @@ export const SurfaceTextureControls: React.FC<SurfaceTextureControlsProps> = ({
                       alt={tex.name}
                       className="w-16 h-12 object-cover block"
                     />
-                    <div className="px-1 py-0.5 bg-white dark:bg-[#151922] text-[9px] font-bold truncate">
+                    <div className="px-1 py-0.5 bg-white dark:bg-[#142821] text-[9px] font-bold truncate">
                       {tex.name}
                     </div>
                   </button>
@@ -337,7 +337,7 @@ export const SurfaceTextureControls: React.FC<SurfaceTextureControlsProps> = ({
       {!activeMeta && store.customTextures.length === 0 && (
         <div className="p-3 rounded-xl border border-dashed border-slate-300 dark:border-white/[0.12] text-center space-y-1">
           <ImageIcon size={16} className="mx-auto text-slate-400" />
-          <p className="text-[11px] font-semibold text-slate-500 dark:text-[#8E96AB]">
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-[#ABA28E]">
             Upload any seamless PNG, JPG, or WebP map. Large textures auto-resize cleanly to power-of-2.
           </p>
         </div>
@@ -354,8 +354,8 @@ export const SurfaceTextureControls: React.FC<SurfaceTextureControlsProps> = ({
                 onClick={() => patch({ flipX: !settings.flipX }, true)}
                 className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
                   settings.flipX
-                    ? 'bg-[#7C5CFF]/15 border-[#7C5CFF] text-[#7C5CFF]'
-                    : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                    ? 'bg-[#F2B84B]/15 border-[#F2B84B] text-[#F2B84B]'
+                    : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                 }`}
               >
                 <FlipHorizontal2 size={11} />
@@ -366,8 +366,8 @@ export const SurfaceTextureControls: React.FC<SurfaceTextureControlsProps> = ({
                 onClick={() => patch({ flipY: !settings.flipY }, true)}
                 className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
                   settings.flipY
-                    ? 'bg-[#7C5CFF]/15 border-[#7C5CFF] text-[#7C5CFF]'
-                    : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                    ? 'bg-[#F2B84B]/15 border-[#F2B84B] text-[#F2B84B]'
+                    : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                 }`}
               >
                 <FlipVertical2 size={11} />
@@ -384,7 +384,7 @@ export const SurfaceTextureControls: React.FC<SurfaceTextureControlsProps> = ({
                 className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
                   settings.lockScale !== false
                     ? 'bg-slate-200/80 dark:bg-white/[0.1] border-transparent text-slate-700 dark:text-slate-200'
-                    : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-500'
+                    : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-500'
                 }`}
                 title="Lock horizontal & vertical tiling scale together"
               >
@@ -572,7 +572,7 @@ export const SurfaceTextureControls: React.FC<SurfaceTextureControlsProps> = ({
                       className={`flex items-center justify-center gap-1 py-1 px-1 rounded-lg text-[10px] font-bold border transition-colors ${
                         active
                           ? 'bg-[#20B46A]/18 border-[#20B46A] text-[#20B46A]'
-                          : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-300'
+                          : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-500 dark:text-slate-300'
                       }`}
                     >
                       <span

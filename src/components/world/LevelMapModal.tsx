@@ -31,20 +31,20 @@ export const LevelMapModal: React.FC<{
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-slate-50 dark:bg-[#12151E] text-slate-900 dark:text-[#F3F5FA] rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/[0.1] overflow-hidden"
+        className="w-full max-w-2xl bg-slate-50 dark:bg-[#11241E] text-slate-900 dark:text-[#F9F7F4] rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/[0.1] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-6 py-4 bg-white dark:bg-[#171A23] border-b border-slate-200/80 dark:border-white/[0.08]">
+        <div className="flex items-center justify-between px-6 py-4 bg-white dark:bg-[#162922] border-b border-slate-200/80 dark:border-white/[0.08]">
           <div>
             <h2 className="text-lg font-extrabold">{level.name} — Flat Map</h2>
-            <p className="text-xs text-slate-500 dark:text-[#949BB0]">
+            <p className="text-xs text-slate-500 dark:text-[#B0A894]">
               Click Hero or any item to select it, then click anywhere on the map to move it there.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1F2430] flex items-center justify-center text-slate-500 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white"
+            className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1C352D] flex items-center justify-center text-slate-500 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white"
           >
             <X size={16} />
           </button>
@@ -59,11 +59,11 @@ export const LevelMapModal: React.FC<{
             style={{
               backgroundColor:
                 env === 'dungeon'
-                  ? '#1A1D26'
+                  ? '#182C25'
                   : env === 'castle'
-                  ? '#4E5566'
+                  ? '#4F655A'
                   : env === 'scifi'
-                  ? '#101828'
+                  ? '#122B23'
                   : env === 'sideScroller'
                   ? '#1D3557'
                   : biome.water,
@@ -78,20 +78,20 @@ export const LevelMapModal: React.FC<{
             )}
 
             {env === 'dungeon' && (
-              <div className="absolute inset-[5%] rounded-2xl bg-[#343A46] border-4 border-[#20242D]">
-                <div className="absolute inset-y-0 left-[38%] w-2.5 bg-[#1B1F28]" />
-                <div className="absolute inset-y-0 left-[71%] w-2.5 bg-[#1B1F28]" />
-                <div className="absolute left-[38%] top-[34%] w-3 h-[14%] bg-[#343A46]" />
-                <div className="absolute left-[38%] top-[66%] w-3 h-[16%] bg-[#343A46]" />
-                <div className="absolute left-[71%] top-[28%] w-3 h-[16%] bg-[#343A46]" />
-                <div className="absolute left-[71%] top-[62%] w-3 h-[16%] bg-[#343A46]" />
+              <div className="absolute inset-[5%] rounded-2xl bg-[#2D4B41] border-4 border-[#1D322B]">
+                <div className="absolute inset-y-0 left-[38%] w-2.5 bg-[#192E27]" />
+                <div className="absolute inset-y-0 left-[71%] w-2.5 bg-[#192E27]" />
+                <div className="absolute left-[38%] top-[34%] w-3 h-[14%] bg-[#2D4B41]" />
+                <div className="absolute left-[38%] top-[66%] w-3 h-[16%] bg-[#2D4B41]" />
+                <div className="absolute left-[71%] top-[28%] w-3 h-[16%] bg-[#2D4B41]" />
+                <div className="absolute left-[71%] top-[62%] w-3 h-[16%] bg-[#2D4B41]" />
               </div>
             )}
 
             {env === 'castle' && (
-              <div className="absolute inset-[5%] rounded-2xl bg-[#9096A1] border-4 border-[#636B7A]">
+              <div className="absolute inset-[5%] rounded-2xl bg-[#A19C90] border-4 border-[#617C6F]">
                 <div className="absolute left-1/2 -translate-x-1/2 top-[18%] bottom-[8%] w-[12%] bg-[#8D1D2C]/80" />
-                <div className="absolute left-[28%] right-[28%] top-[6%] h-[18%] rounded-lg bg-[#7A818E] border border-[#D4AF37]/60" />
+                <div className="absolute left-[28%] right-[28%] top-[6%] h-[18%] rounded-lg bg-[#759384] border border-[#D4AF37]/60" />
               </div>
             )}
 
@@ -100,7 +100,7 @@ export const LevelMapModal: React.FC<{
             )}
 
             {env === 'scifi' && (
-              <div className="absolute inset-[7%] rounded-2xl bg-[#1E293B] border-2 border-[#38BDF8]/50" />
+              <div className="absolute inset-[7%] rounded-2xl bg-[#1A4033] border-2 border-[#E0A83A]/50" />
             )}
 
             {/* Start */}
@@ -111,7 +111,7 @@ export const LevelMapModal: React.FC<{
                   e.stopPropagation();
                   onSelectEntity(HERO_START_ENTITY_ID);
                 }}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#7C5CFF] text-white flex items-center justify-center shadow text-[10px] font-black transition-transform ${
+                className={`absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#F2B84B] text-[#0e1d18] flex items-center justify-center shadow text-[10px] font-black transition-transform ${
                   selectedEntityID === HERO_START_ENTITY_ID
                     ? 'ring-3 ring-[#FBBF24] scale-115 z-20'
                     : 'ring-2 ring-white hover:scale-105 z-10'
@@ -126,7 +126,7 @@ export const LevelMapModal: React.FC<{
             {/* Portal */}
             {level.hasPortal && (
               <div
-                className="absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#7C5CFF] text-white flex items-center justify-center shadow ring-2 ring-white"
+                className="absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#F2B84B] text-[#0e1d18] flex items-center justify-center shadow ring-2 ring-white"
                 style={{ left: `${portalCoord.x * 100}%`, top: `${portalCoord.y * 100}%` }}
                 title="Level Portal"
               >

@@ -81,14 +81,14 @@ const ROLE_PRESET_OPTIONS: {
     id: 'neutralSpeaker',
     label: 'Neutral Speaker',
     desc: 'Talks with dialogue lines, voice clips & custom chat bubble.',
-    accent: '#7C5CFF',
+    accent: '#F2B84B',
     Icon: Users,
   },
   {
     id: 'neutralSilent',
     label: 'Neutral Non-Speaker',
     desc: 'Quiet townsfolk or scenic actor with optional item gift.',
-    accent: '#64748B',
+    accent: '#698678',
     Icon: UserX,
   },
 ];
@@ -129,18 +129,18 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
   if (target.kind === 'entity' && !entity) {
     return (
       <div className="fixed inset-0 z-[70] bg-black/60 flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.1] p-5 space-y-3 shadow-2xl">
+        <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.1] p-5 space-y-3 shadow-2xl">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-extrabold">Entity no longer in level</h3>
             <button
               type="button"
               onClick={() => store.setAttributeModifierTarget(null)}
-              className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#1F2430]"
+              className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#1C352D]"
             >
               <X size={15} />
             </button>
           </div>
-          <p className="text-xs text-slate-500 dark:text-[#949BB0]">
+          <p className="text-xs text-slate-500 dark:text-[#B0A894]">
             The selected object or character was removed from this level.
           </p>
         </div>
@@ -211,8 +211,8 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
           if (e.target === e.currentTarget) store.setAttributeModifierTarget(null);
         }}
       >
-        <div className="w-full max-w-2xl max-h-[90vh] rounded-3xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
-          <header className="shrink-0 px-5 py-3.5 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-[#131720]">
+        <div className="w-full max-w-2xl max-h-[90vh] rounded-3xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+          <header className="shrink-0 px-5 py-3.5 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-[#12261F]">
             <div className="flex items-center gap-3 min-w-0">
               <AssetThumbnail
                 entity={entity}
@@ -232,9 +232,9 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                       false
                     )
                   }
-                  className="text-sm sm:text-base font-extrabold bg-transparent focus:outline-none border-b border-transparent focus:border-[#7C5CFF] w-full"
+                  className="text-sm sm:text-base font-extrabold bg-transparent focus:outline-none border-b border-transparent focus:border-[#F2B84B] w-full"
                 />
-                <div className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                <div className="text-[11px] font-semibold text-slate-500 dark:text-[#B0A894]">
                   Attributes &amp; Role ·{' '}
                   <span style={{ color: meta.tint }}>{meta.title}</span>
                   {boundAsset ? ` · ${boundAsset.name}` : ''}
@@ -244,7 +244,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
             <button
               type="button"
               onClick={() => store.setAttributeModifierTarget(null)}
-              className="h-8 px-3 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-extrabold whitespace-nowrap shrink-0"
+              className="h-8 px-3 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-extrabold whitespace-nowrap shrink-0"
             >
               Done
             </button>
@@ -266,8 +266,8 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                         onClick={() => applyEntityRolePreset(opt.id)}
                         className={`p-2.5 rounded-2xl border text-left transition-all flex items-start gap-2.5 ${
                           active
-                            ? 'bg-slate-900/5 dark:bg-white/[0.06] border-[#7C5CFF] shadow-xs'
-                            : 'bg-slate-50 dark:bg-[#1C212E] border-slate-200/70 dark:border-white/[0.06] hover:border-[#7C5CFF]/50'
+                            ? 'bg-slate-900/5 dark:bg-white/[0.06] border-[#F2B84B] shadow-xs'
+                            : 'bg-slate-50 dark:bg-[#19342B] border-slate-200/70 dark:border-white/[0.06] hover:border-[#F2B84B]/50'
                         }`}
                       >
                         <span
@@ -283,7 +283,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                           <div className="text-xs font-extrabold text-slate-900 dark:text-white">
                             {opt.label}
                           </div>
-                          <div className="text-[10px] text-slate-500 dark:text-[#949BB0] leading-snug">
+                          <div className="text-[10px] text-slate-500 dark:text-[#B0A894] leading-snug">
                             {opt.desc}
                           </div>
                         </div>
@@ -296,11 +296,11 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
 
             {/* NPC & Creature Details */}
             {entity.kind === 'npc' && (
-              <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+              <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2.5">
                 <FieldLabel text="Woodland Look & Companion Details" />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <label className="space-y-1">
-                    <span className="text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+                    <span className="text-[10px] font-bold text-slate-500 dark:text-[#B0A894]">
                       Built-in Creature Body
                     </span>
                     <select
@@ -311,7 +311,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                           creatureType: (e.target.value || undefined) as CreatureBodyId | undefined,
                         }))
                       }
-                      className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+                      className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
                     >
                       <option value="">Default Townsperson</option>
                       <option value="Skunk">Skunk</option>
@@ -325,7 +325,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                     </select>
                   </label>
 
-                  <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/70 dark:border-white/[0.08] text-xs font-bold cursor-pointer self-end">
+                  <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/70 dark:border-white/[0.08] text-xs font-bold cursor-pointer self-end">
                     <span>Recruitable Buddy</span>
                     <input
                       type="checkbox"
@@ -344,7 +344,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                 {entity.isBuddy ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                     <label className="space-y-1">
-                      <span className="text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+                      <span className="text-[10px] font-bold text-slate-500 dark:text-[#B0A894]">
                         Detour / Area Label
                       </span>
                       <input
@@ -359,11 +359,11 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                           )
                         }
                         placeholder="e.g. Mountain Cave"
-                        className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-medium border border-slate-200/70 dark:border-white/[0.08]"
+                        className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] text-xs font-medium border border-slate-200/70 dark:border-white/[0.08]"
                       />
                     </label>
                     <label className="space-y-1">
-                      <span className="text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+                      <span className="text-[10px] font-bold text-slate-500 dark:text-[#B0A894]">
                         Misfit Power Granted
                       </span>
                       <select
@@ -374,7 +374,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                             misfitAbility: (e.target.value || undefined) as MisfitAbilityId | undefined,
                           }))
                         }
-                        className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+                        className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
                       >
                         <option value="">None (companion only)</option>
                         {MisfitAbilityCatalog.map((ab) => (
@@ -389,7 +389,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                   <div className="space-y-2 pt-1 border-t border-slate-200/70 dark:border-white/[0.06]">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <label className="space-y-1">
-                        <span className="text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+                        <span className="text-[10px] font-bold text-slate-500 dark:text-[#B0A894]">
                           Critter Reaction
                         </span>
                         <select
@@ -405,7 +405,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                                   : ent.critterWarmOn ?? 'nearbyPower',
                             }));
                           }}
-                          className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+                          className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
                         >
                           <option value="none">Friendly</option>
                           <option value="teasing">Teasing / Scolding initially</option>
@@ -415,7 +415,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                       </label>
                       {entity.critterAttitude && entity.critterAttitude !== 'none' && (
                         <label className="space-y-1">
-                          <span className="text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+                          <span className="text-[10px] font-bold text-slate-500 dark:text-[#B0A894]">
                             Warms Up Trigger
                           </span>
                           <select
@@ -426,7 +426,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                                 critterWarmOn: e.target.value as CritterWarmTrigger,
                               }))
                             }
-                            className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+                            className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
                           >
                             <option value="nearbyPower">Nearby Misfit power / puzzle</option>
                             <option value="allBuddies">All buddies reunited</option>
@@ -439,10 +439,10 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
-                  <label className="flex items-start justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/70 dark:border-white/[0.08] cursor-pointer">
+                  <label className="flex items-start justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/70 dark:border-white/[0.08] cursor-pointer">
                     <span className="min-w-0">
                       <span className="block text-xs font-bold">Stroll Skill</span>
-                      <span className="block text-[10px] text-slate-500 dark:text-[#949BB0] leading-snug">
+                      <span className="block text-[10px] text-slate-500 dark:text-[#B0A894] leading-snug">
                         Stroll roads &amp; bridges, sit on rocks/logs/stumps &amp; wave
                       </span>
                     </span>
@@ -455,13 +455,13 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                           strollSkillEnabled: e.target.checked,
                         }))
                       }
-                      className="accent-[#7C5CFF] w-4 h-4 mt-0.5 shrink-0"
+                      className="accent-[#F2B84B] w-4 h-4 mt-0.5 shrink-0"
                     />
                   </label>
-                  <label className="flex items-start justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/70 dark:border-white/[0.08] cursor-pointer">
+                  <label className="flex items-start justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/70 dark:border-white/[0.08] cursor-pointer">
                     <span className="min-w-0">
                       <span className="block text-xs font-bold">Auto Head Focus</span>
-                      <span className="block text-[10px] text-slate-500 dark:text-[#949BB0] leading-snug">
+                      <span className="block text-[10px] text-slate-500 dark:text-[#B0A894] leading-snug">
                         Look toward characters entering view nearby
                       </span>
                     </span>
@@ -483,14 +483,14 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
 
             {/* Enemy / Stats & Behavior */}
             {meta.usesStats && (
-              <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+              <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <FieldLabel text="Combat Stats & Brain" />
                   <Shield size={13} className="text-[#F59E0B]" />
                 </div>
                 {entity.kind === 'baddie' && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <label className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-bold cursor-pointer">
+                    <label className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-white dark:bg-[#162922] text-xs font-bold cursor-pointer">
                       <span>Make it a Boss</span>
                       <input
                         type="checkbox"
@@ -512,7 +512,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                           brain: e.target.value,
                         }))
                       }
-                      className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold"
+                      className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] text-xs font-semibold"
                     >
                       {PresetLibrary.brains.map((b) => (
                         <option key={b} value={b}>
@@ -559,7 +559,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                           speed: Number(e.target.value),
                         }))
                       }
-                      className="w-full accent-[#7C5CFF]"
+                      className="w-full accent-[#F2B84B]"
                     />
                   </label>
                 </div>
@@ -589,17 +589,17 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                   return (
                     <div className="pt-2.5 mt-1 border-t border-slate-200/80 dark:border-white/[0.08] space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-[#A5AEC4]">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-[#C4BBA5]">
                           AI Intelligence, Territory &amp; Action Library
                         </span>
-                        <span className="text-[10px] font-bold text-[#7C5CFF]">
+                        <span className="text-[10px] font-bold text-[#F2B84B]">
                           {canFly ? 'Air + Ground' : 'Ground'}
                         </span>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <label className="space-y-1">
-                          <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                          <span className="text-[11px] font-semibold text-slate-500 dark:text-[#B0A894]">
                             Primary Attack
                           </span>
                           <select
@@ -607,7 +607,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                             onChange={(e) =>
                               patchAI({ primaryAction: e.target.value as MonsterAttackType }, 'set primary action')
                             }
-                            className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold"
+                            className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] text-xs font-semibold"
                           >
                             {BADDIE_ACTION_LIBRARY.map((a) => (
                               <option key={a.id} value={a.id}>
@@ -617,7 +617,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                           </select>
                         </label>
                         <label className="space-y-1">
-                          <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                          <span className="text-[11px] font-semibold text-slate-500 dark:text-[#B0A894]">
                             Secondary Attack
                           </span>
                           <select
@@ -625,7 +625,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                             onChange={(e) =>
                               patchAI({ secondaryAction: e.target.value as MonsterAttackType }, 'set secondary action')
                             }
-                            className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold"
+                            className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] text-xs font-semibold"
                           >
                             {BADDIE_ACTION_LIBRARY.map((a) => (
                               <option key={a.id} value={a.id}>
@@ -635,13 +635,13 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                           </select>
                         </label>
                       </div>
-                      <p className="text-[10px] text-slate-500 dark:text-[#949BB0] leading-snug">
+                      <p className="text-[10px] text-slate-500 dark:text-[#B0A894] leading-snug">
                         {primMeta.label} ({primMeta.flightMode === 'groundOnly' ? 'Ground only' : 'Air/Ground'}) · {secMeta.label} ({secMeta.flightMode === 'groundOnly' ? 'Lands to smash' : 'Air/Ground'})
                       </p>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <label className="space-y-1">
-                          <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                          <span className="text-[11px] font-semibold text-slate-500 dark:text-[#B0A894]">
                             Detection Mode
                           </span>
                           <select
@@ -649,7 +649,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                             onChange={(e) =>
                               patchAI({ detectionMode: e.target.value as BaddieDetectionMode }, 'set detection mode')
                             }
-                            className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold"
+                            className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] text-xs font-semibold"
                           >
                             {DETECTION_MODE_OPTIONS.map((o) => (
                               <option key={o.id} value={o.id}>
@@ -659,7 +659,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                           </select>
                         </label>
                         <label className="space-y-1">
-                          <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                          <span className="text-[11px] font-semibold text-slate-500 dark:text-[#B0A894]">
                             {canFly ? 'Flight Pattern' : 'Patrol Pattern'}
                           </span>
                           <select
@@ -669,7 +669,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                                 ? patchAI({ flightPattern: e.target.value as BaddieFlightPattern }, 'set flight pattern')
                                 : patchAI({ patrolPattern: e.target.value as BaddiePatrolPattern }, 'set patrol pattern')
                             }
-                            className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold"
+                            className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] text-xs font-semibold"
                           >
                             {(canFly ? FLIGHT_PATTERN_OPTIONS : PATROL_PATTERN_OPTIONS).map((o) => (
                               <option key={o.id} value={o.id}>
@@ -693,7 +693,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                             step={1}
                             value={ai.aggroRange}
                             onChange={(e) => patchAI({ aggroRange: Number(e.target.value) }, 'set aggro range')}
-                            className="w-full accent-[#7C5CFF]"
+                            className="w-full accent-[#F2B84B]"
                           />
                         </label>
                         <label className="space-y-1">
@@ -739,7 +739,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                               step={0.2}
                               value={ai.flightAltitude}
                               onChange={(e) => patchAI({ flightAltitude: Number(e.target.value) }, 'set flight altitude')}
-                              className="w-full accent-[#38BDF8]"
+                              className="w-full accent-[#E0A83A]"
                             />
                           </label>
                         ) : (
@@ -755,7 +755,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                               step={5}
                               value={ai.sightAngleDeg}
                               onChange={(e) => patchAI({ sightAngleDeg: Number(e.target.value) }, 'set sight cone')}
-                              className="w-full accent-[#38BDF8]"
+                              className="w-full accent-[#E0A83A]"
                             />
                           </label>
                         )}
@@ -763,7 +763,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <label className="space-y-1">
-                          <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                          <span className="text-[11px] font-semibold text-slate-500 dark:text-[#B0A894]">
                             Pre-Attack Windup Clue
                           </span>
                           <select
@@ -774,7 +774,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                                 'set windup clue style'
                               )
                             }
-                            className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold"
+                            className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] text-xs font-semibold"
                           >
                             {WINDUP_CLUE_OPTIONS.map((o) => (
                               <option key={o.id} value={o.id}>
@@ -784,12 +784,12 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                           </select>
                         </label>
                         {canFly && (
-                          <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] border border-sky-500/30 text-xs font-bold cursor-pointer self-end">
+                          <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#162922] border border-sky-500/30 text-xs font-bold cursor-pointer self-end">
                             <div className="min-w-0">
                               <div className="text-[11px] font-bold text-slate-800 dark:text-white leading-tight">
                                 Land Between Air Attacks
                               </div>
-                              <div className="text-[10px] font-normal text-slate-500 dark:text-[#949BB0] truncate">
+                              <div className="text-[10px] font-normal text-slate-500 dark:text-[#B0A894] truncate">
                                 Hover &amp; land after 1 aerial strike
                               </div>
                             </div>
@@ -802,7 +802,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                                   'toggle land after air attack'
                                 )
                               }
-                              className="accent-[#38BDF8] w-4 h-4 shrink-0"
+                              className="accent-[#E0A83A] w-4 h-4 shrink-0"
                             />
                           </label>
                         )}
@@ -835,7 +835,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
 
             {/* Treasure Loot */}
             {entity.kind === 'treasure' && (
-              <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
+              <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2">
                 <FieldLabel text="Chest Contents" />
                 <select
                   value={entity.loot}
@@ -845,7 +845,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                       loot: e.target.value,
                     }))
                   }
-                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold"
+                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#162922] text-xs font-semibold"
                 >
                   {PresetLibrary.loot.map((l) => (
                     <option key={l} value={l}>
@@ -858,7 +858,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
 
             {/* Puzzle Config */}
             {entity.kind === 'puzzle' && (
-              <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
+              <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2">
                 <FieldLabel text="Puzzle & Misfit Requirement" />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <select
@@ -869,7 +869,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                         puzzleType: e.target.value,
                       }))
                     }
-                    className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold"
+                    className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] text-xs font-semibold"
                   >
                     {PresetLibrary.puzzles.map((p) => (
                       <option key={p} value={p}>
@@ -885,7 +885,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                         puzzleRequires: (e.target.value || undefined) as MisfitAbilityId | undefined,
                       }))
                     }
-                    className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-xs font-semibold"
+                    className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] text-xs font-semibold"
                   >
                     <option value="">Walk over / Touch (default)</option>
                     {MisfitAbilityCatalog.map((ab) => (
@@ -900,7 +900,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
 
             {/* Dialogue, Voice & Chat Bubble Studio */}
             {(entity.kind === 'npc' || entity.kind === 'sign' || entity.kind === 'baddie') && (
-              <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+              <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <FieldLabel
                     text={entity.kind === 'baddie' ? 'Battle Cry & Speech' : 'Dialogue & Voice'}
@@ -908,7 +908,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                   <button
                     type="button"
                     onClick={() => setChatTargetId(entity.id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#38BDF8]/15 hover:bg-[#38BDF8]/25 text-[#0EA5E9] dark:text-[#38BDF8] text-[11px] font-bold whitespace-nowrap"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E0A83A]/15 hover:bg-[#E0A83A]/25 text-[#E0A83A] dark:text-[#E0A83A] text-[11px] font-bold whitespace-nowrap"
                   >
                     <MessageCircle size={12} />
                     <span>Chat Bubble Style</span>
@@ -926,7 +926,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                     )
                   }
                   placeholder="Enter lines separated by new lines (leave blank for non-speaker)…"
-                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#171A23] text-xs font-medium resize-none border border-slate-200/70 dark:border-white/[0.08] focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]"
+                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#162922] text-xs font-medium resize-none border border-slate-200/70 dark:border-white/[0.08] focus:outline-none focus:ring-2 focus:ring-[#F2B84B]"
                 />
                 <DialogueVoiceEditor
                   dialogueText={entity.dialogue}
@@ -957,13 +957,13 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
               const resolvedCals =
                 entity.interactionCalibrations ?? boundAsset?.interactionCalibrations ?? {};
               return (
-                <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+                <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <FieldLabel text="Interaction Attributes (Object Actions)" />
                     <button
                       type="button"
                       onClick={() => setShowInteractionTester(true)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-[11px] font-bold whitespace-nowrap"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-[11px] font-bold whitespace-nowrap"
                     >
                       <Sparkles size={12} />
                       <span>Test & Calibrate Character</span>
@@ -978,7 +978,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                           className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer ${
                             checked
                               ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
-                              : 'bg-white dark:bg-[#171A23] border-slate-200/70 dark:border-white/[0.06] text-slate-600 dark:text-[#A5AEC4]'
+                              : 'bg-white dark:bg-[#162922] border-slate-200/70 dark:border-white/[0.06] text-slate-600 dark:text-[#C4BBA5]'
                           }`}
                         >
                           <input
@@ -1040,10 +1040,10 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
 
             {/* 3D Model Binding */}
             {entity.kind !== 'fxEmitter' && (
-              <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] flex flex-wrap items-center justify-between gap-2">
+              <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1C352D] flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="text-xs font-extrabold">3D Model Appearance</div>
-                  <div className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                  <div className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                     {boundAsset ? `Bound: ${boundAsset.name}` : `Using built-in ${meta.title}`}
                   </div>
                 </div>
@@ -1051,7 +1051,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                   <button
                     type="button"
                     onClick={() => store.setShowingAssetVault(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-bold whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-bold whitespace-nowrap"
                   >
                     <Box size={13} />
                     <span>{boundAsset ? 'Swap 3D GLB Model' : 'Bind 3D GLB Model'}</span>
@@ -1090,13 +1090,13 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
           if (e.target === e.currentTarget) store.setAttributeModifierTarget(null);
         }}
       >
-        <div className="w-full max-w-xl max-h-[88vh] rounded-3xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
-          <header className="shrink-0 px-5 py-3.5 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-[#131720]">
+        <div className="w-full max-w-xl max-h-[88vh] rounded-3xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+          <header className="shrink-0 px-5 py-3.5 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-[#12261F]">
             <div className="flex items-center gap-3 min-w-0">
               <AssetThumbnail customAsset={assetMeta} size={42} rounded="rounded-xl" />
               <div className="min-w-0">
                 <div className="text-sm font-extrabold truncate">{assetMeta.name}</div>
-                <div className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                <div className="text-[11px] font-semibold text-slate-500 dark:text-[#B0A894]">
                   Default Spawn Attributes ({assetMeta.category})
                 </div>
               </div>
@@ -1104,15 +1104,15 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
             <button
               type="button"
               onClick={() => store.setAttributeModifierTarget(null)}
-              className="h-8 px-3 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-extrabold whitespace-nowrap"
+              className="h-8 px-3 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-extrabold whitespace-nowrap"
             >
               Done
             </button>
           </header>
 
           <div className="flex-1 min-h-0 overflow-y-auto maker-scroll p-5 space-y-4">
-            <div className="p-3 rounded-2xl bg-[#7C5CFF]/10 border border-[#7C5CFF]/25 flex items-start gap-2 text-xs text-slate-700 dark:text-[#D5DCF0]">
-              <Sparkles size={14} className="text-[#7C5CFF] shrink-0 mt-0.5" />
+            <div className="p-3 rounded-2xl bg-[#F2B84B]/10 border border-[#F2B84B]/25 flex items-start gap-2 text-xs text-slate-700 dark:text-[#EAE6DB]">
+              <Sparkles size={14} className="text-[#F2B84B] shrink-0 mt-0.5" />
               <span>
                 Defaults saved here automatically apply whenever you drag or drop{' '}
                 <strong>{assetMeta.name}</strong> into any level.
@@ -1132,8 +1132,8 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                       onClick={() => saveMetaPatch({ defaultRolePreset: opt.id })}
                       className={`p-2.5 rounded-2xl border text-left transition-all flex items-start gap-2.5 ${
                         active
-                          ? 'bg-slate-900/5 dark:bg-white/[0.06] border-[#7C5CFF]'
-                          : 'bg-slate-50 dark:bg-[#1C212E] border-slate-200/70 dark:border-white/[0.06]'
+                          ? 'bg-slate-900/5 dark:bg-white/[0.06] border-[#F2B84B]'
+                          : 'bg-slate-50 dark:bg-[#19342B] border-slate-200/70 dark:border-white/[0.06]'
                       }`}
                     >
                       <span
@@ -1147,7 +1147,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                       </span>
                       <div className="min-w-0">
                         <div className="text-xs font-extrabold">{opt.label}</div>
-                        <div className="text-[10px] text-slate-500 dark:text-[#949BB0] leading-snug">
+                        <div className="text-[10px] text-slate-500 dark:text-[#B0A894] leading-snug">
                           {opt.desc}
                         </div>
                       </div>
@@ -1165,7 +1165,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                   value={assetMeta.defaultDialogue ?? ''}
                   onChange={(e) => saveMetaPatch({ defaultDialogue: e.target.value })}
                   placeholder="Default speech shown when placed as an NPC or Enemy…"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-medium resize-none border border-slate-200/70 dark:border-white/[0.08]"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] text-xs font-medium resize-none border border-slate-200/70 dark:border-white/[0.08]"
                 />
               </div>
             )}
@@ -1174,10 +1174,10 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
               <div className="space-y-2">
                 <FieldLabel text="Default Behavior Skills" />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <label className="flex items-start justify-between gap-2 px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] cursor-pointer">
+                  <label className="flex items-start justify-between gap-2 px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-[#1C352D] border border-slate-200/70 dark:border-white/[0.08] cursor-pointer">
                     <span className="min-w-0">
                       <span className="block text-xs font-bold">Stroll Skill</span>
-                      <span className="block text-[10px] text-slate-500 dark:text-[#949BB0] leading-snug">
+                      <span className="block text-[10px] text-slate-500 dark:text-[#B0A894] leading-snug">
                         Walk roads &amp; trails, sit on rocks/logs/stumps &amp; wave
                       </span>
                     </span>
@@ -1189,13 +1189,13 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                           : isStorybookBearMeta(assetMeta)
                       }
                       onChange={(e) => saveMetaPatch({ defaultStrollSkill: e.target.checked })}
-                      className="accent-[#7C5CFF] w-4 h-4 mt-0.5 shrink-0"
+                      className="accent-[#F2B84B] w-4 h-4 mt-0.5 shrink-0"
                     />
                   </label>
-                  <label className="flex items-start justify-between gap-2 px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] cursor-pointer">
+                  <label className="flex items-start justify-between gap-2 px-3 py-2.5 rounded-2xl bg-slate-100 dark:bg-[#1C352D] border border-slate-200/70 dark:border-white/[0.08] cursor-pointer">
                     <span className="min-w-0">
                       <span className="block text-xs font-bold">Auto Head Focus</span>
-                      <span className="block text-[10px] text-slate-500 dark:text-[#949BB0] leading-snug">
+                      <span className="block text-[10px] text-slate-500 dark:text-[#B0A894] leading-snug">
                         Turn head to watch nearby characters in view
                       </span>
                     </span>
@@ -1222,7 +1222,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                   onChange={(e) =>
                     saveMetaPatch({ defaultPickupItemId: e.target.value || undefined })
                   }
-                  className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold"
                 >
                   <option value="">None</option>
                   {catalogItems.map((item) => (
@@ -1240,7 +1240,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                   onChange={(e) =>
                     saveMetaPatch({ defaultLoot: e.target.value || undefined })
                   }
-                  className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold"
                 >
                   <option value="">Default Loot</option>
                   {PresetLibrary.loot.map((l) => (
@@ -1256,13 +1256,13 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
               const metaAttrs = assetMeta.interactionAttributes ?? [];
               const metaCals = assetMeta.interactionCalibrations ?? {};
               return (
-                <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+                <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <FieldLabel text="Default Interaction Attributes" />
                     <button
                       type="button"
                       onClick={() => setShowInteractionTester(true)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-[11px] font-bold whitespace-nowrap"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-[11px] font-bold whitespace-nowrap"
                     >
                       <Sparkles size={12} />
                       <span>Test & Calibrate Character</span>
@@ -1277,7 +1277,7 @@ export const EntityAttributeModal: React.FC<{ store: MakerStore }> = ({ store })
                           className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer ${
                             checked
                               ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
-                              : 'bg-white dark:bg-[#171A23] border-slate-200/70 dark:border-white/[0.06] text-slate-600 dark:text-[#A5AEC4]'
+                              : 'bg-white dark:bg-[#162922] border-slate-200/70 dark:border-white/[0.06] text-slate-600 dark:text-[#C4BBA5]'
                           }`}
                         >
                           <input

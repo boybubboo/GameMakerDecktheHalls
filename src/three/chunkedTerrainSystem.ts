@@ -35,7 +35,7 @@ export function resolveTerrainQualityThresholds(tier: TerrainQualityTier = 'bala
   return { lod0Dist: 88, lod1Dist: 170, detailLevel: 0.76 };
 }
 
-export const TERRAIN_CHUNK_GRID = 8; // 8x8 = 64 chunks
+export const TERRAIN_CHUNK_GRID = 2; // 2x2 = 4 chunks (single-scene site world)
 export const TERRAIN_CHUNK_CELLS = 72; // divisible cleanly by 1 (LOD0), 2 (LOD1), and 4 (LOD2) for smooth riverbanks & hollows
 export const TERRAIN_RENDER_SIZE = TERRAIN_CHUNK_GRID * TERRAIN_CHUNK_CELLS; // 576
 

@@ -208,7 +208,7 @@ export function MuzzleProfilePreview({ muzzle }: { muzzle: CharacterMuzzleConfig
       <polyline points={widthPts.join(' ')} fill="none" stroke="rgba(255,255,255,0.45)" strokeDasharray="2 2" strokeWidth="1.2" />
       {muzzle.segments.map((_, idx) => {
         const x = 14 + (idx / 4) * 132;
-        return <circle key={idx} cx={x} cy={24} r={2} fill="#7C5CFF" />;
+        return <circle key={idx} cx={x} cy={24} r={2} fill="#F2B84B" />;
       })}
     </svg>
   );

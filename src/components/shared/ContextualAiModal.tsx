@@ -1136,16 +1136,16 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
     <div
       className={
         embedded
-          ? 'h-full min-h-0 flex flex-col bg-white dark:bg-[#171A23] text-slate-900 dark:text-[#F3F5FA]'
-          : 'w-full h-full rounded-2xl bg-[#141720] text-[#F3F5FA] border border-white/15 shadow-2xl flex flex-col overflow-hidden'
+          ? 'h-full min-h-0 flex flex-col bg-white dark:bg-[#162922] text-slate-900 dark:text-[#F9F7F4]'
+          : 'w-full h-full rounded-2xl bg-[#132620] text-[#F9F7F4] border border-white/15 shadow-2xl flex flex-col overflow-hidden'
       }
     >
       {/* Top Studio Bar */}
       <header
         className={`shrink-0 px-3 py-2.5 border-b space-y-2 ${
           embedded
-            ? 'bg-slate-50/90 dark:bg-[#131720] border-slate-200/80 dark:border-white/[0.08]'
-            : 'bg-[#171A23] border-white/[0.08]'
+            ? 'bg-slate-50/90 dark:bg-[#12261F] border-slate-200/80 dark:border-white/[0.08]'
+            : 'bg-[#162922] border-white/[0.08]'
         }`}
       >
         <div className="flex items-center justify-between gap-2">
@@ -1166,7 +1166,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               </h2>
               <p
                 className={`text-[10px] truncate ${
-                  embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                  embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                 }`}
               >
                 {activeBridge
@@ -1184,8 +1184,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               aria-label="Close AI Creator"
               className={`p-1.5 rounded-lg shrink-0 transition-colors ${
                 embedded
-                  ? 'text-slate-500 hover:text-slate-900 dark:text-[#949BB0] dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#1F2430]'
-                  : 'text-[#949BB0] hover:text-white hover:bg-white/[0.08]'
+                  ? 'text-slate-500 hover:text-slate-900 dark:text-[#B0A894] dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#1C352D]'
+                  : 'text-[#B0A894] hover:text-white hover:bg-white/[0.08]'
               }`}
             >
               <X size={15} />
@@ -1197,8 +1197,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
           <div
             className={`inline-flex p-0.5 rounded-xl border ${
               embedded
-                ? 'bg-slate-200/70 dark:bg-[#0F1117] border-slate-200/80 dark:border-white/[0.08]'
-                : 'bg-[#0F1117] border-white/[0.08]'
+                ? 'bg-slate-200/70 dark:bg-[#0F1D18] border-slate-200/80 dark:border-white/[0.08]'
+                : 'bg-[#0F1D18] border-white/[0.08]'
             }`}
           >
             <button
@@ -1206,10 +1206,10 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               onClick={() => setTab('create')}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
                 tab === 'create'
-                  ? 'bg-[#7C5CFF] text-white'
+                  ? 'bg-[#F2B84B] text-[#0e1d18]'
                   : embedded
-                  ? 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
-                  : 'text-[#949BB0] hover:text-white'
+                  ? 'text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
+                  : 'text-[#B0A894] hover:text-white'
               }`}
             >
               <Sparkles size={11} />
@@ -1220,10 +1220,10 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               onClick={() => setTab('preferences')}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
                 tab === 'preferences'
-                  ? 'bg-[#7C5CFF] text-white'
+                  ? 'bg-[#F2B84B] text-[#0e1d18]'
                   : embedded
-                  ? 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
-                  : 'text-[#949BB0] hover:text-white'
+                  ? 'text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
+                  : 'text-[#B0A894] hover:text-white'
               }`}
             >
               <SlidersHorizontal size={11} />
@@ -1234,8 +1234,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
           <span
             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap truncate max-w-[140px] ${
               embedded
-                ? 'bg-slate-200/70 dark:bg-white/[0.06] text-slate-600 dark:text-[#949BB0]'
-                : 'bg-white/[0.06] text-[#949BB0]'
+                ? 'bg-slate-200/70 dark:bg-white/[0.06] text-slate-600 dark:text-[#B0A894]'
+                : 'bg-white/[0.06] text-[#B0A894]'
             }`}
             title={providerBadgeText}
           >
@@ -1254,7 +1254,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               <div className="space-y-1.5">
                 <div
                   className={`flex items-center justify-between text-[10px] font-bold ${
-                    embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                    embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                   }`}
                 >
                   <span>Target Studio Context</span>
@@ -1264,7 +1264,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <button
                       type="button"
                       onClick={handleQuickJumpToStudio}
-                      className="text-[#7C5CFF] hover:underline font-bold"
+                      className="text-[#F2B84B] hover:underline font-bold"
                     >
                       Open Studio →
                     </button>
@@ -1283,8 +1283,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                           active
                             ? 'text-white shadow-xs'
                             : embedded
-                            ? 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0] border border-slate-200/70 dark:border-white/[0.08] hover:text-slate-900 dark:hover:text-white'
-                            : 'bg-[#171A23] text-[#949BB0] border border-white/[0.08] hover:text-white'
+                            ? 'bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#B0A894] border border-slate-200/70 dark:border-white/[0.08] hover:text-slate-900 dark:hover:text-white'
+                            : 'bg-[#162922] text-[#B0A894] border border-white/[0.08] hover:text-white'
                         }`}
                         style={
                           active
@@ -1308,16 +1308,16 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               <div
                 className={`p-2.5 rounded-xl border space-y-2 ${
                   embedded
-                    ? 'bg-slate-50 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08]'
-                    : 'bg-[#171A23] border-white/[0.08]'
+                    ? 'bg-slate-50 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.08]'
+                    : 'bg-[#162922] border-white/[0.08]'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold">
-                    <Bone size={13} className="text-[#38BDF8]" />
+                    <Bone size={13} className="text-[#E0A83A]" />
                     <span>GLB Rig Recognition</span>
                     {loadingGlb && (
-                      <Loader2 size={11} className="animate-spin text-[#38BDF8]" />
+                      <Loader2 size={11} className="animate-spin text-[#E0A83A]" />
                     )}
                   </div>
 
@@ -1330,8 +1330,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                         }
                         className={`h-7 px-2 rounded-lg border text-[10px] font-semibold max-w-[145px] ${
                           embedded
-                            ? 'bg-white dark:bg-[#0F1117] border-slate-200 dark:border-white/10 text-slate-900 dark:text-[#F3F5FA]'
-                            : 'bg-[#0F1117] border-white/10 text-[#F3F5FA]'
+                            ? 'bg-white dark:bg-[#0F1D18] border-slate-200 dark:border-white/10 text-slate-900 dark:text-[#F9F7F4]'
+                            : 'bg-[#0F1D18] border-white/10 text-[#F9F7F4]'
                         }`}
                       >
                         <option value="">Built-in SDF / Rig</option>
@@ -1357,7 +1357,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => glbInputRef.current?.click()}
-                      className="h-7 px-2 rounded-lg bg-[#38BDF8]/15 hover:bg-[#38BDF8]/25 text-[#0284C7] dark:text-[#38BDF8] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
+                      className="h-7 px-2 rounded-lg bg-[#E0A83A]/15 hover:bg-[#E0A83A]/25 text-[#E0A83A] dark:text-[#E0A83A] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
                     >
                       <Upload size={10} />
                       <span>Load .GLB</span>
@@ -1368,10 +1368,10 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                 {glbSummary && (
                   <div
                     className={`text-[10px] flex flex-wrap items-center gap-x-2 gap-y-0.5 ${
-                      embedded ? 'text-slate-600 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                      embedded ? 'text-slate-600 dark:text-[#B0A894]' : 'text-[#B0A894]'
                     }`}
                   >
-                    <strong className={embedded ? 'text-slate-900 dark:text-[#F3F5FA]' : 'text-[#F3F5FA]'}>
+                    <strong className={embedded ? 'text-slate-900 dark:text-[#F9F7F4]' : 'text-[#F9F7F4]'}>
                       {glbSummary.fileName}
                     </strong>
                     <span>
@@ -1393,16 +1393,16 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               <div
                 className={`p-2.5 rounded-xl border space-y-2 ${
                   embedded
-                    ? 'bg-slate-50 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08]'
-                    : 'bg-[#171A23] border-white/[0.08]'
+                    ? 'bg-slate-50 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.08]'
+                    : 'bg-[#162922] border-white/[0.08]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold">
-                    <ImagePlus size={13} className="text-[#A855F7]" />
+                    <ImagePlus size={13} className="text-[#F2B84B]" />
                     <span>Guide Image (Optional)</span>
                     {loadingRefImage && (
-                      <Loader2 size={11} className="animate-spin text-[#A855F7]" />
+                      <Loader2 size={11} className="animate-spin text-[#F2B84B]" />
                     )}
                   </div>
                   <div className="flex items-center gap-1">
@@ -1420,7 +1420,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => refImageInputRef.current?.click()}
-                      className="h-7 px-2 rounded-lg bg-[#A855F7]/15 hover:bg-[#A855F7]/25 text-[#9333EA] dark:text-[#C084FC] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
+                      className="h-7 px-2 rounded-lg bg-[#F2B84B]/15 hover:bg-[#F2B84B]/25 text-[#D99A2B] dark:text-[#F2B84B] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
                     >
                       <Upload size={10} />
                       <span>{referenceImage ? 'Change' : 'Load Image'}</span>
@@ -1450,7 +1450,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       </div>
                       <div
                         className={
-                          embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                          embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                         }
                       >
                         AI will match proportions, colors &amp; silhouette from this image.
@@ -1460,7 +1460,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                 ) : (
                   <p
                     className={`text-[10px] leading-snug ${
-                      embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                      embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                     }`}
                   >
                     Attach concept art or a sketch so the AI mirrors colors, silhouette &amp; gear.
@@ -1474,8 +1474,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               <div
                 className={`p-2.5 rounded-xl border space-y-2 ${
                   embedded
-                    ? 'bg-slate-50 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08]'
-                    : 'bg-[#171A23] border-white/[0.08]'
+                    ? 'bg-slate-50 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.08]'
+                    : 'bg-[#162922] border-white/[0.08]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -1485,9 +1485,9 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     className="flex items-center gap-1.5 text-[11px] font-bold text-left"
                   >
                     {showCharGuide ? (
-                      <ChevronUp size={13} className="text-[#A855F7]" />
+                      <ChevronUp size={13} className="text-[#F2B84B]" />
                     ) : (
-                      <ChevronDown size={13} className="text-[#A855F7]" />
+                      <ChevronDown size={13} className="text-[#F2B84B]" />
                     )}
                     <span>Character Prompt Helper</span>
                   </button>
@@ -1498,7 +1498,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => setCharacterGuide(DEFAULT_CHARACTER_GUIDE)}
-                      className="text-[10px] font-bold text-[#A855F7] hover:underline"
+                      className="text-[10px] font-bold text-[#F2B84B] hover:underline"
                     >
                       Clear
                     </button>
@@ -1510,7 +1510,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <div className="space-y-1">
                       <div
                         className={`text-[10px] font-bold ${
-                          embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                          embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                         }`}
                       >
                         Body Type
@@ -1530,10 +1530,10 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                               }
                               className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
                                 active
-                                  ? 'bg-[#A855F7] border-[#A855F7] text-white'
+                                  ? 'bg-[#F2B84B] border-[#F2B84B] text-white'
                                   : embedded
-                                  ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#C8D0E4]'
-                                  : 'bg-[#11141C] border-white/[0.08] text-[#C8D0E4] hover:border-white/20'
+                                  ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#E1DBCB]'
+                                  : 'bg-[#11221C] border-white/[0.08] text-[#E1DBCB] hover:border-white/20'
                               }`}
                             >
                               {opt.label}
@@ -1546,7 +1546,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <div className="space-y-1">
                       <div
                         className={`text-[10px] font-bold ${
-                          embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                          embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                         }`}
                       >
                         Hands &amp; Feet
@@ -1566,10 +1566,10 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                               }
                               className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
                                 active
-                                  ? 'bg-[#A855F7] border-[#A855F7] text-white'
+                                  ? 'bg-[#F2B84B] border-[#F2B84B] text-white'
                                   : embedded
-                                  ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#C8D0E4]'
-                                  : 'bg-[#11141C] border-white/[0.08] text-[#C8D0E4] hover:border-white/20'
+                                  ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#E1DBCB]'
+                                  : 'bg-[#11221C] border-white/[0.08] text-[#E1DBCB] hover:border-white/20'
                               }`}
                             >
                               {opt.label}
@@ -1582,7 +1582,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <div className="space-y-1">
                       <div
                         className={`text-[10px] font-bold ${
-                          embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                          embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                         }`}
                       >
                         Surface &amp; Coat
@@ -1602,10 +1602,10 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                               }
                               className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
                                 active
-                                  ? 'bg-[#A855F7] border-[#A855F7] text-white'
+                                  ? 'bg-[#F2B84B] border-[#F2B84B] text-white'
                                   : embedded
-                                  ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#C8D0E4]'
-                                  : 'bg-[#11141C] border-white/[0.08] text-[#C8D0E4] hover:border-white/20'
+                                  ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#E1DBCB]'
+                                  : 'bg-[#11221C] border-white/[0.08] text-[#E1DBCB] hover:border-white/20'
                               }`}
                             >
                               {opt.label}
@@ -1618,7 +1618,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <div className="space-y-1">
                       <div
                         className={`text-[10px] font-bold ${
-                          embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                          embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                         }`}
                       >
                         Tick Extras to Force
@@ -1642,8 +1642,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                                 checked
                                   ? 'bg-[#20B46A]/20 border-[#20B46A] text-emerald-700 dark:text-emerald-200'
                                   : embedded
-                                  ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#C8D0E4]'
-                                  : 'bg-[#11141C] border-white/[0.08] text-[#C8D0E4] hover:border-white/20'
+                                  ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#E1DBCB]'
+                                  : 'bg-[#11221C] border-white/[0.08] text-[#E1DBCB] hover:border-white/20'
                               }`}
                             >
                               {checked && <Check size={9} className="shrink-0" />}
@@ -1663,8 +1663,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               <div
                 className={`p-2.5 rounded-xl border space-y-2 ${
                   embedded
-                    ? 'bg-slate-50 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08]'
-                    : 'bg-[#171A23] border-white/[0.08]'
+                    ? 'bg-slate-50 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.08]'
+                    : 'bg-[#162922] border-white/[0.08]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -1698,7 +1698,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <div className="space-y-1">
                       <div
                         className={`text-[10px] font-bold ${
-                          embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                          embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                         }`}
                       >
                         Layout Architecture
@@ -1717,8 +1717,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                                 active
                                   ? 'bg-[#20B46A] border-[#20B46A] text-white'
                                   : embedded
-                                  ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#C8D0E4]'
-                                  : 'bg-[#11141C] border-white/[0.08] text-[#C8D0E4] hover:border-white/20'
+                                  ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#E1DBCB]'
+                                  : 'bg-[#11221C] border-white/[0.08] text-[#E1DBCB] hover:border-white/20'
                               }`}
                             >
                               {opt.label}
@@ -1731,7 +1731,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <div className="space-y-1">
                       <div
                         className={`text-[10px] font-bold ${
-                          embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                          embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                         }`}
                       >
                         World Theme &amp; Layers
@@ -1750,8 +1750,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                                 active
                                   ? 'bg-[#20B46A] border-[#20B46A] text-white'
                                   : embedded
-                                  ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#C8D0E4]'
-                                  : 'bg-[#11141C] border-white/[0.08] text-[#C8D0E4] hover:border-white/20'
+                                  ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#E1DBCB]'
+                                  : 'bg-[#11221C] border-white/[0.08] text-[#E1DBCB] hover:border-white/20'
                               }`}
                             >
                               {opt.label}
@@ -1764,7 +1764,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <div className="space-y-1">
                       <div
                         className={`text-[10px] font-bold ${
-                          embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                          embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                         }`}
                       >
                         Tick Mechanics to Include
@@ -1788,8 +1788,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                                 checked
                                   ? 'bg-[#20B46A]/20 border-[#20B46A] text-emerald-700 dark:text-emerald-200'
                                   : embedded
-                                  ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#C8D0E4]'
-                                  : 'bg-[#11141C] border-white/[0.08] text-[#C8D0E4] hover:border-white/20'
+                                  ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#E1DBCB]'
+                                  : 'bg-[#11221C] border-white/[0.08] text-[#E1DBCB] hover:border-white/20'
                               }`}
                             >
                               {checked && <Check size={9} className="shrink-0" />}
@@ -1809,8 +1809,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               <div
                 className={`p-2.5 rounded-xl border space-y-2 ${
                   embedded
-                    ? 'bg-slate-50 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08]'
-                    : 'bg-[#171A23] border-white/[0.08]'
+                    ? 'bg-slate-50 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.08]'
+                    : 'bg-[#162922] border-white/[0.08]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -1820,9 +1820,9 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     className="flex items-center gap-1.5 text-[11px] font-bold text-left"
                   >
                     {showDrivingGuide ? (
-                      <ChevronUp size={13} className="text-[#38BDF8]" />
+                      <ChevronUp size={13} className="text-[#E0A83A]" />
                     ) : (
-                      <ChevronDown size={13} className="text-[#38BDF8]" />
+                      <ChevronDown size={13} className="text-[#E0A83A]" />
                     )}
                     <span>Vehicle Archetype &amp; Modifications</span>
                   </button>
@@ -1830,7 +1830,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => setDrivingGuide(DEFAULT_DRIVING_GUIDE)}
-                      className="text-[10px] font-bold text-[#38BDF8] hover:underline"
+                      className="text-[10px] font-bold text-[#E0A83A] hover:underline"
                     >
                       Clear
                     </button>
@@ -1842,7 +1842,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <div className="space-y-1">
                       <div
                         className={`text-[10px] font-bold ${
-                          embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                          embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                         }`}
                       >
                         Vehicle Chassis Archetype
@@ -1862,10 +1862,10 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                               }
                               className={`px-1.5 py-1 rounded-lg text-[10px] font-bold border transition-colors flex items-center gap-1 truncate ${
                                 active
-                                  ? 'bg-[#0284C7] border-[#38BDF8] text-white shadow-sm'
+                                  ? 'bg-[#E0A83A] border-[#E0A83A] text-white shadow-sm'
                                   : embedded
-                                  ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#C8D0E4]'
-                                  : 'bg-[#11141C] border-white/[0.08] text-[#C8D0E4] hover:border-white/20'
+                                  ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#E1DBCB]'
+                                  : 'bg-[#11221C] border-white/[0.08] text-[#E1DBCB] hover:border-white/20'
                               }`}
                             >
                               <span>{opt.icon}</span>
@@ -1879,7 +1879,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <div className="space-y-1">
                       <div
                         className={`text-[10px] font-bold ${
-                          embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                          embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                         }`}
                       >
                         Active Mods &amp; Course Mechanics
@@ -1901,10 +1901,10 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                               }
                               className={`px-1.5 py-1 rounded-lg text-[10px] font-bold border inline-flex items-center gap-1 transition-colors ${
                                 checked
-                                  ? 'bg-[#38BDF8]/20 border-[#38BDF8] text-sky-700 dark:text-sky-200'
+                                  ? 'bg-[#E0A83A]/20 border-[#E0A83A] text-sky-700 dark:text-sky-200'
                                   : embedded
-                                  ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#C8D0E4]'
-                                  : 'bg-[#11141C] border-white/[0.08] text-[#C8D0E4] hover:border-white/20'
+                                  ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#E1DBCB]'
+                                  : 'bg-[#11221C] border-white/[0.08] text-[#E1DBCB] hover:border-white/20'
                               }`}
                             >
                               <span>{opt.icon}</span>
@@ -1924,8 +1924,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               <div
                 className={`p-2.5 rounded-xl border space-y-2 ${
                   embedded
-                    ? 'bg-slate-50 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08]'
-                    : 'bg-[#171A23] border-white/[0.08]'
+                    ? 'bg-slate-50 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.08]'
+                    : 'bg-[#162922] border-white/[0.08]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -1935,9 +1935,9 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     className="flex items-center gap-1.5 text-[11px] font-bold text-left"
                   >
                     {showRoguelikeGuide ? (
-                      <ChevronUp size={13} className="text-[#A855F7]" />
+                      <ChevronUp size={13} className="text-[#F2B84B]" />
                     ) : (
-                      <ChevronDown size={13} className="text-[#A855F7]" />
+                      <ChevronDown size={13} className="text-[#F2B84B]" />
                     )}
                     <span>Roguelike Scenario &amp; Traps Director</span>
                   </button>
@@ -1947,7 +1947,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => setRoguelikeGuide(DEFAULT_ROGUELIKE_GUIDE)}
-                      className="text-[10px] font-bold text-[#A855F7] hover:underline"
+                      className="text-[10px] font-bold text-[#F2B84B] hover:underline"
                     >
                       Clear
                     </button>
@@ -1959,7 +1959,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <div className="space-y-1">
                       <div
                         className={`text-[10px] font-bold ${
-                          embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                          embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                         }`}
                       >
                         Scenario Environment Theme
@@ -1979,10 +1979,10 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                               }
                               className={`px-1.5 py-1 rounded-lg text-[10px] font-bold border transition-colors flex items-center gap-1 truncate ${
                                 active
-                                  ? 'bg-[#9333EA] border-[#A855F7] text-white shadow-sm'
+                                  ? 'bg-[#D99A2B] border-[#F2B84B] text-white shadow-sm'
                                   : embedded
-                                  ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#C8D0E4]'
-                                  : 'bg-[#11141C] border-white/[0.08] text-[#C8D0E4] hover:border-white/20'
+                                  ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#E1DBCB]'
+                                  : 'bg-[#11221C] border-white/[0.08] text-[#E1DBCB] hover:border-white/20'
                               }`}
                             >
                               <span>{opt.icon}</span>
@@ -1996,7 +1996,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <div className="space-y-1">
                       <div
                         className={`text-[10px] font-bold ${
-                          embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                          embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                         }`}
                       >
                         Hazards &amp; Trap Mechanics (Multi-Select)
@@ -2018,10 +2018,10 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                               }
                               className={`px-1.5 py-1 rounded-lg text-[10px] font-bold border inline-flex items-center gap-1 transition-colors ${
                                 checked
-                                  ? 'bg-[#9333EA]/20 border-[#A855F7] text-purple-700 dark:text-purple-200'
+                                  ? 'bg-[#D99A2B]/20 border-[#F2B84B] text-amber-700 dark:text-amber-200'
                                   : embedded
-                                  ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#C8D0E4]'
-                                  : 'bg-[#11141C] border-white/[0.08] text-[#C8D0E4] hover:border-white/20'
+                                  ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#E1DBCB]'
+                                  : 'bg-[#11221C] border-white/[0.08] text-[#E1DBCB] hover:border-white/20'
                               }`}
                             >
                               <span>{opt.icon}</span>
@@ -2036,7 +2036,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       <div className="space-y-1">
                         <div
                           className={`text-[10px] font-bold ${
-                            embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                            embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                           }`}
                         >
                           Enemy Density
@@ -2056,10 +2056,10 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                                 }
                                 className={`px-1.5 py-1 rounded-lg text-[9px] font-bold border capitalize transition-colors truncate ${
                                   active
-                                    ? 'bg-[#9333EA] border-[#A855F7] text-white shadow-sm'
+                                    ? 'bg-[#D99A2B] border-[#F2B84B] text-white shadow-sm'
                                     : embedded
-                                    ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#C8D0E4]'
-                                    : 'bg-[#11141C] border-white/[0.08] text-[#C8D0E4] hover:border-white/20'
+                                    ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#E1DBCB]'
+                                    : 'bg-[#11221C] border-white/[0.08] text-[#E1DBCB] hover:border-white/20'
                                 }`}
                               >
                                 {density}
@@ -2072,7 +2072,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       <div className="space-y-1">
                         <div
                           className={`text-[10px] font-bold ${
-                            embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                            embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                           }`}
                         >
                           Boss Encounter Theme
@@ -2087,8 +2087,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                           }
                           className={`w-full px-2 py-1.5 rounded-lg text-[10px] font-bold border ${
                             embedded
-                              ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-[#E2E8F0]'
-                              : 'bg-[#11141C] border-white/[0.08] text-[#E2E8F0]'
+                              ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-[#EFEBE3]'
+                              : 'bg-[#11221C] border-white/[0.08] text-[#EFEBE3]'
                           }`}
                         >
                           <option value="auto">Auto Scenario Boss</option>
@@ -2112,8 +2112,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               <div
                 className={`p-2.5 rounded-xl border space-y-2 ${
                   embedded
-                    ? 'bg-slate-50 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08]'
-                    : 'bg-[#171A23] border-white/[0.08]'
+                    ? 'bg-slate-50 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.08]'
+                    : 'bg-[#162922] border-white/[0.08]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -2123,9 +2123,9 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     className="flex items-center gap-1.5 text-[11px] font-bold text-left"
                   >
                     {showRpgGuide ? (
-                      <ChevronUp size={13} className="text-[#8B5CF6]" />
+                      <ChevronUp size={13} className="text-[#F2B84B]" />
                     ) : (
-                      <ChevronDown size={13} className="text-[#8B5CF6]" />
+                      <ChevronDown size={13} className="text-[#F2B84B]" />
                     )}
                     <span>Isometric RPG Scenario, Paths &amp; Loot Cards Director</span>
                   </button>
@@ -2133,7 +2133,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => setRpgGuide(DEFAULT_RPG_GUIDE)}
-                      className="text-[10px] font-bold text-[#8B5CF6] hover:underline"
+                      className="text-[10px] font-bold text-[#F2B84B] hover:underline"
                     >
                       Reset
                     </button>
@@ -2145,7 +2145,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <div className="space-y-1">
                       <div
                         className={`text-[10px] font-bold ${
-                          embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                          embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                         }`}
                       >
                         Scenario &amp; Interior Diorama Style
@@ -2165,10 +2165,10 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                               }
                               className={`px-1.5 py-1 rounded-lg text-[10px] font-bold border transition-colors flex items-center gap-1 truncate ${
                                 active
-                                  ? 'bg-[#7C3AED] border-[#A78BFA] text-white shadow-sm'
+                                  ? 'bg-[#D99A2B] border-[#F2B84B] text-white shadow-sm'
                                   : embedded
-                                  ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#C8D0E4]'
-                                  : 'bg-[#11141C] border-white/[0.08] text-[#C8D0E4] hover:border-white/20'
+                                  ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#E1DBCB]'
+                                  : 'bg-[#11221C] border-white/[0.08] text-[#E1DBCB] hover:border-white/20'
                               }`}
                             >
                               <span>{opt.icon}</span>
@@ -2183,7 +2183,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       <div className="space-y-1">
                         <div
                           className={`text-[10px] font-bold ${
-                            embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                            embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                           }`}
                         >
                           Path &amp; Bridge Style
@@ -2198,8 +2198,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                           }
                           className={`w-full px-2 py-1.5 rounded-lg text-[10px] font-bold border ${
                             embedded
-                              ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-[#E2E8F0]'
-                              : 'bg-[#11141C] border-white/[0.08] text-[#E2E8F0]'
+                              ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-[#EFEBE3]'
+                              : 'bg-[#11221C] border-white/[0.08] text-[#EFEBE3]'
                           }`}
                         >
                           <option value="weatheredStone">Weathered Broken Stones</option>
@@ -2212,7 +2212,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       <div className="space-y-1">
                         <div
                           className={`text-[10px] font-bold ${
-                            embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                            embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                           }`}
                         >
                           Treasure &amp; Reward Style
@@ -2227,8 +2227,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                           }
                           className={`w-full px-2 py-1.5 rounded-lg text-[10px] font-bold border ${
                             embedded
-                              ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-[#E2E8F0]'
-                              : 'bg-[#11141C] border-white/[0.08] text-[#E2E8F0]'
+                              ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-[#EFEBE3]'
+                              : 'bg-[#11221C] border-white/[0.08] text-[#EFEBE3]'
                           }`}
                         >
                           <option value="mixed">Both Chests &amp; Fanned Cards</option>
@@ -2240,7 +2240,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       <div className="space-y-1">
                         <div
                           className={`text-[10px] font-bold ${
-                            embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                            embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                           }`}
                         >
                           Recruited Party Allies
@@ -2255,8 +2255,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                           }
                           className={`w-full px-2 py-1.5 rounded-lg text-[10px] font-bold border ${
                             embedded
-                              ? 'bg-white dark:bg-[#1A1F2B] border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-[#E2E8F0]'
-                              : 'bg-[#11141C] border-white/[0.08] text-[#E2E8F0]'
+                              ? 'bg-white dark:bg-[#183128] border-slate-200 dark:border-white/[0.08] text-slate-800 dark:text-[#EFEBE3]'
+                              : 'bg-[#11221C] border-white/[0.08] text-[#EFEBE3]'
                           }`}
                         >
                           <option value="knightAndMage">Knight &amp; Mage Allies</option>
@@ -2275,7 +2275,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
             <div className="space-y-1">
               <div
                 className={`text-[10px] font-bold ${
-                  embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                  embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                 }`}
               >
                 Quick Examples
@@ -2288,8 +2288,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     onClick={() => setPrompt(sample)}
                     className={`text-left px-2.5 py-1.5 rounded-xl border text-[10px] font-semibold transition-colors line-clamp-2 ${
                       embedded
-                        ? 'bg-slate-50 dark:bg-[#1F2430] hover:bg-slate-100 dark:hover:bg-[#272E3F] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-[#C8D0E4]'
-                        : 'bg-[#171A23] hover:bg-[#1F2430] border-white/[0.08] text-[#C8D0E4]'
+                        ? 'bg-slate-50 dark:bg-[#1C352D] hover:bg-slate-100 dark:hover:bg-[#224439] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-[#E1DBCB]'
+                        : 'bg-[#162922] hover:bg-[#1C352D] border-white/[0.08] text-[#E1DBCB]'
                     }`}
                     title={sample}
                   >
@@ -2321,10 +2321,10 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     ? 'Ask to tweak, add, or recolor only specific parts (e.g. "add a wooden bridge over the river")…'
                     : `Describe your ${targetContext} idea in plain English (Ctrl+Enter)…`
                 }
-                className={`w-full rounded-xl border p-2.5 text-xs leading-relaxed focus:outline-none focus:border-[#7C5CFF] resize-y ${
+                className={`w-full rounded-xl border p-2.5 text-xs leading-relaxed focus:outline-none focus:border-[#F2B84B] resize-y ${
                   embedded
-                    ? 'bg-slate-50 dark:bg-[#0F1117] border-slate-200 dark:border-white/10 text-slate-900 dark:text-[#F3F5FA] placeholder:text-slate-400 dark:placeholder:text-[#6B7285]'
-                    : 'bg-[#0F1117] border-white/10 text-[#F3F5FA] placeholder:text-[#6B7285]'
+                    ? 'bg-slate-50 dark:bg-[#0F1D18] border-slate-200 dark:border-white/10 text-slate-900 dark:text-[#F9F7F4] placeholder:text-slate-400 dark:placeholder:text-[#6A8678]'
+                    : 'bg-[#0F1D18] border-white/10 text-[#F9F7F4] placeholder:text-[#6A8678]'
                 }`}
               />
 
@@ -2332,8 +2332,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               <div
                 className={`p-2 rounded-xl border space-y-1.5 ${
                   embedded
-                    ? 'bg-slate-50/90 dark:bg-[#12151E] border-slate-200/70 dark:border-white/[0.08]'
-                    : 'bg-[#171A23] border-white/[0.08]'
+                    ? 'bg-slate-50/90 dark:bg-[#11241E] border-slate-200/70 dark:border-white/[0.08]'
+                    : 'bg-[#162922] border-white/[0.08]'
                 }`}
               >
                 <label className="flex items-start gap-2 cursor-pointer select-none">
@@ -2349,7 +2349,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     </span>
                     <span
                       className={`block text-[10px] leading-snug ${
-                        embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                        embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                       }`}
                     >
                       {modifyExisting
@@ -2370,7 +2370,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                   />
                   <span
                     className={`text-[11px] font-semibold ${
-                      embedded ? 'text-slate-700 dark:text-[#C8D0E4]' : 'text-[#C8D0E4]'
+                      embedded ? 'text-slate-700 dark:text-[#E1DBCB]' : 'text-[#E1DBCB]'
                     }`}
                   >
                     Auto-apply live to viewport
@@ -2425,8 +2425,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               <div
                 className={`rounded-xl border p-3 space-y-2.5 ${
                   embedded
-                    ? 'bg-slate-50 dark:bg-[#12151E] border-slate-200/80 dark:border-white/10'
-                    : 'bg-[#171A23] border-white/10'
+                    ? 'bg-slate-50 dark:bg-[#11241E] border-slate-200/80 dark:border-white/10'
+                    : 'bg-[#162922] border-white/10'
                 }`}
               >
                 <div className="min-w-0">
@@ -2436,14 +2436,14 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                   {generatedSummary && (
                     <div
                       className={`text-[10px] mt-0.5 ${
-                        embedded ? 'text-slate-600 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                        embedded ? 'text-slate-600 dark:text-[#B0A894]' : 'text-[#B0A894]'
                       }`}
                     >
                       {generatedSummary}
                     </div>
                   )}
                   {lastModelUsed && (
-                    <div className="text-[10px] text-slate-400 dark:text-[#6B7285] mt-0.5">
+                    <div className="text-[10px] text-slate-400 dark:text-[#6A8678] mt-0.5">
                       Model: {lastModelUsed}
                     </div>
                   )}
@@ -2484,8 +2484,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     onClick={() => setShowJsonPreview((v) => !v)}
                     className={`text-[10px] font-bold inline-flex items-center gap-1 ${
                       embedded
-                        ? 'text-slate-500 hover:text-slate-900 dark:text-[#949BB0] dark:hover:text-white'
-                        : 'text-[#949BB0] hover:text-white'
+                        ? 'text-slate-500 hover:text-slate-900 dark:text-[#B0A894] dark:hover:text-white'
+                        : 'text-[#B0A894] hover:text-white'
                     }`}
                   >
                     {showJsonPreview ? (
@@ -2499,8 +2499,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                     <pre
                       className={`mt-1.5 p-2 rounded-lg border text-[10px] font-mono max-h-48 overflow-auto maker-scroll ${
                         embedded
-                          ? 'bg-white dark:bg-[#0F1117] border-slate-200 dark:border-white/[0.06] text-slate-700 dark:text-[#C8D0E4]'
-                          : 'bg-[#0F1117] border-white/[0.06] text-[#C8D0E4]'
+                          ? 'bg-white dark:bg-[#0F1D18] border-slate-200 dark:border-white/[0.06] text-slate-700 dark:text-[#E1DBCB]'
+                          : 'bg-[#0F1D18] border-white/[0.06] text-[#E1DBCB]'
                       }`}
                     >
                       {JSON.stringify(lastRawData, null, 2)}
@@ -2513,9 +2513,9 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
         ) : (
           /* PREFERENCES TAB (Persisted automatically to localStorage + workspace server, zero secret keys in UI) */
           <div className="space-y-3">
-            <div className="p-2.5 rounded-xl bg-[#7C5CFF]/10 border border-[#7C5CFF]/30 flex items-center justify-between gap-2 text-[11px]">
+            <div className="p-2.5 rounded-xl bg-[#F2B84B]/10 border border-[#F2B84B]/30 flex items-center justify-between gap-2 text-[11px]">
               <div className="space-y-0.5 min-w-0">
-                <div className="font-bold text-[#7C5CFF] dark:text-[#C4B5FD] flex items-center gap-1.5">
+                <div className="font-bold text-[#F2B84B] dark:text-[#F6D48A] flex items-center gap-1.5">
                   <span>Saved across sessions &amp; tabs</span>
                   {prefsSavedNotice && (
                     <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[#20B46A]">
@@ -2526,7 +2526,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                 </div>
                 <div
                   className={`text-[10px] ${
-                    embedded ? 'text-slate-600 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                    embedded ? 'text-slate-600 dark:text-[#B0A894]' : 'text-[#B0A894]'
                   }`}
                 >
                   Provider, server URL &amp; model reload automatically.
@@ -2560,13 +2560,13 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
             <div
               className={`p-2.5 rounded-xl border space-y-2 ${
                 embedded
-                  ? 'bg-slate-50 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08]'
-                  : 'bg-[#171A23] border-white/[0.08]'
+                  ? 'bg-slate-50 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.08]'
+                  : 'bg-[#162922] border-white/[0.08]'
               }`}
             >
               <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
                 <span>Saved Endpoints</span>
-                <span className="text-[10px] font-normal text-slate-500 dark:text-[#949BB0]">
+                <span className="text-[10px] font-normal text-slate-500 dark:text-[#B0A894]">
                   1-click switch
                 </span>
               </div>
@@ -2589,8 +2589,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                           isActive
                             ? 'bg-[#20B46A]/10 border-[#20B46A]/40'
                             : embedded
-                            ? 'bg-white dark:bg-[#0F1117] border-slate-200 dark:border-white/10'
-                            : 'bg-[#0F1117] border-white/10'
+                            ? 'bg-white dark:bg-[#0F1D18] border-slate-200 dark:border-white/10'
+                            : 'bg-[#0F1D18] border-white/10'
                         }`}
                       >
                         <button
@@ -2609,7 +2609,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                             </span>
                             {isActive && <Check size={10} className="text-[#20B46A] shrink-0" />}
                           </div>
-                          <div className="font-mono text-[9px] text-slate-500 dark:text-[#949BB0] truncate">
+                          <div className="font-mono text-[9px] text-slate-500 dark:text-[#B0A894] truncate">
                             {profile.baseUrl ? `${profile.baseUrl} · ` : ''}
                             {profile.model}
                           </div>
@@ -2641,14 +2641,14 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                   }
                   className={`flex-1 min-w-0 h-7 px-2 rounded-lg border text-[10px] ${
                     embedded
-                      ? 'bg-white dark:bg-[#0F1117] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white'
-                      : 'bg-[#0F1117] border-white/10 text-white'
+                      ? 'bg-white dark:bg-[#0F1D18] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white'
+                      : 'bg-[#0F1D18] border-white/10 text-white'
                   }`}
                 />
                 <button
                   type="button"
                   onClick={() => void handleSaveCurrentProfile()}
-                  className="px-2 h-7 rounded-lg bg-[#7C5CFF]/20 hover:bg-[#7C5CFF]/30 text-[#7C5CFF] dark:text-[#C4B5FD] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                  className="px-2 h-7 rounded-lg bg-[#F2B84B]/20 hover:bg-[#F2B84B]/30 text-[#F2B84B] dark:text-[#F6D48A] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                 >
                   <BookmarkPlus size={11} />
                   <span>Save Profile</span>
@@ -2687,19 +2687,19 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       onClick={() => updatePrefs({ provider: opt.id })}
                       className={`w-full p-2.5 rounded-xl border text-left transition-colors space-y-0.5 ${
                         active
-                          ? 'bg-[#7C5CFF]/15 border-[#7C5CFF]'
+                          ? 'bg-[#F2B84B]/15 border-[#F2B84B]'
                           : embedded
-                          ? 'bg-slate-50 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08] hover:border-[#7C5CFF]/50'
-                          : 'bg-[#171A23] border-white/[0.08] text-[#C8D0E4] hover:border-white/25'
+                          ? 'bg-slate-50 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.08] hover:border-[#F2B84B]/50'
+                          : 'bg-[#162922] border-white/[0.08] text-[#E1DBCB] hover:border-white/25'
                       }`}
                     >
                       <div className="text-[11px] font-extrabold flex items-center justify-between gap-1">
                         <span>{opt.title}</span>
-                        {active && <Check size={12} className="text-[#7C5CFF]" />}
+                        {active && <Check size={12} className="text-[#F2B84B]" />}
                       </div>
                       <div
                         className={`text-[10px] leading-snug ${
-                          embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                          embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                         }`}
                       >
                         {opt.desc}
@@ -2715,8 +2715,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               <div
                 className={`p-3 rounded-xl border space-y-2 ${
                   embedded
-                    ? 'bg-slate-50 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08]'
-                    : 'bg-[#171A23] border-white/[0.08]'
+                    ? 'bg-slate-50 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.08]'
+                    : 'bg-[#162922] border-white/[0.08]'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
@@ -2740,8 +2740,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                   onChange={(e) => updatePrefs({ geminiModel: e.target.value })}
                   className={`w-full h-8 px-2.5 rounded-xl border text-[11px] font-semibold ${
                     embedded
-                      ? 'bg-white dark:bg-[#0F1117] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white'
-                      : 'bg-[#0F1117] border-white/10 text-white'
+                      ? 'bg-white dark:bg-[#0F1D18] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white'
+                      : 'bg-[#0F1D18] border-white/10 text-white'
                   }`}
                 >
                   {GEMINI_MODELS.map((m) => (
@@ -2752,7 +2752,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                 </select>
                 <p
                   className={`text-[10px] leading-relaxed ${
-                    embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                    embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                   }`}
                 >
                   Credentials stay exclusively on the server via{' '}
@@ -2765,8 +2765,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               <div
                 className={`p-3 rounded-xl border space-y-2.5 ${
                   embedded
-                    ? 'bg-slate-50 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08]'
-                    : 'bg-[#171A23] border-white/[0.08]'
+                    ? 'bg-slate-50 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.08]'
+                    : 'bg-[#162922] border-white/[0.08]'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -2799,8 +2799,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       prefs.localBaseUrl.includes('1234')
                         ? 'bg-[#20B46A]/15 border-[#20B46A]/50 text-[#15803D] dark:text-[#4ADE80]'
                         : embedded
-                        ? 'bg-white dark:bg-[#0F1117] border-slate-200 dark:border-white/10 text-slate-600 dark:text-[#949BB0]'
-                        : 'bg-[#0F1117] border-white/10 text-[#949BB0]'
+                        ? 'bg-white dark:bg-[#0F1D18] border-slate-200 dark:border-white/10 text-slate-600 dark:text-[#B0A894]'
+                        : 'bg-[#0F1D18] border-white/10 text-[#B0A894]'
                     }`}
                   >
                     LM Studio (:1234)
@@ -2814,8 +2814,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       prefs.localBaseUrl.includes('11434')
                         ? 'bg-[#20B46A]/15 border-[#20B46A]/50 text-[#15803D] dark:text-[#4ADE80]'
                         : embedded
-                        ? 'bg-white dark:bg-[#0F1117] border-slate-200 dark:border-white/10 text-slate-600 dark:text-[#949BB0]'
-                        : 'bg-[#0F1117] border-white/10 text-[#949BB0]'
+                        ? 'bg-white dark:bg-[#0F1D18] border-slate-200 dark:border-white/10 text-slate-600 dark:text-[#B0A894]'
+                        : 'bg-[#0F1D18] border-white/10 text-[#B0A894]'
                     }`}
                   >
                     Ollama (:11434)
@@ -2826,7 +2826,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                   <div className="space-y-1">
                     <label
                       className={`text-[10px] font-bold ${
-                        embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                        embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                       }`}
                     >
                       Server URL (http://127.0.0.1:1234, localhost, or https:// tunnel)
@@ -2840,15 +2840,15 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       placeholder="http://127.0.0.1:1234/v1"
                       className={`w-full h-8 px-2.5 rounded-xl border text-[11px] font-mono ${
                         embedded
-                          ? 'bg-white dark:bg-[#0F1117] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white'
-                          : 'bg-[#0F1117] border-white/10 text-white'
+                          ? 'bg-white dark:bg-[#0F1D18] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white'
+                          : 'bg-[#0F1D18] border-white/10 text-white'
                       }`}
                     />
                   </div>
                   <div className="space-y-1">
                     <label
                       className={`text-[10px] font-bold ${
-                        embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                        embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                       }`}
                     >
                       Model Name (e.g. qwen/qwen3.8-27b:2)
@@ -2862,8 +2862,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       placeholder="qwen/qwen3.8-27b:2"
                       className={`w-full h-8 px-2.5 rounded-xl border text-[11px] font-mono ${
                         embedded
-                          ? 'bg-white dark:bg-[#0F1117] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white'
-                          : 'bg-[#0F1117] border-white/10 text-white'
+                          ? 'bg-white dark:bg-[#0F1D18] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white'
+                          : 'bg-[#0F1D18] border-white/10 text-white'
                       }`}
                     />
                   </div>
@@ -2880,8 +2880,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                           prefs.localModel === m
                             ? 'bg-[#20B46A] text-white font-bold'
                             : embedded
-                            ? 'bg-white dark:bg-[#0F1117] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-[#C8D0E4]'
-                            : 'bg-[#0F1117] border border-white/10 text-[#C8D0E4]'
+                            ? 'bg-white dark:bg-[#0F1D18] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-[#E1DBCB]'
+                            : 'bg-[#0F1D18] border border-white/10 text-[#E1DBCB]'
                         }`}
                       >
                         {m}
@@ -2918,11 +2918,11 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                 <div
                   className={`p-2 rounded-lg border text-[10px] leading-relaxed space-y-1 ${
                     embedded
-                      ? 'bg-white/70 dark:bg-[#0F1117]/70 border-slate-200/80 dark:border-white/[0.06] text-slate-600 dark:text-[#949BB0]'
-                      : 'bg-[#0F1117]/70 border-white/[0.06] text-[#949BB0]'
+                      ? 'bg-white/70 dark:bg-[#0F1D18]/70 border-slate-200/80 dark:border-white/[0.06] text-slate-600 dark:text-[#B0A894]'
+                      : 'bg-[#0F1D18]/70 border-white/[0.06] text-[#B0A894]'
                   }`}
                 >
-                  <div className="font-bold text-slate-700 dark:text-[#C8D0E4]">
+                  <div className="font-bold text-slate-700 dark:text-[#E1DBCB]">
                     LM Studio Setup Checklist:
                   </div>
                   <div>
@@ -2936,7 +2936,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       href={window.location.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 pt-0.5 font-bold text-[#7C5CFF] hover:underline"
+                      className="inline-flex items-center gap-1 pt-0.5 font-bold text-[#F2B84B] hover:underline"
                     >
                       <ExternalLink size={10} />
                       <span>Open App in New Tab</span>
@@ -2950,13 +2950,13 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
               <div
                 className={`p-3 rounded-xl border space-y-2.5 ${
                   embedded
-                    ? 'bg-slate-50 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08]'
-                    : 'bg-[#171A23] border-white/[0.08]'
+                    ? 'bg-slate-50 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.08]'
+                    : 'bg-[#162922] border-white/[0.08]'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
                   <div className="flex items-center gap-1.5 font-bold">
-                    <Globe size={13} className="text-[#7C5CFF]" />
+                    <Globe size={13} className="text-[#F2B84B]" />
                     <span>OpenAI-Compatible Cloud</span>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -2964,7 +2964,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       type="button"
                       disabled={probingCloud}
                       onClick={() => void handleProbeCloudModels()}
-                      className="px-2 py-1 rounded-lg bg-[#7C5CFF]/15 hover:bg-[#7C5CFF]/25 text-[#7C5CFF] dark:text-[#C4B5FD] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
+                      className="px-2 py-1 rounded-lg bg-[#F2B84B]/15 hover:bg-[#F2B84B]/25 text-[#F2B84B] dark:text-[#F6D48A] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
                     >
                       <RefreshCw
                         size={10}
@@ -2985,10 +2985,10 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       }
                       className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-colors ${
                         prefs.openaiBaseUrl.includes('cheaperinference')
-                          ? 'bg-[#7C5CFF]/15 border-[#7C5CFF]/50 text-[#7C5CFF] dark:text-[#C4B5FD]'
+                          ? 'bg-[#F2B84B]/15 border-[#F2B84B]/50 text-[#F2B84B] dark:text-[#F6D48A]'
                           : embedded
-                          ? 'bg-white dark:bg-[#0F1117] border-slate-200 dark:border-white/10 text-slate-600 dark:text-[#949BB0]'
-                          : 'bg-[#0F1117] border-white/10 text-[#949BB0]'
+                          ? 'bg-white dark:bg-[#0F1D18] border-slate-200 dark:border-white/10 text-slate-600 dark:text-[#B0A894]'
+                          : 'bg-[#0F1D18] border-white/10 text-[#B0A894]'
                       }`}
                     >
                       CheaperInference
@@ -3000,10 +3000,10 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       }
                       className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-colors ${
                         prefs.openaiBaseUrl.includes('api.openai.com')
-                          ? 'bg-[#7C5CFF]/15 border-[#7C5CFF]/50 text-[#7C5CFF] dark:text-[#C4B5FD]'
+                          ? 'bg-[#F2B84B]/15 border-[#F2B84B]/50 text-[#F2B84B] dark:text-[#F6D48A]'
                           : embedded
-                          ? 'bg-white dark:bg-[#0F1117] border-slate-200 dark:border-white/10 text-slate-600 dark:text-[#949BB0]'
-                          : 'bg-[#0F1117] border-white/10 text-[#949BB0]'
+                          ? 'bg-white dark:bg-[#0F1D18] border-slate-200 dark:border-white/10 text-slate-600 dark:text-[#B0A894]'
+                          : 'bg-[#0F1D18] border-white/10 text-[#B0A894]'
                       }`}
                     >
                       OpenAI
@@ -3028,7 +3028,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                   <div className="space-y-1">
                     <label
                       className={`text-[10px] font-bold ${
-                        embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                        embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                       }`}
                     >
                       HTTPS Base URL
@@ -3042,15 +3042,15 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       placeholder="https://api.cheaperinference.com/v1"
                       className={`w-full h-8 px-2.5 rounded-xl border text-[11px] font-mono ${
                         embedded
-                          ? 'bg-white dark:bg-[#0F1117] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white'
-                          : 'bg-[#0F1117] border-white/10 text-white'
+                          ? 'bg-white dark:bg-[#0F1D18] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white'
+                          : 'bg-[#0F1D18] border-white/10 text-white'
                       }`}
                     />
                   </div>
                   <div className="space-y-1">
                     <label
                       className={`text-[10px] font-bold ${
-                        embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                        embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                       }`}
                     >
                       Model ID
@@ -3064,8 +3064,8 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                       placeholder="Enter cloud model ID"
                       className={`w-full h-8 px-2.5 rounded-xl border text-[11px] font-mono ${
                         embedded
-                          ? 'bg-white dark:bg-[#0F1117] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white'
-                          : 'bg-[#0F1117] border-white/10 text-white'
+                          ? 'bg-white dark:bg-[#0F1D18] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white'
+                          : 'bg-[#0F1D18] border-white/10 text-white'
                       }`}
                     />
                   </div>
@@ -3080,10 +3080,10 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                         onClick={() => updatePrefs({ openaiModel: m })}
                         className={`px-2 py-0.5 rounded-lg text-[10px] font-mono ${
                           prefs.openaiModel === m
-                            ? 'bg-[#7C5CFF] text-white font-bold'
+                            ? 'bg-[#F2B84B] text-[#0e1d18] font-bold'
                             : embedded
-                            ? 'bg-white dark:bg-[#0F1117] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-[#C8D0E4]'
-                            : 'bg-[#0F1117] border border-white/10 text-[#C8D0E4]'
+                            ? 'bg-white dark:bg-[#0F1D18] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-[#E1DBCB]'
+                            : 'bg-[#0F1D18] border border-white/10 text-[#E1DBCB]'
                         }`}
                       >
                         {m}
@@ -3125,7 +3125,7 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
 
                 <p
                   className={`text-[10px] leading-relaxed ${
-                    embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                    embedded ? 'text-slate-500 dark:text-[#B0A894]' : 'text-[#B0A894]'
                   }`}
                 >
                   Routes securely through <code>/api/ai/generate</code> using{' '}
@@ -3139,13 +3139,13 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
             <div
               className={`p-3 rounded-xl border space-y-1.5 ${
                 embedded
-                  ? 'bg-slate-50 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08]'
-                  : 'bg-[#171A23] border-white/[0.08]'
+                  ? 'bg-slate-50 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.08]'
+                  : 'bg-[#162922] border-white/[0.08]'
               }`}
             >
               <div className="flex items-center justify-between text-[11px] font-bold">
                 <span>Creativity (Temperature)</span>
-                <span className="tabular-nums font-mono text-slate-500 dark:text-[#949BB0]">
+                <span className="tabular-nums font-mono text-slate-500 dark:text-[#B0A894]">
                   {prefs.temperature.toFixed(2)}
                 </span>
               </div>
@@ -3158,9 +3158,9 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                 onChange={(e) =>
                   updatePrefs({ temperature: Number(e.target.value) })
                 }
-                className="w-full h-1.5 accent-[#7C5CFF] cursor-pointer"
+                className="w-full h-1.5 accent-[#F2B84B] cursor-pointer"
               />
-              <div className="flex justify-between text-[9px] text-slate-400 dark:text-[#6B7285]">
+              <div className="flex justify-between text-[9px] text-slate-400 dark:text-[#6A8678]">
                 <span>0.0 · Strict</span>
                 <span>0.45 · Balanced</span>
                 <span>1.0 · Wild</span>

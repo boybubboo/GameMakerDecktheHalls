@@ -452,7 +452,7 @@ function buildDocFromBuiltinTemplate(template: BuiltinMechanismTemplate | 'saveP
         parentGroupId: armGroupId,
         dimensions: [0.11, 1.18, 0.11],
         position: [0, 0.92, 0],
-        material: { color: '#B6C0D2', roughness: 0.26, metalness: 0.9, weathering: 'none', weatheringIntensity: 0 },
+        material: { color: '#D2CAB6', roughness: 0.26, metalness: 0.9, weathering: 'none', weatheringIntensity: 0 },
       }),
       createDefaultPartSpec('sphere', {
         name: 'Grip_Orb',
@@ -551,14 +551,14 @@ function buildDocFromBuiltinTemplate(template: BuiltinMechanismTemplate | 'saveP
         parentGroupId: rotorGroupId,
         dimensions: [1.85, 0.2, 0.1],
         position: [0, 1.35, 0],
-        material: { color: '#E2E8F0', roughness: 0.2, metalness: 0.92, weathering: 'none', weatheringIntensity: 0 },
+        material: { color: '#EFEBE3', roughness: 0.2, metalness: 0.92, weathering: 'none', weatheringIntensity: 0 },
       }),
       createDefaultPartSpec('cube', {
         name: 'Blade_B',
         parentGroupId: rotorGroupId,
         dimensions: [0.2, 1.85, 0.1],
         position: [0, 1.35, 0],
-        material: { color: '#E2E8F0', roughness: 0.2, metalness: 0.92, weathering: 'none', weatheringIntensity: 0 },
+        material: { color: '#EFEBE3', roughness: 0.2, metalness: 0.92, weathering: 'none', weatheringIntensity: 0 },
       }),
     ];
     return {
@@ -639,7 +639,7 @@ function buildDocFromBuiltinTemplate(template: BuiltinMechanismTemplate | 'saveP
         parentGroupId: barrelGroupId,
         dimensions: [1.05, 1.45, 1.05],
         position: [0, 0.96, 0],
-        material: { color: '#1E293B', roughness: 0.32, metalness: 0.8, weathering: 'none', weatheringIntensity: 0 },
+        material: { color: '#1A4033', roughness: 0.32, metalness: 0.8, weathering: 'none', weatheringIntensity: 0 },
       }),
       createDefaultPartSpec('torus', {
         name: 'Portal_Rim',
@@ -647,7 +647,7 @@ function buildDocFromBuiltinTemplate(template: BuiltinMechanismTemplate | 'saveP
         dimensions: [1.14, 0.16, 1.14],
         position: [0, 1.68, 0],
         rotation: [90, 0, 0],
-        material: { color: '#38BDF8', roughness: 0.2, metalness: 0.4, emissive: '#38BDF8', emissiveIntensity: 1.0, weathering: 'none', weatheringIntensity: 0 },
+        material: { color: '#E0A83A', roughness: 0.2, metalness: 0.4, emissive: '#E0A83A', emissiveIntensity: 1.0, weathering: 'none', weatheringIntensity: 0 },
       }),
     ];
     return {
@@ -952,7 +952,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
       starter.parts[0].name = invItem.name;
       starter.parts[0].material = {
         ...starter.parts[0].material,
-        color: invItem.wearColorHex ?? invItem.colorHex ?? '#7C5CFF',
+        color: invItem.wearColorHex ?? invItem.colorHex ?? '#F2B84B',
       };
     }
     setEditingAssetId(null);
@@ -1983,7 +1983,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                 : inventoryCategory === 'wearable'
                 ? 'shield'
                 : 'gem',
-            colorHex: doc.parts[0]?.material.color || '#7C5CFF',
+            colorHex: doc.parts[0]?.material.color || '#F2B84B',
             description: 'Custom object created in Object Editor.',
             customAssetId: meta.id,
             attachBodyPart: attachBodyPart ?? undefined,
@@ -2219,13 +2219,13 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#131822');
+    scene.background = new THREE.Color('#122821');
     let envTex: THREE.Texture | null = null;
 
     const camera = new THREE.PerspectiveCamera(42, width / Math.max(1, height), 0.05, 160);
     camera.position.set(3.4, 2.55, 3.9);
 
-    const hemi = new THREE.HemisphereLight('#E2EEFF', '#283044', 0.85);
+    const hemi = new THREE.HemisphereLight('#E2EEFF', '#22493C', 0.85);
     const keyLight = new THREE.DirectionalLight('#FFF5E0', 1.8);
     keyLight.position.set(5, 8.5, 6);
     keyLight.castShadow = !isSoftwareGl;
@@ -2238,7 +2238,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
 
     // Pedestal & crisp floor grid
     const floorMat = new THREE.MeshStandardMaterial({
-      color: '#1A202D',
+      color: '#17332A',
       roughness: 0.88,
       metalness: 0.06,
     });
@@ -2247,7 +2247,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const grid = new THREE.GridHelper(9.0, 18, '#3B4562', '#262E44');
+    const grid = new THREE.GridHelper(9.0, 18, '#45584F', '#21493C');
     grid.position.y = 0.002;
     scene.add(grid);
 
@@ -2343,7 +2343,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
         mesh.updateMatrixWorld(true);
         box.setFromObject(mesh);
         if (!box.isEmpty()) {
-          studioState.selectionBoxGroup.add(new THREE.Box3Helper(box.clone(), new THREE.Color('#38BDF8')));
+          studioState.selectionBoxGroup.add(new THREE.Box3Helper(box.clone(), new THREE.Color('#E0A83A')));
         }
       }
       if (cur.selectedGroupId) {
@@ -2352,7 +2352,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
           grp.updateMatrixWorld(true);
           box.setFromObject(grp);
           if (!box.isEmpty()) {
-            studioState.selectionBoxGroup.add(new THREE.Box3Helper(box.clone(), new THREE.Color('#A855F7')));
+            studioState.selectionBoxGroup.add(new THREE.Box3Helper(box.clone(), new THREE.Color('#F2B84B')));
           }
         }
       }
@@ -3302,7 +3302,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
     const curve = buildCurveInstance(curveCfg);
     const pts = curve.getPoints(48);
     const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
-    const lineMat = new THREE.LineBasicMaterial({ color: '#38BDF8' });
+    const lineMat = new THREE.LineBasicMaterial({ color: '#E0A83A' });
     const line = new THREE.Line(lineGeo, lineMat);
     s.curveGroup.add(line);
 
@@ -3310,7 +3310,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
     curveCfg.points.forEach((pt, idx) => {
       const active = activeCurvePtIdx === idx;
       const mat = new THREE.MeshBasicMaterial({
-        color: active ? '#F59E0B' : '#38BDF8',
+        color: active ? '#F59E0B' : '#E0A83A',
       });
       const handle = new THREE.Mesh(sphereGeo, mat);
       handle.position.set(pt[0], pt[1], pt[2]);
@@ -3349,7 +3349,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
       const curve = new THREE.CatmullRomCurve3(worldPts, Boolean(cfg.closed && worldPts.length >= 3));
       const lineGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(48));
       const lineMat = new THREE.LineBasicMaterial({
-        color: '#EC4899',
+        color: '#E07A5F',
         depthTest: false,
         transparent: true,
         opacity: 0.92,
@@ -3365,7 +3365,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
     worldPts.forEach((wp, idx) => {
       const isSelected = activeSplinePtIdx === idx;
       const mat = new THREE.MeshBasicMaterial({
-        color: isSelected ? '#F59E0B' : '#EC4899',
+        color: isSelected ? '#F59E0B' : '#E07A5F',
         depthTest: false,
         transparent: true,
         opacity: 0.95,
@@ -3428,7 +3428,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
         if (!mesh) continue;
         box.setFromObject(mesh);
         if (!box.isEmpty()) {
-          const helper = new THREE.Box3Helper(box.clone(), new THREE.Color('#38BDF8'));
+          const helper = new THREE.Box3Helper(box.clone(), new THREE.Color('#E0A83A'));
           s.selectionBoxGroup.add(helper);
         }
       }
@@ -3437,7 +3437,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
         if (grp) {
           box.setFromObject(grp);
           if (!box.isEmpty()) {
-            const helper = new THREE.Box3Helper(box.clone(), new THREE.Color('#A855F7'));
+            const helper = new THREE.Box3Helper(box.clone(), new THREE.Color('#F2B84B'));
             s.selectionBoxGroup.add(helper);
           }
         }
@@ -3453,7 +3453,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
           ? '#FF4D6D'
           : activeMechanism.axis === 'y'
           ? '#22C55E'
-          : '#38BDF8';
+          : '#E0A83A';
       const [px, py, pz] = activeMechanism.pivot;
 
       const isRotationalKind =
@@ -3654,15 +3654,15 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-1 sm:p-2">
-      <div className="w-full max-w-[1760px] h-[95dvh] rounded-2xl bg-white dark:bg-[#171A23] text-slate-900 dark:text-[#F3F5FA] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-[1760px] h-[95dvh] rounded-2xl bg-white dark:bg-[#162922] text-slate-900 dark:text-[#F9F7F4] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
         {/* TOP HEADER */}
-        <header className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#171A23]">
+        <header className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#162922]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-[#F2B84B]/15 text-[#F2B84B] flex items-center justify-center shrink-0">
               <Shapes size={17} />
             </div>
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#7C5CFF] hidden sm:inline">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#F2B84B] hidden sm:inline">
                 Object Maker
               </span>
               <input
@@ -3671,12 +3671,12 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                 onChange={(e) => setObjectName(e.target.value)}
                 maxLength={40}
                 placeholder="Object name…"
-                className="w-40 sm:w-52 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-extrabold focus:outline-none focus:border-[#7C5CFF]"
+                className="w-40 sm:w-52 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-extrabold focus:outline-none focus:border-[#F2B84B]"
               />
               <select
                 value={assetCategory}
                 onChange={(e) => setAssetCategory(e.target.value as AssetCategory)}
-                className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
               >
                 <option value="prop">Object / Prop</option>
                 <option value="building">Building</option>
@@ -3694,9 +3694,9 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowLoadMenu((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#282F3F] text-xs font-bold"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#234439] text-xs font-bold"
               >
-                <FolderOpen size={13} className="text-[#38BDF8]" />
+                <FolderOpen size={13} className="text-[#E0A83A]" />
                 <span>Load / Edit Existing</span>
                 <ChevronDown size={12} />
               </button>
@@ -3704,9 +3704,9 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               {showLoadMenu && (
                 <>
                   <div className="fixed inset-0 z-30" onClick={() => setShowLoadMenu(false)} />
-                  <div className="absolute right-0 mt-1.5 w-80 max-h-[65vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1B202C] shadow-2xl border border-slate-200/80 dark:border-white/[0.12] p-2.5 z-40 space-y-2 maker-scroll">
+                  <div className="absolute right-0 mt-1.5 w-80 max-h-[65vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#183229] shadow-2xl border border-slate-200/80 dark:border-white/[0.12] p-2.5 z-40 space-y-2 maker-scroll">
                     <div className="flex items-center justify-between px-1">
-                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#949BB0]">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#B0A894]">
                         Your Saved Assets ({store.customAssets.length})
                       </span>
                       <button
@@ -3719,14 +3719,14 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           setMechanisms([]);
                           setShowLoadMenu(false);
                         }}
-                        className="text-[11px] font-bold text-[#7C5CFF] hover:underline"
+                        className="text-[11px] font-bold text-[#F2B84B] hover:underline"
                       >
                         + Starter Table
                       </button>
                     </div>
 
                     {store.customAssets.length === 0 ? (
-                      <div className="text-xs text-slate-500 dark:text-[#8E96AB] px-2 py-2">
+                      <div className="text-xs text-slate-500 dark:text-[#ABA28E] px-2 py-2">
                         No saved objects yet. Create one here or pick a template below!
                       </div>
                     ) : (
@@ -3738,14 +3738,14 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                             onClick={() => void loadExistingCustomAsset(asset)}
                             className={`w-full flex items-center gap-2.5 p-1.5 rounded-xl text-left transition-colors ${
                               editingAssetId === asset.id
-                                ? 'bg-[#7C5CFF]/15 border border-[#7C5CFF]/40'
-                                : 'hover:bg-slate-100 dark:hover:bg-[#252B3B]'
+                                ? 'bg-[#F2B84B]/15 border border-[#F2B84B]/40'
+                                : 'hover:bg-slate-100 dark:hover:bg-[#204036]'
                             }`}
                           >
                             <AssetThumbnail customAsset={asset} size={36} rounded="rounded-lg" />
                             <div className="min-w-0 flex-1">
                               <div className="text-xs font-bold truncate">{asset.name}</div>
-                              <div className="text-[10px] text-slate-500 dark:text-[#949BB0] flex items-center gap-1.5">
+                              <div className="text-[10px] text-slate-500 dark:text-[#B0A894] flex items-center gap-1.5">
                                 <span className="capitalize">{asset.category}</span>
                                 <span>·</span>
                                 <span>
@@ -3766,7 +3766,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                     )}
 
                     <div className="pt-2 border-t border-slate-200/80 dark:border-white/[0.08]">
-                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#949BB0] px-1 mb-1">
+                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#B0A894] px-1 mb-1">
                         Editable Mechanical &amp; Prop Starters
                       </div>
                       <div className="space-y-1">
@@ -3787,10 +3787,10 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                             setShowLoadMenu(false);
                             flashToast(`Loaded editable starter "${built.name}"`);
                           }}
-                          className="w-full px-2.5 py-1.5 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-[#252B3B]"
+                          className="w-full px-2.5 py-1.5 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-[#204036]"
                         >
-                          <div className="text-xs font-bold text-[#38BDF8]">Save / Spawn Plinth</div>
-                          <div className="text-[10px] text-slate-500 dark:text-[#949BB0] truncate">
+                          <div className="text-xs font-bold text-[#E0A83A]">Save / Spawn Plinth</div>
+                          <div className="text-[10px] text-slate-500 dark:text-[#B0A894] truncate">
                             Blue-glowing stone waystone with floating crystal
                           </div>
                         </button>
@@ -3813,10 +3813,10 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                               setShowLoadMenu(false);
                               flashToast(`Loaded editable template "${built.name}"`);
                             }}
-                            className="w-full px-2.5 py-1.5 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-[#252B3B]"
+                            className="w-full px-2.5 py-1.5 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-[#204036]"
                           >
                             <div className="text-xs font-bold">{tpl.name}</div>
-                            <div className="text-[10px] text-slate-500 dark:text-[#949BB0] truncate">
+                            <div className="text-[10px] text-slate-500 dark:text-[#B0A894] truncate">
                               {tpl.summary}
                             </div>
                           </button>
@@ -3833,7 +3833,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               type="button"
               onClick={() => requestOpenContextualAiModal('object')}
               title="AI Object Creator"
-              className="px-2.5 py-1.5 rounded-xl bg-[#7C5CFF]/15 hover:bg-[#7C5CFF]/25 text-[#7C5CFF] dark:text-[#C4B5FD] border border-[#7C5CFF]/30 text-xs font-extrabold inline-flex items-center gap-1 whitespace-nowrap"
+              className="px-2.5 py-1.5 rounded-xl bg-[#F2B84B]/15 hover:bg-[#F2B84B]/25 text-[#F2B84B] dark:text-[#F6D48A] border border-[#F2B84B]/30 text-xs font-extrabold inline-flex items-center gap-1 whitespace-nowrap"
             >
               <Wand2 size={13} />
               <Sparkles size={11} className="text-[#F59E0B]" />
@@ -3846,7 +3846,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               disabled={undoStack.length === 0}
               onClick={handleUndo}
               title="Undo (Ctrl+Z)"
-              className="p-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] disabled:opacity-35 hover:bg-slate-200 dark:hover:bg-[#282F3F]"
+              className="p-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] disabled:opacity-35 hover:bg-slate-200 dark:hover:bg-[#234439]"
             >
               <Undo2 size={14} />
             </button>
@@ -3855,7 +3855,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               disabled={redoStack.length === 0}
               onClick={handleRedo}
               title="Redo (Ctrl+Shift+Z)"
-              className="p-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] disabled:opacity-35 hover:bg-slate-200 dark:hover:bg-[#282F3F]"
+              className="p-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] disabled:opacity-35 hover:bg-slate-200 dark:hover:bg-[#234439]"
             >
               <Redo2 size={14} />
             </button>
@@ -3865,13 +3865,13 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               disabled={saving}
               onClick={() => void handleOpenAttributesModal()}
               title="Configure Role, Pickup & Dialogue defaults"
-              className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#282F3F] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
+              className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#234439] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
             >
-              <SlidersHorizontal size={13} className="text-[#7C5CFF]" />
+              <SlidersHorizontal size={13} className="text-[#F2B84B]" />
               <span className="hidden lg:inline">Attributes &amp; Role</span>
             </button>
 
-            <label className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-[11px] font-bold cursor-pointer">
+            <label className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] text-[11px] font-bold cursor-pointer">
               <input
                 type="checkbox"
                 checked={placeOnSave}
@@ -3886,7 +3886,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSaveAsset({ asCopy: true, placeNow: false })}
-                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#282F3F] text-xs font-bold disabled:opacity-50"
+                className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#234439] text-xs font-bold disabled:opacity-50"
               >
                 Save Copy
               </button>
@@ -3917,13 +3917,13 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
         <div className="flex-1 min-h-0 flex overflow-hidden">
           {/* LEFT DOCK: Shape Spawner & Parts/Groups Tree */}
           {showLeftDock && (
-            <aside className="w-[232px] shrink-0 border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex flex-col min-h-0">
+            <aside className="w-[232px] shrink-0 border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12261F] flex flex-col min-h-0">
               {!externalGlbMode ? (
                 <>
                   {/* Primitives & Architectural Shapes */}
                   <div className="p-2.5 border-b border-slate-200/80 dark:border-white/[0.08] space-y-2 max-h-[46%] overflow-y-auto maker-scroll">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                         Add Shapes
                       </span>
                       <button
@@ -3941,7 +3941,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           key={item.id}
                           type="button"
                           onClick={() => addPrimitivePart(item.id, false)}
-                          className="px-2 py-1.5 rounded-lg bg-white dark:bg-[#1B202C] hover:bg-[#7C5CFF] hover:text-white border border-slate-200/80 dark:border-white/[0.06] text-left text-[11px] font-bold truncate transition-colors"
+                          className="px-2 py-1.5 rounded-lg bg-white dark:bg-[#183229] hover:bg-[#F2B84B] hover:text-white border border-slate-200/80 dark:border-white/[0.06] text-left text-[11px] font-bold truncate transition-colors"
                         >
                           {item.label}
                         </button>
@@ -3952,7 +3952,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                   {/* Scene Hierarchy: Groups & Parts */}
                   <div className="flex-1 min-h-0 flex flex-col p-2.5 space-y-2">
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                         Parts ({doc.parts.length})
                       </span>
                       <div className="flex items-center gap-1">
@@ -3961,7 +3961,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           onClick={handleGroupSelected}
                           disabled={selectedPartIds.length < 2}
                           title="Group selected parts"
-                          className="p-1 rounded-md bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.06] disabled:opacity-35 hover:text-[#7C5CFF]"
+                          className="p-1 rounded-md bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.06] disabled:opacity-35 hover:text-[#F2B84B]"
                         >
                           <Group size={12} />
                         </button>
@@ -3970,7 +3970,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                             type="button"
                             onClick={() => handleUngroup(selectedGroupId)}
                             title="Ungroup"
-                            className="p-1 rounded-md bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.06] hover:text-[#7C5CFF]"
+                            className="p-1 rounded-md bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.06] hover:text-[#F2B84B]"
                           >
                             <Ungroup size={12} />
                           </button>
@@ -3980,7 +3980,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           onClick={handleDuplicateSelected}
                           disabled={selectedPartIds.length === 0}
                           title="Duplicate selected"
-                          className="p-1 rounded-md bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.06] disabled:opacity-35 hover:text-[#38BDF8]"
+                          className="p-1 rounded-md bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.06] disabled:opacity-35 hover:text-[#E0A83A]"
                         >
                           <Copy size={12} />
                         </button>
@@ -3989,7 +3989,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           onClick={handleDeleteSelected}
                           disabled={selectedPartIds.length === 0 && !selectedGroupId}
                           title="Delete selected"
-                          className="p-1 rounded-md bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.06] disabled:opacity-35 hover:text-rose-500"
+                          className="p-1 rounded-md bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.06] disabled:opacity-35 hover:text-rose-500"
                         >
                           <Trash2 size={12} />
                         </button>
@@ -4012,8 +4012,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                               }}
                               className={`w-full flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-extrabold text-left ${
                                 isGrpSel
-                                  ? 'bg-[#A855F7]/20 text-[#A855F7] ring-1 ring-[#A855F7]/40'
-                                  : 'bg-white/70 dark:bg-[#1B202C] text-slate-700 dark:text-[#D5DCF0]'
+                                  ? 'bg-[#F2B84B]/20 text-[#F2B84B] ring-1 ring-[#F2B84B]/40'
+                                  : 'bg-white/70 dark:bg-[#183229] text-slate-700 dark:text-[#EAE6DB]'
                               }`}
                             >
                               <Layers size={11} />
@@ -4028,8 +4028,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                     key={part.id}
                                     className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${
                                       sel
-                                        ? 'bg-[#7C5CFF] text-white'
-                                        : 'hover:bg-slate-200/70 dark:hover:bg-[#1F2533]'
+                                        ? 'bg-[#F2B84B] text-[#0e1d18]'
+                                        : 'hover:bg-slate-200/70 dark:hover:bg-[#1C382F]'
                                     }`}
                                     onClick={(e) => {
                                       if (e.shiftKey || e.metaKey || e.ctrlKey) {
@@ -4094,13 +4094,13 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                               }}
                               className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
                                 sel
-                                  ? 'bg-[#7C5CFF] text-white'
-                                  : 'bg-white dark:bg-[#1B202C] hover:bg-slate-200/70 dark:hover:bg-[#23293A]'
+                                  ? 'bg-[#F2B84B] text-[#0e1d18]'
+                                  : 'bg-white dark:bg-[#183229] hover:bg-slate-200/70 dark:hover:bg-[#1F3F34]'
                               }`}
                             >
                               <span
                                 className={`w-2 h-2 rounded-full shrink-0 ${
-                                  part.isCutter ? 'bg-rose-400' : 'bg-[#38BDF8]'
+                                  part.isCutter ? 'bg-rose-400' : 'bg-[#E0A83A]'
                                 }`}
                               />
                               <span className="truncate flex-1">{part.name}</span>
@@ -4130,11 +4130,11 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                 </>
               ) : (
                 <div className="p-3 space-y-3 flex-1 min-h-0 flex flex-col">
-                  <div className="rounded-xl bg-[#38BDF8]/10 border border-[#38BDF8]/30 p-2.5 space-y-1.5">
-                    <div className="text-[11px] font-extrabold text-[#38BDF8]">
+                  <div className="rounded-xl bg-[#E0A83A]/10 border border-[#E0A83A]/30 p-2.5 space-y-1.5">
+                    <div className="text-[11px] font-extrabold text-[#E0A83A]">
                       Imported GLB Mode
                     </div>
-                    <p className="text-[11px] text-slate-500 dark:text-[#9FA8BE] leading-snug">
+                    <p className="text-[11px] text-slate-500 dark:text-[#BEB59F] leading-snug">
                       Inspect mesh parts below and attach Hinges, Sliders, or Triggers on the right.
                     </p>
                     <button
@@ -4145,12 +4145,12 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                         setDoc(createStarterObjectDoc());
                         setMechanisms([]);
                       }}
-                      className="w-full py-1.5 rounded-lg bg-[#7C5CFF] text-white text-[11px] font-bold"
+                      className="w-full py-1.5 rounded-lg bg-[#F2B84B] text-[#0e1d18] text-[11px] font-bold"
                     >
                       Start New Editable Object
                     </button>
                   </div>
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                     GLB Parts ({scenePartNodes.length})
                   </div>
                   <div className="flex-1 min-h-0 overflow-y-auto space-y-1 maker-scroll">
@@ -4161,8 +4161,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                         onClick={() => setSelectedMechNodePath(n.path)}
                         className={`w-full text-left px-2 py-1.5 rounded-lg text-[11px] font-semibold truncate ${
                           selectedMechNodePath === n.path
-                            ? 'bg-[#7C5CFF] text-white'
-                            : 'bg-white dark:bg-[#1B202C] hover:bg-slate-200/70 dark:hover:bg-[#23293A]'
+                            ? 'bg-[#F2B84B] text-[#0e1d18]'
+                            : 'bg-white dark:bg-[#183229] hover:bg-slate-200/70 dark:hover:bg-[#1F3F34]'
                         }`}
                       >
                         {'— '.repeat(Math.min(n.depth, 3))}
@@ -4176,12 +4176,12 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
           )}
 
           {/* CENTER 3D VIEWPORT */}
-          <div className="flex-1 min-w-0 relative bg-[#131822] select-none touch-none">
+          <div className="flex-1 min-w-0 relative bg-[#122821] select-none touch-none">
             <div ref={viewportMountRef} className="w-full h-full touch-none" />
 
             {/* Live Gizmo Drag Readout */}
             {gizmoHudText && (
-              <div className="absolute top-14 left-1/2 -translate-x-1/2 px-3 py-1 rounded-xl bg-[#0F1420]/95 border border-[#FFD32A]/60 text-xs font-mono font-extrabold text-[#FFD32A] shadow-xl pointer-events-none z-30">
+              <div className="absolute top-14 left-1/2 -translate-x-1/2 px-3 py-1 rounded-xl bg-[#0F251E]/95 border border-[#FFD32A]/60 text-xs font-mono font-extrabold text-[#FFD32A] shadow-xl pointer-events-none z-30">
                 {gizmoHudText}
               </div>
             )}
@@ -4189,7 +4189,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
             {/* 2D Marquee Box */}
             {marqueeRect && (
               <div
-                className="absolute pointer-events-none border-2 border-dashed border-[#38BDF8] bg-[#38BDF8]/15 rounded-sm z-20"
+                className="absolute pointer-events-none border-2 border-dashed border-[#E0A83A] bg-[#E0A83A]/15 rounded-sm z-20"
                 style={{
                   left: marqueeRect.x,
                   top: marqueeRect.y,
@@ -4201,14 +4201,14 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
 
             {/* Toast feedback */}
             {toast && (
-              <div className="absolute top-14 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-xl bg-[#0F1420] border border-[#7C5CFF]/60 text-xs font-bold text-white shadow-xl pointer-events-none z-30">
+              <div className="absolute top-14 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-xl bg-[#0F251E] border border-[#F2B84B]/60 text-xs font-bold text-white shadow-xl pointer-events-none z-30">
                 {toast}
               </div>
             )}
 
             {/* Top Viewport Controls Bar */}
             <div className="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-              <div className="flex items-center gap-1.5 bg-[#0F141F]/90 border border-white/[0.1] rounded-xl p-1 pointer-events-auto">
+              <div className="flex items-center gap-1.5 bg-[#0F251D]/90 border border-white/[0.1] rounded-xl p-1 pointer-events-auto">
                 <button
                   type="button"
                   onClick={() => setShowLeftDock((v) => !v)}
@@ -4236,7 +4236,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                     }}
                     className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors disabled:opacity-35 ${
                       toolMode === id
-                        ? 'bg-[#7C5CFF] text-white'
+                        ? 'bg-[#F2B84B] text-[#0e1d18]'
                         : 'text-slate-300 hover:bg-white/10'
                     }`}
                   >
@@ -4251,14 +4251,14 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                   className="bg-transparent text-[11px] font-bold text-slate-200 px-1.5 py-1 focus:outline-none cursor-pointer"
                   title="Transform Snap Increment"
                 >
-                  <option value={0} className="bg-[#151A25]">Snap: Free</option>
-                  <option value={0.05} className="bg-[#151A25]">Snap: 0.05m</option>
-                  <option value={0.1} className="bg-[#151A25]">Snap: 0.10m</option>
-                  <option value={0.25} className="bg-[#151A25]">Snap: 0.25m</option>
+                  <option value={0} className="bg-[#132B23]">Snap: Free</option>
+                  <option value={0.05} className="bg-[#132B23]">Snap: 0.05m</option>
+                  <option value={0.1} className="bg-[#132B23]">Snap: 0.10m</option>
+                  <option value={0.25} className="bg-[#132B23]">Snap: 0.25m</option>
                 </select>
               </div>
 
-              <div className="flex items-center gap-1.5 bg-[#0F141F]/90 border border-white/[0.1] rounded-xl p-1 pointer-events-auto">
+              <div className="flex items-center gap-1.5 bg-[#0F251D]/90 border border-white/[0.1] rounded-xl p-1 pointer-events-auto">
                 <button
                   type="button"
                   onClick={() => {
@@ -4267,7 +4267,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                   }}
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                     curveEnabled
-                      ? 'bg-[#0EA5E9] text-white'
+                      ? 'bg-[#E0A83A] text-white'
                       : 'text-slate-300 hover:bg-white/10'
                   }`}
                 >
@@ -4297,7 +4297,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
             {/* Bottom Contextual Action Strip */}
             <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-center gap-2 pointer-events-none">
               {inspectorTab === 'mechanics' && activeMechanism ? (
-                <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#0F141F]/95 border border-white/[0.12] text-white pointer-events-auto shadow-xl">
+                <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#0F251D]/95 border border-white/[0.12] text-white pointer-events-auto shadow-xl">
                   <button
                     type="button"
                     onClick={() => setMechTargetOpen(mechProgress < 0.5)}
@@ -4347,42 +4347,42 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                   )}
                 </div>
               ) : !externalGlbMode && selectedPartIds.length >= 2 ? (
-                <div className="flex flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-[#0F141F]/95 border border-white/[0.12] text-white pointer-events-auto shadow-xl">
-                  <span className="text-[11px] font-bold text-[#38BDF8] px-1">
+                <div className="flex flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-[#0F251D]/95 border border-white/[0.12] text-white pointer-events-auto shadow-xl">
+                  <span className="text-[11px] font-bold text-[#E0A83A] px-1">
                     {selectedPartIds.length} Selected:
                   </span>
                   <button
                     type="button"
                     onClick={() => handleRunBoolean('union')}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-[#7C5CFF] text-[11px] font-bold"
+                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-[#F2B84B] text-[11px] font-bold"
                   >
                     Union
                   </button>
                   <button
                     type="button"
                     onClick={() => handleRunBoolean('subtract')}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-[#7C5CFF] text-[11px] font-bold"
+                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-[#F2B84B] text-[11px] font-bold"
                   >
                     Subtract
                   </button>
                   <button
                     type="button"
                     onClick={() => handleRunBoolean('intersect')}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-[#7C5CFF] text-[11px] font-bold"
+                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-[#F2B84B] text-[11px] font-bold"
                   >
                     Intersect
                   </button>
                   <button
                     type="button"
                     onClick={() => handleRunBoolean('combine')}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-[#7C5CFF] text-[11px] font-bold"
+                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-[#F2B84B] text-[11px] font-bold"
                   >
                     Combine
                   </button>
                   <button
                     type="button"
                     onClick={handleGroupSelected}
-                    className="px-2.5 py-1 rounded-lg bg-[#A855F7]/80 hover:bg-[#A855F7] text-[11px] font-bold"
+                    className="px-2.5 py-1 rounded-lg bg-[#F2B84B]/80 hover:bg-[#F2B84B] text-[11px] font-bold"
                   >
                     Group
                   </button>
@@ -4395,7 +4395,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                   </button>
                 </div>
               ) : !externalGlbMode && cutterCount > 0 ? (
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[#0F141F]/95 border border-rose-500/40 text-white pointer-events-auto shadow-xl">
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[#0F251D]/95 border border-rose-500/40 text-white pointer-events-auto shadow-xl">
                   <span className="text-[11px] font-bold text-rose-300">
                     {cutterCount} Cut Volume{cutterCount > 1 ? 's' : ''} active
                   </span>
@@ -4408,7 +4408,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                   </button>
                 </div>
               ) : toolMode === 'select' ? (
-                <div className="px-3 py-1 rounded-xl bg-[#0F141F]/85 border border-white/[0.1] text-[11px] font-semibold text-slate-300">
+                <div className="px-3 py-1 rounded-xl bg-[#0F251D]/85 border border-white/[0.1] text-[11px] font-semibold text-slate-300">
                   Drag box to marquee multi-select · Shift+Click to add · Right-drag to orbit
                 </div>
               ) : null}
@@ -4416,16 +4416,16 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
           </div>
 
           {/* RIGHT CONTEXTUAL INSPECTOR */}
-          <aside className="w-[320px] xl:w-[348px] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#171A23] flex flex-col min-h-0">
+          <aside className="w-[320px] xl:w-[348px] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#162922] flex flex-col min-h-0">
             {/* 5 Tabs: Shape | Material | Paint | Joints | Actions */}
-            <div className="shrink-0 p-2 border-b border-slate-200/80 dark:border-white/[0.08] grid grid-cols-5 gap-1 bg-slate-50 dark:bg-[#131720]">
+            <div className="shrink-0 p-2 border-b border-slate-200/80 dark:border-white/[0.08] grid grid-cols-5 gap-1 bg-slate-50 dark:bg-[#12261F]">
               <button
                 type="button"
                 onClick={() => setInspectorTab('shape')}
                 className={`py-1.5 px-1 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                   inspectorTab === 'shape'
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#F2B84B] text-[#0e1d18]'
+                    : 'text-slate-600 dark:text-[#C4BBA5] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Box size={11} />
@@ -4436,8 +4436,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                 onClick={() => setInspectorTab('material')}
                 className={`py-1.5 px-1 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                   inspectorTab === 'material'
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#F2B84B] text-[#0e1d18]'
+                    : 'text-slate-600 dark:text-[#C4BBA5] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Layers size={11} />
@@ -4448,8 +4448,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                 onClick={() => setInspectorTab('paint')}
                 className={`py-1.5 px-1 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                   inspectorTab === 'paint'
-                    ? 'bg-[#EC4899] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#E07A5F] text-white'
+                    : 'text-slate-600 dark:text-[#C4BBA5] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Paintbrush size={11} />
@@ -4460,8 +4460,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                 onClick={() => setInspectorTab('mechanics')}
                 className={`py-1.5 px-1 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                   inspectorTab === 'mechanics'
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#F2B84B] text-[#0e1d18]'
+                    : 'text-slate-600 dark:text-[#C4BBA5] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Wrench size={11} />
@@ -4473,7 +4473,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                 className={`py-1.5 px-1 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                   inspectorTab === 'actions'
                     ? 'bg-[#10B981] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    : 'text-slate-600 dark:text-[#C4BBA5] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Sparkles size={11} />
@@ -4490,7 +4490,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                   {externalGlbMode ? (
                     <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.14] p-4 text-center space-y-2">
                       <div className="text-xs font-extrabold">Imported GLB Geometry</div>
-                      <p className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                      <p className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                         Shape modifiers apply to objects sculpted in Object Maker. Switch to the Mechanics tab to rig hinges or sliders onto this GLB, or add a shape from the left dock.
                       </p>
                     </div>
@@ -4503,12 +4503,12 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           onChange={(e) =>
                             updateSelectedParts((p) => ({ ...p, name: e.target.value }))
                           }
-                          className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-extrabold"
+                          className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-extrabold"
                         />
                         <button
                           type="button"
                           onClick={handleDropSelectedToFloor}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-[#20B46A] hover:text-white text-[11px] font-bold whitespace-nowrap transition-colors"
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] hover:bg-[#20B46A] hover:text-white text-[11px] font-bold whitespace-nowrap transition-colors"
                         >
                           Floor Y=0
                         </button>
@@ -4517,7 +4517,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                       {/* Dimensions (W / H / D) */}
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                          <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                             Dimensions (Meters)
                           </span>
                           <div className="flex items-center gap-1">
@@ -4526,7 +4526,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                 type="button"
                                 onClick={handleConvertToSegmentedSpline}
                                 title="Convert shape into a bendable centerline spine with draggable control points"
-                                className="px-2 py-0.5 rounded-md bg-[#EC4899]/15 hover:bg-[#EC4899] text-[#EC4899] hover:text-white text-[10px] font-extrabold transition-colors"
+                                className="px-2 py-0.5 rounded-md bg-[#E07A5F]/15 hover:bg-[#E07A5F] text-[#E07A5F] hover:text-white text-[10px] font-extrabold transition-colors"
                               >
                                 Segmented Spine
                               </button>
@@ -4535,7 +4535,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                               type="button"
                               onClick={handleMirrorDuplicateX}
                               title="Duplicate and mirror this part across X=0"
-                              className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1F2430] hover:bg-[#38BDF8] hover:text-slate-950 text-[10px] font-bold transition-colors"
+                              className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1C352D] hover:bg-[#E0A83A] hover:text-slate-950 text-[10px] font-bold transition-colors"
                             >
                               Mirror X
                             </button>
@@ -4543,7 +4543,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                         </div>
                         <div className="grid grid-cols-3 gap-1.5">
                           {(['Width X', 'Height Y', 'Depth Z'] as const).map((lbl, idx) => (
-                            <label key={lbl} className="space-y-0.5 text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+                            <label key={lbl} className="space-y-0.5 text-[10px] font-bold text-slate-500 dark:text-[#B0A894]">
                               <span>{lbl}</span>
                               <input
                                 type="number"
@@ -4560,7 +4560,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                     return { ...p, dimensions: next };
                                   });
                                 }}
-                                className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] font-mono text-xs text-slate-900 dark:text-white disabled:opacity-50"
+                                className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] font-mono text-xs text-slate-900 dark:text-white disabled:opacity-50"
                               />
                             </label>
                           ))}
@@ -4589,7 +4589,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                         return (
                           <div className="space-y-2.5 pt-2.5 border-t border-slate-200/70 dark:border-white/[0.08]">
                             <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#EC4899] inline-flex items-center gap-1">
+                              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#E07A5F] inline-flex items-center gap-1">
                                 <Spline size={12} />
                                 <span>Segmented Spine</span>
                               </span>
@@ -4605,7 +4605,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                       setEditSplineMode(e.target.checked);
                                       if (!e.target.checked) setActiveSplinePtIdx(null);
                                     }}
-                                    className="accent-[#EC4899]"
+                                    className="accent-[#E07A5F]"
                                   />
                                   <span>Handles</span>
                                 </label>
@@ -4628,8 +4628,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                   onClick={() => updateSpine((c) => ({ ...c, profile: prof }), true)}
                                   className={`py-1 rounded-lg text-[10px] font-bold ${
                                     (sCfg.profile ?? 'round') === prof
-                                      ? 'bg-[#EC4899] text-white'
-                                      : 'bg-slate-100 dark:bg-[#12151E] text-slate-600 dark:text-[#A5AEC4]'
+                                      ? 'bg-[#E07A5F] text-white'
+                                      : 'bg-slate-100 dark:bg-[#11241E] text-slate-600 dark:text-[#C4BBA5]'
                                   }`}
                                 >
                                   {lbl}
@@ -4655,8 +4655,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                     }
                                     className={`py-1 rounded-md text-[10px] font-bold ${
                                       (sCfg.mirrorSymmetry ?? 'none') === sym
-                                        ? 'bg-[#7C5CFF] text-white'
-                                        : 'bg-slate-100 dark:bg-[#12151E] text-slate-500'
+                                        ? 'bg-[#F2B84B] text-[#0e1d18]'
+                                        : 'bg-slate-100 dark:bg-[#11241E] text-slate-500'
                                     }`}
                                   >
                                     {lbl}
@@ -4670,15 +4670,15 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                   onChange={(e) =>
                                     updateSpine((c) => ({ ...c, closed: e.target.checked }), true)
                                   }
-                                  className="accent-[#7C5CFF]"
+                                  className="accent-[#F2B84B]"
                                 />
                                 <span>Loop</span>
                               </label>
                             </div>
 
                             {/* Point selector pills + Insert / Extend / Delete */}
-                            <div className="space-y-1.5 p-2 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
-                              <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+                            <div className="space-y-1.5 p-2 rounded-xl bg-slate-50 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
+                              <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-[#B0A894]">
                                 <span>Control Points ({sCfg.points.length})</span>
                                 <div className="flex items-center gap-1.5">
                                   <button
@@ -4706,7 +4706,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                       setActiveSplinePtIdx(baseIdx + 1);
                                       setToolMode('translate');
                                     }}
-                                    className="text-[#EC4899] hover:underline"
+                                    className="text-[#E07A5F] hover:underline"
                                   >
                                     + Insert
                                   </button>
@@ -4739,7 +4739,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                       setActiveSplinePtIdx(n);
                                       setToolMode('translate');
                                     }}
-                                    className="text-[#38BDF8] hover:underline"
+                                    className="text-[#E0A83A] hover:underline"
                                   >
                                     + Extend
                                   </button>
@@ -4782,7 +4782,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                     className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
                                       activeSplinePtIdx === idx
                                         ? 'bg-[#F59E0B] text-slate-950'
-                                        : 'bg-white dark:bg-[#1A1F2D] text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-white/[0.08]'
+                                        : 'bg-white dark:bg-[#17332A] text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-white/[0.08]'
                                     }`}
                                   >
                                     P{idx + 1}
@@ -4792,7 +4792,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => setActiveSplinePtIdx(null)}
-                                    className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#7C5CFF]/20 text-[#7C5CFF]"
+                                    className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#F2B84B]/20 text-[#F2B84B]"
                                   >
                                     Whole Part
                                   </button>
@@ -4837,7 +4837,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                               <div className="space-y-0.5">
                                 <div className="flex items-center justify-between text-[11px] font-semibold">
                                   <span>Base Thickness (Radius)</span>
-                                  <span className="font-mono text-slate-500 dark:text-[#949BB0]">
+                                  <span className="font-mono text-slate-500 dark:text-[#B0A894]">
                                     {(sCfg.radius ?? 0.055).toFixed(3)}m
                                   </span>
                                 </div>
@@ -4850,14 +4850,14 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                   onChange={(e) =>
                                     updateSpine((c) => ({ ...c, radius: Number(e.target.value) }))
                                   }
-                                  className="w-full accent-[#EC4899]"
+                                  className="w-full accent-[#E07A5F]"
                                 />
                               </div>
                               {(sCfg.profile === 'oval' || sCfg.profile === 'flatStave') && (
                                 <div className="space-y-0.5">
                                   <div className="flex items-center justify-between text-[11px] font-semibold">
                                     <span>Flatness / Oval Ratio</span>
-                                    <span className="font-mono text-slate-500 dark:text-[#949BB0]">
+                                    <span className="font-mono text-slate-500 dark:text-[#B0A894]">
                                       {Math.round((sCfg.ovalness ?? 0.55) * 100)}%
                                     </span>
                                   </div>
@@ -4870,7 +4870,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                     onChange={(e) =>
                                       updateSpine((c) => ({ ...c, ovalness: Number(e.target.value) }))
                                     }
-                                    className="w-full accent-[#EC4899]"
+                                    className="w-full accent-[#E07A5F]"
                                   />
                                 </div>
                               )}
@@ -4882,7 +4882,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                       {/* End Taper & Falloff Smoothness + Bend/Twist Deformers */}
                       {primaryPart.shape !== 'csgResult' && (
                         <div className="space-y-2.5 pt-2.5 border-t border-slate-200/70 dark:border-white/[0.08]">
-                          <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                          <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                             Taper &amp; Falloff Sculpting
                           </div>
                           {(() => {
@@ -4929,7 +4929,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                   <div key={field} className="space-y-0.5">
                                     <div className="flex items-center justify-between text-[11px] font-semibold">
                                       <span>{lbl}</span>
-                                      <span className="font-mono tabular-nums text-slate-500 dark:text-[#949BB0]">
+                                      <span className="font-mono tabular-nums text-slate-500 dark:text-[#B0A894]">
                                         {txt}
                                       </span>
                                     </div>
@@ -4940,7 +4940,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                       step={0.02}
                                       value={val}
                                       onChange={(e) => setTaperField(field, Number(e.target.value))}
-                                      className="w-full accent-[#0EA5E9]"
+                                      className="w-full accent-[#E0A83A]"
                                     />
                                   </div>
                                 ))}
@@ -4965,14 +4965,14 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                       }
                                       className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${
                                         (primaryPart.modifiers.bendAxis ?? 'z') === ax
-                                          ? 'bg-[#7C5CFF] text-white'
-                                          : 'bg-slate-100 dark:bg-[#12151E] text-slate-400'
+                                          ? 'bg-[#F2B84B] text-[#0e1d18]'
+                                          : 'bg-slate-100 dark:bg-[#11241E] text-slate-400'
                                       }`}
                                     >
                                       {ax}
                                     </button>
                                   ))}
-                                  <span className="font-mono text-[11px] text-slate-500 dark:text-[#949BB0] w-10 text-right">
+                                  <span className="font-mono text-[11px] text-slate-500 dark:text-[#B0A894] w-10 text-right">
                                     {Math.round(primaryPart.modifiers.bendAngle ?? 0)}°
                                   </span>
                                 </div>
@@ -4990,13 +4990,13 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                     modifiers: { ...p.modifiers, bendAngle: v },
                                   }));
                                 }}
-                                className="w-full accent-[#7C5CFF]"
+                                className="w-full accent-[#F2B84B]"
                               />
 
                               <div className="space-y-0.5">
                                 <div className="flex items-center justify-between text-[11px] font-semibold">
                                   <span>Twist Angle</span>
-                                  <span className="font-mono tabular-nums text-slate-500 dark:text-[#949BB0]">
+                                  <span className="font-mono tabular-nums text-slate-500 dark:text-[#B0A894]">
                                     {Math.round(primaryPart.modifiers.twistAngle ?? 0)}°
                                   </span>
                                 </div>
@@ -5013,14 +5013,14 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                       modifiers: { ...p.modifiers, twistAngle: v },
                                     }));
                                   }}
-                                  className="w-full accent-[#7C5CFF]"
+                                  className="w-full accent-[#F2B84B]"
                                 />
                               </div>
 
                               <div className="space-y-0.5">
                                 <div className="flex items-center justify-between text-[11px] font-semibold">
                                   <span>Mesh Segments</span>
-                                  <span className="font-mono tabular-nums text-slate-500 dark:text-[#949BB0]">
+                                  <span className="font-mono tabular-nums text-slate-500 dark:text-[#B0A894]">
                                     {primaryPart.modifiers.segments ?? 16}
                                   </span>
                                 </div>
@@ -5037,7 +5037,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                       modifiers: { ...p.modifiers, segments: v },
                                     }));
                                   }}
-                                  className="w-full accent-[#7C5CFF]"
+                                  className="w-full accent-[#F2B84B]"
                                 />
                               </div>
                             </div>
@@ -5048,7 +5048,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                       {/* Bevel / Chamfer / Round / Degrade Edges */}
                       {primaryPart.shape !== 'csgResult' && primaryPart.shape !== 'splineTube' && (
                         <div className="space-y-2.5 pt-2.5 border-t border-slate-200/70 dark:border-white/[0.08]">
-                          <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                          <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                             Edge Sculpting
                           </div>
                           {(
@@ -5062,7 +5062,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                             <div key={key} className="space-y-0.5">
                               <div className="flex items-center justify-between text-[11px] font-semibold">
                                 <span>{label}</span>
-                                <span className="font-mono tabular-nums text-slate-500 dark:text-[#949BB0]">
+                                <span className="font-mono tabular-nums text-slate-500 dark:text-[#B0A894]">
                                   {Math.round(val * 100)}%
                                 </span>
                               </div>
@@ -5079,7 +5079,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                     modifiers: { ...p.modifiers, [key]: v },
                                   }));
                                 }}
-                                className="w-full accent-[#7C5CFF]"
+                                className="w-full accent-[#F2B84B]"
                               />
                             </div>
                           ))}
@@ -5090,7 +5090,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                       {!primaryPart.isCutter && (
                         <div className="space-y-2 pt-2.5 border-t border-slate-200/70 dark:border-white/[0.08]">
                           <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB] inline-flex items-center gap-1">
+                            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E] inline-flex items-center gap-1">
                               <Scissors size={11} className="text-rose-500" />
                               <span>Cut Hole</span>
                             </span>
@@ -5104,8 +5104,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                 onClick={() => setHoleShape(hs)}
                                 className={`py-1 rounded-lg text-[11px] font-bold capitalize ${
                                   holeShape === hs
-                                    ? 'bg-[#7C5CFF] text-white'
-                                    : 'bg-slate-100 dark:bg-[#12151E] text-slate-600 dark:text-[#A5AEC4]'
+                                    ? 'bg-[#F2B84B] text-[#0e1d18]'
+                                    : 'bg-slate-100 dark:bg-[#11241E] text-slate-600 dark:text-[#C4BBA5]'
                                 }`}
                               >
                                 {hs}
@@ -5121,8 +5121,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                   onClick={() => setHoleAxis(ax)}
                                   className={`py-1 rounded-md text-[10px] font-extrabold uppercase ${
                                     holeAxis === ax
-                                      ? 'bg-[#38BDF8] text-slate-950'
-                                      : 'bg-slate-100 dark:bg-[#12151E] text-slate-500'
+                                      ? 'bg-[#E0A83A] text-slate-950'
+                                      : 'bg-slate-100 dark:bg-[#11241E] text-slate-500'
                                   }`}
                                 >
                                   {ax}
@@ -5150,7 +5150,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                       )}
                     </div>
                   ) : (
-                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.14] p-4 text-center text-xs text-slate-500 dark:text-[#8E96AB]">
+                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.14] p-4 text-center text-xs text-slate-500 dark:text-[#ABA28E]">
                       Click a part in the 3D viewport or drag a Marquee box to edit dimensions, bevels, holes, and booleans.
                     </div>
                   )}
@@ -5158,7 +5158,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                   {/* Curve Guide Panel */}
                   <div className="space-y-2.5 pt-3 border-t border-slate-200/80 dark:border-white/[0.08]">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0EA5E9] inline-flex items-center gap-1">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#E0A83A] inline-flex items-center gap-1">
                         <Spline size={12} />
                         <span>Curve Guide</span>
                       </span>
@@ -5172,7 +5172,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                               setActiveCurvePtIdx(0);
                             }
                           }}
-                          className="accent-[#0EA5E9]"
+                          className="accent-[#E0A83A]"
                         />
                         <span>Show Curve</span>
                       </label>
@@ -5186,8 +5186,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           onClick={() => handleSelectCurvePreset(cp.id)}
                           className={`px-2 py-1 rounded-lg text-[10px] font-bold ${
                             curveCfg.preset === cp.id && curveEnabled
-                              ? 'bg-[#0EA5E9] text-white'
-                              : 'bg-slate-100 dark:bg-[#12151E] text-slate-600 dark:text-[#A5AEC4]'
+                              ? 'bg-[#E0A83A] text-white'
+                              : 'bg-slate-100 dark:bg-[#11241E] text-slate-600 dark:text-[#C4BBA5]'
                           }`}
                         >
                           {cp.label}
@@ -5196,8 +5196,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                     </div>
 
                     {curveEnabled && (
-                      <div className="space-y-2 p-2.5 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
-                        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#949BB0]">
+                      <div className="space-y-2 p-2.5 rounded-xl bg-slate-50 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
+                        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#B0A894]">
                           <span>Length: {curveLength.toFixed(2)}m · {curveCfg.points.length} pts</span>
                           <button
                             type="button"
@@ -5210,7 +5210,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                               }));
                               setActiveCurvePtIdx(curveCfg.points.length);
                             }}
-                            className="text-[#0EA5E9] font-bold hover:underline"
+                            className="text-[#E0A83A] font-bold hover:underline"
                           >
                             + Add Point
                           </button>
@@ -5233,7 +5233,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                 elevationArch: Number(e.target.value),
                               }))
                             }
-                            className="w-full accent-[#0EA5E9]"
+                            className="w-full accent-[#E0A83A]"
                           />
                         </div>
 
@@ -5249,7 +5249,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                             step={0.01}
                             value={curveSweepWidth}
                             onChange={(e) => setCurveSweepWidth(Number(e.target.value))}
-                            className="w-full accent-[#0EA5E9]"
+                            className="w-full accent-[#E0A83A]"
                           />
                         </div>
 
@@ -5257,21 +5257,21 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           <button
                             type="button"
                             onClick={() => handleSweepAlongCurve('tube')}
-                            className="py-1.5 rounded-lg bg-[#0EA5E9]/15 hover:bg-[#0EA5E9] text-[#0EA5E9] hover:text-white text-[10px] font-extrabold transition-colors"
+                            className="py-1.5 rounded-lg bg-[#E0A83A]/15 hover:bg-[#E0A83A] text-[#E0A83A] hover:text-white text-[10px] font-extrabold transition-colors"
                           >
                             Sweep Tube
                           </button>
                           <button
                             type="button"
                             onClick={() => handleSweepAlongCurve('beveledBar')}
-                            className="py-1.5 rounded-lg bg-[#0EA5E9]/15 hover:bg-[#0EA5E9] text-[#0EA5E9] hover:text-white text-[10px] font-extrabold transition-colors"
+                            className="py-1.5 rounded-lg bg-[#E0A83A]/15 hover:bg-[#E0A83A] text-[#E0A83A] hover:text-white text-[10px] font-extrabold transition-colors"
                           >
                             Sweep Bar
                           </button>
                           <button
                             type="button"
                             onClick={() => handleSweepAlongCurve('ribbon')}
-                            className="py-1.5 rounded-lg bg-[#0EA5E9]/15 hover:bg-[#0EA5E9] text-[#0EA5E9] hover:text-white text-[10px] font-extrabold transition-colors"
+                            className="py-1.5 rounded-lg bg-[#E0A83A]/15 hover:bg-[#E0A83A] text-[#E0A83A] hover:text-white text-[10px] font-extrabold transition-colors"
                           >
                             Sweep Plank
                           </button>
@@ -5285,12 +5285,12 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                             step={1}
                             value={curveArrayCount}
                             onChange={(e) => setCurveArrayCount(Number(e.target.value))}
-                            className="flex-1 accent-[#7C5CFF]"
+                            className="flex-1 accent-[#F2B84B]"
                           />
                           <button
                             type="button"
                             onClick={handleArrayAlongCurve}
-                            className="px-2.5 py-1 rounded-lg bg-[#7C5CFF] text-white text-[10px] font-extrabold whitespace-nowrap"
+                            className="px-2.5 py-1 rounded-lg bg-[#F2B84B] text-[#0e1d18] text-[10px] font-extrabold whitespace-nowrap"
                           >
                             Array ×{curveArrayCount}
                           </button>
@@ -5305,11 +5305,11 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               {inspectorTab === 'material' && (
                 <>
                   {externalGlbMode ? (
-                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.14] p-4 text-center text-xs text-slate-500 dark:text-[#8E96AB]">
+                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.14] p-4 text-center text-xs text-slate-500 dark:text-[#ABA28E]">
                       Imported GLB keeps its embedded PBR materials. Load or build an editable Object Maker object to swap building stone/wood shaders &amp; weathering.
                     </div>
                   ) : selectedParts.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.14] p-4 text-center text-xs text-slate-500 dark:text-[#8E96AB]">
+                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.14] p-4 text-center text-xs text-slate-500 dark:text-[#ABA28E]">
                       Select one or more parts to apply materials and surface finishes.
                     </div>
                   ) : (
@@ -5324,10 +5324,10 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           onClick={() =>
                             updateSelectedParts((p) => ({
                               ...p,
-                              material: createDefaultMaterialFinish(undefined, '#CBD5E1'),
+                              material: createDefaultMaterialFinish(undefined, '#E1DACB'),
                             }))
                           }
-                          className="text-[11px] font-bold text-[#7C5CFF] hover:underline"
+                          className="text-[11px] font-bold text-[#F2B84B] hover:underline"
                         >
                           Use Solid Color
                         </button>
@@ -5335,7 +5335,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
 
                       {/* Building Material Swatches */}
                       <div className="space-y-1.5">
-                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                           Building Surfaces
                         </div>
                         <div className="grid grid-cols-3 gap-1.5">
@@ -5359,8 +5359,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                 }
                                 className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-left text-[10px] font-bold transition-colors ${
                                   active
-                                    ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 text-[#7C5CFF]'
-                                    : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E]'
+                                    ? 'border-[#F2B84B] bg-[#F2B84B]/15 text-[#F2B84B]'
+                                    : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#11241E]'
                                 }`}
                               >
                                 <span
@@ -5412,7 +5412,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                 material: { ...p.material, roughness: r },
                               }));
                             }}
-                            className="w-full accent-[#7C5CFF]"
+                            className="w-full accent-[#F2B84B]"
                           />
                         </div>
 
@@ -5436,7 +5436,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                 material: { ...p.material, metalness: m },
                               }));
                             }}
-                            className="w-full accent-[#7C5CFF]"
+                            className="w-full accent-[#F2B84B]"
                           />
                         </div>
 
@@ -5464,7 +5464,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                               )}
                               <input
                                 type="color"
-                                value={primaryPart?.material.emissive || '#38BDF8'}
+                                value={primaryPart?.material.emissive || '#E0A83A'}
                                 onChange={(e) => {
                                   const hex = e.target.value;
                                   updateSelectedParts((p) => ({
@@ -5499,12 +5499,12 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                   ...p,
                                   material: {
                                     ...p.material,
-                                    emissive: val > 0 ? (p.material.emissive || '#38BDF8') : undefined,
+                                    emissive: val > 0 ? (p.material.emissive || '#E0A83A') : undefined,
                                     emissiveIntensity: val,
                                   },
                                 }));
                               }}
-                              className="w-full accent-[#38BDF8]"
+                              className="w-full accent-[#E0A83A]"
                             />
                           </div>
                         </div>
@@ -5512,7 +5512,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
 
                       {/* Weathering */}
                       <div className="space-y-2 pt-2.5 border-t border-slate-200/70 dark:border-white/[0.08]">
-                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                           Weathering &amp; Wear
                         </div>
                         <div className="flex flex-wrap gap-1">
@@ -5534,7 +5534,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                 className={`px-2 py-1 rounded-md text-[10px] font-bold capitalize ${
                                   active
                                     ? 'bg-[#20B46A] text-white'
-                                    : 'bg-slate-100 dark:bg-[#12151E] text-slate-600 dark:text-[#A5AEC4]'
+                                    : 'bg-slate-100 dark:bg-[#11241E] text-slate-600 dark:text-[#C4BBA5]'
                                 }`}
                               >
                                 {wp.label}
@@ -5617,14 +5617,14 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                 <div className="space-y-3.5">
                   {/* Mechanisms Header & Add Joint / Contraption */}
                   <div className="space-y-1.5">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                       Joints &amp; Mechanical Contraptions
                     </span>
                     <div className="grid grid-cols-3 gap-1">
                       <button
                         type="button"
                         onClick={() => handleAddMechanism('hinge')}
-                        className="px-2 py-1 rounded-lg bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-[10px] font-extrabold inline-flex items-center justify-center gap-1"
+                        className="px-2 py-1 rounded-lg bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-[10px] font-extrabold inline-flex items-center justify-center gap-1"
                       >
                         <RotateCw size={10} />
                         <span>+ Hinge</span>
@@ -5632,7 +5632,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleAddMechanism('slider')}
-                        className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-[10px] font-extrabold inline-flex items-center justify-center gap-1"
+                        className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#24473B] text-[10px] font-extrabold inline-flex items-center justify-center gap-1"
                       >
                         <ArrowLeftRight size={10} />
                         <span>+ Slider</span>
@@ -5640,7 +5640,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleAddMechanism('spinner')}
-                        className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-[10px] font-extrabold inline-flex items-center justify-center gap-1"
+                        className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#24473B] text-[10px] font-extrabold inline-flex items-center justify-center gap-1"
                       >
                         <RefreshCw size={10} />
                         <span>+ Spinner</span>
@@ -5648,7 +5648,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleAddMechanism('pendulum')}
-                        className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-[10px] font-extrabold inline-flex items-center justify-center gap-1"
+                        className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#24473B] text-[10px] font-extrabold inline-flex items-center justify-center gap-1"
                       >
                         <RotateCw size={10} />
                         <span>+ Swing</span>
@@ -5684,8 +5684,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           }}
                           className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl cursor-pointer text-xs font-bold ${
                             activeMechanismId === m.id
-                              ? 'bg-[#7C5CFF]/15 text-[#7C5CFF] ring-1 ring-[#7C5CFF]/40'
-                              : 'bg-slate-50 dark:bg-[#12151E]'
+                              ? 'bg-[#F2B84B]/15 text-[#F2B84B] ring-1 ring-[#F2B84B]/40'
+                              : 'bg-slate-50 dark:bg-[#11241E]'
                           }`}
                         >
                           {m.kind === 'hinge' || m.kind === 'pendulum' ? (
@@ -5731,7 +5731,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           onChange={(e) =>
                             updateActiveMechanism((m) => ({ ...m, name: e.target.value }))
                           }
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
                         />
 
                         <select
@@ -5746,7 +5746,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                               targetLabel: matched?.label ?? nextPath,
                             }));
                           }}
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
                         >
                           {scenePartNodes.map((n) => (
                             <option key={n.path} value={n.path}>
@@ -5775,7 +5775,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                             onClick={() => updateActiveMechanism((m) => ({ ...m, kind: k }))}
                             className={`py-1.5 rounded-lg text-[10px] font-bold border ${
                               activeMechanism.kind === k
-                                ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 text-[#7C5CFF]'
+                                ? 'border-[#F2B84B] bg-[#F2B84B]/15 text-[#F2B84B]'
                                 : 'border-slate-200/80 dark:border-white/[0.08]'
                             }`}
                           >
@@ -5795,7 +5795,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                             className={`py-1 rounded-lg text-[11px] font-extrabold uppercase ${
                               activeMechanism.axis === ax
                                 ? 'bg-slate-900 dark:bg-white/15 text-white'
-                                : 'bg-slate-100 dark:bg-[#12151E] text-slate-500'
+                                : 'bg-slate-100 dark:bg-[#11241E] text-slate-500'
                             }`}
                           >
                             {ax} Axis
@@ -5858,7 +5858,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                     pivot: computePivotPresetForPart(node, sp.id),
                                   }));
                                 }}
-                                className="py-1 px-1.5 rounded-md bg-slate-100 dark:bg-[#12151E] hover:bg-[#7C5CFF] hover:text-white text-[10px] font-bold transition-colors"
+                                className="py-1 px-1.5 rounded-md bg-slate-100 dark:bg-[#11241E] hover:bg-[#F2B84B] hover:text-white text-[10px] font-bold transition-colors"
                               >
                                 {sp.label}
                               </button>
@@ -5963,7 +5963,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                     },
                                   }))
                                 }
-                                className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] text-xs font-mono"
+                                className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] text-xs font-mono"
                               />
                             </div>
                             <div className="space-y-0.5">
@@ -5982,7 +5982,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                     transportTargetY: Number(e.target.value) || 0,
                                   }))
                                 }
-                                className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] text-xs font-mono"
+                                className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] text-xs font-mono"
                               />
                             </div>
                           </div>
@@ -6005,7 +6005,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                     pivot: computePivotPresetForPart(node, sp.id),
                                   }));
                                 }}
-                                className="py-1 px-1.5 rounded-md bg-slate-100 dark:bg-[#12151E] hover:bg-[#7C5CFF] hover:text-white text-[10px] font-bold transition-colors"
+                                className="py-1 px-1.5 rounded-md bg-slate-100 dark:bg-[#11241E] hover:bg-[#F2B84B] hover:text-white text-[10px] font-bold transition-colors"
                               >
                                 {sp.label}
                               </button>
@@ -6066,7 +6066,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                       {/* Duration, Easing & Activation Mode */}
                       <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+                          <div className="flex-1 flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
                             <EasingCurveIcon easing={activeMechanism.easing} />
                             <select
                               value={activeMechanism.easing}
@@ -6079,7 +6079,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                               className="flex-1 bg-transparent text-[11px] font-bold focus:outline-none"
                             >
                               {EASING_OPTIONS.map((o) => (
-                                <option key={o.value} value={o.value} className="bg-white dark:bg-[#171A23]">
+                                <option key={o.value} value={o.value} className="bg-white dark:bg-[#162922]">
                                   {o.label}
                                 </option>
                               ))}
@@ -6097,7 +6097,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                 duration: Math.max(0.15, Number(e.target.value) || 0.7),
                               }))
                             }
-                            className="w-16 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] text-xs font-mono font-bold"
+                            className="w-16 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] text-xs font-mono font-bold"
                             title="Duration (seconds)"
                           />
                         </div>
@@ -6121,8 +6121,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                               }
                               className={`py-1 rounded-md text-[10px] font-bold ${
                                 activeMechanism.playbackMode === mode
-                                  ? 'bg-[#7C5CFF] text-white'
-                                  : 'bg-slate-100 dark:bg-[#12151E] text-slate-500'
+                                  ? 'bg-[#F2B84B] text-[#0e1d18]'
+                                  : 'bg-slate-100 dark:bg-[#11241E] text-slate-500'
                               }`}
                             >
                               {lbl}
@@ -6134,8 +6134,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                       {/* Triggers & Rewards */}
                       <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.06]">
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-extrabold text-slate-600 dark:text-[#C8D0E4] inline-flex items-center gap-1">
-                            <GitBranch size={11} className="text-[#7C5CFF]" />
+                          <span className="text-[11px] font-extrabold text-slate-600 dark:text-[#E1DBCB] inline-flex items-center gap-1">
+                            <GitBranch size={11} className="text-[#F2B84B]" />
                             <span>Triggers &amp; Rewards ({activeMechanism.triggers.length})</span>
                           </span>
                           <button
@@ -6146,7 +6146,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                 triggers: [...m.triggers, createDefaultTriggerRule()],
                               }))
                             }
-                            className="px-2 py-0.5 rounded-md bg-[#7C5CFF] text-white text-[10px] font-bold"
+                            className="px-2 py-0.5 rounded-md bg-[#F2B84B] text-[#0e1d18] text-[10px] font-bold"
                           >
                             + Rule
                           </button>
@@ -6164,10 +6164,10 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           return (
                             <div
                               key={rule.id}
-                              className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] space-y-2"
+                              className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] space-y-2"
                             >
                               <div className="flex items-start justify-between gap-2">
-                                <span className="text-[10px] text-slate-500 dark:text-[#9FA8BE] leading-snug">
+                                <span className="text-[10px] text-slate-500 dark:text-[#BEB59F] leading-snug">
                                   {summarizeTriggerRule(rule, activeMechanism.name, itemNameMap)}
                                 </span>
                                 <button
@@ -6189,7 +6189,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                 onChange={(e) =>
                                   patchRule({ event: e.target.value as MechanismTriggerEvent })
                                 }
-                                className="w-full px-2 py-1 rounded-lg bg-white dark:bg-[#1B202E] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-semibold"
+                                className="w-full px-2 py-1 rounded-lg bg-white dark:bg-[#18342B] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-semibold"
                               >
                                 {(Object.keys(TRIGGER_EVENT_LABELS) as MechanismTriggerEvent[]).map(
                                   (ev) => (
@@ -6205,7 +6205,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                 onChange={(e) =>
                                   patchRule({ condition: e.target.value as MechanismConditionKind })
                                 }
-                                className="w-full px-2 py-1 rounded-lg bg-white dark:bg-[#1B202E] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-semibold"
+                                className="w-full px-2 py-1 rounded-lg bg-white dark:bg-[#18342B] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-semibold"
                               >
                                 {(Object.keys(CONDITION_LABELS) as MechanismConditionKind[]).map(
                                   (c) => (
@@ -6222,7 +6222,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                   value={rule.setFlagOnOpen ?? ''}
                                   onChange={(e) => patchRule({ setFlagOnOpen: e.target.value })}
                                   placeholder="Set flag (opt)"
-                                  className="px-2 py-1 rounded-lg bg-white dark:bg-[#1B202E] border border-slate-200/80 dark:border-white/[0.08] text-[10px] font-mono"
+                                  className="px-2 py-1 rounded-lg bg-white dark:bg-[#18342B] border border-slate-200/80 dark:border-white/[0.08] text-[10px] font-mono"
                                 />
                                 <input
                                   type="number"
@@ -6235,7 +6235,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                                   }
                                   placeholder="Coins"
                                   title="Reward Coins"
-                                  className="px-2 py-1 rounded-lg bg-white dark:bg-[#1B202E] border border-slate-200/80 dark:border-white/[0.08] text-[10px] font-mono"
+                                  className="px-2 py-1 rounded-lg bg-white dark:bg-[#18342B] border border-slate-200/80 dark:border-white/[0.08] text-[10px] font-mono"
                                 />
                               </div>
                             </div>
@@ -6244,7 +6244,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                       </div>
                     </div>
                   ) : (
-                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.12] p-3 text-center text-[11px] text-slate-500 dark:text-[#8E96AB]">
+                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.12] p-3 text-center text-[11px] text-slate-500 dark:text-[#ABA28E]">
                       Click any part in the 3D viewport and hit <b>+ Hinge</b> or <b>+ Slider</b>, or apply a preset below.
                     </div>
                   )}
@@ -6252,7 +6252,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                   {/* Built-in & Custom Mechanism Presets */}
                   <div className="space-y-2 pt-2.5 border-t border-slate-200/80 dark:border-white/[0.08]">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                         Quick Presets
                       </span>
                       {activeMechanism && (
@@ -6262,7 +6262,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                             setSavingPreset((v) => !v);
                             setNewPresetName(activeMechanism.name);
                           }}
-                          className="text-[10px] font-bold text-[#7C5CFF] hover:underline"
+                          className="text-[10px] font-bold text-[#F2B84B] hover:underline"
                         >
                           Save Preset
                         </button>
@@ -6276,12 +6276,12 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           value={newPresetName}
                           onChange={(e) => setNewPresetName(e.target.value)}
                           placeholder="Preset name…"
-                          className="flex-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] text-xs"
+                          className="flex-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] text-xs"
                         />
                         <button
                           type="button"
                           onClick={handleSaveCurrentMechanismPreset}
-                          className="px-2.5 py-1 rounded-lg bg-[#7C5CFF] text-white text-[11px] font-bold"
+                          className="px-2.5 py-1 rounded-lg bg-[#F2B84B] text-[#0e1d18] text-[11px] font-bold"
                         >
                           Save
                         </button>
@@ -6305,8 +6305,8 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           onClick={() => setPresetFilter(cat)}
                           className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                             presetFilter === cat
-                              ? 'bg-[#7C5CFF] text-white'
-                              : 'bg-slate-100 dark:bg-[#12151E] text-slate-500'
+                              ? 'bg-[#F2B84B] text-[#0e1d18]'
+                              : 'bg-slate-100 dark:bg-[#11241E] text-slate-500'
                           }`}
                         >
                           {lbl}
@@ -6322,10 +6322,10 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           onClick={() =>
                             handleApplyMechanismPreset(preset, activeMechanism ? 'replace' : 'add')
                           }
-                          className="w-full text-left p-2 rounded-xl bg-slate-50 dark:bg-[#12151E] hover:bg-[#7C5CFF]/15 border border-slate-200/80 dark:border-white/[0.06] transition-colors"
+                          className="w-full text-left p-2 rounded-xl bg-slate-50 dark:bg-[#11241E] hover:bg-[#F2B84B]/15 border border-slate-200/80 dark:border-white/[0.06] transition-colors"
                         >
                           <div className="text-[11px] font-extrabold">{preset.name}</div>
-                          <div className="text-[10px] text-slate-500 dark:text-[#8E96AB] truncate">
+                          <div className="text-[10px] text-slate-500 dark:text-[#ABA28E] truncate">
                             {preset.summary}
                           </div>
                         </button>
@@ -6339,9 +6339,9 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               {inspectorTab === 'actions' && (
                 <div className="space-y-3">
                   {/* Character Body Part Attachment & Inventory Link */}
-                  <div className="rounded-xl bg-[#7C5CFF]/10 border border-[#7C5CFF]/30 p-3 space-y-2.5">
+                  <div className="rounded-xl bg-[#F2B84B]/10 border border-[#F2B84B]/30 p-3 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold text-[#6A48F5] dark:text-[#C4B5FD]">
+                      <span className="text-xs font-extrabold text-[#F2B84B] dark:text-[#F6D48A]">
                         Attach to Character Body Part
                       </span>
                       {attachBodyPart && (
@@ -6351,7 +6351,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-600 dark:text-[#949BB0] leading-snug">
+                    <p className="text-[11px] text-slate-600 dark:text-[#B0A894] leading-snug">
                       Pick which hand, limb, or appendage holds or wears this object when loaded in Motion Studio.
                     </p>
                     <select
@@ -6362,7 +6362,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                         )
                       }
                       aria-label="Character body part attachment"
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.1] text-xs font-bold"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.1] text-xs font-bold"
                     >
                       <option value="">Unassigned (Choose Body Part)</option>
                       {OBJECT_BODY_PART_OPTIONS.map((opt) => (
@@ -6379,7 +6379,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           checked={includeInInventory || Boolean(linkedInventoryItemId)}
                           disabled={Boolean(linkedInventoryItemId)}
                           onChange={(e) => setIncludeInInventory(e.target.checked)}
-                          className="accent-[#7C5CFF]"
+                          className="accent-[#F2B84B]"
                         />
                         <span>Include in Game Inventory</span>
                       </label>
@@ -6392,7 +6392,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                               setInventoryCategory(e.target.value as InventoryItemCategory)
                             }
                             aria-label="Inventory category"
-                            className="px-2 py-1 rounded-lg bg-white dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.1] text-[11px] font-bold"
+                            className="px-2 py-1 rounded-lg bg-white dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.1] text-[11px] font-bold"
                           >
                             <option value="weapon">Weapon</option>
                             <option value="tool">Tool</option>
@@ -6420,13 +6420,13 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                     <div className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
                       Object Interaction Attributes
                     </div>
-                    <p className="text-[11px] text-slate-600 dark:text-[#949BB0] leading-snug">
+                    <p className="text-[11px] text-slate-600 dark:text-[#B0A894] leading-snug">
                       Check every action the hero can perform with this object, then test & calibrate character alignment on the 3D stage.
                     </p>
                     <button
                       type="button"
                       onClick={() => setShowInteractionTester(true)}
-                      className="w-full py-2 px-3 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm"
+                      className="w-full py-2 px-3 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-sm"
                     >
                       <Play size={13} />
                       <span>Test & Calibrate Character</span>
@@ -6443,7 +6443,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                           className={`flex items-start gap-2.5 p-2 rounded-xl border cursor-pointer transition-colors ${
                             checked
                               ? 'bg-emerald-500/10 border-emerald-500/40'
-                              : 'bg-slate-50 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.06] hover:border-slate-300 dark:hover:border-white/[0.14]'
+                              : 'bg-slate-50 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.06] hover:border-slate-300 dark:hover:border-white/[0.14]'
                           }`}
                         >
                           <input
@@ -6462,12 +6462,12 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-[11px] font-extrabold">{attr.label}</span>
                               {hasCal && (
-                                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#7C5CFF]/15 text-[#7C5CFF]">
+                                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#F2B84B]/15 text-[#F2B84B]">
                                   Calibrated
                                 </span>
                               )}
                             </div>
-                            <div className="text-[10px] text-slate-500 dark:text-[#8E96AB] leading-snug">
+                            <div className="text-[10px] text-slate-500 dark:text-[#ABA28E] leading-snug">
                               {attr.description}
                             </div>
                           </div>

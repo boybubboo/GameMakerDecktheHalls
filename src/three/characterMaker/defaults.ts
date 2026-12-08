@@ -39,6 +39,9 @@ export const MUZZLE_PRESET_OPTIONS: { id: CharacterMuzzlePresetId; label: string
   { id: 'horseMuzzle', label: 'Horse Muzzle' },
   { id: 'bearBroad', label: 'Bear Broad' },
   { id: 'lizardSnout', label: 'Gecko / Lizard' },
+  { id: 'dragonSnout', label: 'Dragon Snout' },
+  { id: 'demonSnout', label: 'Demon Short Snout' },
+  { id: 'dinoSnout', label: 'Dino Long Snout' },
 ];
 
 export const BEAK_PRESET_OPTIONS: { id: CharacterBeakStyle; label: string }[] = [
@@ -327,6 +330,54 @@ export function createMuzzlePreset(
           { rx: 0.082, ry: 0.072 },
           { rx: 0.072, ry: 0.062 },
           { rx: 0.058, ry: 0.052 },
+        ],
+        color,
+      };
+    case 'dragonSnout':
+      return {
+        preset,
+        length: 0.17,
+        yOffset: -0.02,
+        tiltDeg: 8,
+        splitCleft: 0,
+        segments: [
+          { rx: 0.1, ry: 0.088 },
+          { rx: 0.084, ry: 0.07 },
+          { rx: 0.07, ry: 0.058 },
+          { rx: 0.06, ry: 0.05 },
+          { rx: 0.05, ry: 0.042 },
+        ],
+        color,
+      };
+    case 'demonSnout':
+      return {
+        preset,
+        length: 0.085,
+        yOffset: -0.02,
+        tiltDeg: 3,
+        splitCleft: 0.05,
+        segments: [
+          { rx: 0.09, ry: 0.082 },
+          { rx: 0.076, ry: 0.07 },
+          { rx: 0.064, ry: 0.058 },
+          { rx: 0.05, ry: 0.046 },
+          { rx: 0.038, ry: 0.034 },
+        ],
+        color,
+      };
+    case 'dinoSnout':
+      return {
+        preset,
+        length: 0.21,
+        yOffset: -0.02,
+        tiltDeg: 10,
+        splitCleft: 0,
+        segments: [
+          { rx: 0.1, ry: 0.092 },
+          { rx: 0.088, ry: 0.08 },
+          { rx: 0.078, ry: 0.07 },
+          { rx: 0.07, ry: 0.062 },
+          { rx: 0.062, ry: 0.054 },
         ],
         color,
       };

@@ -373,7 +373,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
     <div className={compact ? 'space-y-2.5' : 'space-y-3'}>
       {/* Dialogue Presentation Mode: Text / Audio / Both */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-[#949BB0]">
+        <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 dark:text-[#B0A894]">
           <span>Dialogue Format</span>
           <span className="truncate">
             {selectedMode === 'inherit'
@@ -386,7 +386,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/70 dark:border-white/[0.06]">
+        <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/70 dark:border-white/[0.06]">
           {modeOptions.map((opt) => {
             const active = selectedMode === opt.id;
             return (
@@ -396,8 +396,8 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
                 onClick={() => updateConfig((prev) => ({ ...prev, mode: opt.id }))}
                 className={`py-1.5 px-2 rounded-lg text-[11px] font-bold transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#F2B84B] text-[#0e1d18]'
+                    : 'text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {opt.label}
@@ -472,7 +472,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
         };
 
         return (
-          <div className="p-2.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/70 dark:border-white/[0.06] space-y-2">
+          <div className="p-2.5 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/70 dark:border-white/[0.06] space-y-2">
             <div className="flex items-center justify-between gap-2">
               <label className="flex items-center gap-2 text-[11px] font-bold text-slate-800 dark:text-slate-100 cursor-pointer">
                 <input
@@ -484,13 +484,13 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
                       gibberishEnabled: e.target.checked,
                     }))
                   }
-                  className="accent-[#7C5CFF] w-3.5 h-3.5"
+                  className="accent-[#F2B84B] w-3.5 h-3.5"
                 />
                 <span>Gibberish Voice &amp; Lip-Sync</span>
               </label>
 
               <div className="flex items-center gap-2">
-                <span className="text-[10px] text-slate-500 dark:text-[#949BB0] truncate">
+                <span className="text-[10px] text-slate-500 dark:text-[#B0A894] truncate">
                   {VOICE_ARCHETYPE_SPECS[activeArchetype].label} · {VOICE_MOOD_LABELS[activeMood]}
                 </span>
                 {gibberishOn && (
@@ -500,7 +500,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
                     className={`px-2 py-1 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap ${
                       previewingGibberish
                         ? 'bg-[#20B46A] text-white'
-                        : 'bg-[#7C5CFF]/15 text-[#7C5CFF] hover:bg-[#7C5CFF]/25'
+                        : 'bg-[#F2B84B]/15 text-[#F2B84B] hover:bg-[#F2B84B]/25'
                     }`}
                   >
                     {previewingGibberish ? (
@@ -518,7 +518,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
               <>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="space-y-1">
-                    <span className="text-[10px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                    <span className="text-[10px] font-semibold text-slate-500 dark:text-[#B0A894]">
                       Voice Archetype
                     </span>
                     <select
@@ -529,7 +529,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
                           voiceArchetype: e.target.value as GibberishVoiceArchetype,
                         }))
                       }
-                      className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.06] text-[11px] font-semibold"
+                      className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] border border-slate-200/70 dark:border-white/[0.06] text-[11px] font-semibold"
                     >
                       <option value="auto">Auto ({VOICE_ARCHETYPE_SPECS[autoArchetype].label})</option>
                       <option value="feminine">Feminine (High)</option>
@@ -543,7 +543,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
                   </label>
 
                   <label className="space-y-1">
-                    <span className="text-[10px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                    <span className="text-[10px] font-semibold text-slate-500 dark:text-[#B0A894]">
                       Emotional Tone
                     </span>
                     <select
@@ -554,7 +554,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
                           voiceMood: e.target.value as GibberishVoiceMood,
                         }))
                       }
-                      className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.06] text-[11px] font-semibold"
+                      className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] border border-slate-200/70 dark:border-white/[0.06] text-[11px] font-semibold"
                     >
                       <option value="auto">Auto ({VOICE_MOOD_LABELS[autoMood]})</option>
                       <option value="whimsical">Whimsical</option>
@@ -570,7 +570,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
 
                 <div className="grid grid-cols-3 gap-2 pt-0.5">
                   <label className="space-y-1">
-                    <div className="flex justify-between text-[10px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                    <div className="flex justify-between text-[10px] font-semibold text-slate-500 dark:text-[#B0A894]">
                       <span>Pitch</span>
                       <span className="tabular-nums">{(voiceConfig?.pitchShift ?? 1).toFixed(2)}×</span>
                     </div>
@@ -583,12 +583,12 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
                       onChange={(e) =>
                         updateConfig((prev) => ({ ...prev, pitchShift: Number(e.target.value) }))
                       }
-                      className="w-full accent-[#7C5CFF]"
+                      className="w-full accent-[#F2B84B]"
                     />
                   </label>
 
                   <label className="space-y-1">
-                    <div className="flex justify-between text-[10px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                    <div className="flex justify-between text-[10px] font-semibold text-slate-500 dark:text-[#B0A894]">
                       <span>Cadence</span>
                       <span className="tabular-nums">{(voiceConfig?.speakingSpeed ?? 1).toFixed(2)}×</span>
                     </div>
@@ -601,12 +601,12 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
                       onChange={(e) =>
                         updateConfig((prev) => ({ ...prev, speakingSpeed: Number(e.target.value) }))
                       }
-                      className="w-full accent-[#7C5CFF]"
+                      className="w-full accent-[#F2B84B]"
                     />
                   </label>
 
                   <label className="space-y-1">
-                    <div className="flex justify-between text-[10px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                    <div className="flex justify-between text-[10px] font-semibold text-slate-500 dark:text-[#B0A894]">
                       <span>Mouth</span>
                       <span className="tabular-nums">{(voiceConfig?.expressiveness ?? 1).toFixed(2)}×</span>
                     </div>
@@ -619,7 +619,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
                       onChange={(e) =>
                         updateConfig((prev) => ({ ...prev, expressiveness: Number(e.target.value) }))
                       }
-                      className="w-full accent-[#7C5CFF]"
+                      className="w-full accent-[#F2B84B]"
                     />
                   </label>
                 </div>
@@ -633,7 +633,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
       {(effectiveMode !== 'text' || hasAnyClip) && (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-[#949BB0] inline-flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-[#B0A894] inline-flex items-center gap-1.5">
               <Volume2 size={12} />
               <span>Voice-Over Clips</span>
             </span>
@@ -641,7 +641,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
               <button
                 type="button"
                 onClick={() => setExtraAudioSlots((c) => Math.max(c + 1, slotCount - 1 + 1))}
-                className="text-[11px] font-bold text-[#7C5CFF] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                className="text-[11px] font-bold text-[#F2B84B] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
               >
                 <Plus size={11} />
                 <span>Add voice line</span>
@@ -660,7 +660,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
               return (
                 <div
                   key={idx}
-                  className="p-2 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/70 dark:border-white/[0.06] space-y-1.5"
+                  className="p-2 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/70 dark:border-white/[0.06] space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0 flex-1">
@@ -668,7 +668,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
                         {slotCount > 1 ? `${labelPrefix} ${idx + 1}` : 'Voice-Over'}
                         {linePreview ? ` · "${linePreview}"` : ''}
                       </div>
-                      <div className="text-[10px] text-slate-500 dark:text-[#949BB0] truncate tabular-nums">
+                      <div className="text-[10px] text-slate-500 dark:text-[#B0A894] truncate tabular-nums">
                         {isRecordingThis
                           ? `Recording audio... 0:${recordingSec < 10 ? '0' : ''}${recordingSec}`
                           : meta
@@ -687,7 +687,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
                           className={`px-2 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap ${
                             isPlayingThis
                               ? 'bg-[#20B46A] text-white'
-                              : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#272D3C]'
+                              : 'bg-slate-100 dark:bg-[#1C352D] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#224137]'
                           }`}
                           title={isPlayingThis ? 'Stop preview' : 'Play preview'}
                         >
@@ -702,7 +702,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
                         className={`px-2 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap ${
                           isRecordingThis
                             ? 'bg-[#F2545B] text-white'
-                            : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#272D3C]'
+                            : 'bg-slate-100 dark:bg-[#1C352D] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#224137]'
                         }`}
                         title={isRecordingThis ? 'Stop recording' : 'Record from microphone'}
                       >
@@ -713,7 +713,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
                       <button
                         type="button"
                         onClick={() => fileInputRefs.current[idx]?.click()}
-                        className="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#272D3C] text-slate-700 dark:text-slate-200 text-[11px] font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                        className="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#224137] text-slate-700 dark:text-slate-200 text-[11px] font-bold inline-flex items-center gap-1 transition-colors whitespace-nowrap"
                         title="Upload audio file (.mp3, .wav, .ogg, .m4a, .webm)"
                       >
                         <Upload size={11} />
@@ -753,10 +753,10 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
 
           {/* Voice tuning controls */}
           {hasAnyClip && (
-            <div className="p-2.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/70 dark:border-white/[0.06] space-y-2">
+            <div className="p-2.5 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/70 dark:border-white/[0.06] space-y-2">
               <div className="grid grid-cols-2 gap-3">
                 <label className="space-y-1">
-                  <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#949BB0]">
+                  <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#B0A894]">
                     <span>Voice Volume</span>
                     <span className="tabular-nums">{Math.round((voiceConfig?.volume ?? 1) * 100)}%</span>
                   </div>
@@ -769,11 +769,11 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
                     onChange={(e) =>
                       updateConfig((prev) => ({ ...prev, volume: Number(e.target.value) }))
                     }
-                    className="w-full accent-[#7C5CFF]"
+                    className="w-full accent-[#F2B84B]"
                   />
                 </label>
                 <label className="space-y-1">
-                  <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#949BB0]">
+                  <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#B0A894]">
                     <span>Speed / Pitch</span>
                     <span className="tabular-nums">{(voiceConfig?.playbackRate ?? 1).toFixed(2)}x</span>
                   </div>
@@ -786,13 +786,13 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
                     onChange={(e) =>
                       updateConfig((prev) => ({ ...prev, playbackRate: Number(e.target.value) }))
                     }
-                    className="w-full accent-[#7C5CFF]"
+                    className="w-full accent-[#F2B84B]"
                   />
                 </label>
               </div>
 
               {!singleLineOnly && slotCount > 1 && (
-                <label className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-600 dark:text-[#949BB0] cursor-pointer pt-1 border-t border-slate-200/60 dark:border-white/[0.06]">
+                <label className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-600 dark:text-[#B0A894] cursor-pointer pt-1 border-t border-slate-200/60 dark:border-white/[0.06]">
                   <span>Auto-advance when voice finishes</span>
                   <input
                     type="checkbox"
@@ -800,7 +800,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
                     onChange={(e) =>
                       updateConfig((prev) => ({ ...prev, autoAdvance: e.target.checked }))
                     }
-                    className="accent-[#7C5CFF] w-3.5 h-3.5"
+                    className="accent-[#F2B84B] w-3.5 h-3.5"
                   />
                 </label>
               )}
@@ -817,7 +817,7 @@ export const DialogueVoiceEditor: React.FC<DialogueVoiceEditorProps> = ({
       )}
 
       {effectiveMode === 'text' && (
-        <div className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-white/70 dark:bg-[#171A23]/70 text-[11px] text-slate-500 dark:text-[#949BB0]">
+        <div className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-white/70 dark:bg-[#162922]/70 text-[11px] text-slate-500 dark:text-[#B0A894]">
           <MessageSquare size={12} className="shrink-0" />
           <span>Text only active — voice-over playback is muted for this dialogue.</span>
         </div>

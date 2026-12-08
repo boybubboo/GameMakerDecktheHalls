@@ -66,7 +66,7 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
   };
 
   return (
-    <div className="absolute bottom-9 right-3 w-[284px] max-w-[calc(100%-24px)] rounded-2xl bg-[#141824]/95 backdrop-blur-md border border-[#34D399]/35 shadow-2xl p-3 text-white z-20 space-y-2.5">
+    <div className="absolute bottom-9 right-3 w-[284px] max-w-[calc(100%-24px)] rounded-2xl bg-[#132A22]/95 backdrop-blur-md border border-[#34D399]/35 shadow-2xl p-3 text-white z-20 space-y-2.5">
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -84,14 +84,14 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
           <div className="text-xs font-extrabold truncate mt-0.5 text-white">
             {propName}
           </div>
-          <div className="text-[10px] text-[#94A3B8] truncate">{propSourceLabel}</div>
+          <div className="text-[10px] text-[#B8AD94] truncate">{propSourceLabel}</div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={onImportPropClick}
             title="Import another .GLB prop"
-            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-[#C8D0E4] hover:text-white transition-colors"
+            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-[#E1DBCB] hover:text-white transition-colors"
           >
             <Upload size={12} />
           </button>
@@ -99,7 +99,7 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
             type="button"
             onClick={onDoneToPoseMode}
             title="Back to posing character joints (keeps prop in place)"
-            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-[#C8D0E4] hover:text-white transition-colors"
+            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-[#E1DBCB] hover:text-white transition-colors"
           >
             <X size={12} />
           </button>
@@ -107,7 +107,7 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
       </div>
 
       {/* 3D Gizmo Mode Switcher */}
-      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0D1018] border border-white/10">
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#0D1E19] border border-white/10">
         {(
           [
             ['translate', 'Move (W)', Move],
@@ -124,7 +124,7 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
               className={`py-1.5 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors ${
                 active
                   ? 'bg-[#20B46A] text-white shadow-sm'
-                  : 'text-[#A5AEC4] hover:text-white hover:bg-white/5'
+                  : 'text-[#C4BBA5] hover:text-white hover:bg-white/5'
               }`}
             >
               <Icon size={11} />
@@ -136,7 +136,7 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
 
       {/* Attach Body Part Socket */}
       <div className="flex items-center gap-2">
-        <label className="text-[10px] font-bold uppercase tracking-wider text-[#94A3B8] shrink-0">
+        <label className="text-[10px] font-bold uppercase tracking-wider text-[#B8AD94] shrink-0">
           Socket
         </label>
         <select
@@ -148,7 +148,7 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
             })
           }
           aria-label="Prop Attachment Socket"
-          className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-[#1F2536] border border-white/15 text-[11px] font-bold text-white focus:outline-none focus:border-[#34D399] cursor-pointer"
+          className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-[#1B3B31] border border-white/15 text-[11px] font-bold text-white focus:outline-none focus:border-[#34D399] cursor-pointer"
         >
           {OBJECT_BODY_PART_OPTIONS.map((opt) => (
             <option key={opt.id} value={opt.id}>
@@ -160,7 +160,7 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
           type="button"
           onClick={onResetGrip}
           title="Reset position, rotation & scale"
-          className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[10px] font-bold text-[#C8D0E4] hover:text-white inline-flex items-center gap-1 shrink-0"
+          className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[10px] font-bold text-[#E1DBCB] hover:text-white inline-flex items-center gap-1 shrink-0"
         >
           <RotateCcw size={10} />
           <span>Reset</span>
@@ -169,7 +169,7 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
 
       {/* Fine Position Sliders */}
       <div className="space-y-1 pt-1 border-t border-white/10">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">
+        <div className="text-[10px] font-bold uppercase tracking-wider text-[#B8AD94]">
           Position Offset (m)
         </div>
         {(
@@ -195,7 +195,7 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
               onChange={(e) => updatePos(idx, Number(e.target.value))}
               className="flex-1 h-1.5 accent-[#34D399] cursor-pointer"
             />
-            <span className="w-11 text-right text-[10px] font-mono tabular-nums text-[#CBD5E1]">
+            <span className="w-11 text-right text-[10px] font-mono tabular-nums text-[#E1DACB]">
               {val >= 0 ? '+' : ''}
               {val.toFixed(2)}
             </span>
@@ -205,7 +205,7 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
 
       {/* Fine Rotation Sliders */}
       <div className="space-y-1 pt-1 border-t border-white/10">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">
+        <div className="text-[10px] font-bold uppercase tracking-wider text-[#B8AD94]">
           Rotation (°)
         </div>
         {(
@@ -231,7 +231,7 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
               onChange={(e) => updateRot(idx, Number(e.target.value))}
               className="flex-1 h-1.5 accent-[#F59E0B] cursor-pointer"
             />
-            <span className="w-11 text-right text-[10px] font-mono tabular-nums text-[#CBD5E1]">
+            <span className="w-11 text-right text-[10px] font-mono tabular-nums text-[#E1DACB]">
               {Math.round(val)}°
             </span>
           </div>
@@ -240,7 +240,7 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
 
       {/* Uniform Scale Slider */}
       <div className="flex items-center gap-2 pt-1 border-t border-white/10">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-[#94A3B8] shrink-0">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-[#B8AD94] shrink-0">
           Scale
         </span>
         <input
@@ -255,9 +255,9 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
               scale: Number(Number(e.target.value).toFixed(2)),
             })
           }
-          className="flex-1 h-1.5 accent-[#7C5CFF] cursor-pointer"
+          className="flex-1 h-1.5 accent-[#F2B84B] cursor-pointer"
         />
-        <span className="w-11 text-right text-[10px] font-mono tabular-nums text-[#CBD5E1]">
+        <span className="w-11 text-right text-[10px] font-mono tabular-nums text-[#E1DACB]">
           {scale.toFixed(2)}×
         </span>
       </div>
@@ -282,7 +282,7 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
             type="button"
             onClick={onDoneToPoseMode}
             title="Switch back to posing the character's arms & hands around this prop"
-            className="py-1.5 px-2 rounded-xl bg-[#252B3B] hover:bg-[#31394F] text-white text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border border-white/10 transition-colors"
+            className="py-1.5 px-2 rounded-xl bg-[#204036] hover:bg-[#2A5446] text-white text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border border-white/10 transition-colors"
           >
             <Check size={11} />
             <span>Pose Hand</span>
@@ -293,7 +293,7 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
           type="button"
           onClick={onSaveAndAssignMotion}
           title="Save both this prop grip and the character's adjusted motion, then assign it"
-          className="w-full py-1.5 px-2.5 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors"
+          className="w-full py-1.5 px-2.5 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors"
         >
           <Sparkles size={12} />
           <span>Save Grip + Motion &amp; Assign</span>
@@ -302,7 +302,7 @@ export const PropPlacementPanel: React.FC<PropPlacementPanelProps> = ({
         <button
           type="button"
           onClick={onSaveGripAndMotion}
-          className="w-full py-1 px-2 rounded-lg text-[10px] font-bold text-[#C8D0E4] hover:text-white hover:bg-white/5 transition-colors text-center"
+          className="w-full py-1 px-2 rounded-lg text-[10px] font-bold text-[#E1DBCB] hover:text-white hover:bg-white/5 transition-colors text-center"
         >
           Save Grip + Motion to Library Only
         </button>

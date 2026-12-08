@@ -58,7 +58,7 @@ export const AI_CONTEXT_META: Record<AiStudioContextId, AiContextMeta> = {
     id: 'world',
     title: 'World Terraform AI',
     tagline: 'Sculpts mountains, spiral paths, crystal caves, lakes, weather & landmarks on this island.',
-    accentHex: '#20B46A',
+    accentHex: '#F2B84B',
     saveAreaLabel: 'Apply to World',
     starterPrompts: [
       'Bear mountain with a large blue crystal cave at the base and a winding path spiraling to a giant oak summit',
@@ -70,7 +70,7 @@ export const AI_CONTEXT_META: Record<AiStudioContextId, AiContextMeta> = {
     id: 'character',
     title: 'Character Maker AI',
     tagline: 'Sculpts SDF clay proportions, coat, armor/addons, facial hair, expressions & rig traits.',
-    accentHex: '#A855F7',
+    accentHex: '#F2B84B',
     saveAreaLabel: 'Save to Chars',
     starterPrompts: [
       'A valiant medieval knight in gleaming steel plate armor with shoulder pauldrons, crimson cape, closed visor helmet and iron boots',
@@ -82,7 +82,7 @@ export const AI_CONTEXT_META: Record<AiStudioContextId, AiContextMeta> = {
     id: 'creature',
     title: 'Creature Maker AI',
     tagline: 'Designs quadruped, 6-leg or 8-leg beasts, windup telegraphs, attacks & boss/buddy abilities.',
-    accentHex: '#EC4899',
+    accentHex: '#F2B84B',
     saveAreaLabel: 'Save Beast',
     starterPrompts: [
       'Sneaky mountain goat baddie with swept horns, hooves, charge ram attack and stomp telegraph',
@@ -94,7 +94,7 @@ export const AI_CONTEXT_META: Record<AiStudioContextId, AiContextMeta> = {
     id: 'cast',
     title: 'Cast & Hero AI',
     tagline: 'Creates monsters, bosses, buddies or NPCs directly into your cast roster and level.',
-    accentHex: '#0EA5E9',
+    accentHex: '#F2B84B',
     saveAreaLabel: 'Add to Cast',
     starterPrompts: [
       'Create a boss bee guardian with wing flap, dance windup and venomous sting',
@@ -106,7 +106,7 @@ export const AI_CONTEXT_META: Record<AiStudioContextId, AiContextMeta> = {
     id: 'motion',
     title: 'Motion Studio AI',
     tagline: 'Generates keyframe animations for your selected hero, beast or uploaded GLB rig straight onto the timeline.',
-    accentHex: '#7C5CFF',
+    accentHex: '#F2B84B',
     saveAreaLabel: 'Save to Motion Library',
     starterPrompts: [
       'Heavy bear ground-pound slam: wind up arms high, crouch fast and slam both fists down',
@@ -118,7 +118,7 @@ export const AI_CONTEXT_META: Record<AiStudioContextId, AiContextMeta> = {
     id: 'logic',
     title: 'Logic & Multi-Level Planner AI',
     tagline: 'Plans connected levels, portals, save plinths, NPCs, bosses, objectives & When-If-Then game rules.',
-    accentHex: '#A855F7',
+    accentHex: '#F2B84B',
     saveAreaLabel: 'Build Game System',
     starterPrompts: [
       'Bear honey quest: Bear starts sad in Crystal Cave with empty honey jar, climbs Spiral Mountain dodging 8 sneaky goats using ground pound, defeats dancing Boss Bee under summit oak to win Magic Spoon & Honey',
@@ -130,7 +130,7 @@ export const AI_CONTEXT_META: Record<AiStudioContextId, AiContextMeta> = {
     id: 'object',
     title: 'Object Creator AI',
     tagline: 'Builds curved splines (bows, horns, cables), tapered/bent primitives, turned lathes, organic SDF sculptures & boolean cutouts.',
-    accentHex: '#7C5CFF',
+    accentHex: '#F2B84B',
     saveAreaLabel: 'Save to Objects',
     starterPrompts: [
       'Recurved wooden hunter bow with tapered flat limbs, leather hand grip, taut thin bowstring and nocked arrow',
@@ -142,7 +142,7 @@ export const AI_CONTEXT_META: Record<AiStudioContextId, AiContextMeta> = {
     id: 'plant',
     title: 'Plant Creator AI',
     tagline: 'Builds botanical leaf clumps, flowers & bioluminescent cave flora using Maker leaf/petal builders.',
-    accentHex: '#20B46A',
+    accentHex: '#F2B84B',
     saveAreaLabel: 'Save to Plants',
     starterPrompts: [
       'Glowing blue cave crystal fern cluster with bioluminescent tips and arched fronds',
@@ -154,7 +154,7 @@ export const AI_CONTEXT_META: Record<AiStudioContextId, AiContextMeta> = {
     id: 'tree',
     title: 'Tree Creator AI',
     tagline: 'Configures bark, gnarl, roots, owl hollows, canopies, seasonal leaves & fruit for Tree Studio.',
-    accentHex: '#16A34A',
+    accentHex: '#F2B84B',
     saveAreaLabel: 'Save to Trees',
     starterPrompts: [
       'Gnarly ancient summit oak with wide twisted roots, owl hollow, golden amber beehive fruit and rich green canopy',
@@ -166,7 +166,7 @@ export const AI_CONTEXT_META: Record<AiStudioContextId, AiContextMeta> = {
     id: 'interface',
     title: 'Interface & Controls Stylist AI',
     tagline: 'Crafts complete custom HUDs, 3D arcade/gamepad/wooden controls, textured & worn panels, arbitrary shapes, typography, ghost opacity, and matching speech bubbles.',
-    accentHex: '#F59E0B',
+    accentHex: '#F2B84B',
     saveAreaLabel: 'Apply Interface Style',
     starterPrompts: [
       'Medieval fantasy interface with distressed sepia parchment panels, burned edges, paper tears, carved oak buttons, wooden lever joystick, Cinzel lettering, and burned scroll speech bubbles',
@@ -180,7 +180,7 @@ export const AI_CONTEXT_META: Record<AiStudioContextId, AiContextMeta> = {
     id: 'audio',
     title: 'Audio & Score Director AI',
     tagline: 'Scores your level soundtrack, spatial map audio zones, event SFX slots, entity triggers & custom synth SFX.',
-    accentHex: '#EC4899',
+    accentHex: '#F2B84B',
     saveAreaLabel: 'Apply Score to Level',
     starterPrompts: [
       'Score this entire level using fitting music, gameplay SFX slots, spatial map audio zones for caves/water, and boss triggers',
@@ -661,7 +661,7 @@ ARCHETYPE PLAYBOOK:
   "bellyPatchEnabled": boolean,
   "bellyColor": "#RRGGBB",
   "extremityTipColor": "#RRGGBB" (boots, gauntlets, gloves, claws or hooves),
-  "muzzlePreset": "none" | "bunnySplit" | "squirrelPuff" | "catWhiskerPad" | "foxTaper" | "dogSnout" | "horseMuzzle" | "bearBroad" | "lizardSnout",
+  "muzzlePreset": "none" | "bunnySplit" | "squirrelPuff" | "catWhiskerPad" | "foxTaper" | "dogSnout" | "horseMuzzle" | "bearBroad" | "lizardSnout" | "dragonSnout" | "demonSnout" | "dinoSnout",
   "snoutLength": number (0..0.22),
   "snoutWidth": number (0.04..0.14),
   "snoutColor": "#RRGGBB",
@@ -675,11 +675,11 @@ ARCHETYPE PLAYBOOK:
   "earStyle": "none" | "human" | "elfPointed" | "rabbitLong" | "rabbitFloppy" | "squirrelRound" | "catFoxTriangle" | "dogFloppy" | "horsePerked" | "animalPerk" | "floppy" | "bat" | "fin" | "antennae",
   "earSize": number (0.5..1.6),
   "earColor": "#RRGGBB",
-  "tailStyle": "none" | "bunnyCotton" | "squirrelPlume" | "horseTail" | "catTail" | "dogTail" | "foxBrush" | "lionTail" | "geckoTail" | "dragonTail" | "fishTail" | "birdTail" | "smooth" | "bulbTip" | "spiky" | "fluffy" | "fin",
+  "tailStyle": "none" | "bunnyCotton" | "squirrelPlume" | "horseTail" | "catTail" | "dogTail" | "foxBrush" | "lionTail" | "geckoTail" | "dragonTail" | "fishTail" | "birdTail" | "smooth" | "bulbTip" | "spiky" | "fluffy" | "fin" | "club" | "stinger" | "shortStub" | "whip" | "bladeFin" | "twinFork",
   "hornCount": 0 | 1 | 2 | 4,
   "hornStyle": "straight" | "curvedBack" | "ramSpiral" | "devilSweep" | "antler",
   "hornColor": "#RRGGBB",
-  "wingStyle": "none" | "birdRound" | "birdSoaring" | "birdLong" | "dragon" | "bat" | "feather" | "fairy" | "fairyButterfly" | "angelFeather",
+  "wingStyle": "none" | "birdRound" | "birdSoaring" | "birdLong" | "dragon" | "bat" | "feather" | "fairy" | "fairyButterfly" | "angelFeather" | "wyvern" | "elementalEnergy",
   "wingSpan": number (0.5..1.6),
   "wingColor": "#RRGGBB",
   "hairStyle": "none" | "shortCrop" | "sidePart" | "pompadour" | "messySpiky" | "undercut" | "buzzFade" | "surferCurtains" | "longStraight" | "longEndCurls" | "bobCut" | "wavyShoulder" | "twinPigtails" | "highBun" | "braidedCrown" | "ponytail" | "curlyAfro" | "spikyTufts" | "mohawk" | "horseMane" | "lionMane" | "featherTuft" | "fluffyBangs",
@@ -710,7 +710,7 @@ ARCHETYPE PLAYBOOK:
   },
   "spikes": {
     "enabled": boolean,
-    "style": "porcupineQuills" | "boneSpikes" | "dorsalFins" | "crystalSpines",
+    "style": "porcupineQuills" | "boneSpikes" | "dorsalFins" | "crystalSpines" | "armoredPlates" | "maneTufts",
     "zone": "spine" | "headAndBack" | "shouldersAndBack" | "fullBody",
     "color": "#RRGGBB",
     "tipColor": "#RRGGBB"

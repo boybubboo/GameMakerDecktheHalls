@@ -2018,8 +2018,101 @@ export function buildCharacterRigAndMesh(
             boneA: tailBones[2].index,
           });
         }
-      } else if (doc.tailStyle === 'fin' || doc.tailStyle === 'fishTail') {
-        const lobes = doc.tailStyle === 'fishTail' ? [-1, 1] : [0];
+      } else if (doc.tailStyle === 'club') {
+        const clubEnd = tailBones[3].pos.clone().add(rotTailOffset(0, 0.01, -0.09));
+        prims.push({
+          kind: 'capsule',
+          a: tupleVec(tailBones[3].pos),
+          b: tupleVec(clubEnd),
+          startRadius: 0.05,
+          midRadius: 0.085,
+          endRadius: 0.06,
+          curvature: 0,
+          blendScale: 0.3,
+          color: tipCol,
+          boneA: tailBones[2].index,
+        });
+        for (const sx of [-1, 1]) {
+          const spBase = tailBones[3].pos.clone().add(rotTailOffset(sx * 0.07, 0, -0.06));
+          const spTip = spBase.clone().add(rotTailOffset(sx * 0.05, 0, -0.01));
+          prims.push({
+            kind: 'capsule',
+            a: tupleVec(spBase),
+            b: tupleVec(spTip),
+            startRadius: 0.02,
+            midRadius: 0.012,
+            endRadius: 0.003,
+            curvature: 0,
+            blendScale: 0.22,
+            color: tipCol,
+            boneA: tailBones[2].index,
+          });
+        }
+      } else if (doc.tailStyle === 'stinger') {
+        const bulbPos = tailBones[3].pos.clone().add(rotTailOffset(0, 0.05, -0.04));
+        const stingTip = bulbPos.clone().add(rotTailOffset(0, 0.07, 0.05));
+        prims.push(
+          {
+            kind: 'capsule',
+            a: tupleVec(tailBones[3].pos),
+            b: tupleVec(bulbPos),
+            startRadius: 0.03,
+            midRadius: 0.05,
+            endRadius: 0.04,
+            curvature: 0.3,
+            blendScale: 0.3,
+            color: tipCol,
+            boneA: tailBones[2].index,
+          },
+          {
+            kind: 'capsule',
+            a: tupleVec(bulbPos),
+            b: tupleVec(stingTip),
+            startRadius: 0.028,
+            midRadius: 0.016,
+            endRadius: 0.003,
+            curvature: 0.2,
+            blendScale: 0.22,
+            color: tipCol,
+            boneA: tailBones[2].index,
+          }
+        );
+      } else if (doc.tailStyle === 'whip') {
+        const whipEnd = tailBones[3].pos.clone().add(rotTailOffset(0.02, 0.04, -0.22));
+        prims.push({
+          kind: 'capsule',
+          a: tupleVec(tailBones[3].pos),
+          b: tupleVec(whipEnd),
+          startRadius: 0.014,
+          midRadius: 0.009,
+          endRadius: 0.003,
+          curvature: 0.35,
+          blendScale: 0.2,
+          color: tipCol,
+          boneA: tailBones[2].index,
+        });
+      } else if (doc.tailStyle === 'shortStub') {
+        const stubEnd = tailBones[3].pos.clone().add(rotTailOffset(0, 0, -0.02));
+        prims.push({
+          kind: 'capsule',
+          a: tupleVec(tailBones[3].pos),
+          b: tupleVec(stubEnd),
+          startRadius: 0.04,
+          midRadius: 0.05,
+          endRadius: 0.035,
+          curvature: 0,
+          blendScale: 0.28,
+          color: tipCol,
+          boneA: tailBones[2].index,
+        });
+      } else if (
+        doc.tailStyle === 'fin' ||
+        doc.tailStyle === 'fishTail' ||
+        doc.tailStyle === 'bladeFin' ||
+        doc.tailStyle === 'twinFork'
+      ) {
+        const lobes =
+          doc.tailStyle === 'fishTail' || doc.tailStyle === 'twinFork' ? [-1, 1] : [0];
         lobes.forEach((lobe) => {
           const lobeEnd = tailBones[3].pos
             .clone()
@@ -2156,7 +2249,75 @@ export function buildCharacterRigAndMesh(
       }
     };
 
-    if (doc.hornCount === 1) {
+    const addSpike = (x: number, y: number, z: number, len: number, rad: number, lean: number) => {
+      const base = new THREE.Vector3(x, y, z);
+      const tip = base.clone().add(new THREE.Vector3(x * 0.25, len, lean));
+      prims.push({
+        kind: 'capsule',
+        a: tupleVec(base),
+        b: tupleVec(tip),
+        startRadius: rad,
+        midRadius: rad * 0.55,
+        endRadius: 0.004,
+        curvature: 0,
+        blendScale: 0.3,
+        color: hCol,
+        boneA: headB.index,
+      });
+    };
+
+    if (doc.hornStyle === 'rhinoHorn' || doc.hornStyle === 'unicorn') {
+      const isUnicorn = doc.hornStyle === 'unicorn';
+      const len = hLen * (isUnicorn ? 1.5 : 0.95);
+      const rad = hRad * (isUnicorn ? 0.85 : 1.5);
+      const base = new THREE.Vector3(
+        0,
+        headTopY + doc.head.endRadius * (isUnicorn ? 0.5 : 0.1),
+        doc.headForwardTilt + doc.head.endRadius * (isUnicorn ? 0.55 : 0.95)
+      );
+      const forward = isUnicorn ? 0.45 : 0.3;
+      const tip = base.clone().add(new THREE.Vector3(0, len, len * forward));
+      const mid = base.clone().lerp(tip, 0.5);
+      prims.push({
+        kind: 'capsule',
+        a: tupleVec(base),
+        b: tupleVec(mid),
+        startRadius: rad,
+        midRadius: rad * 0.82,
+        endRadius: rad * 0.62,
+        curvature: 0,
+        blendScale: 0.4,
+        color: hCol,
+        boneA: headB.index,
+      });
+      prims.push({
+        kind: 'capsule',
+        a: tupleVec(mid),
+        b: tupleVec(tip),
+        startRadius: rad * 0.62,
+        midRadius: rad * 0.34,
+        endRadius: 0.004,
+        curvature: 0,
+        blendScale: 0.3,
+        color: hCol,
+        boneA: headB.index,
+      });
+    } else if (doc.hornStyle === 'crownSpikes' || doc.hornStyle === 'crystalCrown') {
+      const count = doc.hornCount === 1 ? 3 : doc.hornCount === 2 ? 5 : 7;
+      const crystal = doc.hornStyle === 'crystalCrown';
+      for (let i = 0; i < count; i++) {
+        const frac = (i / (count - 1)) * 2 - 1;
+        const edge = 1 - Math.abs(frac) * (crystal ? 0.45 : 0.3);
+        addSpike(
+          frac * doc.head.endRadius * 0.8,
+          headTopY + doc.head.endRadius * (0.55 - Math.abs(frac) * 0.2),
+          doc.headForwardTilt - 0.02 - Math.abs(frac) * 0.03,
+          hLen * edge * (crystal ? 1.1 : 0.85),
+          hRad * (crystal ? 1.1 : 0.8),
+          -Math.abs(frac) * 0.02
+        );
+      }
+    } else if (doc.hornCount === 1) {
       addHorn(0, 0.06, 1.05);
     } else if (doc.hornCount === 2) {
       addHorn(1, 0.02, 1.0);
@@ -2183,7 +2344,11 @@ export function buildCharacterRigAndMesh(
     ([-1, 1] as const).forEach((side) => {
       const wRoot = new THREE.Vector3(side * 0.075, shoulderY - 0.04, -doc.torso.midRadius * 0.72);
 
-      if (doc.wingStyle === 'fairy' || doc.wingStyle === 'fairyButterfly') {
+      if (
+        doc.wingStyle === 'fairy' ||
+        doc.wingStyle === 'fairyButterfly' ||
+        doc.wingStyle === 'elementalEnergy'
+      ) {
         // Dual upper & lower petal lobes per side
         const upperMid = wRoot.clone().add(
           new THREE.Vector3(side * span * 0.48 * openFrac, span * (0.28 + tilt * 0.2), -span * 0.22)
@@ -2259,7 +2424,7 @@ export function buildCharacterRigAndMesh(
         // Soaring Bird, Long Crane, Angel Feather, Bat, or Dragon wings
         const isLong = doc.wingStyle === 'birdLong';
         const isSoaring = doc.wingStyle === 'birdSoaring' || doc.wingStyle === 'angelFeather';
-        const isDragon = doc.wingStyle === 'dragon';
+        const isDragon = doc.wingStyle === 'dragon' || doc.wingStyle === 'wyvern';
         const multLen = isLong ? 1.24 : 1.0;
 
         const wElbow = wRoot.clone().add(

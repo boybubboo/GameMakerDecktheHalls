@@ -195,10 +195,10 @@ export const WorldGuidanceBanner: React.FC<WorldGuidanceBannerProps> = ({
     <div
       role="status"
       aria-live="polite"
-      className="shrink-0 flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-white dark:bg-[#171B26] border border-[#6366F1]/25 dark:border-[#6366F1]/35 shadow-xs"
+      className="shrink-0 flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-white dark:bg-[#152C24] border border-[#F2B84B]/25 dark:border-[#F2B84B]/35 shadow-xs"
     >
       <div className="flex items-center gap-2.5 min-w-0">
-        <span className="w-7 h-7 rounded-lg bg-[#6366F1]/12 text-[#4F46E5] dark:text-[#A5B4FC] flex items-center justify-center shrink-0">
+        <span className="w-7 h-7 rounded-lg bg-[#F2B84B]/12 text-[#D99A2B] dark:text-[#A5B4FC] flex items-center justify-center shrink-0">
           {showScopeArrow ? (
             <Compass size={15} />
           ) : activeWorldDomain === 'atmosphere' ? (
@@ -208,7 +208,7 @@ export const WorldGuidanceBanner: React.FC<WorldGuidanceBannerProps> = ({
           )}
         </span>
         <div className="min-w-0 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="text-[11px] font-bold text-[#4F46E5] dark:text-[#A5B4FC] whitespace-nowrap">
+          <span className="text-[11px] font-bold text-[#D99A2B] dark:text-[#A5B4FC] whitespace-nowrap">
             {badge}
           </span>
           <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
@@ -217,7 +217,7 @@ export const WorldGuidanceBanner: React.FC<WorldGuidanceBannerProps> = ({
           <span className="text-xs font-extrabold text-slate-900 dark:text-white whitespace-nowrap">
             {title}
           </span>
-          <span className="text-xs text-slate-600 dark:text-[#A3ACC2] truncate max-w-[66ch]">
+          <span className="text-xs text-slate-600 dark:text-[#C2B9A3] truncate max-w-[66ch]">
             {detail}
           </span>
         </div>
@@ -228,7 +228,7 @@ export const WorldGuidanceBanner: React.FC<WorldGuidanceBannerProps> = ({
           <button
             type="button"
             onClick={onJumpToLands}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-bold transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D99A2B] hover:bg-[#D99A2B] text-white text-xs font-bold transition-colors whitespace-nowrap"
           >
             <Sparkles size={12} />
             <span>{ctaLabel}</span>
@@ -237,7 +237,7 @@ export const WorldGuidanceBanner: React.FC<WorldGuidanceBannerProps> = ({
         )}
         {showScopeArrow && (
           <span
-            className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-[#4F46E5] dark:text-[#A5B4FC] whitespace-nowrap"
+            className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-[#D99A2B] dark:text-[#A5B4FC] whitespace-nowrap"
             title="Look at the World Map dropdown above"
           >
             <span>Look up right</span>

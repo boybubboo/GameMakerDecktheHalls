@@ -59,6 +59,9 @@ export type CharacterMuzzlePresetId =
   | 'horseMuzzle'
   | 'bearBroad'
   | 'lizardSnout'
+  | 'dragonSnout'
+  | 'demonSnout'
+  | 'dinoSnout'
   | 'custom';
 
 export interface CharacterMuzzleSegment {
@@ -148,7 +151,11 @@ export type CharacterHornStyle =
   | 'curvedBack'
   | 'ramSpiral'
   | 'devilSweep'
-  | 'antler';
+  | 'antler'
+  | 'rhinoHorn'
+  | 'unicorn'
+  | 'crownSpikes'
+  | 'crystalCrown';
 
 export type CharacterWingStyle =
   | 'none'
@@ -160,7 +167,9 @@ export type CharacterWingStyle =
   | 'feather'
   | 'fairy'
   | 'fairyButterfly'
-  | 'angelFeather';
+  | 'angelFeather'
+  | 'wyvern'
+  | 'elementalEnergy';
 
 export type CharacterTailStyle =
   | 'none'
@@ -179,7 +188,13 @@ export type CharacterTailStyle =
   | 'bulbTip'
   | 'spiky'
   | 'fluffy'
-  | 'fin';
+  | 'fin'
+  | 'club'
+  | 'stinger'
+  | 'shortStub'
+  | 'whip'
+  | 'bladeFin'
+  | 'twinFork';
 
 export type CharacterHairStyle =
   | 'none'
@@ -403,7 +418,9 @@ export type CharacterSpikesStyle =
   | 'porcupineQuills'
   | 'boneSpikes'
   | 'dorsalFins'
-  | 'crystalSpines';
+  | 'crystalSpines'
+  | 'armoredPlates'
+  | 'maneTufts';
 
 export type CharacterSpikesZone =
   | 'spine'
@@ -504,7 +521,16 @@ export type CharacterPresetId =
   | 'storyGecko'
   | 'storyBear'
   | 'storyOwl'
-  | 'storyTweety';
+  | 'storyTweety'
+  | 'monsterTimberWolf'
+  | 'monsterRedFox'
+  | 'monsterForestStag'
+  | 'monsterGrizzly'
+  | 'monsterTwinDragon'
+  | 'monsterHydra'
+  | 'monsterManticore'
+  | 'monsterShadowHound'
+  | 'monsterCaveWeaver';
 
 export type CharacterBellyPatchShape = 'oval' | 'chestBib' | 'teardrop' | 'shield' | 'hourglass';
 

@@ -17,15 +17,15 @@ export const NewGameModal: React.FC<{
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-slate-50 dark:bg-[#12151E] text-slate-900 dark:text-[#F3F5FA] rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/[0.1] overflow-hidden"
+        className="w-full max-w-lg bg-slate-50 dark:bg-[#11241E] text-slate-900 dark:text-[#F9F7F4] rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/[0.1] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-6 py-4 bg-white dark:bg-[#171A23] border-b border-slate-200/80 dark:border-white/[0.08]">
+        <div className="flex items-center justify-between px-6 py-4 bg-white dark:bg-[#162922] border-b border-slate-200/80 dark:border-white/[0.08]">
           <h2 className="text-lg font-extrabold">New game</h2>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1F2430] flex items-center justify-center text-slate-500 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white"
+            className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1C352D] flex items-center justify-center text-slate-500 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white"
           >
             <X size={16} />
           </button>
@@ -39,7 +39,7 @@ export const NewGameModal: React.FC<{
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="My Adventure"
-              className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-[#1F2430] border border-slate-200 dark:border-white/[0.08] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]"
+              className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-[#1C352D] border border-slate-200 dark:border-white/[0.08] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#F2B84B]"
             />
           </div>
 
@@ -63,19 +63,19 @@ export const NewGameModal: React.FC<{
                     }}
                     className={`flex items-start gap-3 p-3 rounded-2xl text-left border transition-all ${
                       active
-                        ? 'bg-white dark:bg-[#171A23] border-[#7C5CFF] ring-2 ring-[#7C5CFF]/25'
-                        : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] hover:border-[#7C5CFF]/50'
+                        ? 'bg-white dark:bg-[#162922] border-[#F2B84B] ring-2 ring-[#F2B84B]/25'
+                        : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] hover:border-[#F2B84B]/50'
                     }`}
                   >
                     <IconBadge symbol={tpl.symbol} tint={tpl.colorHex} size={38} />
                     <div className="min-w-0">
                       <div className="text-sm font-bold truncate">{tpl.name}</div>
                       {tpl.prototypeType && (
-                        <div className="text-[10px] font-semibold text-slate-400 dark:text-[#6B7285] truncate">
+                        <div className="text-[10px] font-semibold text-slate-400 dark:text-[#6A8678] truncate">
                           {tpl.prototypeType}
                         </div>
                       )}
-                      <div className="text-xs text-slate-500 dark:text-[#949BB0] line-clamp-2 mt-0.5">
+                      <div className="text-xs text-slate-500 dark:text-[#B0A894] line-clamp-2 mt-0.5">
                         {tpl.blurb}
                       </div>
                     </div>
@@ -86,18 +86,18 @@ export const NewGameModal: React.FC<{
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-6 py-4 bg-white dark:bg-[#171A23] border-t border-slate-200/80 dark:border-white/[0.08]">
+        <div className="flex items-center justify-end gap-2 px-6 py-4 bg-white dark:bg-[#162922] border-t border-slate-200/80 dark:border-white/[0.08]">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-sm font-semibold text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white"
+            className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] text-sm font-semibold text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={() => onCreate(name, selected)}
-            className="px-5 py-2 rounded-xl bg-[#7C5CFF] text-white text-sm font-bold hover:bg-[#6A48F5]"
+            className="px-5 py-2 rounded-xl bg-[#F2B84B] text-[#0e1d18] text-sm font-bold hover:bg-[#F2B84B]"
           >
             Create game
           </button>

@@ -1409,7 +1409,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
           grp.updateMatrixWorld(true);
           box.setFromObject(grp);
           if (!box.isEmpty()) {
-            studioState.selectionBoxGroup.add(new THREE.Box3Helper(box.clone(), new THREE.Color('#A855F7')));
+            studioState.selectionBoxGroup.add(new THREE.Box3Helper(box.clone(), new THREE.Color('#F2B84B')));
           }
         }
       }
@@ -2299,7 +2299,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
       if (grp) {
         box.setFromObject(grp);
         if (!box.isEmpty()) {
-          s.selectionBoxGroup.add(new THREE.Box3Helper(box.clone(), new THREE.Color('#A855F7')));
+          s.selectionBoxGroup.add(new THREE.Box3Helper(box.clone(), new THREE.Color('#F2B84B')));
         }
       }
     }
@@ -2486,7 +2486,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
         pattern: r.basePlant.pattern ?? 'veins',
         accentColor: r.basePlant.accentColor ?? '#A2E382',
         tipColor: r.basePlant.tipColor ?? '#69C463',
-        emissiveColor: r.basePlant.emissiveColor ?? '#38BDF8',
+        emissiveColor: r.basePlant.emissiveColor ?? '#E0A83A',
         emissiveIntensity: r.basePlant.emissiveIntensity ?? 0,
         roughness: firstChild?.material.roughness ?? 0.44,
         weathering: (firstChild?.material.weathering ?? 'none') as WeatheringPreset,
@@ -2498,7 +2498,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
       pattern: primaryPart?.plantParams?.pattern ?? 'veins',
       accentColor: primaryPart?.plantParams?.accentColor ?? '#A2E382',
       tipColor: primaryPart?.plantParams?.tipColor ?? '#69C463',
-      emissiveColor: primaryPart?.plantParams?.emissiveColor ?? '#38BDF8',
+      emissiveColor: primaryPart?.plantParams?.emissiveColor ?? '#E0A83A',
       emissiveIntensity: primaryPart?.plantParams?.emissiveIntensity ?? 0,
       roughness: primaryPart?.material.roughness ?? 0.44,
       weathering: (primaryPart?.material.weathering ?? 'none') as WeatheringPreset,
@@ -2508,9 +2508,9 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-1 sm:p-2">
-      <div className="w-full max-w-[1760px] h-[95dvh] rounded-2xl bg-white dark:bg-[#171A23] text-slate-900 dark:text-[#F3F5FA] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-[1760px] h-[95dvh] rounded-2xl bg-white dark:bg-[#162922] text-slate-900 dark:text-[#F9F7F4] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
         {/* TOP STUDIO HEADER */}
-        <header className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#171A23]">
+        <header className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#162922]">
           <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
             <div className="w-8 h-8 rounded-xl bg-[#20B46A]/15 text-[#20B46A] flex items-center justify-center shrink-0">
               <Sprout size={17} />
@@ -2520,7 +2520,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
             </span>
 
             {/* Section Switcher: Botanical Plants vs Flower Maker vs Bush Maker vs Grass & Meadow */}
-            <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+            <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => {
@@ -2536,7 +2536,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors whitespace-nowrap ${
                   studioSection === 'plant'
                     ? 'bg-[#20B46A] text-white shadow-sm'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    : 'text-slate-600 dark:text-[#C4BBA5] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Leaf size={12} />
@@ -2561,8 +2561,8 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                 }}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors whitespace-nowrap ${
                   studioSection === 'flower'
-                    ? 'bg-[#EC4899] text-white shadow-sm'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#E07A5F] text-white shadow-sm'
+                    : 'text-slate-600 dark:text-[#C4BBA5] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Flower2 size={12} />
@@ -2584,7 +2584,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors whitespace-nowrap ${
                   studioSection === 'bush'
                     ? 'bg-[#16A34A] text-white shadow-sm'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    : 'text-slate-600 dark:text-[#C4BBA5] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Trees size={12} />
@@ -2596,7 +2596,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors whitespace-nowrap ${
                   studioSection === 'grass'
                     ? 'bg-[#20B46A] text-white shadow-sm'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    : 'text-slate-600 dark:text-[#C4BBA5] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Wind size={12} />
@@ -2625,13 +2625,13 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       ? 'Bush name…'
                       : 'Plant name…'
                   }
-                  className="w-40 sm:w-48 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-extrabold focus:outline-none focus:border-[#20B46A]"
+                  className="w-40 sm:w-48 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-extrabold focus:outline-none focus:border-[#20B46A]"
                 />
                 {studioSection === 'plant' && (
                   <select
                     value={assetCategory}
                     onChange={(e) => setAssetCategory(e.target.value as AssetCategory)}
-                    className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                    className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
                   >
                     <option value="plant">Plant</option>
                     <option value="scenery">Scenery</option>
@@ -2649,7 +2649,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowLoadMenu((v) => !v)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#282F3F] text-xs font-bold whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#234439] text-xs font-bold whitespace-nowrap"
                   >
                     <FolderOpen size={13} className="text-[#20B46A]" />
                     <span>Presets &amp; Saved</span>
@@ -2659,7 +2659,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   {showLoadMenu && (
                     <>
                       <div className="fixed inset-0 z-30" onClick={() => setShowLoadMenu(false)} />
-                      <div className="absolute right-0 mt-1.5 w-84 max-h-[68vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#1B202C] shadow-2xl border border-slate-200/80 dark:border-white/[0.12] p-2.5 z-40 space-y-2.5 maker-scroll">
+                      <div className="absolute right-0 mt-1.5 w-84 max-h-[68vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#183229] shadow-2xl border border-slate-200/80 dark:border-white/[0.12] p-2.5 z-40 space-y-2.5 maker-scroll">
                         <div className="flex items-center justify-between px-1">
                           <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#20B46A]">
                             Saved Plants ({savedPlantAssets.length})
@@ -2684,7 +2684,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         </div>
 
                         {savedPlantAssets.length === 0 ? (
-                          <div className="text-xs text-slate-500 dark:text-[#8E96AB] px-2 py-1">
+                          <div className="text-xs text-slate-500 dark:text-[#ABA28E] px-2 py-1">
                             No saved plants yet — try a starter preset below or fan out leaves from the center!
                           </div>
                         ) : (
@@ -2697,13 +2697,13 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                                 className={`w-full flex items-center gap-2.5 p-1.5 rounded-xl text-left transition-colors ${
                                   editingAssetId === asset.id
                                     ? 'bg-[#20B46A]/15 border border-[#20B46A]/40'
-                                    : 'hover:bg-slate-100 dark:hover:bg-[#252B3B]'
+                                    : 'hover:bg-slate-100 dark:hover:bg-[#204036]'
                                 }`}
                               >
                                 <AssetThumbnail customAsset={asset} size={36} rounded="rounded-lg" />
                                 <div className="min-w-0 flex-1">
                                   <div className="text-xs font-bold truncate">{asset.name}</div>
-                                  <div className="text-[10px] text-slate-500 dark:text-[#949BB0]">
+                                  <div className="text-[10px] text-slate-500 dark:text-[#B0A894]">
                                     {asset.plantSubKind === 'bush' || asset.bushRecipe
                                       ? 'Custom Bush'
                                       : asset.plantSubKind === 'flower'
@@ -2719,7 +2719,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         )}
 
                         <div className="pt-2 border-t border-slate-200/80 dark:border-white/[0.08]">
-                          <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#949BB0] px-1 mb-1">
+                          <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#B0A894] px-1 mb-1">
                             Botanical &amp; Fantasy Starters
                           </div>
                           <div className="space-y-1">
@@ -2740,10 +2740,10 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                                   setShowLoadMenu(false);
                                   flashToast(`Loaded "${preset.name}"`);
                                 }}
-                                className="w-full px-2.5 py-1.5 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-[#252B3B]"
+                                className="w-full px-2.5 py-1.5 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-[#204036]"
                               >
                                 <div className="text-xs font-bold">{preset.name}</div>
-                                <div className="text-[10px] text-slate-500 dark:text-[#949BB0] truncate">
+                                <div className="text-[10px] text-slate-500 dark:text-[#B0A894] truncate">
                                   {preset.summary}
                                 </div>
                               </button>
@@ -2753,7 +2753,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
                         {otherEditableAssets.length > 0 && (
                           <div className="pt-2 border-t border-slate-200/80 dark:border-white/[0.08]">
-                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#949BB0] px-1 mb-1">
+                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#B0A894] px-1 mb-1">
                               Other Editable Recipes
                             </div>
                             <div className="space-y-1">
@@ -2762,7 +2762,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                                   key={asset.id}
                                   type="button"
                                   onClick={() => loadExistingAsset(asset)}
-                                  className="w-full px-2.5 py-1 rounded-lg text-left text-xs font-semibold hover:bg-slate-100 dark:hover:bg-[#252B3B] truncate"
+                                  className="w-full px-2.5 py-1 rounded-lg text-left text-xs font-semibold hover:bg-slate-100 dark:hover:bg-[#204036] truncate"
                                 >
                                   {asset.name}
                                 </button>
@@ -2791,7 +2791,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   disabled={undoStack.length === 0}
                   onClick={handleUndo}
                   title="Undo (Ctrl+Z)"
-                  className="p-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] disabled:opacity-35 hover:bg-slate-200 dark:hover:bg-[#282F3F]"
+                  className="p-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] disabled:opacity-35 hover:bg-slate-200 dark:hover:bg-[#234439]"
                 >
                   <Undo2 size={14} />
                 </button>
@@ -2800,12 +2800,12 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   disabled={redoStack.length === 0}
                   onClick={handleRedo}
                   title="Redo (Ctrl+Shift+Z)"
-                  className="p-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] disabled:opacity-35 hover:bg-slate-200 dark:hover:bg-[#282F3F]"
+                  className="p-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] disabled:opacity-35 hover:bg-slate-200 dark:hover:bg-[#234439]"
                 >
                   <Redo2 size={14} />
                 </button>
 
-                <label className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-[11px] font-bold cursor-pointer whitespace-nowrap">
+                <label className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] text-[11px] font-bold cursor-pointer whitespace-nowrap">
                   <input
                     type="checkbox"
                     checked={placeOnSave}
@@ -2820,7 +2820,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                     type="button"
                     disabled={saving}
                     onClick={() => void handleSaveAsset({ asCopy: true, placeNow: false })}
-                    className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#282F3F] text-xs font-bold disabled:opacity-50 whitespace-nowrap"
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#234439] text-xs font-bold disabled:opacity-50 whitespace-nowrap"
                   >
                     Save Copy
                   </button>
@@ -2832,7 +2832,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   onClick={() => void handleSaveAsset({ placeNow: placeOnSave })}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl hover:opacity-95 text-white text-xs font-extrabold shadow-sm disabled:opacity-50 whitespace-nowrap ${
                     studioSection === 'flower'
-                      ? 'bg-[#EC4899]'
+                      ? 'bg-[#E07A5F]'
                       : studioSection === 'bush'
                       ? 'bg-[#16A34A]'
                       : 'bg-[#20B46A]'
@@ -2860,7 +2860,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                     patchGrassConfig(createDefaultGrassConfig(), true);
                     flashToast('Reset grass settings to defaults');
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#282F3F] text-xs font-bold whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#234439] text-xs font-bold whitespace-nowrap"
                 >
                   <RotateCcw size={13} />
                   <span>Reset Defaults</span>
@@ -2888,7 +2888,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
         {/* DEDICATED GRASS MAKER SUB-HEADER */}
         {studioSection === 'grass' && (
-          <div className="shrink-0 px-4 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] bg-gradient-to-r from-[#20B46A]/10 via-emerald-500/5 to-transparent dark:from-[#20B46A]/15 dark:via-[#141A24] dark:to-[#171A23] flex flex-wrap items-center justify-between gap-3">
+          <div className="shrink-0 px-4 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] bg-gradient-to-r from-[#20B46A]/10 via-emerald-500/5 to-transparent dark:from-[#20B46A]/15 dark:via-[#132A22] dark:to-[#162922] flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-[#20B46A]/20 border border-[#20B46A]/35 text-[#20B46A] flex items-center justify-center shrink-0">
                 <Sprout size={18} />
@@ -2897,7 +2897,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                 <h2 className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
                   Grass &amp; Meadow Maker
                 </h2>
-                <p className="text-[11px] font-medium text-slate-600 dark:text-[#9AA3B8] truncate">
+                <p className="text-[11px] font-medium text-slate-600 dark:text-[#B8AF9A] truncate">
                   Inspect multi-clump spacing, tuft clumpiness, lushness, and wind flow on a live sample plot
                   {currentLevel ? ` · Synced with "${currentLevel.name}"` : ''}
                 </p>
@@ -2905,7 +2905,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              <div className="flex items-center gap-1 rounded-xl bg-white/80 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] p-1">
+              <div className="flex items-center gap-1 rounded-xl bg-white/80 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] p-1">
                 {([
                   [2.5, '2.5×2.5m'],
                   [4, '4×4m'],
@@ -2918,7 +2918,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold tabular-nums transition-colors whitespace-nowrap ${
                       grassPatchSize === sz
                         ? 'bg-[#20B46A] text-white'
-                        : 'text-slate-600 dark:text-[#9FA8BE] hover:text-slate-900 dark:hover:text-white'
+                        : 'text-slate-600 dark:text-[#BEB59F] hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     {lbl}
@@ -2931,7 +2931,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-colors whitespace-nowrap ${
                   showGrassGuides
                     ? 'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-amber-700 dark:text-amber-300'
-                    : 'bg-white/80 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-[#A5AEC4]'
+                    : 'bg-white/80 dark:bg-[#11241E] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-[#C4BBA5]'
                 }`}
               >
                 <Grid3X3 size={13} />
@@ -2940,7 +2940,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setGrassSeed((s) => s + 1)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A] text-[11px] font-bold whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A] text-[11px] font-bold whitespace-nowrap"
               >
                 <Dices size={13} className="text-[#20B46A]" />
                 <span>Reseed Sample</span>
@@ -2953,11 +2953,11 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
         <div className="flex-1 min-h-0 flex overflow-hidden">
           {/* LEFT DOCK */}
           {showLeftDock && studioSection === 'plant' && (
-            <aside className="w-[258px] shrink-0 border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex flex-col min-h-0">
+            <aside className="w-[258px] shrink-0 border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12261F] flex flex-col min-h-0">
               {/* Organic Botanical & Fantasy Shapes Panel */}
               <div className="p-2.5 border-b border-slate-200/80 dark:border-white/[0.08] space-y-2 h-[50%] min-h-[210px] flex flex-col min-h-0">
                 <div className="flex items-center justify-between gap-1 shrink-0">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                     Organic Shapes
                   </span>
                   <button
@@ -2987,7 +2987,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       className={`py-1 rounded-lg text-[10px] font-bold transition-colors ${
                         shapeFilter === id
                           ? 'bg-[#20B46A] text-white'
-                          : 'bg-white dark:bg-[#1B202C] text-slate-500 dark:text-[#9FA8BE] hover:text-slate-900 dark:hover:text-white'
+                          : 'bg-white dark:bg-[#183229] text-slate-500 dark:text-[#BEB59F] hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       {label}
@@ -3003,7 +3003,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         type="button"
                         onClick={() => addOrganicPart(item.id)}
                         title={item.hint}
-                        className="min-h-[32px] px-2 py-1.5 rounded-lg bg-white dark:bg-[#1B202C] hover:bg-[#20B46A] hover:text-white border border-slate-200/80 dark:border-white/[0.06] text-left text-[11px] font-bold leading-snug truncate transition-colors"
+                        className="min-h-[32px] px-2 py-1.5 rounded-lg bg-white dark:bg-[#183229] hover:bg-[#20B46A] hover:text-white border border-slate-200/80 dark:border-white/[0.06] text-left text-[11px] font-bold leading-snug truncate transition-colors"
                       >
                         {item.label}
                       </button>
@@ -3015,7 +3015,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           type="button"
                           onClick={() => addOrganicPart(item.id)}
                           title={item.hint}
-                          className="min-h-[32px] px-2 py-1.5 rounded-lg bg-white dark:bg-[#1B202C] hover:bg-[#20B46A] hover:text-white border border-slate-200/80 dark:border-white/[0.06] text-left text-[11px] font-bold leading-snug truncate transition-colors"
+                          className="min-h-[32px] px-2 py-1.5 rounded-lg bg-white dark:bg-[#183229] hover:bg-[#20B46A] hover:text-white border border-slate-200/80 dark:border-white/[0.06] text-left text-[11px] font-bold leading-snug truncate transition-colors"
                         >
                           {item.label}
                         </button>
@@ -3027,7 +3027,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               {/* Plant Parts & Cluster Groups Hierarchy */}
               <div className="flex-1 min-h-0 flex flex-col p-2.5 space-y-2">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                     Foliage ({doc.parts.length})
                   </span>
                   <div className="flex items-center gap-1">
@@ -3036,7 +3036,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       onClick={handleGroupSelected}
                       disabled={selectedPartIds.length < 2}
                       title="Group selected parts"
-                      className="p-1 rounded-md bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.06] disabled:opacity-35 hover:text-[#20B46A]"
+                      className="p-1 rounded-md bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.06] disabled:opacity-35 hover:text-[#20B46A]"
                     >
                       <Group size={12} />
                     </button>
@@ -3045,7 +3045,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         type="button"
                         onClick={() => handleUngroup(selectedGroupId)}
                         title="Ungroup cluster into independent leaves/petals"
-                        className="p-1 rounded-md bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.06] hover:text-[#A855F7]"
+                        className="p-1 rounded-md bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.06] hover:text-[#F2B84B]"
                       >
                         <Ungroup size={12} />
                       </button>
@@ -3055,7 +3055,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       onClick={handleDuplicateSelected}
                       disabled={selectedPartIds.length === 0}
                       title="Duplicate selected"
-                      className="p-1 rounded-md bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.06] disabled:opacity-35 hover:text-[#38BDF8]"
+                      className="p-1 rounded-md bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.06] disabled:opacity-35 hover:text-[#E0A83A]"
                     >
                       <Copy size={12} />
                     </button>
@@ -3064,7 +3064,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       onClick={handleDeleteSelected}
                       disabled={selectedPartIds.length === 0 && !selectedGroupId}
                       title="Delete selected"
-                      className="p-1 rounded-md bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.06] disabled:opacity-35 hover:text-rose-500"
+                      className="p-1 rounded-md bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.06] disabled:opacity-35 hover:text-rose-500"
                     >
                       <Trash2 size={12} />
                     </button>
@@ -3086,8 +3086,8 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           }}
                           className={`w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-extrabold text-left ${
                             isGrpSel
-                              ? 'bg-[#A855F7]/20 text-[#A855F7] ring-1 ring-[#A855F7]/40'
-                              : 'bg-white/75 dark:bg-[#1B202C] text-slate-700 dark:text-[#D5DCF0]'
+                              ? 'bg-[#F2B84B]/20 text-[#F2B84B] ring-1 ring-[#F2B84B]/40'
+                              : 'bg-white/75 dark:bg-[#183229] text-slate-700 dark:text-[#EAE6DB]'
                           }`}
                         >
                           {grp.plantCluster ? <Flower2 size={11} /> : <Layers size={11} />}
@@ -3117,7 +3117,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                                 className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${
                                   sel
                                     ? 'bg-[#20B46A] text-white'
-                                    : 'hover:bg-slate-200/70 dark:hover:bg-[#1F2533]'
+                                    : 'hover:bg-slate-200/70 dark:hover:bg-[#1C382F]'
                                 }`}
                               >
                                 <span
@@ -3173,7 +3173,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
                             sel
                               ? 'bg-[#20B46A] text-white'
-                              : 'bg-white dark:bg-[#1B202C] hover:bg-slate-200/70 dark:hover:bg-[#23293A]'
+                              : 'bg-white dark:bg-[#183229] hover:bg-slate-200/70 dark:hover:bg-[#1F3F34]'
                           }`}
                         >
                           <span
@@ -3209,44 +3209,44 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
           {/* LEFT DOCK: GRASS SAMPLE PLOT & MEADOW PRESETS */}
           {showLeftDock && studioSection === 'grass' && (
-            <aside className="w-[268px] shrink-0 border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex flex-col min-h-0">
+            <aside className="w-[268px] shrink-0 border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12261F] flex flex-col min-h-0">
               <div className="p-3 border-b border-slate-200/80 dark:border-white/[0.08] space-y-2.5 shrink-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#20B46A]">
                     Patch Sample Metrics
                   </span>
-                  <span className="text-[11px] font-mono font-bold tabular-nums text-slate-500 dark:text-[#949BB0]">
+                  <span className="text-[11px] font-mono font-bold tabular-nums text-slate-500 dark:text-[#B0A894]">
                     {grassStats.patchAreaSqM.toFixed(1)} m²
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-1.5">
-                  <div className="p-2 rounded-xl bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.06]">
-                    <div className="text-[10px] font-bold text-slate-500 dark:text-[#8E96AB]">
+                  <div className="p-2 rounded-xl bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.06]">
+                    <div className="text-[10px] font-bold text-slate-500 dark:text-[#ABA28E]">
                       Blades in Patch
                     </div>
                     <div className="text-sm font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
                       {grassStats.bladeCount}
                     </div>
                   </div>
-                  <div className="p-2 rounded-xl bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.06]">
-                    <div className="text-[10px] font-bold text-slate-500 dark:text-[#8E96AB]">
+                  <div className="p-2 rounded-xl bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.06]">
+                    <div className="text-[10px] font-bold text-slate-500 dark:text-[#ABA28E]">
                       Density / m²
                     </div>
                     <div className="text-sm font-extrabold font-mono tabular-nums text-[#20B46A]">
                       {grassStats.bladesPerSqM.toFixed(1)}
                     </div>
                   </div>
-                  <div className="p-2 rounded-xl bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.06]">
-                    <div className="text-[10px] font-bold text-slate-500 dark:text-[#8E96AB]">
+                  <div className="p-2 rounded-xl bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.06]">
+                    <div className="text-[10px] font-bold text-slate-500 dark:text-[#ABA28E]">
                       Tuft Clumps
                     </div>
                     <div className="text-sm font-extrabold font-mono tabular-nums text-amber-600 dark:text-amber-400">
                       {grassStats.clumpCount}
                     </div>
                   </div>
-                  <div className="p-2 rounded-xl bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.06]">
-                    <div className="text-[10px] font-bold text-slate-500 dark:text-[#8E96AB]">
+                  <div className="p-2 rounded-xl bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.06]">
+                    <div className="text-[10px] font-bold text-slate-500 dark:text-[#ABA28E]">
                       Cell Spacing
                     </div>
                     <div className="text-sm font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
@@ -3256,7 +3256,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                 </div>
 
                 <div className="space-y-1 pt-0.5">
-                  <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-[#A5AEC4]">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-[#C4BBA5]">
                     <span>Preview Breeze</span>
                     <span className="font-mono tabular-nums">
                       {Math.round(grassPreviewWind * 100)}%
@@ -3277,7 +3277,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         className={`py-1 rounded-lg text-[10px] font-extrabold transition-colors ${
                           Math.abs(grassPreviewWind - wVal) < 0.08
                             ? 'bg-[#20B46A] text-white'
-                            : 'bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.06] text-slate-600 dark:text-[#9FA8BE]'
+                            : 'bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.06] text-slate-600 dark:text-[#BEB59F]'
                         }`}
                       >
                         {lbl}
@@ -3288,7 +3288,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               </div>
 
               <div className="flex-1 min-h-0 flex flex-col p-3 space-y-2">
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB] shrink-0">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E] shrink-0">
                   Meadow Presets
                 </div>
                 <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1 maker-scroll">
@@ -3300,7 +3300,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         patchGrassConfig(preset.patch, true);
                         flashToast(`Applied "${preset.name}"`);
                       }}
-                      className="w-full p-2.5 rounded-xl bg-white dark:bg-[#1B202C] hover:border-[#20B46A] border border-slate-200/80 dark:border-white/[0.06] text-left transition-colors space-y-1"
+                      className="w-full p-2.5 rounded-xl bg-white dark:bg-[#183229] hover:border-[#20B46A] border border-slate-200/80 dark:border-white/[0.06] text-left transition-colors space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
@@ -3317,7 +3317,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           />
                         </div>
                       </div>
-                      <p className="text-[10px] text-slate-500 dark:text-[#8E96AB] leading-snug">
+                      <p className="text-[10px] text-slate-500 dark:text-[#ABA28E] leading-snug">
                         {preset.summary}
                       </p>
                     </button>
@@ -3329,10 +3329,10 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
           {/* LEFT DOCK: FLOWER MAKER STARTER FLOWERS & SAVED FLOWERS */}
           {showLeftDock && studioSection === 'flower' && (
-            <aside className="w-[262px] shrink-0 border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex flex-col min-h-0">
+            <aside className="w-[262px] shrink-0 border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12261F] flex flex-col min-h-0">
               <div className="p-3 border-b border-slate-200/80 dark:border-white/[0.08] space-y-2 shrink-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#EC4899]">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#E07A5F]">
                     Premade Flowers
                   </span>
                   <button
@@ -3343,7 +3343,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         seed: Math.floor(Math.random() * 90000 + 100),
                       }))
                     }
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#EC4899] hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#E07A5F] hover:underline"
                   >
                     <Dices size={12} />
                     <span>Reseed</span>
@@ -3355,7 +3355,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       key={preset.id}
                       type="button"
                       onClick={() => loadStarterFlower(preset)}
-                      className="w-full p-2 rounded-xl bg-white dark:bg-[#1B202C] hover:border-[#EC4899] border border-slate-200/80 dark:border-white/[0.06] text-left transition-colors space-y-1"
+                      className="w-full p-2 rounded-xl bg-white dark:bg-[#183229] hover:border-[#E07A5F] border border-slate-200/80 dark:border-white/[0.06] text-left transition-colors space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
@@ -3372,7 +3372,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           />
                         </div>
                       </div>
-                      <div className="text-[10px] text-slate-500 dark:text-[#8E96AB]">
+                      <div className="text-[10px] text-slate-500 dark:text-[#ABA28E]">
                         {preset.petalCount} petals · {preset.stemHeight.toFixed(1)}m tall
                       </div>
                     </button>
@@ -3381,7 +3381,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               </div>
 
               <div className="flex-1 min-h-0 flex flex-col p-3 space-y-2">
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB] shrink-0">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E] shrink-0">
                   Saved Flowers ({savedPlantAssets.filter((a) => a.plantSubKind === 'flower').length})
                 </div>
                 <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1 maker-scroll">
@@ -3394,14 +3394,14 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         onClick={() => loadExistingAsset(asset)}
                         className={`w-full flex items-center gap-2 p-2 rounded-xl border text-left transition-colors ${
                           editingAssetId === asset.id
-                            ? 'bg-[#EC4899]/15 border-[#EC4899]/50'
-                            : 'bg-white dark:bg-[#1B202C] border-slate-200/80 dark:border-white/[0.06] hover:border-[#EC4899]/50'
+                            ? 'bg-[#E07A5F]/15 border-[#E07A5F]/50'
+                            : 'bg-white dark:bg-[#183229] border-slate-200/80 dark:border-white/[0.06] hover:border-[#E07A5F]/50'
                         }`}
                       >
                         <AssetThumbnail customAsset={asset} size={34} rounded="rounded-lg" />
                         <div className="min-w-0 flex-1">
                           <div className="text-xs font-bold truncate">{asset.name}</div>
-                          <div className="text-[10px] text-slate-500 dark:text-[#8E96AB]">
+                          <div className="text-[10px] text-slate-500 dark:text-[#ABA28E]">
                             {asset.flowerRecipe
                               ? `${asset.flowerRecipe.petalCount} petals · ${asset.flowerRecipe.stemHeight.toFixed(1)}m`
                               : 'Custom flower'}
@@ -3410,7 +3410,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       </button>
                     ))}
                   {savedPlantAssets.filter((a) => a.plantSubKind === 'flower').length === 0 && (
-                    <div className="text-[11px] text-slate-500 dark:text-[#8E96AB] leading-snug">
+                    <div className="text-[11px] text-slate-500 dark:text-[#ABA28E] leading-snug">
                       Customize any flower on the right and click Save Flower so it appears in Flora scatter dropdowns.
                     </div>
                   )}
@@ -3421,7 +3421,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
           {/* LEFT DOCK: BUSH MAKER PREMADE BUSHES & SAVED BUSHES */}
           {showLeftDock && studioSection === 'bush' && (
-            <aside className="w-[262px] shrink-0 border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex flex-col min-h-0">
+            <aside className="w-[262px] shrink-0 border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12261F] flex flex-col min-h-0">
               <div className="p-3 border-b border-slate-200/80 dark:border-white/[0.08] space-y-2 shrink-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#16A34A]">
@@ -3447,7 +3447,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       key={preset.id ?? preset.name}
                       type="button"
                       onClick={() => loadStarterBush(preset)}
-                      className="w-full p-2 rounded-xl bg-white dark:bg-[#1B202C] hover:border-[#16A34A] border border-slate-200/80 dark:border-white/[0.06] text-left transition-colors space-y-1"
+                      className="w-full p-2 rounded-xl bg-white dark:bg-[#183229] hover:border-[#16A34A] border border-slate-200/80 dark:border-white/[0.06] text-left transition-colors space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
@@ -3472,7 +3472,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           )}
                         </div>
                       </div>
-                      <div className="text-[10px] text-slate-500 dark:text-[#8E96AB]">
+                      <div className="text-[10px] text-slate-500 dark:text-[#ABA28E]">
                         {preset.sphereCount} {preset.sphereCount === 1 ? 'sphere' : 'spheres'} · {preset.leafShape} · {preset.leafCount} leaves
                       </div>
                     </button>
@@ -3481,7 +3481,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               </div>
 
               <div className="flex-1 min-h-0 flex flex-col p-3 space-y-2">
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB] shrink-0">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E] shrink-0">
                   Saved Bushes ({savedPlantAssets.filter((a) => a.plantSubKind === 'bush').length})
                 </div>
                 <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1 maker-scroll">
@@ -3495,13 +3495,13 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         className={`w-full flex items-center gap-2 p-2 rounded-xl border text-left transition-colors ${
                           editingAssetId === asset.id
                             ? 'bg-[#16A34A]/15 border-[#16A34A]/50'
-                            : 'bg-white dark:bg-[#1B202C] border-slate-200/80 dark:border-white/[0.06] hover:border-[#16A34A]/50'
+                            : 'bg-white dark:bg-[#183229] border-slate-200/80 dark:border-white/[0.06] hover:border-[#16A34A]/50'
                         }`}
                       >
                         <AssetThumbnail customAsset={asset} size={34} rounded="rounded-lg" />
                         <div className="min-w-0 flex-1">
                           <div className="text-xs font-bold truncate">{asset.name}</div>
-                          <div className="text-[10px] text-slate-500 dark:text-[#8E96AB]">
+                          <div className="text-[10px] text-slate-500 dark:text-[#ABA28E]">
                             {asset.bushRecipe
                               ? `${asset.bushRecipe.sphereCount} puffs · ${asset.bushRecipe.leafShape}`
                               : 'Custom bush'}
@@ -3510,7 +3510,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       </button>
                     ))}
                   {savedPlantAssets.filter((a) => a.plantSubKind === 'bush').length === 0 && (
-                    <div className="text-[11px] text-slate-500 dark:text-[#8E96AB] leading-snug">
+                    <div className="text-[11px] text-slate-500 dark:text-[#ABA28E] leading-snug">
                       Shape your bush on the right and click Save Bush so it appears in Plants and in-game Flora.
                     </div>
                   )}
@@ -3778,7 +3778,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                     }
                     className={`px-2 py-1 rounded-lg text-[10px] font-extrabold whitespace-nowrap ${
                       activeClusterGroup.plantCluster.symmetrical
-                        ? 'bg-[#38BDF8] text-slate-950'
+                        ? 'bg-[#E0A83A] text-slate-950'
                         : 'bg-white/10 text-slate-200'
                     }`}
                   >
@@ -3801,7 +3801,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleUngroup(activeClusterGroup.id)}
-                    className="px-2 py-1 rounded-lg bg-[#A855F7]/25 hover:bg-[#A855F7] text-[10px] font-bold"
+                    className="px-2 py-1 rounded-lg bg-[#F2B84B]/25 hover:bg-[#F2B84B] text-[10px] font-bold"
                   >
                     Ungroup
                   </button>
@@ -3814,7 +3814,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   <button
                     type="button"
                     onClick={handleGroupSelected}
-                    className="px-2.5 py-1 rounded-lg bg-[#A855F7]/80 hover:bg-[#A855F7] text-[11px] font-bold"
+                    className="px-2.5 py-1 rounded-lg bg-[#F2B84B]/80 hover:bg-[#F2B84B] text-[11px] font-bold"
                   >
                     Group
                   </button>
@@ -3828,7 +3828,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   <button
                     type="button"
                     onClick={handleDuplicateSelected}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-[#38BDF8] text-[11px] font-bold"
+                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-[#E0A83A] text-[11px] font-bold"
                   >
                     Copy
                   </button>
@@ -3850,27 +3850,27 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
           {/* RIGHT CONTEXTUAL INSPECTOR */}
           {studioSection === 'flower' ? (
-            <aside className="w-[332px] xl:w-[360px] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#171A23] flex flex-col min-h-0">
-              <div className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex items-center justify-between">
+            <aside className="w-[332px] xl:w-[360px] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#162922] flex flex-col min-h-0">
+              <div className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12261F] flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Flower2 size={14} className="text-[#EC4899]" />
+                  <Flower2 size={14} className="text-[#E07A5F]" />
                   <span className="text-xs font-extrabold tracking-tight">Flower Parameters</span>
                 </div>
-                <span className="text-[11px] font-mono font-bold tabular-nums text-[#EC4899]">
+                <span className="text-[11px] font-mono font-bold tabular-nums text-[#E07A5F]">
                   {flowerRecipe.petalCount} petals · {flowerRecipe.stemHeight.toFixed(2)}m
                 </span>
               </div>
 
               <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-4 maker-scroll">
                 {/* PETAL SHAPE & COUNT */}
-                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2.5">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                     Petals
                   </div>
                   <div className="space-y-0.5">
                     <div className="flex justify-between text-[11px] font-bold">
                       <span>Number of Petals</span>
-                      <span className="font-mono tabular-nums text-[#EC4899]">{flowerRecipe.petalCount}</span>
+                      <span className="font-mono tabular-nums text-[#E07A5F]">{flowerRecipe.petalCount}</span>
                     </div>
                     <input
                       type="range"
@@ -3881,7 +3881,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       onChange={(e) =>
                         updateFlowerRecipe((prev) => ({ ...prev, petalCount: Number(e.target.value) }))
                       }
-                      className="w-full accent-[#EC4899]"
+                      className="w-full accent-[#E07A5F]"
                     />
                   </div>
 
@@ -3900,8 +3900,8 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         onClick={() => updateFlowerRecipe((prev) => ({ ...prev, petalShape: sid }))}
                         className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border transition-colors whitespace-nowrap ${
                           flowerRecipe.petalShape === sid
-                            ? 'bg-[#EC4899] border-[#EC4899] text-white'
-                            : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08]'
+                            ? 'bg-[#E07A5F] border-[#E07A5F] text-white'
+                            : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08]'
                         }`}
                       >
                         {lbl}
@@ -3924,7 +3924,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         onChange={(e) =>
                           updateFlowerRecipe((prev) => ({ ...prev, petalLength: Number(e.target.value) }))
                         }
-                        className="w-full accent-[#EC4899]"
+                        className="w-full accent-[#E07A5F]"
                       />
                     </label>
                     <label className="block space-y-0.5">
@@ -3941,7 +3941,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         onChange={(e) =>
                           updateFlowerRecipe((prev) => ({ ...prev, petalWidth: Number(e.target.value) }))
                         }
-                        className="w-full accent-[#EC4899]"
+                        className="w-full accent-[#E07A5F]"
                       />
                     </label>
                   </div>
@@ -3961,7 +3961,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         onChange={(e) =>
                           updateFlowerRecipe((prev) => ({ ...prev, petalCup: Number(e.target.value) }))
                         }
-                        className="w-full accent-[#EC4899]"
+                        className="w-full accent-[#E07A5F]"
                       />
                     </label>
                     <label className="block space-y-0.5">
@@ -3978,7 +3978,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         onChange={(e) =>
                           updateFlowerRecipe((prev) => ({ ...prev, petalDroop: Number(e.target.value) }))
                         }
-                        className="w-full accent-[#EC4899]"
+                        className="w-full accent-[#E07A5F]"
                       />
                     </label>
                     <label className="block space-y-0.5">
@@ -3995,19 +3995,19 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         onChange={(e) =>
                           updateFlowerRecipe((prev) => ({ ...prev, petalRuffle: Number(e.target.value) }))
                         }
-                        className="w-full accent-[#EC4899]"
+                        className="w-full accent-[#E07A5F]"
                       />
                     </label>
                   </div>
                 </div>
 
                 {/* COLOR GRADIENT & TEXTURE NOISE */}
-                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                       Petal Color &amp; Noise
                     </span>
-                    <div className="inline-flex rounded-lg bg-white dark:bg-[#171A23] p-0.5 border border-slate-200/80 dark:border-white/[0.08]">
+                    <div className="inline-flex rounded-lg bg-white dark:bg-[#162922] p-0.5 border border-slate-200/80 dark:border-white/[0.08]">
                       {(
                         [
                           ['single', 'Single'],
@@ -4020,8 +4020,8 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           onClick={() => updateFlowerRecipe((prev) => ({ ...prev, colorMode: m }))}
                           className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
                             flowerRecipe.colorMode === m
-                              ? 'bg-[#EC4899] text-white'
-                              : 'text-slate-600 dark:text-[#9FA8BE]'
+                              ? 'bg-[#E07A5F] text-white'
+                              : 'text-slate-600 dark:text-[#BEB59F]'
                           }`}
                         >
                           {lbl}
@@ -4031,7 +4031,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
-                    <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer">
+                    <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer">
                       <span>Base Color</span>
                       <input
                         type="color"
@@ -4043,7 +4043,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       />
                     </label>
                     {flowerRecipe.colorMode === 'gradient' ? (
-                      <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer">
+                      <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer">
                         <span>Tip Blend</span>
                         <input
                           type="color"
@@ -4058,7 +4058,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         />
                       </label>
                     ) : (
-                      <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer">
+                      <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer">
                         <span>Stamen</span>
                         <input
                           type="color"
@@ -4081,7 +4081,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           petalPattern: e.target.value as PlantLeafPatternId,
                         }))
                       }
-                      className="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold"
+                      className="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold"
                     >
                       {PLANT_PATTERN_OPTIONS.map((opt) => (
                         <option key={opt.id} value={opt.id}>
@@ -4106,19 +4106,19 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                             textureNoise: Number(e.target.value),
                           }))
                         }
-                        className="w-full accent-[#EC4899]"
+                        className="w-full accent-[#E07A5F]"
                       />
                     </label>
                   </div>
                 </div>
 
                 {/* STAMEN CORE */}
-                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2">
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                     Stamen &amp; Core
                   </div>
                   <div className="grid grid-cols-2 gap-2 items-center">
-                    <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer">
+                    <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer">
                       <span>Stamen Color</span>
                       <input
                         type="color"
@@ -4153,8 +4153,8 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                 </div>
 
                 {/* STEM HEIGHT & LEAVES RANGE */}
-                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2.5">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                     Stem &amp; Leaf Range
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -4201,7 +4201,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
-                    <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer">
+                    <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer">
                       <span>Stem Color</span>
                       <input
                         type="color"
@@ -4212,7 +4212,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0"
                       />
                     </label>
-                    <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer">
+                    <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer">
                       <span>Leaf Color</span>
                       <input
                         type="color"
@@ -4293,8 +4293,8 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               </div>
             </aside>
           ) : studioSection === 'bush' ? (
-            <aside className="w-[342px] xl:w-[372px] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#171A23] flex flex-col min-h-0">
-              <div className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex items-center justify-between">
+            <aside className="w-[342px] xl:w-[372px] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#162922] flex flex-col min-h-0">
+              <div className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12261F] flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Trees size={14} className="text-[#16A34A]" />
                   <span className="text-xs font-extrabold tracking-tight">Bush Parameters</span>
@@ -4306,8 +4306,8 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
               <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-4 maker-scroll">
                 {/* OVERALL BUSH SHAPE */}
-                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2.5">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                     Overall Bush Size &amp; Proportions
                   </div>
                   <div className="grid grid-cols-2 gap-2.5">
@@ -4359,8 +4359,8 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                 </div>
 
                 {/* LEAF SHAPE, SIZE, CLUSTER & DENSITY */}
-                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2.5">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                     Leaf Shape, Size &amp; Cluster Density
                   </div>
 
@@ -4379,7 +4379,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         className={`py-1.5 px-1.5 rounded-xl text-[10.5px] font-bold border transition-colors truncate ${
                           bushRecipe.leafShape === opt.id
                             ? 'bg-[#16A34A] border-[#16A34A] text-white'
-                            : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08]'
+                            : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08]'
                         }`}
                       >
                         {opt.label}
@@ -4535,13 +4535,13 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                 </div>
 
                 {/* COLOR & HUE */}
-                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2.5">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                     Color &amp; Hue
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <label className="flex-1 flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer">
+                    <label className="flex-1 flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold cursor-pointer">
                       <span>Leaf Color</span>
                       <input
                         type="color"
@@ -4553,7 +4553,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       />
                     </label>
                     <div className="flex items-center gap-1">
-                      {['#4FA444', '#3B8C47', '#71BC42', '#D6692C', '#F6A6C1', '#2E6E49'].map(
+                      {['#4FA444', '#3B8C47', '#71BC42', '#D6692C', '#E07A5F', '#2E6E49'].map(
                         (hex) => (
                           <button
                             key={hex}
@@ -4663,12 +4663,12 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                 </div>
 
                 {/* 1 TO 3 LEAF SPHERE GROUPS */}
-                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
+                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                       Leaf Sphere Groups
                     </span>
-                    <div className="inline-flex rounded-lg bg-white dark:bg-[#171A23] p-0.5 border border-slate-200/80 dark:border-white/[0.08]">
+                    <div className="inline-flex rounded-lg bg-white dark:bg-[#162922] p-0.5 border border-slate-200/80 dark:border-white/[0.08]">
                       {([1, 2, 3] as const).map((cnt) => (
                         <button
                           key={cnt}
@@ -4683,7 +4683,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           className={`px-2.5 py-0.5 rounded-md text-[10.5px] font-extrabold transition-colors ${
                             bushRecipe.sphereCount === cnt
                               ? 'bg-[#16A34A] text-white'
-                              : 'text-slate-600 dark:text-[#9FA8BE]'
+                              : 'text-slate-600 dark:text-[#BEB59F]'
                           }`}
                         >
                           {cnt}
@@ -4696,7 +4696,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                     {bushRecipe.spheres.slice(0, bushRecipe.sphereCount).map((sph, sIdx) => (
                       <div
                         key={sph.id || sIdx}
-                        className="p-2.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] space-y-2"
+                        className="p-2.5 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] space-y-2"
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] font-extrabold text-[#16A34A]">
@@ -4755,7 +4755,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         <div className="grid grid-cols-3 gap-1.5">
                           {(['Width X', 'Height Y', 'Depth Z'] as const).map((lbl, axisIdx) => (
                             <label key={lbl} className="block space-y-0.5">
-                              <div className="flex justify-between text-[9.5px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                              <div className="flex justify-between text-[9.5px] font-semibold text-slate-500 dark:text-[#B0A894]">
                                 <span>{lbl}</span>
                                 <span className="font-mono tabular-nums">
                                   {sph.shapeScale[axisIdx].toFixed(2)}
@@ -4790,7 +4790,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                             ['Pos Z', -1.25, 1.25],
                           ] as const).map(([lbl, minV, maxV], axisIdx) => (
                             <label key={lbl} className="block space-y-0.5">
-                              <div className="flex justify-between text-[9.5px] font-semibold text-slate-500 dark:text-[#949BB0]">
+                              <div className="flex justify-between text-[9.5px] font-semibold text-slate-500 dark:text-[#B0A894]">
                                 <span>{lbl}</span>
                                 <span className="font-mono tabular-nums">
                                   {sph.position[axisIdx].toFixed(2)}
@@ -4823,13 +4823,13 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                 </div>
 
                 {/* TINY FRUIT SPHERES & TINY FLOWERS */}
-                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1C352D] space-y-2.5">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                     Tiny Fruit &amp; Tiny Flowers
                   </div>
 
                   {/* Fruit Spheres */}
-                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] space-y-2">
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="inline-flex items-center gap-2 text-[11px] font-extrabold cursor-pointer">
                         <input
@@ -4902,7 +4902,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   </div>
 
                   {/* Tiny Flowers */}
-                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] space-y-2">
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="inline-flex items-center gap-2 text-[11px] font-extrabold cursor-pointer">
                         <input
@@ -4914,7 +4914,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                               flowersEnabled: e.target.checked,
                             }))
                           }
-                          className="accent-[#EC4899]"
+                          className="accent-[#E07A5F]"
                         />
                         <span>Tiny Flowers</span>
                       </label>
@@ -4963,7 +4963,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                                 flowerCount: Number(e.target.value),
                               }))
                             }
-                            className="w-full accent-[#EC4899]"
+                            className="w-full accent-[#E07A5F]"
                           />
                         </label>
                         <label className="block space-y-0.5">
@@ -4985,7 +4985,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                                 flowerSize: Number(e.target.value),
                               }))
                             }
-                            className="w-full accent-[#EC4899]"
+                            className="w-full accent-[#E07A5F]"
                           />
                         </label>
                       </div>
@@ -4995,8 +4995,8 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               </div>
             </aside>
           ) : studioSection === 'grass' ? (
-            <aside className="w-[332px] xl:w-[360px] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#171A23] flex flex-col min-h-0">
-              <div className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#131720] flex items-center justify-between">
+            <aside className="w-[332px] xl:w-[360px] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#162922] flex flex-col min-h-0">
+              <div className="shrink-0 px-3.5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12261F] flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Sprout size={14} className="text-[#20B46A]" />
                   <span className="text-xs font-extrabold tracking-tight">Meadow Parameters</span>
@@ -5011,7 +5011,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-4 maker-scroll">
                 {/* Density Quality */}
                 <div className="space-y-2">
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                     Density Tier
                   </div>
                   <div className="grid grid-cols-5 gap-1">
@@ -5040,7 +5040,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           className={`py-1.5 rounded-xl text-[10px] font-extrabold border transition-colors ${
                             activeQuality === q.id
                               ? 'border-[#20B46A] bg-[#20B46A] text-white'
-                              : 'border-slate-200/80 dark:border-white/[0.06] bg-slate-50 dark:bg-[#12151E] text-slate-600 dark:text-[#9FA8BE]'
+                              : 'border-slate-200/80 dark:border-white/[0.06] bg-slate-50 dark:bg-[#11241E] text-slate-600 dark:text-[#BEB59F]'
                           }`}
                         >
                           {q.label}
@@ -5054,7 +5054,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   <>
                     {/* Clumpiness & Lushness */}
                     <div className="space-y-2.5 pt-3 border-t border-slate-200/70 dark:border-white/[0.08]">
-                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                         Clumpiness &amp; Lushness
                       </div>
                       {(
@@ -5113,7 +5113,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           <div key={ctl.key} className="space-y-0.5">
                             <div className="flex items-center justify-between text-[11px] font-semibold">
                               <span>{ctl.label}</span>
-                              <span className="font-mono tabular-nums text-slate-500 dark:text-[#949BB0]">
+                              <span className="font-mono tabular-nums text-slate-500 dark:text-[#B0A894]">
                                 {ctl.fmt(val)}
                               </span>
                             </div>
@@ -5135,11 +5135,11 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
                     {/* Dual-Tone Color & Lighting */}
                     <div className="space-y-2.5 pt-3 border-t border-slate-200/70 dark:border-white/[0.08]">
-                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                         Dual-Tone Colors &amp; Motion
                       </div>
                       <div className="grid grid-cols-2 gap-2">
-                        <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.06] text-[11px] font-bold">
+                        <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.06] text-[11px] font-bold">
                           <span>Primary</span>
                           <input
                             type="color"
@@ -5148,7 +5148,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                             className="w-7 h-5 rounded cursor-pointer border-0 bg-transparent"
                           />
                         </label>
-                        <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.06] text-[11px] font-bold">
+                        <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.06] text-[11px] font-bold">
                           <span>Secondary</span>
                           <input
                             type="color"
@@ -5202,7 +5202,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           <div key={ctl.key} className="space-y-0.5">
                             <div className="flex items-center justify-between text-[11px] font-semibold">
                               <span>{ctl.label}</span>
-                              <span className="font-mono tabular-nums text-slate-500 dark:text-[#949BB0]">
+                              <span className="font-mono tabular-nums text-slate-500 dark:text-[#B0A894]">
                                 {ctl.fmt(val)}
                               </span>
                             </div>
@@ -5238,15 +5238,15 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               </div>
             </aside>
           ) : (
-            <aside className="w-[332px] xl:w-[360px] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#171A23] flex flex-col min-h-0">
-            <div className="shrink-0 p-2 border-b border-slate-200/80 dark:border-white/[0.08] grid grid-cols-4 gap-1 bg-slate-50 dark:bg-[#131720]">
+            <aside className="w-[332px] xl:w-[360px] shrink-0 border-l border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#162922] flex flex-col min-h-0">
+            <div className="shrink-0 p-2 border-b border-slate-200/80 dark:border-white/[0.08] grid grid-cols-4 gap-1 bg-slate-50 dark:bg-[#12261F]">
               <button
                 type="button"
                 onClick={() => setInspectorTab('cluster')}
                 className={`py-1.5 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                   inspectorTab === 'cluster'
                     ? 'bg-[#20B46A] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    : 'text-slate-600 dark:text-[#C4BBA5] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Flower2 size={12} />
@@ -5258,7 +5258,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                 className={`py-1.5 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                   inspectorTab === 'shape'
                     ? 'bg-[#20B46A] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    : 'text-slate-600 dark:text-[#C4BBA5] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Leaf size={12} />
@@ -5270,7 +5270,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                 className={`py-1.5 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                   inspectorTab === 'pattern'
                     ? 'bg-[#20B46A] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    : 'text-slate-600 dark:text-[#C4BBA5] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Sparkles size={12} />
@@ -5281,8 +5281,8 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                 onClick={() => setInspectorTab('paint')}
                 className={`py-1.5 px-1.5 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap ${
                   inspectorTab === 'paint'
-                    ? 'bg-[#EC4899] text-white'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#E07A5F] text-white'
+                    : 'text-slate-600 dark:text-[#C4BBA5] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Paintbrush size={12} />
@@ -5301,7 +5301,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           ? `Editing: ${activeClusterGroup.name}`
                           : 'New Center Fan Generator'}
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                      <p className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                         {activeClusterGroup
                           ? 'Changes update leaves/petals fanning from center live.'
                           : 'Configure leaf/petal fanning below, then spawn into the plant.'}
@@ -5318,7 +5318,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                   </div>
 
                   {/* Count Slider 1 to 20 */}
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] space-y-2">
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-extrabold">Cluster Limit / Count</span>
                       <span className="font-mono text-sm font-extrabold tabular-nums text-[#20B46A]">
@@ -5350,7 +5350,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
                   {/* Leaf / Petal / Fantasy Shape Picker */}
                   <div className="space-y-1.5">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                       Leaf / Petal / Fantasy Shape
                     </div>
                     <select
@@ -5388,7 +5388,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           },
                         }));
                       }}
-                      className="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                      className="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
                     >
                       {CLUSTER_SHAPE_IDS.map((sid) => {
                         const m = getPlantShapeMeta(sid);
@@ -5403,7 +5403,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
                   {/* Fanning Arrangement & Symmetry */}
                   <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                       Grouping from Center
                     </div>
                     <div className="grid grid-cols-3 gap-1">
@@ -5423,7 +5423,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           className={`py-1.5 px-1.5 rounded-lg text-[10px] font-extrabold transition-colors ${
                             activeClusterRecipe.layout === mode
                               ? 'bg-[#20B46A] text-white'
-                              : 'bg-slate-100 dark:bg-[#12151E] text-slate-600 dark:text-[#A5AEC4]'
+                              : 'bg-slate-100 dark:bg-[#11241E] text-slate-600 dark:text-[#C4BBA5]'
                           }`}
                         >
                           {lbl}
@@ -5442,8 +5442,8 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         }
                         className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold ${
                           activeClusterRecipe.symmetrical
-                            ? 'bg-[#38BDF8] text-slate-950'
-                            : 'bg-slate-100 dark:bg-[#12151E] text-slate-500 dark:text-[#9FA8BE]'
+                            ? 'bg-[#E0A83A] text-slate-950'
+                            : 'bg-slate-100 dark:bg-[#11241E] text-slate-500 dark:text-[#BEB59F]'
                         }`}
                       >
                         Symmetrical
@@ -5458,8 +5458,8 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         }
                         className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold ${
                           !activeClusterRecipe.symmetrical
-                            ? 'bg-[#A855F7] text-white'
-                            : 'bg-slate-100 dark:bg-[#12151E] text-slate-500 dark:text-[#9FA8BE]'
+                            ? 'bg-[#F2B84B] text-white'
+                            : 'bg-slate-100 dark:bg-[#11241E] text-slate-500 dark:text-[#BEB59F]'
                         }`}
                       >
                         Asymmetrical / Wild
@@ -5473,7 +5473,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           }))
                         }
                         title="Reseed random placement"
-                        className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-[#20B46A] hover:text-white"
+                        className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] hover:bg-[#20B46A] hover:text-white"
                       >
                         <Dices size={14} />
                       </button>
@@ -5496,14 +5496,14 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                             randomness: Number(e.target.value),
                           }))
                         }
-                        className="w-full accent-[#A855F7]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </div>
                   </div>
 
                   {/* Fan Angle, Arc Span, Center Spread, Height & Tiers */}
                   <div className="space-y-2.5 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                       Fan Geometry &amp; Spread
                     </div>
 
@@ -5552,7 +5552,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       <div key={ctl.label} className="space-y-0.5">
                         <div className="flex items-center justify-between text-[11px] font-semibold">
                           <span>{ctl.label}</span>
-                          <span className="font-mono tabular-nums text-slate-500 dark:text-[#949BB0]">
+                          <span className="font-mono tabular-nums text-slate-500 dark:text-[#B0A894]">
                             {ctl.step < 1 ? ctl.value.toFixed(2) : Math.round(ctl.value)}
                             {ctl.unit}
                           </span>
@@ -5625,7 +5625,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                             className={`py-1 rounded-md text-[11px] font-bold ${
                               (activeClusterRecipe.tierLayers ?? 1) === t
                                 ? 'bg-[#20B46A] text-white'
-                                : 'bg-slate-100 dark:bg-[#12151E] text-slate-500'
+                                : 'bg-slate-100 dark:bg-[#11241E] text-slate-500'
                             }`}
                           >
                             {t}L
@@ -5637,7 +5637,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                     {/* Base W / H / D per element */}
                     <div className="grid grid-cols-3 gap-1.5 pt-1">
                       {(['Width', 'Arch H', 'Length'] as const).map((lbl, idx) => (
-                        <label key={lbl} className="space-y-0.5 text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+                        <label key={lbl} className="space-y-0.5 text-[10px] font-bold text-slate-500 dark:text-[#B0A894]">
                           <span>{lbl}</span>
                           <input
                             type="number"
@@ -5653,7 +5653,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                                 return { ...prev, baseDimensions: nextDims };
                               });
                             }}
-                            className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] font-mono text-xs text-slate-900 dark:text-white"
+                            className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] font-mono text-xs text-slate-900 dark:text-white"
                           />
                         </label>
                       ))}
@@ -5705,12 +5705,12 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           onChange={(e) =>
                             updateTargetParts((p) => ({ ...p, name: e.target.value }))
                           }
-                          className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-extrabold"
+                          className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-extrabold"
                         />
                         <button
                           type="button"
                           onClick={handleDropSelectedToFloor}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-[#20B46A] hover:text-white text-[11px] font-bold whitespace-nowrap transition-colors"
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] hover:bg-[#20B46A] hover:text-white text-[11px] font-bold whitespace-nowrap transition-colors"
                         >
                           Floor Y=0
                         </button>
@@ -5718,7 +5718,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
                       {primaryPart.shape !== 'csgResult' && (
                         <div className="space-y-1">
-                          <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                          <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                             Botanical Form
                           </div>
                           <select
@@ -5727,7 +5727,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                               const nextShape = e.target.value as PlantShapeId;
                               updateTargetParts((p) => ({ ...p, shape: nextShape }));
                             }}
-                            className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                            className="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
                           >
                             {PLANT_SHAPE_CATALOG.map((item) => (
                               <option key={item.id} value={item.id}>
@@ -5740,12 +5740,12 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
                       {/* Dimensions */}
                       <div className="space-y-1">
-                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                           Size (Meters)
                         </div>
                         <div className="grid grid-cols-3 gap-1.5">
                           {(['Width X', 'Arch / H', 'Length Z'] as const).map((lbl, idx) => (
-                            <label key={lbl} className="space-y-0.5 text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+                            <label key={lbl} className="space-y-0.5 text-[10px] font-bold text-slate-500 dark:text-[#B0A894]">
                               <span>{lbl}</span>
                               <input
                                 type="number"
@@ -5762,7 +5762,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                                     return { ...p, dimensions: next };
                                   });
                                 }}
-                                className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] font-mono text-xs text-slate-900 dark:text-white disabled:opacity-50"
+                                className="w-full px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] font-mono text-xs text-slate-900 dark:text-white disabled:opacity-50"
                               />
                             </label>
                           ))}
@@ -5772,7 +5772,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       {/* Botanical Sculpting Controls */}
                       {primaryPart.shape !== 'csgResult' && (
                         <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
-                          <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                          <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                             Organic Bend &amp; Asymmetry
                           </div>
                           {(
@@ -5789,7 +5789,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                             <div key={key} className="space-y-0.5">
                               <div className="flex items-center justify-between text-[11px] font-semibold">
                                 <span>{label}</span>
-                                <span className="font-mono tabular-nums text-slate-500 dark:text-[#949BB0]">
+                                <span className="font-mono tabular-nums text-slate-500 dark:text-[#B0A894]">
                                   {Math.round(val * 100)}%
                                 </span>
                               </div>
@@ -5832,7 +5832,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                       )}
                     </div>
                   ) : (
-                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.14] p-4 text-center text-xs text-slate-500 dark:text-[#8E96AB]">
+                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.14] p-4 text-center text-xs text-slate-500 dark:text-[#ABA28E]">
                       Select a leaf, petal, or cluster group in the 3D scene to sculpt curl, cup, ruffle, asymmetry, or natural splits.
                     </div>
                   )}
@@ -5869,7 +5869,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                           className={`px-2 py-1 rounded-lg text-[10px] font-bold ${
                             curveCfg.preset === cp.id && curveEnabled
                               ? 'bg-[#20B46A] text-white'
-                              : 'bg-slate-100 dark:bg-[#12151E] text-slate-600 dark:text-[#A5AEC4]'
+                              : 'bg-slate-100 dark:bg-[#11241E] text-slate-600 dark:text-[#C4BBA5]'
                           }`}
                         >
                           {cp.label}
@@ -5878,8 +5878,8 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                     </div>
 
                     {curveEnabled && (
-                      <div className="space-y-2 p-2.5 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
-                        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#949BB0]">
+                      <div className="space-y-2 p-2.5 rounded-xl bg-slate-50 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
+                        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#B0A894]">
                           <span>Len: {curveLength.toFixed(2)}m · {curveCfg.points.length} pts</span>
                           <button
                             type="button"
@@ -5960,12 +5960,12 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                             step={1}
                             value={curveArrayCount}
                             onChange={(e) => setCurveArrayCount(Number(e.target.value))}
-                            className="flex-1 accent-[#A855F7]"
+                            className="flex-1 accent-[#F2B84B]"
                           />
                           <button
                             type="button"
                             onClick={handleArrayLeavesAlongCurve}
-                            className="px-2.5 py-1 rounded-lg bg-[#A855F7] text-white text-[10px] font-extrabold whitespace-nowrap"
+                            className="px-2.5 py-1 rounded-lg bg-[#F2B84B] text-white text-[10px] font-extrabold whitespace-nowrap"
                           >
                             Sprout ×{curveArrayCount} Leaves
                           </button>
@@ -5980,12 +5980,12 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
               {inspectorTab === 'pattern' && (
                 <>
                   {selectedParts.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.14] p-4 text-center text-xs text-slate-500 dark:text-[#8E96AB]">
+                    <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.14] p-4 text-center text-xs text-slate-500 dark:text-[#ABA28E]">
                       Select a leaf, petal, or cluster group to apply veins, stripes, variegation, spots, or bioluminescent glow.
                     </div>
                   ) : (
                     <div className="space-y-3.5">
-                      <div className="text-xs font-bold text-slate-600 dark:text-[#C8D0E4]">
+                      <div className="text-xs font-bold text-slate-600 dark:text-[#E1DBCB]">
                         {activeClusterGroup && selectedGroupId === activeClusterGroup.id
                           ? `Cluster Material: ${activeClusterGroup.name} (${selectedParts.length} parts)`
                           : `Applying to ${selectedParts.length} selected ${selectedParts.length === 1 ? 'part' : 'parts'}`}
@@ -5993,7 +5993,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
                       {/* Color Palettes */}
                       <div className="space-y-1.5">
-                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                           Botanical &amp; Fantasy Palettes
                         </div>
                         <div className="grid grid-cols-2 gap-1.5">
@@ -6015,7 +6015,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                                     : {}),
                                 })
                               }
-                              className="flex items-center gap-2 px-2 py-1.5 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A] text-left transition-colors"
+                              className="flex items-center gap-2 px-2 py-1.5 rounded-xl bg-slate-50 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A] text-left transition-colors"
                             >
                               <div className="flex items-center -space-x-1 shrink-0">
                                 <span
@@ -6039,7 +6039,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
                       {/* Procedural Leaf / Petal Pattern Picker */}
                       <div className="space-y-1.5 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
-                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                           Leaf &amp; Petal Pattern
                         </div>
                         <div className="grid grid-cols-2 gap-1.5">
@@ -6062,11 +6062,11 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                                 className={`px-2.5 py-1.5 rounded-xl border text-left transition-colors ${
                                   active
                                     ? 'border-[#20B46A] bg-[#20B46A]/15 text-[#20B46A]'
-                                    : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E]'
+                                    : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#11241E]'
                                 }`}
                               >
                                 <div className="text-[11px] font-extrabold">{opt.label}</div>
-                                <div className="text-[9px] text-slate-500 dark:text-[#8E96AB] truncate">
+                                <div className="text-[9px] text-slate-500 dark:text-[#ABA28E] truncate">
                                   {opt.blurb}
                                 </div>
                               </button>
@@ -6077,7 +6077,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
                       {/* Color Pickers */}
                       <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
-                        <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#12151E] text-[11px] font-bold">
+                        <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#11241E] text-[11px] font-bold">
                           <span>Base</span>
                           <input
                             type="color"
@@ -6086,7 +6086,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                             className="w-7 h-5 rounded cursor-pointer border-0 bg-transparent"
                           />
                         </label>
-                        <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#12151E] text-[11px] font-bold">
+                        <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#11241E] text-[11px] font-bold">
                           <span>Veins / Spots</span>
                           <input
                             type="color"
@@ -6095,7 +6095,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                             className="w-7 h-5 rounded cursor-pointer border-0 bg-transparent"
                           />
                         </label>
-                        <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#12151E] text-[11px] font-bold">
+                        <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#11241E] text-[11px] font-bold">
                           <span>Tip Blush</span>
                           <input
                             type="color"
@@ -6104,7 +6104,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                             className="w-7 h-5 rounded cursor-pointer border-0 bg-transparent"
                           />
                         </label>
-                        <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#12151E] text-[11px] font-bold">
+                        <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-[#11241E] text-[11px] font-bold">
                           <span>Glow Color</span>
                           <input
                             type="color"
@@ -6122,7 +6122,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                         <div className="space-y-0.5">
                           <div className="flex items-center justify-between text-[11px] font-semibold">
                             <span className="inline-flex items-center gap-1">
-                              <Sparkles size={11} className="text-[#38BDF8]" />
+                              <Sparkles size={11} className="text-[#E0A83A]" />
                               <span>Fantasy Bio-Glow</span>
                             </span>
                             <span className="font-mono">
@@ -6140,7 +6140,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                                 emissiveIntensity: Number(e.target.value),
                               })
                             }
-                            className="w-full accent-[#38BDF8]"
+                            className="w-full accent-[#E0A83A]"
                           />
                         </div>
 
@@ -6165,7 +6165,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
 
                       {/* Weathering */}
                       <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
-                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB] inline-flex items-center gap-1">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E] inline-flex items-center gap-1">
                           <Wand2 size={11} className="text-[#20B46A]" />
                           <span>Dew, Moss &amp; Weathering</span>
                         </div>
@@ -6182,7 +6182,7 @@ export const PlantMakerModal: React.FC<PlantMakerModalProps> = ({
                                 className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-colors ${
                                   active
                                     ? 'bg-[#20B46A] text-white'
-                                    : 'bg-slate-100 dark:bg-[#12151E] text-slate-600 dark:text-[#A5AEC4]'
+                                    : 'bg-slate-100 dark:bg-[#11241E] text-slate-600 dark:text-[#C4BBA5]'
                                 }`}
                               >
                                 {wp.label}

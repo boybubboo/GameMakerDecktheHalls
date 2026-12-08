@@ -89,6 +89,10 @@ export const HORN_OPTIONS: { id: CharacterHornStyle; label: string }[] = [
   { id: 'ramSpiral', label: 'Ram Spiral' },
   { id: 'devilSweep', label: 'Devil Curve' },
   { id: 'antler', label: 'Antler Branch' },
+  { id: 'rhinoHorn', label: 'Rhino Horn' },
+  { id: 'unicorn', label: 'Unicorn' },
+  { id: 'crownSpikes', label: 'Crown Spikes' },
+  { id: 'crystalCrown', label: 'Crystal Crown' },
 ];
 
 export const WING_OPTIONS: { id: CharacterWingStyle; label: string }[] = [
@@ -102,6 +106,8 @@ export const WING_OPTIONS: { id: CharacterWingStyle; label: string }[] = [
   { id: 'fairy', label: 'Fairy' },
   { id: 'fairyButterfly', label: 'Butterfly' },
   { id: 'angelFeather', label: 'Angel Feather' },
+  { id: 'wyvern', label: 'Wyvern' },
+  { id: 'elementalEnergy', label: 'Elemental Energy' },
 ];
 
 export const TAIL_OPTIONS: { id: CharacterTailStyle; label: string }[] = [
@@ -119,6 +125,12 @@ export const TAIL_OPTIONS: { id: CharacterTailStyle; label: string }[] = [
   { id: 'birdTail', label: 'Bird Tail' },
   { id: 'smooth', label: 'Smooth Taper' },
   { id: 'bulbTip', label: 'Bulb Tip' },
+  { id: 'club', label: 'Club Tail' },
+  { id: 'stinger', label: 'Stinger' },
+  { id: 'shortStub', label: 'Short Stub' },
+  { id: 'whip', label: 'Whip' },
+  { id: 'bladeFin', label: 'Blade Fin' },
+  { id: 'twinFork', label: 'Twin Fork' },
   { id: 'spiky', label: 'Spiky Ridge' },
   { id: 'fluffy', label: 'Fluffy Plume' },
   { id: 'fin', label: 'Fin Tail' },
@@ -189,6 +201,8 @@ export const SPIKES_STYLE_OPTIONS: { id: CharacterSpikesStyle; label: string }[]
   { id: 'boneSpikes', label: 'Monster Spikes' },
   { id: 'dorsalFins', label: 'Dorsal Fins' },
   { id: 'crystalSpines', label: 'Crystal Spines' },
+  { id: 'armoredPlates', label: 'Armored Plates' },
+  { id: 'maneTufts', label: 'Mane Tufts' },
 ];
 
 export const SPIKES_ZONE_OPTIONS: { id: CharacterSpikesZone; label: string }[] = [

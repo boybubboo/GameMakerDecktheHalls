@@ -43,7 +43,7 @@ export const PlatformerKitPanel: React.FC<PlatformerKitPanelProps> = ({
   }, [activeCategory, query]);
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] p-2 space-y-2">
+    <div className="rounded-2xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] p-2 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <div className="flex flex-wrap items-center gap-1">
           <button
@@ -51,8 +51,8 @@ export const PlatformerKitPanel: React.FC<PlatformerKitPanelProps> = ({
             onClick={() => setActiveCategory('all')}
             className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold transition-colors ${
               activeCategory === 'all'
-                ? 'bg-[#7C5CFF] text-white'
-                : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-[#F2B84B] text-[#0e1d18]'
+                : 'bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             All ({PLATFORMER_MODULES.length})
@@ -67,7 +67,7 @@ export const PlatformerKitPanel: React.FC<PlatformerKitPanelProps> = ({
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-extrabold transition-colors ${
                   active
                     ? 'text-white'
-                    : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                    : 'bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
                 }`}
                 style={active ? { backgroundColor: cat.accent } : undefined}
               >
@@ -89,7 +89,7 @@ export const PlatformerKitPanel: React.FC<PlatformerKitPanelProps> = ({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Find mechanic..."
-              className="w-36 pl-6 pr-2 py-0.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[10px] font-semibold focus:outline-none focus:ring-1 focus:ring-[#7C5CFF]"
+              className="w-36 pl-6 pr-2 py-0.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-[10px] font-semibold focus:outline-none focus:ring-1 focus:ring-[#F2B84B]"
             />
           </div>
           {activeModuleId && (
@@ -105,7 +105,7 @@ export const PlatformerKitPanel: React.FC<PlatformerKitPanelProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-[#1F2430] text-slate-500"
+              className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-[#1C352D] text-slate-500"
               title="Close Platformer Kit"
             >
               <X size={13} />
@@ -131,7 +131,7 @@ export const PlatformerKitPanel: React.FC<PlatformerKitPanelProps> = ({
               className={`relative shrink-0 w-[108px] group rounded-2xl border transition-all cursor-grab active:cursor-grabbing ${
                 armed
                   ? 'bg-[#16A34A]/12 border-[#16A34A] ring-2 ring-[#16A34A]/30 text-slate-950 dark:text-white'
-                  : 'bg-slate-50 dark:bg-[#1B1F2B] border-slate-200/80 dark:border-white/[0.08] hover:border-[#6D4AFF]/55 text-slate-800 dark:text-[#E2E8F0]'
+                  : 'bg-slate-50 dark:bg-[#193129] border-slate-200/80 dark:border-white/[0.08] hover:border-[#F2B84B]/55 text-slate-800 dark:text-[#EFEBE3]'
               }`}
               title={`${spec.shortDesc} — Drag into 3D viewport or click to arm & place`}
             >
@@ -140,7 +140,7 @@ export const PlatformerKitPanel: React.FC<PlatformerKitPanelProps> = ({
                 onClick={() => onSelectPlaceModule(armed ? null : spec)}
                 className="w-full p-1.5 flex flex-col items-center text-center"
               >
-                <div className="w-full h-11 rounded-xl bg-white dark:bg-[#11141D] border border-slate-200/60 dark:border-white/[0.06] flex items-center justify-center overflow-hidden text-slate-600 dark:text-slate-300">
+                <div className="w-full h-11 rounded-xl bg-white dark:bg-[#10231D] border border-slate-200/60 dark:border-white/[0.06] flex items-center justify-center overflow-hidden text-slate-600 dark:text-slate-300">
                   <PlatformerModuleAnim
                     moduleId={spec.id}
                     accent={spec.accent}
@@ -162,7 +162,7 @@ export const PlatformerKitPanel: React.FC<PlatformerKitPanelProps> = ({
                 className={`absolute top-2 right-2 w-5 h-5 rounded-md flex items-center justify-center border transition-all ${
                   armed
                     ? 'opacity-100 bg-[#16A34A] border-[#16A34A] text-white'
-                    : 'opacity-0 group-hover:opacity-100 focus:opacity-100 bg-white/95 dark:bg-[#252B3B]/95 border-slate-200/80 dark:border-white/[0.1] text-[#16A34A] hover:bg-[#16A34A] hover:text-white'
+                    : 'opacity-0 group-hover:opacity-100 focus:opacity-100 bg-white/95 dark:bg-[#204036]/95 border-slate-200/80 dark:border-white/[0.1] text-[#16A34A] hover:bg-[#16A34A] hover:text-white'
                 }`}
               >
                 <Plus size={10} strokeWidth={2.6} />

@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Saved AI key (never commit)
+src/data/aiSecrets.json

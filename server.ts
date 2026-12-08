@@ -342,10 +342,51 @@ async function startServer(): Promise<void> {
     };
   };
 
+  const aiSecretsFilePath = path.resolve(__dirname, 'src/data/aiSecrets.json');
+
+  const readStoredAiKey = (): string => {
+    try {
+      if (fs.existsSync(aiSecretsFilePath)) {
+        const parsed = JSON.parse(fs.readFileSync(aiSecretsFilePath, 'utf-8')) as { openaiCompatKey?: unknown };
+        if (typeof parsed.openaiCompatKey === 'string') return parsed.openaiCompatKey.trim();
+      }
+    } catch {
+      // ignore unreadable key file
+    }
+    return '';
+  };
+
   const getOpenAiCompatApiKey = (): string =>
+    readStoredAiKey() ||
     process.env.OPENAI_COMPAT_API_KEY?.trim() ||
     process.env.CHEAPER_INFERENCE_API_KEY?.trim() ||
     '';
+
+  app.post('/api/ai/key', (req: Request, res: Response) => {
+    const apiKey = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : '';
+    if (apiKey.length < 8 || apiKey.length > 400 || /\s/.test(apiKey)) {
+      res.status(400).json({ error: 'That key does not look right. Paste it again without spaces.' });
+      return;
+    }
+    try {
+      fs.writeFileSync(aiSecretsFilePath, `${JSON.stringify({ openaiCompatKey: apiKey }, null, 2)}\n`, {
+        encoding: 'utf-8',
+        mode: 0o600,
+      });
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Could not save the key.' });
+    }
+  });
+
+  app.delete('/api/ai/key', (_req: Request, res: Response) => {
+    try {
+      if (fs.existsSync(aiSecretsFilePath)) fs.unlinkSync(aiSecretsFilePath);
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Could not remove the key.' });
+    }
+  });
 
   app.get('/api/ai/preferences', (_req: Request, res: Response) => {
     try {

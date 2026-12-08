@@ -43,7 +43,7 @@ const SCOPE_META: Record<
     label: 'Full Game Design',
     shortLabel: 'Full Game',
     blurb: 'All levels, terrain, trees, cast, rules, HUD, post-FX, models & textures',
-    accent: '#7C5CFF',
+    accent: '#F2B84B',
     icon: <Layers size={14} />,
   },
   worldLevel: {
@@ -64,7 +64,7 @@ const SCOPE_META: Record<
     label: 'Atmosphere & Post-FX',
     shortLabel: 'Atmosphere',
     blurb: 'Sky, weather, wind, distant vista, bloom, lens flare & color grading',
-    accent: '#38BDF8',
+    accent: '#E0A83A',
     icon: <CloudSun size={14} />,
   },
 };
@@ -244,18 +244,18 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-2.5 sm:p-4">
-      <div className="w-full max-w-5xl h-[min(90vh,760px)] rounded-2xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-5xl h-[min(90vh,760px)] rounded-2xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
         <header className="shrink-0 px-5 py-3.5 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-base font-extrabold tracking-tight flex items-center gap-2">
-              <Save size={16} className="text-[#7C5CFF] shrink-0" />
+              <Save size={16} className="text-[#F2B84B] shrink-0" />
               <span>Local Save Presets</span>
-              <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1F2430] text-slate-500 dark:text-[#949BB0]">
+              <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1C352D] text-slate-500 dark:text-[#B0A894]">
                 savepresets.json
               </span>
             </h2>
-            <p className="text-xs text-slate-500 dark:text-[#949BB0] truncate">
+            <p className="text-xs text-slate-500 dark:text-[#B0A894] truncate">
               Save snapshots of your game design locally and export or reload your savepresets.json file anytime.
             </p>
           </div>
@@ -272,16 +272,16 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
               type="button"
               disabled={busy}
               onClick={() => importFileRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#272D3C] text-xs font-bold transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#224137] text-xs font-bold transition-colors disabled:opacity-50"
             >
-              <Upload size={13} className="text-[#38BDF8]" />
+              <Upload size={13} className="text-[#E0A83A]" />
               <span>Load File</span>
             </button>
             <button
               type="button"
               disabled={busy || store.savedPresets.length === 0}
               onClick={handleExportAllFile}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-extrabold transition-colors disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-extrabold transition-colors disabled:opacity-45"
             >
               <Download size={13} />
               <span>Save savepresets.json</span>
@@ -324,12 +324,12 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
           {/* Left Column: Save New Preset (when a project is open) */}
           {hasOpenProject && (
-            <aside className="w-full lg:w-[360px] shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] p-4 overflow-y-auto maker-scroll space-y-4 bg-slate-50/70 dark:bg-[#131720]">
+            <aside className="w-full lg:w-[360px] shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] p-4 overflow-y-auto maker-scroll space-y-4 bg-slate-50/70 dark:bg-[#12261F]">
               <div className="space-y-1">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                   Capture Current Design
                 </span>
-                <p className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                <p className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                   Choose whether to save your entire game or a focused design preset.
                 </p>
               </div>
@@ -347,15 +347,15 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
                         onClick={() => handleScopeChange(sc)}
                         className={`p-2.5 rounded-xl border text-left transition-colors space-y-1 ${
                           active
-                            ? 'bg-white dark:bg-[#1B202C] border-[#7C5CFF] shadow-xs'
-                            : 'bg-white/60 dark:bg-[#171A23] border-slate-200/70 dark:border-white/[0.07] hover:border-slate-300 dark:hover:border-white/[0.15]'
+                            ? 'bg-white dark:bg-[#183229] border-[#F2B84B] shadow-xs'
+                            : 'bg-white/60 dark:bg-[#162922] border-slate-200/70 dark:border-white/[0.07] hover:border-slate-300 dark:hover:border-white/[0.15]'
                         }`}
                       >
                         <div className="flex items-center gap-1.5">
                           <span style={{ color: meta.accent }}>{meta.icon}</span>
                           <span className="text-xs font-extrabold truncate">{meta.shortLabel}</span>
                         </div>
-                        <p className="text-[10px] text-slate-500 dark:text-[#8E96AB] leading-snug line-clamp-2">
+                        <p className="text-[10px] text-slate-500 dark:text-[#ABA28E] leading-snug line-clamp-2">
                           {meta.blurb}
                         </p>
                       </button>
@@ -367,7 +367,7 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
               {/* Name & Notes */}
               <div className="space-y-2.5">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-600 dark:text-[#A3ACBF]">
+                  <label className="text-[11px] font-bold text-slate-600 dark:text-[#BFB7A3]">
                     Preset Name
                   </label>
                   <input
@@ -375,11 +375,11 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
                     value={presetName}
                     onChange={(e) => setPresetName(e.target.value)}
                     placeholder="e.g. Autumn Forest Master"
-                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.1] text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]"
+                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.1] text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#F2B84B]"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-600 dark:text-[#A3ACBF]">
+                  <label className="text-[11px] font-bold text-slate-600 dark:text-[#BFB7A3]">
                     Notes (optional)
                   </label>
                   <input
@@ -387,21 +387,21 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="e.g. Maple leaves + sunset bloom + cave"
-                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.1] text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]"
+                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.1] text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#F2B84B]"
                   />
                 </div>
               </div>
 
               {scope !== 'atmosphere' && (
-                <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.08] cursor-pointer text-[11px] font-semibold">
-                  <span className="text-slate-600 dark:text-[#A3ACBF]">
+                <label className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.08] cursor-pointer text-[11px] font-semibold">
+                  <span className="text-slate-600 dark:text-[#BFB7A3]">
                     Embed custom `.glb` models &amp; textures
                   </span>
                   <input
                     type="checkbox"
                     checked={includeAssets}
                     onChange={(e) => setIncludeAssets(e.target.checked)}
-                    className="accent-[#7C5CFF] w-4 h-4 shrink-0"
+                    className="accent-[#F2B84B] w-4 h-4 shrink-0"
                   />
                 </label>
               )}
@@ -420,7 +420,7 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
                   type="button"
                   disabled={busy}
                   onClick={() => void handleSavePreset(true)}
-                  className="w-full py-2.5 px-3 rounded-xl bg-[#7C5CFF]/15 hover:bg-[#7C5CFF]/25 text-[#7C5CFF] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                  className="w-full py-2.5 px-3 rounded-xl bg-[#F2B84B]/15 hover:bg-[#F2B84B]/25 text-[#F2B84B] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                 >
                   <Download size={14} />
                   <span>Save &amp; Download savepresets.json</span>
@@ -445,8 +445,8 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
                         onClick={() => setFilterScope(f)}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
                           active
-                            ? 'bg-[#7C5CFF] text-white'
-                            : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                            ? 'bg-[#F2B84B] text-[#0e1d18]'
+                            : 'bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
                         {label}
@@ -466,7 +466,7 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Filter presets…"
-                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#F2B84B]"
                 />
               </div>
             </div>
@@ -475,7 +475,7 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
             <div className="flex-1 min-h-0 overflow-y-auto maker-scroll p-4 space-y-2.5">
               {filteredPresets.length === 0 ? (
                 <div className="h-full min-h-[260px] flex flex-col items-center justify-center text-center p-6 space-y-3">
-                  <div className="w-12 h-12 rounded-2xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-2xl bg-[#F2B84B]/15 text-[#F2B84B] flex items-center justify-center">
                     <FolderOpen size={22} />
                   </div>
                   <div className="space-y-1 max-w-sm">
@@ -484,7 +484,7 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
                         ? 'No saved presets yet'
                         : 'No presets match that filter'}
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-[#949BB0] leading-relaxed">
+                    <p className="text-xs text-slate-500 dark:text-[#B0A894] leading-relaxed">
                       {store.savedPresets.length === 0
                         ? hasOpenProject
                           ? 'Save your current game design on the left, or load an existing savepresets.json file from your computer.'
@@ -496,7 +496,7 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
                     <button
                       type="button"
                       onClick={() => importFileRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#7C5CFF] text-white text-xs font-bold hover:bg-[#6A48F5]"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F2B84B] text-[#0e1d18] text-xs font-bold hover:bg-[#F2B84B]"
                     >
                       <Upload size={13} />
                       <span>Load savepresets.json File</span>
@@ -514,7 +514,7 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
                   return (
                     <div
                       key={preset.id}
-                      className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/80 dark:border-white/[0.08] space-y-2.5"
+                      className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#183229] border border-slate-200/80 dark:border-white/[0.08] space-y-2.5"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1 space-y-1">
@@ -530,16 +530,16 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
                               <span>{meta.shortLabel}</span>
                             </span>
                             {assetCount > 0 && (
-                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-white/[0.07] text-slate-600 dark:text-[#A3ACBF]">
+                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-white/[0.07] text-slate-600 dark:text-[#BFB7A3]">
                                 {assetCount} 3D model{assetCount === 1 ? '' : 's'}
                               </span>
                             )}
                             {texCount > 0 && (
-                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-white/[0.07] text-slate-600 dark:text-[#A3ACBF]">
+                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-white/[0.07] text-slate-600 dark:text-[#BFB7A3]">
                                 {texCount} texture{texCount === 1 ? '' : 's'}
                               </span>
                             )}
-                            <span className="text-[10px] text-slate-400 dark:text-[#7D859B]">
+                            <span className="text-[10px] text-slate-400 dark:text-[#7E9A8C]">
                               {formatRelativeTime(preset.updatedAt || preset.createdAt)}
                             </span>
                           </div>
@@ -550,14 +550,14 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
                                 type="text"
                                 value={editingName}
                                 onChange={(e) => setEditingName(e.target.value)}
-                                className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#131720] border border-[#7C5CFF] text-xs font-bold focus:outline-none"
+                                className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#12261F] border border-[#F2B84B] text-xs font-bold focus:outline-none"
                               />
                               <input
                                 type="text"
                                 value={editingNotes}
                                 onChange={(e) => setEditingNotes(e.target.value)}
                                 placeholder="Notes…"
-                                className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#131720] border border-slate-200/80 dark:border-white/[0.1] text-xs focus:outline-none"
+                                className="flex-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#12261F] border border-slate-200/80 dark:border-white/[0.1] text-xs focus:outline-none"
                               />
                               <button
                                 type="button"
@@ -575,7 +575,7 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
                           ) : (
                             <>
                               <h3 className="text-sm font-extrabold truncate">{preset.name}</h3>
-                              <p className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                              <p className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                                 {preset.summary}
                                 {preset.notes ? ` · ${preset.notes}` : ''}
                               </p>
@@ -601,7 +601,7 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
                             type="button"
                             title="Download single preset file"
                             onClick={() => handleExportSingleFile(preset)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#7C5CFF] hover:bg-[#7C5CFF]/10"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#F2B84B] hover:bg-[#F2B84B]/10"
                           >
                             <Download size={13} />
                           </button>
@@ -647,9 +647,9 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
                             type="button"
                             disabled={busy}
                             onClick={() => void handleLoadPreset(preset, 'asNewGame')}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.1] hover:border-[#7C5CFF] text-xs font-bold transition-colors disabled:opacity-40"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.1] hover:border-[#F2B84B] text-xs font-bold transition-colors disabled:opacity-40"
                           >
-                            <CopyPlus size={13} className="text-[#7C5CFF]" />
+                            <CopyPlus size={13} className="text-[#F2B84B]" />
                             <span>Open as New Game</span>
                           </button>
                         )}
@@ -660,7 +660,7 @@ export const SavePresetsModal: React.FC<SavePresetsModalProps> = ({
                             disabled={busy}
                             onClick={() => void handleOverwritePreset(preset)}
                             title="Update this saved preset slot with your current design"
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.1] hover:border-[#20B46A] text-[11px] font-bold text-slate-600 dark:text-[#A3ACBF] hover:text-[#20B46A] transition-colors ml-auto disabled:opacity-40"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.1] hover:border-[#20B46A] text-[11px] font-bold text-slate-600 dark:text-[#BFB7A3] hover:text-[#20B46A] transition-colors ml-auto disabled:opacity-40"
                           >
                             <RefreshCw size={12} />
                             <span>Update</span>

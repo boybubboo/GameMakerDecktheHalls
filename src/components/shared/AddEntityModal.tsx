@@ -20,20 +20,20 @@ export const AddEntityModal: React.FC<{
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl bg-slate-50 dark:bg-[#12151E] text-slate-900 dark:text-[#F3F5FA] rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/[0.1] overflow-hidden"
+        className="w-full max-w-2xl bg-slate-50 dark:bg-[#11241E] text-slate-900 dark:text-[#F9F7F4] rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/[0.1] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-6 py-4 bg-white dark:bg-[#171A23] border-b border-slate-200/80 dark:border-white/[0.08]">
+        <div className="flex items-center justify-between px-6 py-4 bg-white dark:bg-[#162922] border-b border-slate-200/80 dark:border-white/[0.08]">
           <div>
             <h2 className="text-lg font-extrabold">Add to this level</h2>
-            <p className="text-xs text-slate-500 dark:text-[#949BB0]">
+            <p className="text-xs text-slate-500 dark:text-[#B0A894]">
               Pick anything to drop onto your island.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1F2430] flex items-center justify-center text-slate-500 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white"
+            className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1C352D] flex items-center justify-center text-slate-500 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white"
           >
             <X size={16} />
           </button>
@@ -43,7 +43,7 @@ export const AddEntityModal: React.FC<{
           {(onOpenMonsterStudio || onSpawnMonster) && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                   4-Legged Animals &amp; Custom Monsters
                 </div>
                 {onOpenMonsterStudio && (
@@ -53,7 +53,7 @@ export const AddEntityModal: React.FC<{
                       onClose();
                       onOpenMonsterStudio();
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#EC4899]/15 text-[#EC4899] hover:bg-[#EC4899]/25 text-xs font-extrabold"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#E07A5F]/15 text-[#E07A5F] hover:bg-[#E07A5F]/25 text-xs font-extrabold"
                   >
                     <Sparkles size={12} />
                     <span>Open Creature Maker</span>
@@ -87,7 +87,7 @@ export const AddEntityModal: React.FC<{
                         onSpawnMonster(bp);
                         onClose();
                       }}
-                      className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#EC4899] text-left transition-all group"
+                      className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#E07A5F] text-left transition-all group"
                     >
                       <AssetThumbnail
                         entity={{
@@ -102,13 +102,13 @@ export const AddEntityModal: React.FC<{
                       />
                       <div className="min-w-0 flex-1">
                         <div className="text-xs font-bold truncate">{bp.name}</div>
-                        <div className="text-[11px] text-slate-500 dark:text-[#8E96AB] truncate">
+                        <div className="text-[11px] text-slate-500 dark:text-[#ABA28E] truncate">
                           {subtitle}
                         </div>
                       </div>
                       <Plus
                         size={14}
-                        className="shrink-0 text-slate-400 dark:text-[#6B7285] group-hover:text-[#EC4899]"
+                        className="shrink-0 text-slate-400 dark:text-[#6A8678] group-hover:text-[#E07A5F]"
                       />
                     </button>
                   ))}
@@ -124,7 +124,7 @@ export const AddEntityModal: React.FC<{
             if (kinds.length === 0) return null;
             return (
               <div key={section.id} className="space-y-2">
-                <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                   {section.title}
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -138,18 +138,18 @@ export const AddEntityModal: React.FC<{
                           onAdd(kind, meta.defaultName);
                           onClose();
                         }}
-                        className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#7C5CFF] text-left transition-all group"
+                        className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#F2B84B] text-left transition-all group"
                       >
                         <AssetThumbnail kind={kind} size={46} rounded="rounded-xl" />
                         <div className="min-w-0 flex-1">
                           <div className="text-xs font-bold truncate">{meta.defaultName}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-[#8E96AB] truncate">
+                          <div className="text-[11px] text-slate-500 dark:text-[#ABA28E] truncate">
                             {meta.title}
                           </div>
                         </div>
                         <Plus
                           size={14}
-                          className="shrink-0 text-slate-400 dark:text-[#6B7285] group-hover:text-[#7C5CFF]"
+                          className="shrink-0 text-slate-400 dark:text-[#6A8678] group-hover:text-[#F2B84B]"
                         />
                       </button>
                     );

@@ -124,7 +124,7 @@ function normalizeFlagKey(raw: string): string {
 
 export const LogicFlowModal: React.FC<LogicFlowModalProps> = ({ store, onClose }) => (
   <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-2 sm:p-4">
-    <div className="w-full max-w-[1440px] h-[min(93vh,860px)] rounded-2xl bg-white dark:bg-[#141720] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+    <div className="w-full max-w-[1440px] h-[min(93vh,860px)] rounded-2xl bg-white dark:bg-[#132620] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
       <LogicFlowWorkspace store={store} onClose={onClose} />
     </div>
   </div>
@@ -873,12 +873,12 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
   };
 
   return (
-    <div className={embedded ? 'flex-1 min-h-0 flex flex-col bg-white dark:bg-[#141720] overflow-hidden' : 'flex-1 min-h-0 flex flex-col overflow-hidden'}>
+    <div className={embedded ? 'flex-1 min-h-0 flex flex-col bg-white dark:bg-[#132620] overflow-hidden' : 'flex-1 min-h-0 flex flex-col overflow-hidden'}>
       {/* Top Bar */}
-      <header className="shrink-0 px-4 sm:px-5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#171A23]">
+      <header className="shrink-0 px-4 sm:px-5 py-2.5 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#162922]">
         <div className="flex items-center gap-3 min-w-0">
           {!embedded && (
-            <div className="w-9 h-9 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#F2B84B]/15 text-[#F2B84B] flex items-center justify-center shrink-0">
               <Workflow size={18} />
             </div>
           )}
@@ -888,7 +888,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                 Logic Flow Visualizer
               </h2>
             )}
-            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-[#949BB0] tabular-nums">
+            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-[#B0A894] tabular-nums">
               <span className="font-bold text-slate-700 dark:text-slate-200">{currentLevel.name}</span>
               <span aria-hidden="true">·</span>
               <span>
@@ -913,7 +913,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                 setNodeOffsets({});
               }}
               aria-label="Filter graph by entity"
-              className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#7C5CFF]"
+              className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#F2B84B]"
             >
               <option value="all">All entities ({entities.filter((e) => e.cards.length > 0).length} with rules)</option>
               {entities.map((ent) => (
@@ -928,31 +928,31 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
               onClick={() => setShowCrossLinks((v) => !v)}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap transition-colors ${
                 showCrossLinks
-                  ? 'bg-[#38BDF8]/15 border-[#38BDF8]/50 text-[#0284C7] dark:text-[#38BDF8]'
-                  : 'bg-slate-100 dark:bg-[#1F2430] border-transparent text-slate-500 dark:text-[#949BB0]'
+                  ? 'bg-[#E0A83A]/15 border-[#E0A83A]/50 text-[#E0A83A] dark:text-[#E0A83A]'
+                  : 'bg-slate-100 dark:bg-[#1C352D] border-transparent text-slate-500 dark:text-[#B0A894]'
               }`}
             >
               <GitBranch size={13} />
               <span>Cross-Rule Links</span>
             </button>
 
-            <div className="flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-100 dark:bg-[#1F2430]">
+            <div className="flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-100 dark:bg-[#1C352D]">
               <button
                 type="button"
                 title="Zoom out"
                 onClick={() => setZoom((z) => Math.max(0.45, Number((z - 0.12).toFixed(2))))}
-                className="p-1.5 rounded-lg hover:bg-white dark:hover:bg-[#272D3C] text-slate-600 dark:text-[#A3ACBF]"
+                className="p-1.5 rounded-lg hover:bg-white dark:hover:bg-[#224137] text-slate-600 dark:text-[#BFB7A3]"
               >
                 <ZoomOut size={14} />
               </button>
-              <span className="px-1.5 text-[11px] font-mono tabular-nums text-slate-600 dark:text-[#A3ACBF] w-11 text-center">
+              <span className="px-1.5 text-[11px] font-mono tabular-nums text-slate-600 dark:text-[#BFB7A3] w-11 text-center">
                 {Math.round(zoom * 100)}%
               </span>
               <button
                 type="button"
                 title="Zoom in"
                 onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.12).toFixed(2))))}
-                className="p-1.5 rounded-lg hover:bg-white dark:hover:bg-[#272D3C] text-slate-600 dark:text-[#A3ACBF]"
+                className="p-1.5 rounded-lg hover:bg-white dark:hover:bg-[#224137] text-slate-600 dark:text-[#BFB7A3]"
               >
                 <ZoomIn size={14} />
               </button>
@@ -960,7 +960,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                 type="button"
                 title="Fit graph to view"
                 onClick={fitView}
-                className="p-1.5 rounded-lg hover:bg-white dark:hover:bg-[#272D3C] text-slate-600 dark:text-[#A3ACBF]"
+                className="p-1.5 rounded-lg hover:bg-white dark:hover:bg-[#224137] text-slate-600 dark:text-[#BFB7A3]"
               >
                 <Maximize2 size={13} />
               </button>
@@ -972,7 +972,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                   setPan({ x: 24, y: 24 });
                   setZoom(0.92);
                 }}
-                className="p-1.5 rounded-lg hover:bg-white dark:hover:bg-[#272D3C] text-slate-600 dark:text-[#A3ACBF]"
+                className="p-1.5 rounded-lg hover:bg-white dark:hover:bg-[#224137] text-slate-600 dark:text-[#BFB7A3]"
               >
                 <RotateCcw size={13} />
               </button>
@@ -994,12 +994,12 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
         {/* Main Workspace Split: Node Graph Canvas + Debugger Sidebar */}
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
           {/* Interactive Node Canvas */}
-          <div className="relative flex-1 min-h-[340px] overflow-hidden bg-[#F7F8FB] dark:bg-[#0D1017] select-none">
+          <div className="relative flex-1 min-h-[340px] overflow-hidden bg-[#FBFAF7] dark:bg-[#0D1D18] select-none">
             {/* Subtle column guide legend bar */}
-            <div className="absolute top-3 left-3 z-10 flex items-center gap-4 px-3 py-1.5 rounded-xl bg-white/95 dark:bg-[#171A23]/95 border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-semibold text-slate-600 dark:text-[#A3ACBF] pointer-events-none">
+            <div className="absolute top-3 left-3 z-10 flex items-center gap-4 px-3 py-1.5 rounded-xl bg-white/95 dark:bg-[#162922]/95 border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-semibold text-slate-600 dark:text-[#BFB7A3] pointer-events-none">
               <span className="text-slate-900 dark:text-slate-100 font-bold">Entity</span>
               <span aria-hidden="true">→</span>
-              <span className="text-[#7C5CFF] font-bold">When (Trigger)</span>
+              <span className="text-[#F2B84B] font-bold">When (Trigger)</span>
               <span aria-hidden="true">→</span>
               <span className="text-[#D97706] dark:text-[#F59E0B] font-bold">If (Conditions)</span>
               <span aria-hidden="true">→</span>
@@ -1007,7 +1007,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
               {showCrossLinks && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="text-[#0284C7] dark:text-[#38BDF8] font-bold">
+                  <span className="text-[#E0A83A] dark:text-[#E0A83A] font-bold">
                     Dashed = Flag / Key Link
                   </span>
                 </>
@@ -1016,7 +1016,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
 
             {/* Active Simulation Clear Bar */}
             {(activeEventFilter || simulatedCardId) && (
-              <div className="absolute top-3 right-3 z-10 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#171A23] text-white border border-white/[0.12] text-xs font-semibold">
+              <div className="absolute top-3 right-3 z-10 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#162922] text-white border border-white/[0.12] text-xs font-semibold">
                 <span>
                   Trace active:{' '}
                   {activeEventFilter
@@ -1030,7 +1030,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                     setActiveEventFilter(null);
                     setSimulatedCardId(null);
                   }}
-                  className="text-[#38BDF8] hover:underline font-bold"
+                  className="text-[#E0A83A] hover:underline font-bold"
                 >
                   Clear
                 </button>
@@ -1039,12 +1039,12 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
 
             {totalRules === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center">
+                <div className="w-12 h-12 rounded-2xl bg-[#F2B84B]/15 text-[#F2B84B] flex items-center justify-center">
                   <Workflow size={22} />
                 </div>
                 <div className="space-y-1 max-w-sm">
                   <h3 className="text-sm font-extrabold">No When-If-Then rules in this level yet</h3>
-                  <p className="text-xs text-slate-500 dark:text-[#949BB0] leading-relaxed">
+                  <p className="text-xs text-slate-500 dark:text-[#B0A894] leading-relaxed">
                     Add a rule to any character, chest, door, or prop and it will appear here as an interactive node graph.
                   </p>
                 </div>
@@ -1055,7 +1055,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                       store.setSelectedEntityID(entities[0].id);
                       store.addEmptyCard(entities[0].id);
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#7C5CFF] text-white text-xs font-bold hover:bg-[#6A48F5]"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F2B84B] text-[#0e1d18] text-xs font-bold hover:bg-[#F2B84B]"
                   >
                     <Plus size={14} />
                     <span>Add first rule to {entities[0].name}</span>
@@ -1119,7 +1119,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                         markerHeight="6"
                         orient="auto-start-reverse"
                       >
-                        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#94A3B8" />
+                        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#B8AD94" />
                       </marker>
                       <marker
                         id="arrow-pass"
@@ -1152,7 +1152,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                         markerHeight="6"
                         orient="auto-start-reverse"
                       >
-                        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#38BDF8" />
+                        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#E0A83A" />
                       </marker>
                     </defs>
 
@@ -1190,7 +1190,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                       }
 
                       const stroke = isDep
-                        ? '#38BDF8'
+                        ? '#E0A83A'
                         : status === 'fired' || status === 'passed'
                         ? '#20B46A'
                         : status === 'blocked'
@@ -1232,7 +1232,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                                 width={92}
                                 height={18}
                                 rx={5}
-                                fill={isDep ? '#0F172A' : '#1E2430'}
+                                fill={isDep ? '#122C23' : '#1B352D'}
                                 fillOpacity={0.92}
                               />
                               <text
@@ -1240,7 +1240,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                                 y={3}
                                 fontSize={9.5}
                                 fontWeight={700}
-                                fill={isDep ? '#38BDF8' : '#CBD5E1'}
+                                fill={isDep ? '#E0A83A' : '#E1DACB'}
                               >
                                 {edge.label.length > 15
                                   ? `${edge.label.slice(0, 14)}…`
@@ -1259,15 +1259,15 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                     const trace = traceStatuses.nodeStatus.get(node.id) ?? 'idle';
                     const roleColor =
                       node.role === 'when'
-                        ? '#7C5CFF'
+                        ? '#F2B84B'
                         : node.role === 'if'
                         ? '#F59E0B'
                         : node.role === 'then'
                         ? '#20B46A'
-                        : '#64748B';
+                        : '#698678';
 
                     const borderClass = isSelected
-                      ? 'border-[#7C5CFF] ring-2 ring-[#7C5CFF]/35'
+                      ? 'border-[#F2B84B] ring-2 ring-[#F2B84B]/35'
                       : trace === 'fired' || trace === 'passed'
                       ? 'border-[#20B46A] ring-2 ring-[#20B46A]/25'
                       : trace === 'blocked'
@@ -1300,20 +1300,20 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                           width: node.width,
                           minHeight: node.height,
                         }}
-                        className={`absolute rounded-xl bg-white dark:bg-[#171B26] border ${borderClass} shadow-sm hover:shadow-md transition-shadow cursor-pointer flex flex-col justify-between p-2.5 ${
+                        className={`absolute rounded-xl bg-white dark:bg-[#152C24] border ${borderClass} shadow-sm hover:shadow-md transition-shadow cursor-pointer flex flex-col justify-between p-2.5 ${
                           node.isEnabled === false ? 'opacity-55' : ''
                         }`}
                       >
                         {/* Connection ports */}
                         {node.role !== 'entity' && (
                           <span
-                            className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-white dark:bg-[#171B26] border-2"
+                            className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-white dark:bg-[#152C24] border-2"
                             style={{ borderColor: roleColor }}
                           />
                         )}
                         {node.role !== 'then' && (
                           <span
-                            className="absolute -right-1.5 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-white dark:bg-[#171B26] border-2"
+                            className="absolute -right-1.5 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-white dark:bg-[#152C24] border-2"
                             style={{ borderColor: roleColor }}
                           />
                         )}
@@ -1327,7 +1327,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                             />
                             <div className="min-w-0 flex-1">
                               <div className="text-xs font-extrabold truncate">{node.title}</div>
-                              <div className="text-[10px] text-slate-500 dark:text-[#949BB0] truncate">
+                              <div className="text-[10px] text-slate-500 dark:text-[#B0A894] truncate">
                                 {node.subtitle}
                               </div>
                             </div>
@@ -1374,7 +1374,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                                       e.stopPropagation();
                                       fireSimulation({ cardId: node.cardId });
                                     }}
-                                    className="p-1 rounded-md hover:bg-[#7C5CFF]/15 text-[#7C5CFF]"
+                                    className="p-1 rounded-md hover:bg-[#F2B84B]/15 text-[#F2B84B]"
                                   >
                                     <Play size={11} fill="currentColor" />
                                   </button>
@@ -1385,7 +1385,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                               {node.title}
                             </div>
                             {node.detail && (
-                              <div className="text-[10px] font-mono text-slate-500 dark:text-[#949BB0] truncate mt-1 pt-1 border-t border-slate-200/60 dark:border-white/[0.06]">
+                              <div className="text-[10px] font-mono text-slate-500 dark:text-[#B0A894] truncate mt-1 pt-1 border-t border-slate-200/60 dark:border-white/[0.06]">
                                 {node.detail}
                               </div>
                             )}
@@ -1400,7 +1400,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
           </div>
 
           {/* Right Sidebar: Simulator, Inspector & Diagnostics */}
-          <aside className="w-full lg:w-[320px] shrink-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] flex flex-col min-h-0 max-h-[42vh] lg:max-h-none">
+          <aside className="w-full lg:w-[320px] shrink-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] flex flex-col min-h-0 max-h-[42vh] lg:max-h-none">
             {/* Sidebar Tabs */}
             <div className="shrink-0 p-2 border-b border-slate-200/80 dark:border-white/[0.08] grid grid-cols-3 gap-1">
               <button
@@ -1408,8 +1408,8 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                 onClick={() => setRightTab('simulate')}
                 className={`py-1.5 px-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
                   rightTab === 'simulate'
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'text-slate-600 dark:text-[#949BB0] hover:bg-slate-100 dark:hover:bg-[#1F2430]'
+                    ? 'bg-[#F2B84B] text-[#0e1d18]'
+                    : 'text-slate-600 dark:text-[#B0A894] hover:bg-slate-100 dark:hover:bg-[#1C352D]'
                 }`}
               >
                 Simulate
@@ -1419,8 +1419,8 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                 onClick={() => setRightTab('inspect')}
                 className={`py-1.5 px-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
                   rightTab === 'inspect'
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'text-slate-600 dark:text-[#949BB0] hover:bg-slate-100 dark:hover:bg-[#1F2430]'
+                    ? 'bg-[#F2B84B] text-[#0e1d18]'
+                    : 'text-slate-600 dark:text-[#B0A894] hover:bg-slate-100 dark:hover:bg-[#1C352D]'
                 }`}
               >
                 Inspector
@@ -1430,8 +1430,8 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                 onClick={() => setRightTab('issues')}
                 className={`py-1.5 px-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap tabular-nums ${
                   rightTab === 'issues'
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'text-slate-600 dark:text-[#949BB0] hover:bg-slate-100 dark:hover:bg-[#1F2430]'
+                    ? 'bg-[#F2B84B] text-[#0e1d18]'
+                    : 'text-slate-600 dark:text-[#B0A894] hover:bg-slate-100 dark:hover:bg-[#1C352D]'
                 }`}
               >
                 Issues ({diagnostics.length})
@@ -1467,7 +1467,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold cursor-pointer">
+                      <label className="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold cursor-pointer">
                         <span>Player has Key</span>
                         <input
                           type="checkbox"
@@ -1478,7 +1478,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                           className="accent-[#F59E0B] w-4 h-4"
                         />
                       </label>
-                      <label className="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold cursor-pointer">
+                      <label className="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold cursor-pointer">
                         <span>Player is Close</span>
                         <input
                           type="checkbox"
@@ -1489,7 +1489,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                           className="accent-[#F59E0B] w-4 h-4"
                         />
                       </label>
-                      <label className="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold cursor-pointer">
+                      <label className="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold cursor-pointer">
                         <span>Player at Full Health</span>
                         <input
                           type="checkbox"
@@ -1504,13 +1504,13 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
 
                     {discoveredFlags.length > 0 && (
                       <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.08] space-y-1.5">
-                        <span className="text-[11px] font-bold text-slate-500 dark:text-[#949BB0] block">
+                        <span className="text-[11px] font-bold text-slate-500 dark:text-[#B0A894] block">
                           Level Flags
                         </span>
                         {discoveredFlags.map((fl) => (
                           <label
                             key={fl.norm}
-                            className="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold cursor-pointer"
+                            className="flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold cursor-pointer"
                           >
                             <span className="truncate font-mono text-[11px]">{fl.label}</span>
                             <input
@@ -1522,7 +1522,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                                   flags: { ...s.flags, [fl.norm]: e.target.checked },
                                 }))
                               }
-                              className="accent-[#38BDF8] w-4 h-4 shrink-0"
+                              className="accent-[#E0A83A] w-4 h-4 shrink-0"
                             />
                           </label>
                         ))}
@@ -1536,7 +1536,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                       Fire Trigger Event
                     </h3>
                     {presentEventKeys.length === 0 ? (
-                      <p className="text-xs text-slate-500 dark:text-[#949BB0]">
+                      <p className="text-xs text-slate-500 dark:text-[#B0A894]">
                         No rule triggers in this level yet.
                       </p>
                     ) : (
@@ -1552,7 +1552,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                                 active
                                   ? 'bg-[#20B46A] text-white'
-                                  : 'bg-slate-100 dark:bg-[#1F2430] hover:bg-[#7C5CFF]/15 hover:text-[#7C5CFF] text-slate-700 dark:text-slate-200'
+                                  : 'bg-slate-100 dark:bg-[#1C352D] hover:bg-[#F2B84B]/15 hover:text-[#F2B84B] text-slate-700 dark:text-slate-200'
                               }`}
                             >
                               <Play size={10} fill="currentColor" />
@@ -1581,7 +1581,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                       )}
                     </div>
                     {traceLog.length === 0 ? (
-                      <p className="text-xs text-slate-500 dark:text-[#949BB0] leading-relaxed">
+                      <p className="text-xs text-slate-500 dark:text-[#B0A894] leading-relaxed">
                         Click a trigger button above or press the play icon on any When node to trace pass/block paths through the graph.
                       </p>
                     ) : (
@@ -1589,7 +1589,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                         {traceLog.map((entry) => (
                           <div
                             key={entry.id}
-                            className="py-2 px-2.5 rounded-xl bg-slate-100/80 dark:bg-[#1F2430] space-y-0.5"
+                            className="py-2 px-2.5 rounded-xl bg-slate-100/80 dark:bg-[#1C352D] space-y-0.5"
                           >
                             <div className="flex items-center justify-between gap-2 text-[11px]">
                               <span className="font-extrabold truncate">
@@ -1611,7 +1611,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                                   : 'Disabled'}
                               </span>
                             </div>
-                            <p className="text-[11px] text-slate-600 dark:text-[#A3ACBF] leading-snug">
+                            <p className="text-[11px] text-slate-600 dark:text-[#BFB7A3] leading-snug">
                               {entry.detail}
                             </p>
                           </div>
@@ -1628,7 +1628,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                   {!selectedNode || !selectedEntity ? (
                     <div className="py-10 text-center space-y-2">
                       <SlidersHorizontal size={20} className="mx-auto text-slate-400" />
-                      <p className="text-xs text-slate-500 dark:text-[#949BB0]">
+                      <p className="text-xs text-slate-500 dark:text-[#B0A894]">
                         Select any node in the graph to inspect or edit its When-If-Then rule directly.
                       </p>
                     </div>
@@ -1637,7 +1637,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <div className="text-sm font-extrabold truncate">{selectedEntity.name}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                          <div className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                             {EntityKindMeta[selectedEntity.kind].title} ·{' '}
                             {selectedEntity.cards.length} rule
                             {selectedEntity.cards.length === 1 ? '' : 's'}
@@ -1654,7 +1654,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                               onClose?.();
                             }
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-[#7C5CFF]/15 hover:text-[#7C5CFF] text-[11px] font-bold shrink-0"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] hover:bg-[#F2B84B]/15 hover:text-[#F2B84B] text-[11px] font-bold shrink-0"
                         >
                           <Eye size={12} />
                           <span>{onSwitchToRules ? 'Basic Rules' : 'Logic Tab'}</span>
@@ -1665,7 +1665,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                         <button
                           type="button"
                           onClick={() => store.addEmptyCard(selectedEntity.id)}
-                          className="w-full py-2 px-3 rounded-xl bg-[#7C5CFF] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#6A48F5]"
+                          className="w-full py-2 px-3 rounded-xl bg-[#F2B84B] text-[#0e1d18] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#F2B84B]"
                         >
                           <Plus size={14} />
                           <span>Add Rule to {selectedEntity.name}</span>
@@ -1674,7 +1674,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
 
                       {selectedCard && (
                         <>
-                          <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold leading-relaxed">
+                          <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold leading-relaxed">
                             {ruleSentence(selectedCard)}
                           </div>
 
@@ -1703,7 +1703,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                                     isOnce: e.target.checked,
                                   }))
                                 }
-                                className="accent-[#7C5CFF]"
+                                className="accent-[#F2B84B]"
                               />
                               <span>Only once</span>
                             </label>
@@ -1719,7 +1719,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
 
                           {/* Edit WHEN */}
                           <div className="pt-3 border-t border-slate-200/70 dark:border-white/[0.08] space-y-2">
-                            <span className="text-[11px] font-extrabold text-[#7C5CFF] block">
+                            <span className="text-[11px] font-extrabold text-[#F2B84B] block">
                               When Trigger
                             </span>
                             <select
@@ -1730,7 +1730,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                                   when: { ...c.when, key: e.target.value },
                                 }))
                               }
-                              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-bold"
                             >
                               {BehaviorVocabulary.events.map((ev) => (
                                 <option key={ev.key} value={ev.key}>
@@ -1755,7 +1755,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                                     false
                                   )
                                 }
-                                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-mono"
+                                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-mono"
                               />
                             )}
                           </div>
@@ -1803,7 +1803,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                                           })
                                         )
                                       }
-                                      className="flex-1 px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                                      className="flex-1 px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-bold"
                                     >
                                       {BehaviorVocabulary.conditions.map((cd) => (
                                         <option key={cd.key} value={cd.key}>
@@ -1851,7 +1851,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                                           false
                                         )
                                       }
-                                      className="w-full px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-mono"
+                                      className="w-full px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-mono"
                                     />
                                   )}
                                 </div>
@@ -1900,7 +1900,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                                           })
                                         )
                                       }
-                                      className="flex-1 px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-bold"
+                                      className="flex-1 px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-bold"
                                     >
                                       {BehaviorVocabulary.actions.map((ad) => (
                                         <option key={ad.key} value={ad.key}>
@@ -1953,7 +1953,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                                           false
                                         )
                                       }
-                                      className="w-full px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-mono"
+                                      className="w-full px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-mono"
                                     />
                                   )}
                                 </div>
@@ -1988,7 +1988,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                     <div className="py-10 text-center space-y-2">
                       <CheckCircle2 size={22} className="mx-auto text-[#20B46A]" />
                       <div className="text-xs font-extrabold">All rules look healthy</div>
-                      <p className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                      <p className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                         No broken flags, empty details, or dead triggers were found in this level.
                       </p>
                     </div>
@@ -2005,7 +2005,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                             setTimeout(() => focusNode(issue.nodeId), 30);
                             setRightTab('inspect');
                           }}
-                          className="w-full text-left p-3 rounded-xl bg-slate-100/80 dark:bg-[#1F2430] hover:bg-slate-200/70 dark:hover:bg-[#272D3C] transition-colors space-y-1"
+                          className="w-full text-left p-3 rounded-xl bg-slate-100/80 dark:bg-[#1C352D] hover:bg-slate-200/70 dark:hover:bg-[#224137] transition-colors space-y-1"
                         >
                           <div className="flex items-start gap-2">
                             {issue.severity === 'error' ? (
@@ -2015,7 +2015,7 @@ export const LogicFlowWorkspace: React.FC<LogicFlowWorkspaceProps> = ({
                             )}
                             <div className="min-w-0">
                               <div className="text-xs font-bold leading-snug">{issue.title}</div>
-                              <p className="text-[11px] text-slate-500 dark:text-[#949BB0] leading-snug mt-0.5">
+                              <p className="text-[11px] text-slate-500 dark:text-[#B0A894] leading-snug mt-0.5">
                                 {issue.detail}
                               </p>
                             </div>

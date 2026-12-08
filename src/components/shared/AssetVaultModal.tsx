@@ -802,20 +802,20 @@ export const AssetVaultModal: React.FC<{
       onClick={onClose}
     >
       <div
-        className="w-full max-w-6xl max-h-[92dvh] flex flex-col bg-slate-50 dark:bg-[#12151E] text-slate-900 dark:text-[#F3F5FA] rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/[0.1] overflow-hidden"
+        className="w-full max-w-6xl max-h-[92dvh] flex flex-col bg-slate-50 dark:bg-[#11241E] text-slate-900 dark:text-[#F9F7F4] rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/[0.1] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-3.5 bg-white dark:bg-[#171A23] border-b border-slate-200/80 dark:border-white/[0.08]">
+        <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-3.5 bg-white dark:bg-[#162922] border-b border-slate-200/80 dark:border-white/[0.08]">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#F2B84B]/15 text-[#F2B84B] flex items-center justify-center">
               <Box size={19} />
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-black tracking-tight leading-tight">
                 3D Asset Vault &amp; Rig Maker
               </h2>
-              <p className="text-xs text-slate-500 dark:text-[#949BB0]">
+              <p className="text-xs text-slate-500 dark:text-[#B0A894]">
                 Import GLB / GLTF models, inspect skeletons, test limb animations, and fine-tune rigging.
               </p>
             </div>
@@ -825,7 +825,7 @@ export const AssetVaultModal: React.FC<{
             type="button"
             onClick={onClose}
             aria-label="Close Asset Vault"
-            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#1F2430] flex items-center justify-center text-slate-500 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white transition-colors"
+            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#1C352D] flex items-center justify-center text-slate-500 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white transition-colors"
           >
             <X size={16} />
           </button>
@@ -849,16 +849,16 @@ export const AssetVaultModal: React.FC<{
               }}
               className={`rounded-2xl border-2 border-dashed p-3.5 transition-colors space-y-3 ${
                 dragActive
-                  ? 'border-[#7C5CFF] bg-[#7C5CFF]/10'
-                  : 'border-slate-300 dark:border-white/[0.14] bg-white dark:bg-[#171A23]'
+                  ? 'border-[#F2B84B] bg-[#F2B84B]/10'
+                  : 'border-slate-300 dark:border-white/[0.14] bg-white dark:bg-[#162922]'
               }`}
             >
               <div className="space-y-1">
                 <div className="text-xs font-bold flex items-center gap-1.5">
-                  <Upload size={14} className="text-[#7C5CFF]" />
+                  <Upload size={14} className="text-[#F2B84B]" />
                   <span>{uploading ? 'Processing 3D model…' : 'Drop .glb / .gltf files here'}</span>
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                <p className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                   Auto-detects skeletons, bones, and embedded animation clips.
                 </p>
               </div>
@@ -867,7 +867,7 @@ export const AssetVaultModal: React.FC<{
                 <select
                   value={uploadCat}
                   onChange={(e) => setUploadCat(e.target.value as AssetCategory)}
-                  className="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold border border-slate-200 dark:border-white/[0.08]"
+                  className="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold border border-slate-200 dark:border-white/[0.08]"
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -891,7 +891,7 @@ export const AssetVaultModal: React.FC<{
                   type="button"
                   disabled={uploading}
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-3.5 py-2 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-bold disabled:opacity-50 whitespace-nowrap shrink-0"
+                  className="px-3.5 py-2 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-bold disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
                   Choose GLB
                 </button>
@@ -905,7 +905,7 @@ export const AssetVaultModal: React.FC<{
             </div>
 
             {/* Category filter */}
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#171A23] border border-slate-200 dark:border-white/[0.08]">
+            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#162922] border border-slate-200 dark:border-white/[0.08]">
               {(['all', 'character', 'prop', 'scenery', 'plant', 'tree', 'building'] as const).map((cat) => {
                 const active = filterCat === cat;
                 return (
@@ -915,8 +915,8 @@ export const AssetVaultModal: React.FC<{
                     onClick={() => setFilterCat(cat)}
                     className={`px-2 py-1 rounded-lg text-[11px] font-bold capitalize transition-colors whitespace-nowrap shrink-0 ${
                       active
-                        ? 'bg-[#7C5CFF] text-white'
-                        : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-[#F2B84B] text-[#0e1d18]'
+                        : 'text-slate-600 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     {cat === 'all' ? `All (${store.customAssets.length})` : cat}
@@ -927,12 +927,12 @@ export const AssetVaultModal: React.FC<{
 
             {/* Model list grid */}
             {filteredAssets.length === 0 ? (
-              <div className="rounded-2xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] p-7 text-center space-y-2">
-                <div className="mx-auto w-11 h-11 rounded-2xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center">
+              <div className="rounded-2xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] p-7 text-center space-y-2">
+                <div className="mx-auto w-11 h-11 rounded-2xl bg-[#F2B84B]/15 text-[#F2B84B] flex items-center justify-center">
                   <Layers size={20} />
                 </div>
                 <div className="text-sm font-bold">No custom 3D models yet</div>
-                <p className="text-xs text-slate-500 dark:text-[#949BB0]">
+                <p className="text-xs text-slate-500 dark:text-[#B0A894]">
                   Drop a `.glb` character, creature, or prop above to inspect its rig and animations.
                 </p>
               </div>
@@ -947,10 +947,10 @@ export const AssetVaultModal: React.FC<{
                       onMouseLeave={() => {
                         if (isConfirming) setConfirmDeleteId(null);
                       }}
-                      className={`relative group rounded-2xl bg-white dark:bg-[#171A23] border p-2 text-left transition-all ${
+                      className={`relative group rounded-2xl bg-white dark:bg-[#162922] border p-2 text-left transition-all ${
                         active
-                          ? 'border-[#7C5CFF] ring-2 ring-[#7C5CFF]/25'
-                          : 'border-slate-200/80 dark:border-white/[0.08] hover:border-[#7C5CFF]/50'
+                          ? 'border-[#F2B84B] ring-2 ring-[#F2B84B]/25'
+                          : 'border-slate-200/80 dark:border-white/[0.08] hover:border-[#F2B84B]/50'
                       }`}
                     >
                       <button
@@ -961,7 +961,7 @@ export const AssetVaultModal: React.FC<{
                         }}
                         className="w-full text-left"
                       >
-                        <div className="aspect-square rounded-xl border border-slate-200/70 dark:border-white/[0.07] bg-gradient-to-b from-slate-100 to-slate-200/80 dark:from-[#242A3B] dark:to-[#131621] overflow-hidden flex items-center justify-center mb-2">
+                        <div className="aspect-square rounded-xl border border-slate-200/70 dark:border-white/[0.07] bg-gradient-to-b from-slate-100 to-slate-200/80 dark:from-[#1F4035] dark:to-[#122720] overflow-hidden flex items-center justify-center mb-2">
                           {asset.thumbnailDataUrl ? (
                             <img
                               src={asset.thumbnailDataUrl}
@@ -970,11 +970,11 @@ export const AssetVaultModal: React.FC<{
                               className="w-full h-full object-contain p-1"
                             />
                           ) : (
-                            <Box size={24} className="text-slate-400 dark:text-[#6B7285]" />
+                            <Box size={24} className="text-slate-400 dark:text-[#6A8678]" />
                           )}
                         </div>
                         <div className="text-xs font-extrabold truncate">{asset.name}</div>
-                        <div className="text-[11px] text-slate-500 dark:text-[#949BB0] mt-0.5 truncate tabular-nums">
+                        <div className="text-[11px] text-slate-500 dark:text-[#B0A894] mt-0.5 truncate tabular-nums">
                           {asset.hasSkeleton ? 'Rigged' : 'Static'} · {asset.animationClips.length} clips
                         </div>
                       </button>
@@ -982,7 +982,7 @@ export const AssetVaultModal: React.FC<{
                       {/* Card-level Delete control */}
                       <div className="absolute top-3 right-3 z-10">
                         {isConfirming ? (
-                          <div className="flex items-center gap-1 rounded-lg bg-white/95 dark:bg-[#12151E]/95 p-0.5 shadow-lg border border-[#F2545B]/40">
+                          <div className="flex items-center gap-1 rounded-lg bg-white/95 dark:bg-[#11241E]/95 p-0.5 shadow-lg border border-[#F2545B]/40">
                             <button
                               type="button"
                               onClick={(e) => {
@@ -1000,7 +1000,7 @@ export const AssetVaultModal: React.FC<{
                                 setConfirmDeleteId(null);
                               }}
                               aria-label="Cancel delete"
-                              className="p-0.5 rounded-md text-slate-500 hover:text-slate-900 dark:text-[#949BB0] dark:hover:text-white"
+                              className="p-0.5 rounded-md text-slate-500 hover:text-slate-900 dark:text-[#B0A894] dark:hover:text-white"
                             >
                               <X size={11} />
                             </button>
@@ -1014,7 +1014,7 @@ export const AssetVaultModal: React.FC<{
                               e.stopPropagation();
                               setConfirmDeleteId(asset.id);
                             }}
-                            className={`p-1.5 rounded-lg bg-white/90 dark:bg-[#12151E]/90 border border-slate-200/80 dark:border-white/[0.1] text-slate-500 hover:text-[#F2545B] hover:border-[#F2545B]/50 shadow-sm transition-opacity ${
+                            className={`p-1.5 rounded-lg bg-white/90 dark:bg-[#11241E]/90 border border-slate-200/80 dark:border-white/[0.1] text-slate-500 hover:text-[#F2545B] hover:border-[#F2545B]/50 shadow-sm transition-opacity ${
                               active ? 'opacity-100' : 'opacity-80 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100'
                             }`}
                           >
@@ -1030,7 +1030,7 @@ export const AssetVaultModal: React.FC<{
           </div>
 
           {/* Right Main Stage: Visual Rig Tester + Tabbed Inspector */}
-          <div className="flex-1 min-w-0 lg:h-full lg:overflow-y-auto maker-scroll bg-white dark:bg-[#171A23] p-4 sm:p-5 space-y-4">
+          <div className="flex-1 min-w-0 lg:h-full lg:overflow-y-auto maker-scroll bg-white dark:bg-[#162922] p-4 sm:p-5 space-y-4">
             {selectedAsset && effectiveRig ? (
               <>
                 {/* Top Identity Row */}
@@ -1046,9 +1046,9 @@ export const AssetVaultModal: React.FC<{
                         })
                       }
                       aria-label="Model name"
-                      className="w-full text-base sm:text-lg font-black bg-transparent border-b border-transparent focus:border-[#7C5CFF] focus:outline-none"
+                      className="w-full text-base sm:text-lg font-black bg-transparent border-b border-transparent focus:border-[#F2B84B] focus:outline-none"
                     />
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-[#949BB0] mt-0.5 tabular-nums">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-[#B0A894] mt-0.5 tabular-nums">
                       <span className="truncate max-w-[200px]">{selectedAsset.fileName}</span>
                       <span aria-hidden="true">·</span>
                       <span>{formatBytes(selectedAsset.byteSize)}</span>
@@ -1081,9 +1081,9 @@ export const AssetVaultModal: React.FC<{
                           });
                         }
                       }}
-                      className="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#272D3C] text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                      className="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#224137] text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                     >
-                      <Camera size={13} className="text-[#7C5CFF]" />
+                      <Camera size={13} className="text-[#F2B84B]" />
                       <span className="hidden sm:inline">Refresh Thumb</span>
                     </button>
 
@@ -1092,7 +1092,7 @@ export const AssetVaultModal: React.FC<{
                         type="button"
                         onClick={() => store.openMotionStudio(selectedAsset.id)}
                         title="Open this character in the dedicated full-page Character Motion Maker"
-                        className="px-3 py-2 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                        className="px-3 py-2 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
                         <Maximize2 size={13} />
                         <span>Full Motion Page</span>
@@ -1111,7 +1111,7 @@ export const AssetVaultModal: React.FC<{
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="px-2 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white"
+                          className="px-2 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-[#C4BBA5] hover:text-slate-900 dark:hover:text-white"
                         >
                           Cancel
                         </button>
@@ -1168,7 +1168,7 @@ export const AssetVaultModal: React.FC<{
                           setPaused((p) => !p);
                         }
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                      className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#24473B] font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
                     >
                       {(isMotionMode ? !motionPlaying : paused) ? (
                         <Play size={13} />
@@ -1183,8 +1183,8 @@ export const AssetVaultModal: React.FC<{
                       onClick={() => setShowSkeleton((v) => !v)}
                       className={`px-3 py-1.5 rounded-lg font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                         showSkeleton
-                          ? 'bg-[#06B6D4] text-slate-950'
-                          : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] hover:bg-slate-200 dark:hover:bg-[#2A3142]'
+                          ? 'bg-[#E0A83A] text-slate-950'
+                          : 'bg-slate-100 dark:bg-[#1C352D] text-slate-700 dark:text-[#E1DBCB] hover:bg-slate-200 dark:hover:bg-[#24473B]'
                       }`}
                     >
                       <Bone size={13} />
@@ -1196,8 +1196,8 @@ export const AssetVaultModal: React.FC<{
                       onClick={() => setXrayMesh((v) => !v)}
                       className={`px-3 py-1.5 rounded-lg font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                         xrayMesh
-                          ? 'bg-[#7C5CFF] text-white'
-                          : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] hover:bg-slate-200 dark:hover:bg-[#2A3142]'
+                          ? 'bg-[#F2B84B] text-[#0e1d18]'
+                          : 'bg-slate-100 dark:bg-[#1C352D] text-slate-700 dark:text-[#E1DBCB] hover:bg-slate-200 dark:hover:bg-[#24473B]'
                       }`}
                     >
                       <Eye size={13} />
@@ -1218,7 +1218,7 @@ export const AssetVaultModal: React.FC<{
                         key={preset}
                         type="button"
                         onClick={() => triggerCamera(preset)}
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-[11px] font-semibold text-slate-600 dark:text-[#A5AEC4] whitespace-nowrap"
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#24473B] text-[11px] font-semibold text-slate-600 dark:text-[#C4BBA5] whitespace-nowrap"
                       >
                         {label}
                       </button>
@@ -1229,8 +1229,8 @@ export const AssetVaultModal: React.FC<{
                 {/* Action Test Strip (hidden while inside Motion Editor so timeline sits cleanly under viewport) */}
                 {!isMotionMode && (
                   <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-[#949BB0]">
-                      <span className="font-semibold text-slate-700 dark:text-[#D7DDF0]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-[#B0A894]">
+                      <span className="font-semibold text-slate-700 dark:text-[#EBE7DC]">
                         Test Animation
                       </span>
                       <span>
@@ -1252,10 +1252,10 @@ export const AssetVaultModal: React.FC<{
                             }}
                             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
                               active
-                                ? 'bg-[#7C5CFF] text-white'
+                                ? 'bg-[#F2B84B] text-[#0e1d18]'
                                 : hasCustomDef
                                 ? 'bg-[#20B46A]/15 text-[#16A34A] dark:text-[#34D399] hover:bg-[#20B46A]/25'
-                                : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-[#B8C0D6] hover:bg-slate-200 dark:hover:bg-[#282F40]'
+                                : 'bg-slate-100 dark:bg-[#1C352D] text-slate-700 dark:text-[#D6CDB8] hover:bg-slate-200 dark:hover:bg-[#23453A]'
                             }`}
                           >
                             {short}
@@ -1333,7 +1333,7 @@ export const AssetVaultModal: React.FC<{
                           setTestOverride(null);
                           setPreviewSlot('idle');
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-[#7C5CFF] text-white font-bold whitespace-nowrap"
+                        className="px-3 py-1.5 rounded-lg bg-[#F2B84B] text-[#0e1d18] font-bold whitespace-nowrap"
                       >
                         Stand Still When Idle
                       </button>
@@ -1369,13 +1369,13 @@ export const AssetVaultModal: React.FC<{
                     <button
                       type="button"
                       onClick={() => updateRig({ mode: 'procedural' })}
-                      className="px-3 py-1.5 rounded-lg bg-[#7C5CFF] text-white font-bold whitespace-nowrap"
+                      className="px-3 py-1.5 rounded-lg bg-[#F2B84B] text-[#0e1d18] font-bold whitespace-nowrap"
                     >
                       Use Procedural Rig
                     </button>
                   </div>
                 ) : missingCoreRoles.length > 0 ? (
-                  <div className="rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-[#12151E] px-3.5 py-2.5 text-xs text-slate-600 dark:text-[#A8B0C6] flex flex-wrap items-center justify-between gap-2">
+                  <div className="rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50 dark:bg-[#11241E] px-3.5 py-2.5 text-xs text-slate-600 dark:text-[#C6BDA8] flex flex-wrap items-center justify-between gap-2">
                     <span>
                       Unmapped limbs: <strong className="text-slate-900 dark:text-white">{missingCoreRoles.join(', ')}</strong>.
                       Map their bones so they move naturally.
@@ -1386,7 +1386,7 @@ export const AssetVaultModal: React.FC<{
                         setInspectorTab('rig');
                         setShowSkeleton(true);
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-[#7C5CFF]/15 text-[#7C5CFF] font-bold hover:bg-[#7C5CFF]/25 whitespace-nowrap"
+                      className="px-2.5 py-1 rounded-lg bg-[#F2B84B]/15 text-[#F2B84B] font-bold hover:bg-[#F2B84B]/25 whitespace-nowrap"
                     >
                       Open Rig &amp; Bones
                     </button>
@@ -1394,7 +1394,7 @@ export const AssetVaultModal: React.FC<{
                 ) : null}
 
                 {/* Inspector Section Tabs */}
-                <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08]">
+                <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08]">
                   {(
                     [
                       ['animation', 'Animation & Motion', Film],
@@ -1422,8 +1422,8 @@ export const AssetVaultModal: React.FC<{
                         }}
                         className={`flex-1 px-2.5 py-2 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
                           active
-                            ? 'bg-white dark:bg-[#1F2430] text-slate-900 dark:text-white shadow-sm'
-                            : 'text-slate-500 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                            ? 'bg-white dark:bg-[#1C352D] text-slate-900 dark:text-white shadow-sm'
+                            : 'text-slate-500 dark:text-[#B0A894] hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
                         <Icon size={13} />
@@ -1437,14 +1437,14 @@ export const AssetVaultModal: React.FC<{
                 {inspectorTab === 'motion' && (
                   <div className="space-y-3">
                     {boneNames.length > 0 && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#7C5CFF]/10 border border-[#7C5CFF]/25">
-                        <span className="text-xs font-semibold text-slate-700 dark:text-[#CBD2E4]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#F2B84B]/10 border border-[#F2B84B]/25">
+                        <span className="text-xs font-semibold text-slate-700 dark:text-[#E3DCCC]">
                           Want a larger 3D stage, full-width timeline, and body-map joint picker?
                         </span>
                         <button
                           type="button"
                           onClick={() => store.openMotionStudio(selectedAsset.id)}
-                          className="px-3 py-1.5 rounded-lg bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                          className="px-3 py-1.5 rounded-lg bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
                         >
                           <Maximize2 size={12} />
                           <span>Open Full Motion Page</span>
@@ -1514,8 +1514,8 @@ export const AssetVaultModal: React.FC<{
                               onClick={() => updateRig({ mode })}
                               className={`p-2.5 rounded-xl border text-left transition-colors ${
                                 active
-                                  ? 'border-[#7C5CFF] bg-[#7C5CFF]/12 text-slate-900 dark:text-white'
-                                  : 'border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E] text-slate-600 dark:text-[#949BB0] hover:border-[#7C5CFF]/40'
+                                  ? 'border-[#F2B84B] bg-[#F2B84B]/12 text-slate-900 dark:text-white'
+                                  : 'border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#11241E] text-slate-600 dark:text-[#B0A894] hover:border-[#F2B84B]/40'
                               }`}
                             >
                               <div className="text-xs font-bold">{title}</div>
@@ -1531,7 +1531,7 @@ export const AssetVaultModal: React.FC<{
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs font-semibold">
                           <span className="inline-flex items-center gap-1.5">
-                            <Compass size={13} className="text-[#7C5CFF]" />
+                            <Compass size={13} className="text-[#F2B84B]" />
                             Forward Facing
                           </span>
                           <div className="flex items-center gap-2">
@@ -1544,12 +1544,12 @@ export const AssetVaultModal: React.FC<{
                                   })
                                 }
                                 title="Auto-align character forward direction from shoulder/foot orientation"
-                                className="px-1.5 py-0.5 rounded bg-[#7C5CFF]/15 text-[#7C5CFF] hover:bg-[#7C5CFF]/25 text-[10px] font-bold"
+                                className="px-1.5 py-0.5 rounded bg-[#F2B84B]/15 text-[#F2B84B] hover:bg-[#F2B84B]/25 text-[10px] font-bold"
                               >
                                 Auto ({cachedInfo.skeletonInfo.suggestedFacingOffsetDeg ?? 0}°)
                               </button>
                             )}
-                            <span className="tabular-nums text-slate-500 dark:text-[#949BB0]">
+                            <span className="tabular-nums text-slate-500 dark:text-[#B0A894]">
                               {effectiveRig.facingOffsetDeg}°
                             </span>
                           </div>
@@ -1562,8 +1562,8 @@ export const AssetVaultModal: React.FC<{
                               onClick={() => updateRig({ facingOffsetDeg: deg })}
                               className={`py-1.5 rounded-lg text-xs font-bold tabular-nums ${
                                 effectiveRig.facingOffsetDeg === deg
-                                  ? 'bg-[#7C5CFF] text-white'
-                                  : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#A5AEC4]'
+                                  ? 'bg-[#F2B84B] text-[#0e1d18]'
+                                  : 'bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#C4BBA5]'
                               }`}
                             >
                               {deg}°
@@ -1575,7 +1575,7 @@ export const AssetVaultModal: React.FC<{
                       <div className="space-y-1.5">
                         <div className="flex justify-between text-xs font-semibold">
                           <span>Animation Speed</span>
-                          <span className="tabular-nums text-slate-500 dark:text-[#949BB0]">
+                          <span className="tabular-nums text-slate-500 dark:text-[#B0A894]">
                             {selectedAsset.animSpeed.toFixed(1)}×
                           </span>
                         </div>
@@ -1591,7 +1591,7 @@ export const AssetVaultModal: React.FC<{
                               animSpeed: Number(e.target.value),
                             })
                           }
-                          className="w-full accent-[#7C5CFF]"
+                          className="w-full accent-[#F2B84B]"
                         />
                       </div>
                     </div>
@@ -1607,13 +1607,13 @@ export const AssetVaultModal: React.FC<{
                                 <button
                                   type="button"
                                   onClick={() => updateRig({ idleArmSpreadAngle: 0 })}
-                                  className="text-[11px] font-semibold text-[#7C5CFF] hover:underline"
+                                  className="text-[11px] font-semibold text-[#F2B84B] hover:underline"
                                 >
                                   Reset
                                 </button>
                               )}
                             </div>
-                            <span className="text-xs font-semibold tabular-nums text-slate-500 dark:text-[#949BB0]">
+                            <span className="text-xs font-semibold tabular-nums text-slate-500 dark:text-[#B0A894]">
                               {(effectiveRig.idleArmSpreadAngle ?? 0) > 0 ? '+' : ''}
                               {Math.round(effectiveRig.idleArmSpreadAngle ?? 0)}°
                             </span>
@@ -1629,9 +1629,9 @@ export const AssetVaultModal: React.FC<{
                               setPreviewSlot('idle');
                               updateRig({ idleArmSpreadAngle: Number(e.target.value) });
                             }}
-                            className="w-full accent-[#7C5CFF]"
+                            className="w-full accent-[#F2B84B]"
                           />
-                          <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-[#8E96AB]">
+                          <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-[#ABA28E]">
                             <span>Closer (-65°)</span>
                             <span>Standing idle only</span>
                             <span>Wider (+45°)</span>
@@ -1646,13 +1646,13 @@ export const AssetVaultModal: React.FC<{
                                 <button
                                   type="button"
                                   onClick={() => updateRig({ armSpreadAngle: 0 })}
-                                  className="text-[11px] font-semibold text-[#7C5CFF] hover:underline"
+                                  className="text-[11px] font-semibold text-[#F2B84B] hover:underline"
                                 >
                                   Reset
                                 </button>
                               )}
                             </div>
-                            <span className="text-xs font-semibold tabular-nums text-slate-500 dark:text-[#949BB0]">
+                            <span className="text-xs font-semibold tabular-nums text-slate-500 dark:text-[#B0A894]">
                               {(effectiveRig.armSpreadAngle ?? 0) > 0 ? '+' : ''}
                               {Math.round(effectiveRig.armSpreadAngle ?? 0)}°
                             </span>
@@ -1670,9 +1670,9 @@ export const AssetVaultModal: React.FC<{
                               }
                               updateRig({ armSpreadAngle: Number(e.target.value) });
                             }}
-                            className="w-full accent-[#7C5CFF]"
+                            className="w-full accent-[#F2B84B]"
                           />
-                          <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-[#8E96AB]">
+                          <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-[#ABA28E]">
                             <span>Closer (-25°)</span>
                             <span>Walk / run / actions</span>
                             <span>Wider (+55°)</span>
@@ -1690,7 +1690,7 @@ export const AssetVaultModal: React.FC<{
                           <div className="space-y-1">
                             <div className="flex justify-between text-xs font-semibold">
                               <span>Base Arm Lower</span>
-                              <span className="tabular-nums text-slate-500 dark:text-[#949BB0]">
+                              <span className="tabular-nums text-slate-500 dark:text-[#B0A894]">
                                 {Math.round(effectiveRig.armRelaxAngle)}°
                               </span>
                             </div>
@@ -1703,9 +1703,9 @@ export const AssetVaultModal: React.FC<{
                               onChange={(e) =>
                                 updateRig({ armRelaxAngle: Number(e.target.value) })
                               }
-                              className="w-full accent-[#7C5CFF]"
+                              className="w-full accent-[#F2B84B]"
                             />
-                            <div className="text-[10px] text-slate-500 dark:text-[#8E96AB]">
+                            <div className="text-[10px] text-slate-500 dark:text-[#ABA28E]">
                               Lowers T-pose arms toward sides
                             </div>
                           </div>
@@ -1713,7 +1713,7 @@ export const AssetVaultModal: React.FC<{
                           <div className="space-y-1">
                             <div className="flex justify-between text-xs font-semibold">
                               <span>Limb Swing</span>
-                              <span className="tabular-nums text-slate-500 dark:text-[#949BB0]">
+                              <span className="tabular-nums text-slate-500 dark:text-[#B0A894]">
                                 {effectiveRig.motionStrength.toFixed(2)}×
                               </span>
                             </div>
@@ -1726,9 +1726,9 @@ export const AssetVaultModal: React.FC<{
                               onChange={(e) =>
                                 updateRig({ motionStrength: Number(e.target.value) })
                               }
-                              className="w-full accent-[#7C5CFF]"
+                              className="w-full accent-[#F2B84B]"
                             />
-                            <div className="text-[10px] text-slate-500 dark:text-[#8E96AB]">
+                            <div className="text-[10px] text-slate-500 dark:text-[#ABA28E]">
                               Arm, leg, and torso stride energy
                             </div>
                           </div>
@@ -1736,7 +1736,7 @@ export const AssetVaultModal: React.FC<{
                           <div className="space-y-1">
                             <div className="flex justify-between text-xs font-semibold">
                               <span>Head Motion</span>
-                              <span className="tabular-nums text-slate-500 dark:text-[#949BB0]">
+                              <span className="tabular-nums text-slate-500 dark:text-[#B0A894]">
                                 {effectiveRig.headMotion.toFixed(2)}×
                               </span>
                             </div>
@@ -1749,9 +1749,9 @@ export const AssetVaultModal: React.FC<{
                               onChange={(e) =>
                                 updateRig({ headMotion: Number(e.target.value) })
                               }
-                              className="w-full accent-[#7C5CFF]"
+                              className="w-full accent-[#F2B84B]"
                             />
-                            <div className="text-[10px] text-slate-500 dark:text-[#8E96AB]">
+                            <div className="text-[10px] text-slate-500 dark:text-[#ABA28E]">
                               Idle look-around and nod depth
                             </div>
                           </div>
@@ -1759,7 +1759,7 @@ export const AssetVaultModal: React.FC<{
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center pt-1">
                           <div className="space-y-1">
-                            <label className="block text-[11px] font-semibold text-slate-600 dark:text-[#A5AEC4]">
+                            <label className="block text-[11px] font-semibold text-slate-600 dark:text-[#C4BBA5]">
                               Limb Swing Axis
                             </label>
                             <select
@@ -1767,7 +1767,7 @@ export const AssetVaultModal: React.FC<{
                               onChange={(e) =>
                                 updateRig({ limbSwingAxis: e.target.value as RigSwingAxis })
                               }
-                              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
                             >
                               {SWING_AXIS_OPTIONS.map((opt) => (
                                 <option key={opt.value} value={opt.value}>
@@ -1784,7 +1784,7 @@ export const AssetVaultModal: React.FC<{
                               onChange={(e) =>
                                 updateRig({ mirrorArmRelax: e.target.checked })
                               }
-                              className="accent-[#7C5CFF] w-4 h-4"
+                              className="accent-[#F2B84B] w-4 h-4"
                             />
                             <span>Mirror Arm Lower</span>
                           </label>
@@ -1796,7 +1796,7 @@ export const AssetVaultModal: React.FC<{
                               onChange={(e) =>
                                 updateRig({ mirrorLimbSwing: e.target.checked })
                               }
-                              className="accent-[#7C5CFF] w-4 h-4"
+                              className="accent-[#F2B84B] w-4 h-4"
                             />
                             <span>Flip Right Limb Axis</span>
                           </label>
@@ -1810,7 +1810,7 @@ export const AssetVaultModal: React.FC<{
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <FieldLabel text="Embedded GLB Clips" />
-                            <p className="text-[11px] text-slate-500 dark:text-[#949BB0] mt-0.5">
+                            <p className="text-[11px] text-slate-500 dark:text-[#B0A894] mt-0.5">
                               Set any slot to None to stand still or use Procedural Rig instead of an imported clip.
                             </p>
                           </div>
@@ -1845,7 +1845,7 @@ export const AssetVaultModal: React.FC<{
                                     },
                                   });
                                 }}
-                                className="px-2.5 py-1 rounded-lg bg-[#7C5CFF]/15 text-[#7C5CFF] hover:bg-[#7C5CFF]/25 text-[11px] font-bold whitespace-nowrap"
+                                className="px-2.5 py-1 rounded-lg bg-[#F2B84B]/15 text-[#F2B84B] hover:bg-[#F2B84B]/25 text-[11px] font-bold whitespace-nowrap"
                               >
                                 Auto-Map Clips
                               </button>
@@ -1863,8 +1863,8 @@ export const AssetVaultModal: React.FC<{
                                 }}
                                 className={`w-24 shrink-0 px-2.5 py-1.5 rounded-lg text-left text-[11px] font-bold transition-colors ${
                                   !testOverride && previewSlot === slot
-                                    ? 'bg-[#7C5CFF] text-white'
-                                    : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#A5AEC4]'
+                                    ? 'bg-[#F2B84B] text-[#0e1d18]'
+                                    : 'bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#C4BBA5]'
                                 }`}
                               >
                                 {label}
@@ -1882,7 +1882,7 @@ export const AssetVaultModal: React.FC<{
                                   setTestOverride(null);
                                   setPreviewSlot(slot);
                                 }}
-                                className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold border border-slate-200/60 dark:border-white/[0.06]"
+                                className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold border border-slate-200/60 dark:border-white/[0.06]"
                               >
                                 <option value="">None (Procedural / Standing)</option>
                                 {selectedAsset.animationClips.map((c, idx) => {
@@ -1911,14 +1911,14 @@ export const AssetVaultModal: React.FC<{
                         <div className="flex items-center justify-between gap-2">
                           <div>
                             <FieldLabel text="Default Custom Move per Action" />
-                            <p className="text-[11px] text-slate-500 dark:text-[#949BB0] mt-0.5">
+                            <p className="text-[11px] text-slate-500 dark:text-[#B0A894] mt-0.5">
                               Choose which saved custom keyframe move plays by default for each action.
                             </p>
                           </div>
                           <button
                             type="button"
                             onClick={() => setInspectorTab('motion')}
-                            className="px-2.5 py-1 rounded-lg bg-[#7C5CFF]/15 text-[#7C5CFF] hover:bg-[#7C5CFF]/25 text-[11px] font-bold whitespace-nowrap"
+                            className="px-2.5 py-1 rounded-lg bg-[#F2B84B]/15 text-[#F2B84B] hover:bg-[#F2B84B]/25 text-[11px] font-bold whitespace-nowrap"
                           >
                             Edit Moves
                           </button>
@@ -1936,8 +1936,8 @@ export const AssetVaultModal: React.FC<{
                                   }}
                                   className={`w-24 shrink-0 px-2.5 py-1.5 rounded-lg text-left text-[11px] font-bold transition-colors ${
                                     !testOverride && previewSlot === slot
-                                      ? 'bg-[#7C5CFF] text-white'
-                                      : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#A5AEC4]'
+                                      ? 'bg-[#F2B84B] text-[#0e1d18]'
+                                      : 'bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#C4BBA5]'
                                   }`}
                                 >
                                   {label}
@@ -1949,7 +1949,7 @@ export const AssetVaultModal: React.FC<{
                                     setTestOverride(null);
                                     setPreviewSlot(slot);
                                   }}
-                                  className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold border border-slate-200/60 dark:border-white/[0.06]"
+                                  className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold border border-slate-200/60 dark:border-white/[0.06]"
                                 >
                                   <option value="">Built-in / GLB Clip</option>
                                   {selectedAsset.customAnimations!.map((preset) => (
@@ -1971,7 +1971,7 @@ export const AssetVaultModal: React.FC<{
                 {inspectorTab === 'rig' && (
                   <div className="space-y-4">
                     {boneNames.length === 0 ? (
-                      <div className="py-8 text-center text-xs text-slate-500 dark:text-[#949BB0]">
+                      <div className="py-8 text-center text-xs text-slate-500 dark:text-[#B0A894]">
                         This model has no detected bones or named limb nodes.
                       </div>
                     ) : (
@@ -1979,7 +1979,7 @@ export const AssetVaultModal: React.FC<{
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <FieldLabel text="Humanoid Bone Mapping" />
-                            <p className="text-[11px] text-slate-500 dark:text-[#949BB0] mt-0.5">
+                            <p className="text-[11px] text-slate-500 dark:text-[#B0A894] mt-0.5">
                               Click any bone dot in 3D to inspect it, Test to wiggle, or ± to invert a limb axis.
                             </p>
                           </div>
@@ -1995,7 +1995,7 @@ export const AssetVaultModal: React.FC<{
                                   invertedRoles: undefined,
                                 });
                               }}
-                              className="px-2.5 py-1.5 rounded-lg bg-[#7C5CFF]/15 text-[#7C5CFF] hover:bg-[#7C5CFF]/25 text-xs font-bold inline-flex items-center gap-1.5"
+                              className="px-2.5 py-1.5 rounded-lg bg-[#F2B84B]/15 text-[#F2B84B] hover:bg-[#F2B84B]/25 text-xs font-bold inline-flex items-center gap-1.5"
                             >
                               <Wand2 size={12} />
                               <span>Auto-Detect</span>
@@ -2011,7 +2011,7 @@ export const AssetVaultModal: React.FC<{
                                   });
                                 }
                               }}
-                              className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-xs font-semibold inline-flex items-center gap-1"
+                              className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#24473B] text-xs font-semibold inline-flex items-center gap-1"
                             >
                               <RotateCcw size={12} />
                               <span>Reset</span>
@@ -2021,9 +2021,9 @@ export const AssetVaultModal: React.FC<{
 
                         {/* Quick-Map Bar for 3D-Clicked Bone */}
                         {manualBoneName && (
-                          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#06B6D4]/10 border border-[#06B6D4]/30 text-xs">
-                            <span className="font-semibold text-slate-700 dark:text-[#D5DCF0] truncate">
-                              Selected Bone: <code className="font-bold text-[#0E7490] dark:text-[#22D3EE]">{manualBoneName}</code>
+                          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#E0A83A]/10 border border-[#E0A83A]/30 text-xs">
+                            <span className="font-semibold text-slate-700 dark:text-[#EAE6DB] truncate">
+                              Selected Bone: <code className="font-bold text-[#E0A83A] dark:text-[#E0A83A]">{manualBoneName}</code>
                             </span>
                             <select
                               value=""
@@ -2031,7 +2031,7 @@ export const AssetVaultModal: React.FC<{
                                 const role = e.target.value as RigBoneRole;
                                 if (role) updateBoneRole(role, manualBoneName);
                               }}
-                              className="px-2 py-1 rounded-lg bg-white dark:bg-[#1F2430] text-xs font-bold border border-slate-200/80 dark:border-white/[0.1]"
+                              className="px-2 py-1 rounded-lg bg-white dark:bg-[#1C352D] text-xs font-bold border border-slate-200/80 dark:border-white/[0.1]"
                             >
                               <option value="">Map to Role…</option>
                               {RIG_BONE_ROLES.map((r) => (
@@ -2052,7 +2052,7 @@ export const AssetVaultModal: React.FC<{
                           ] as const
                         ).map(([groupKey, groupTitle]) => (
                           <div key={groupKey} className="space-y-1.5">
-                            <div className="text-[11px] font-bold text-slate-500 dark:text-[#949BB0]">
+                            <div className="text-[11px] font-bold text-slate-500 dark:text-[#B0A894]">
                               {groupTitle}
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -2068,7 +2068,7 @@ export const AssetVaultModal: React.FC<{
                                       className={`flex items-center gap-1.5 p-1.5 rounded-xl border ${
                                         isTesting
                                           ? 'border-[#F59E0B] bg-[#F59E0B]/10'
-                                          : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E]'
+                                          : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#11241E]'
                                       }`}
                                     >
                                       <span className="w-28 shrink-0 text-[11px] font-semibold truncate px-1">
@@ -2077,7 +2077,7 @@ export const AssetVaultModal: React.FC<{
                                       <select
                                         value={assigned}
                                         onChange={(e) => updateBoneRole(role, e.target.value)}
-                                        className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-white dark:bg-[#1F2430] text-xs font-medium border border-slate-200/70 dark:border-white/[0.08]"
+                                        className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-white dark:bg-[#1C352D] text-xs font-medium border border-slate-200/70 dark:border-white/[0.08]"
                                       >
                                         <option value="">Unassigned</option>
                                         {boneNames.map((bn) => (
@@ -2094,7 +2094,7 @@ export const AssetVaultModal: React.FC<{
                                         className={`px-1.5 py-1 rounded-lg text-[11px] font-bold shrink-0 transition-colors disabled:opacity-35 ${
                                           isInverted
                                             ? 'bg-[#EF4444]/20 text-[#DC2626] dark:text-[#F87171]'
-                                            : 'bg-slate-200/60 dark:bg-[#232837] text-slate-500 dark:text-[#8E96AB] hover:text-slate-900 dark:hover:text-white'
+                                            : 'bg-slate-200/60 dark:bg-[#1F3C32] text-slate-500 dark:text-[#ABA28E] hover:text-slate-900 dark:hover:text-white'
                                         }`}
                                       >
                                         ±
@@ -2114,7 +2114,7 @@ export const AssetVaultModal: React.FC<{
                                         className={`px-2 py-1 rounded-lg text-[11px] font-bold shrink-0 transition-colors disabled:opacity-35 ${
                                           isTesting
                                             ? 'bg-[#F59E0B] text-slate-950'
-                                            : 'bg-slate-200/80 dark:bg-[#272D3D] text-slate-700 dark:text-[#D5DCF0] hover:bg-[#7C5CFF] hover:text-white'
+                                            : 'bg-slate-200/80 dark:bg-[#224237] text-slate-700 dark:text-[#EAE6DB] hover:bg-[#F2B84B] hover:text-white'
                                         }`}
                                       >
                                         {isTesting ? 'Stop' : 'Test'}
@@ -2132,7 +2132,7 @@ export const AssetVaultModal: React.FC<{
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
                               <FieldLabel text="Direct Bone Pose Tester" />
-                              <p className="text-[11px] text-slate-500 dark:text-[#949BB0] mt-0.5">
+                              <p className="text-[11px] text-slate-500 dark:text-[#B0A894] mt-0.5">
                                 Rotate any individual bone in the skeleton to verify it bends the mesh.
                               </p>
                             </div>
@@ -2143,7 +2143,7 @@ export const AssetVaultModal: React.FC<{
                                   setManualAngles({ rx: 0, ry: 0, rz: 0 });
                                   setTestOverride(null);
                                 }}
-                                className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold hover:bg-slate-200 dark:hover:bg-[#2A3142]"
+                                className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold hover:bg-slate-200 dark:hover:bg-[#24473B]"
                               >
                                 Exit Pose Test
                               </button>
@@ -2166,7 +2166,7 @@ export const AssetVaultModal: React.FC<{
                                   rzDeg: 0,
                                 });
                               }}
-                              className="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+                              className="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
                             >
                               {boneNames.map((bn) => (
                                 <option key={bn} value={bn}>
@@ -2188,7 +2188,7 @@ export const AssetVaultModal: React.FC<{
                                   });
                                 }
                               }}
-                              className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold"
+                              className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-xs font-semibold"
                             >
                               Zero Angles
                             </button>
@@ -2205,7 +2205,7 @@ export const AssetVaultModal: React.FC<{
                               <div key={axis} className="space-y-1">
                                 <div className="flex justify-between text-xs font-semibold">
                                   <span>{label}</span>
-                                  <span className="tabular-nums text-slate-500 dark:text-[#949BB0]">
+                                  <span className="tabular-nums text-slate-500 dark:text-[#B0A894]">
                                     {manualAngles[axis]}°
                                   </span>
                                 </div>
@@ -2228,7 +2228,7 @@ export const AssetVaultModal: React.FC<{
                                       rzDeg: next.rz,
                                     });
                                   }}
-                                  className="w-full accent-[#06B6D4]"
+                                  className="w-full accent-[#E0A83A]"
                                 />
                               </div>
                             ))}
@@ -2246,7 +2246,7 @@ export const AssetVaultModal: React.FC<{
                       <div className="space-y-1.5">
                         <div className="flex justify-between text-xs font-semibold">
                           <span>Default Scale</span>
-                          <span className="tabular-nums text-slate-500 dark:text-[#949BB0]">
+                          <span className="tabular-nums text-slate-500 dark:text-[#B0A894]">
                             {selectedAsset.defaultScale.toFixed(2)}×
                           </span>
                         </div>
@@ -2262,14 +2262,14 @@ export const AssetVaultModal: React.FC<{
                               defaultScale: Number(e.target.value),
                             })
                           }
-                          className="w-full accent-[#7C5CFF]"
+                          className="w-full accent-[#F2B84B]"
                         />
                       </div>
 
                       <div className="space-y-1.5">
                         <div className="flex justify-between text-xs font-semibold">
                           <span>Ground Height Offset</span>
-                          <span className="tabular-nums text-slate-500 dark:text-[#949BB0]">
+                          <span className="tabular-nums text-slate-500 dark:text-[#B0A894]">
                             {(
                               selectedAsset.groundOffset -
                               (cachedInfo?.baseGroundOffset ?? selectedAsset.groundOffset)
@@ -2296,13 +2296,13 @@ export const AssetVaultModal: React.FC<{
                               groundOffset: Number((base + delta).toFixed(3)),
                             });
                           }}
-                          className="w-full accent-[#7C5CFF]"
+                          className="w-full accent-[#F2B84B]"
                         />
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold text-slate-600 dark:text-[#A5AEC4]">
+                      <span className="text-xs font-semibold text-slate-600 dark:text-[#C4BBA5]">
                         Asset Category:
                       </span>
                       {CATEGORIES.map((c) => (
@@ -2317,8 +2317,8 @@ export const AssetVaultModal: React.FC<{
                           }
                           className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
                             selectedAsset.category === c.id
-                              ? 'bg-[#7C5CFF] text-white'
-                              : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#A5AEC4]'
+                              ? 'bg-[#F2B84B] text-[#0e1d18]'
+                              : 'bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#C4BBA5]'
                           }`}
                         >
                           {c.label}
@@ -2338,7 +2338,7 @@ export const AssetVaultModal: React.FC<{
                               );
                               flashAssigned(`Hero set to ${selectedAsset.name}`);
                             }}
-                            className="py-2.5 px-3 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                            className="py-2.5 px-3 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-bold inline-flex items-center justify-center gap-1.5"
                           >
                             <User size={14} />
                             <span>Use as Hero Model</span>
@@ -2355,7 +2355,7 @@ export const AssetVaultModal: React.FC<{
                                 );
                                 flashAssigned(`Assigned to ${store.currentEntity!.name}`);
                               }}
-                              className="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#272D3C] text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                              className="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#224137] text-xs font-bold inline-flex items-center justify-center gap-1.5"
                             >
                               <Sparkles size={14} className="text-[#F59E0B]" />
                               <span className="truncate">
@@ -2406,11 +2406,11 @@ export const AssetVaultModal: React.FC<{
               </>
             ) : (
               <div className="h-full min-h-[320px] flex flex-col items-center justify-center text-center px-6 py-12 space-y-2">
-                <div className="w-12 h-12 rounded-2xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center">
+                <div className="w-12 h-12 rounded-2xl bg-[#F2B84B]/15 text-[#F2B84B] flex items-center justify-center">
                   <Bone size={22} />
                 </div>
                 <div className="text-sm font-bold">Select or upload a 3D model</div>
-                <p className="text-xs text-slate-500 dark:text-[#949BB0] max-w-sm">
+                <p className="text-xs text-slate-500 dark:text-[#B0A894] max-w-sm">
                   Inspect bones visually, test walk/run/attack/limb animations, and adjust rigging
                   settings right before bringing your model into the game.
                 </p>

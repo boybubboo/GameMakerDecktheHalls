@@ -1996,6 +1996,12 @@ export function buildSurfaceCoatAndSpikes(
         partGeo = new THREE.CylinderGeometry(sRad * 0.25, sRad * 1.05, lenThis, 6);
       } else if (spikes.style === 'boneSpikes') {
         partGeo = new THREE.ConeGeometry(sRad * 1.28, lenThis, 7);
+      } else if (spikes.style === 'armoredPlates') {
+        partGeo = new THREE.ConeGeometry(sRad * 2.6, lenThis * 0.7, 4);
+        partGeo.scale(1, 1, 0.38);
+      } else if (spikes.style === 'maneTufts') {
+        partGeo = new THREE.ConeGeometry(sRad * 1.6, lenThis * 1.05, 8);
+        partGeo.scale(1, 1, 0.55);
       } else {
         // Porcupine quills: long slender banded needles
         partGeo = new THREE.ConeGeometry(sRad * 0.68, lenThis * 1.18, 6);

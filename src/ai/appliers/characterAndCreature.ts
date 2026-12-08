@@ -225,6 +225,9 @@ export function sanitizeCharacterMakerResult(
       'horseMuzzle',
       'bearBroad',
       'lizardSnout',
+      'dragonSnout',
+      'demonSnout',
+      'dinoSnout',
       'custom',
     ],
     base.muzzle?.preset ?? 'none'
@@ -325,7 +328,7 @@ export function sanitizeCharacterMakerResult(
       typeof rawSpikes.enabled === 'boolean' ? rawSpikes.enabled : baseSpikes.enabled,
     style: oneOf<CharacterSpikesStyle>(
       rawSpikes.style,
-      ['porcupineQuills', 'boneSpikes', 'dorsalFins', 'crystalSpines'],
+      ['porcupineQuills', 'boneSpikes', 'dorsalFins', 'crystalSpines', 'armoredPlates', 'maneTufts'],
       baseSpikes.style
     ),
     zone: oneOf<CharacterSpikesZone>(
@@ -622,6 +625,12 @@ export function sanitizeCharacterMakerResult(
         'spiky',
         'fluffy',
         'fin',
+        'club',
+        'stinger',
+        'shortStub',
+        'whip',
+        'bladeFin',
+        'twinFork',
       ],
       base.tailStyle
     ),
@@ -643,7 +652,17 @@ export function sanitizeCharacterMakerResult(
       : base.hornCount) as 0 | 1 | 2 | 4,
     hornStyle: oneOf<CharacterHornStyle>(
       raw.hornStyle,
-      ['straight', 'curvedBack', 'ramSpiral', 'devilSweep', 'antler'],
+      [
+        'straight',
+        'curvedBack',
+        'ramSpiral',
+        'devilSweep',
+        'antler',
+        'rhinoHorn',
+        'unicorn',
+        'crownSpikes',
+        'crystalCrown',
+      ],
       base.hornStyle
     ),
     hornColor: hexColor(raw.hornColor, base.hornColor),
@@ -660,6 +679,8 @@ export function sanitizeCharacterMakerResult(
         'fairy',
         'fairyButterfly',
         'angelFeather',
+        'wyvern',
+        'elementalEnergy',
       ],
       base.wingStyle
     ),

@@ -242,7 +242,7 @@ export const TemplateMinimapSVG: React.FC<{
   telemetry = null,
   selectedEntityID = null,
   interactive = false,
-  accentHex = '#7C5CFF',
+  accentHex = '#F2B84B',
   fogRevealPath = null,
   onSelectEntity,
   onMapClick,
@@ -321,7 +321,7 @@ export const TemplateMinimapSVG: React.FC<{
       {/* Environment Base Layer */}
       {env === 'openWorld' && (
         <>
-          <rect width="100" height="100" fill="#0B2239" />
+          <rect width="100" height="100" fill="#E0A83A" />
           <circle
             cx="50"
             cy="50"
@@ -354,7 +354,7 @@ export const TemplateMinimapSVG: React.FC<{
                     cy={wy}
                     rx={rx}
                     ry={ry}
-                    fill="#2B8CE6"
+                    fill="#E0A83A"
                     stroke="#93C5FD"
                     strokeOpacity="0.45"
                     strokeWidth="0.6"
@@ -378,7 +378,7 @@ export const TemplateMinimapSVG: React.FC<{
                 const [cx, cy] = toSvg(c.x, c.z);
                 return (
                   <g key={c.id}>
-                    <circle cx={cx} cy={cy} r="2.8" fill="#334155" stroke="#94A3B8" strokeWidth="0.7" />
+                    <circle cx={cx} cy={cy} r="2.8" fill="#2B5A4A" stroke="#B8AD94" strokeWidth="0.7" />
                     <circle cx={cx} cy={cy} r="1.1" fill="#F59E0B" />
                   </g>
                 );
@@ -393,8 +393,8 @@ export const TemplateMinimapSVG: React.FC<{
                   cy={lakeSvgY}
                   rx="7.5"
                   ry="5.5"
-                  fill="#2B8CE6"
-                  stroke="#7DD3FC"
+                  fill="#E0A83A"
+                  stroke="#F6D48A"
                   strokeOpacity="0.55"
                   strokeWidth="0.8"
                 />
@@ -402,7 +402,7 @@ export const TemplateMinimapSVG: React.FC<{
               <polyline
                 points={RIVER_POLYLINE}
                 fill="none"
-                stroke="#2B8CE6"
+                stroke="#E0A83A"
                 strokeWidth="3.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -429,7 +429,7 @@ export const TemplateMinimapSVG: React.FC<{
                   <polyline
                     points={DRIVING_LOOP_POLYLINE}
                     fill="none"
-                    stroke="#1E2430"
+                    stroke="#1B352D"
                     strokeWidth="4.6"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -437,7 +437,7 @@ export const TemplateMinimapSVG: React.FC<{
                   <polyline
                     points={DRIVING_LOOP_POLYLINE}
                     fill="none"
-                    stroke="#F8FAFC"
+                    stroke="#FBFBF9"
                     strokeOpacity="0.55"
                     strokeWidth="0.7"
                     strokeDasharray="2.4 2.4"
@@ -497,7 +497,7 @@ export const TemplateMinimapSVG: React.FC<{
                       {/* Mountain Cave arch + Pine Cottage + Tavern plaza */}
                       {terrainHasMainMountainCave(level.terrain) && (
                         <g>
-                          <circle cx={caveSvgX} cy={caveSvgY} r="3.8" fill="#334155" stroke="#94A3B8" strokeWidth="0.8" />
+                          <circle cx={caveSvgX} cy={caveSvgY} r="3.8" fill="#2B5A4A" stroke="#B8AD94" strokeWidth="0.8" />
                           <circle cx={caveSvgX} cy={caveSvgY} r="1.4" fill="#F59E0B" />
                         </g>
                       )}
@@ -523,7 +523,7 @@ export const TemplateMinimapSVG: React.FC<{
 
       {env === 'sideScroller' && (
         <>
-          <rect width="100" height="100" fill="#14233C" />
+          <rect width="100" height="100" fill="#183A2F" />
           <rect x="3" y="34" width="94" height="32" rx="4" fill="#2A4D3E" stroke="#7BA66D" strokeWidth="1.2" />
           <line x1="4" y1="50" x2="96" y2="50" stroke="#A3E635" strokeOpacity="0.35" strokeWidth="1" strokeDasharray="3 2" />
           {level.entities
@@ -536,7 +536,7 @@ export const TemplateMinimapSVG: React.FC<{
                 width="8"
                 height="3"
                 rx="1"
-                fill="#38BDF8"
+                fill="#E0A83A"
               />
             ))}
         </>
@@ -544,8 +544,8 @@ export const TemplateMinimapSVG: React.FC<{
 
       {env === 'dungeon' && (
         <>
-          <rect width="100" height="100" fill="#131620" />
-          <rect x="6" y="8" width="88" height="84" rx="5" fill="#181C27" stroke="#475569" strokeWidth="1.4" />
+          <rect width="100" height="100" fill="#12261F" />
+          <rect x="6" y="8" width="88" height="84" rx="5" fill="#162D25" stroke="#4D6358" strokeWidth="1.4" />
           {level.dungeonRooms && level.dungeonRooms.length > 0 && level.dungeonRooms.map((room) => {
             const rx1 = Math.max(6, Math.min(94, (room.minX / 76 + 0.5) * 100));
             const rx2 = Math.max(6, Math.min(94, (room.maxX / 76 + 0.5) * 100));
@@ -558,7 +558,7 @@ export const TemplateMinimapSVG: React.FC<{
                 ? '#3B1A24'
                 : room.role === 'treasure'
                 ? '#3A2E18'
-                : '#2A303C';
+                : '#254138';
             return (
               <rect
                 key={room.id}
@@ -569,7 +569,7 @@ export const TemplateMinimapSVG: React.FC<{
                 rx="1.2"
                 fill={roomFill}
                 fillOpacity="0.85"
-                stroke="#64748B"
+                stroke="#698678"
                 strokeOpacity="0.28"
                 strokeWidth="0.4"
               />
@@ -591,8 +591,8 @@ export const TemplateMinimapSVG: React.FC<{
                     width={Math.max(2, x2 - x1)}
                     height={Math.max(2, z2 - z1)}
                     rx={b.kind === 'caveRock' ? 2 : 0.8}
-                    fill={b.kind === 'pillar' ? '#475569' : '#131620'}
-                    stroke="#64748B"
+                    fill={b.kind === 'pillar' ? '#4D6358' : '#12261F'}
+                    stroke="#698678"
                     strokeOpacity="0.4"
                     strokeWidth="0.5"
                   />
@@ -600,12 +600,12 @@ export const TemplateMinimapSVG: React.FC<{
               })
           ) : (
             <>
-              <line x1="38" y1="8" x2="38" y2="33" stroke="#131620" strokeWidth="2.5" />
-              <line x1="38" y1="48" x2="38" y2="65" stroke="#131620" strokeWidth="2.5" />
-              <line x1="38" y1="81" x2="38" y2="92" stroke="#131620" strokeWidth="2.5" />
-              <line x1="71" y1="8" x2="71" y2="27" stroke="#131620" strokeWidth="2.5" />
-              <line x1="71" y1="43" x2="71" y2="61" stroke="#131620" strokeWidth="2.5" />
-              <line x1="71" y1="77" x2="71" y2="92" stroke="#131620" strokeWidth="2.5" />
+              <line x1="38" y1="8" x2="38" y2="33" stroke="#12261F" strokeWidth="2.5" />
+              <line x1="38" y1="48" x2="38" y2="65" stroke="#12261F" strokeWidth="2.5" />
+              <line x1="38" y1="81" x2="38" y2="92" stroke="#12261F" strokeWidth="2.5" />
+              <line x1="71" y1="8" x2="71" y2="27" stroke="#12261F" strokeWidth="2.5" />
+              <line x1="71" y1="43" x2="71" y2="61" stroke="#12261F" strokeWidth="2.5" />
+              <line x1="71" y1="77" x2="71" y2="92" stroke="#12261F" strokeWidth="2.5" />
             </>
           )}
         </>
@@ -613,19 +613,19 @@ export const TemplateMinimapSVG: React.FC<{
 
       {env === 'castle' && (
         <>
-          <rect width="100" height="100" fill="#2B3240" />
-          <rect x="6" y="7" width="88" height="86" rx="5" fill="#7D8490" stroke="#CBD5E1" strokeWidth="1.2" />
+          <rect width="100" height="100" fill="#25453B" />
+          <rect x="6" y="7" width="88" height="86" rx="5" fill="#7D8490" stroke="#E1DACB" strokeWidth="1.2" />
           <rect x="44" y="18" width="12" height="72" fill="#8D1D2C" opacity="0.85" />
-          <rect x="30" y="9" width="40" height="15" rx="2" fill="#64748B" stroke="#FACC15" strokeWidth="0.9" />
+          <rect x="30" y="9" width="40" height="15" rx="2" fill="#698678" stroke="#FACC15" strokeWidth="0.9" />
         </>
       )}
 
       {env === 'scifi' && (
         <>
           <rect width="100" height="100" fill="#09111E" />
-          <rect x="8" y="8" width="84" height="84" rx="8" fill="#162238" stroke="#38BDF8" strokeOpacity="0.65" strokeWidth="1.3" />
-          <line x1="50" y1="10" x2="50" y2="90" stroke="#38BDF8" strokeOpacity="0.2" strokeWidth="0.8" />
-          <line x1="10" y1="50" x2="90" y2="50" stroke="#38BDF8" strokeOpacity="0.2" strokeWidth="0.8" />
+          <rect x="8" y="8" width="84" height="84" rx="8" fill="#17392E" stroke="#E0A83A" strokeOpacity="0.65" strokeWidth="1.3" />
+          <line x1="50" y1="10" x2="50" y2="90" stroke="#E0A83A" strokeOpacity="0.2" strokeWidth="0.8" />
+          <line x1="10" y1="50" x2="90" y2="50" stroke="#E0A83A" strokeOpacity="0.2" strokeWidth="0.8" />
         </>
       )}
 
@@ -711,8 +711,8 @@ export const TemplateMinimapSVG: React.FC<{
                 cx={cx}
                 cy={cy}
                 r="2.7"
-                fill={isCleared ? '#20B46A' : isNext ? '#FACC15' : '#38BDF8'}
-                stroke="#0F172A"
+                fill={isCleared ? '#20B46A' : isNext ? '#FACC15' : '#E0A83A'}
+                stroke="#122C23"
                 strokeWidth="0.7"
               />
               <text
@@ -721,7 +721,7 @@ export const TemplateMinimapSVG: React.FC<{
                 textAnchor="middle"
                 fontSize="3.1"
                 fontWeight="800"
-                fill="#0F172A"
+                fill="#122C23"
               >
                 {cp.checkpointOrder ?? ''}
               </text>
@@ -736,7 +736,7 @@ export const TemplateMinimapSVG: React.FC<{
             cx={startPt.x * 100}
             cy={startPt.y * 100}
             r="2.6"
-            fill="#7C5CFF"
+            fill="#F2B84B"
             stroke="#FFFFFF"
             strokeWidth="0.7"
           />
@@ -779,10 +779,10 @@ export const TemplateMinimapSVG: React.FC<{
             }}
             className={onSelectEntity ? 'cursor-pointer' : ''}
           >
-            <circle cx="0" cy="0" r={isSel ? 5.2 : 4.2} fill="#38BDF8" fillOpacity="0.28" />
+            <circle cx="0" cy="0" r={isSel ? 5.2 : 4.2} fill="#E0A83A" fillOpacity="0.28" />
             <polygon
               points="0,-3.2 3.2,0 0,3.2 -3.2,0"
-              fill="#38BDF8"
+              fill="#E0A83A"
               stroke="#FFFFFF"
               strokeWidth={isSel ? 1.1 : 0.75}
             />
@@ -804,7 +804,7 @@ export const TemplateMinimapSVG: React.FC<{
             ? '#F2545B'
             : ent.kind === 'treasure' || ent.kind === 'key'
             ? '#FACC15'
-            : '#38BDF8';
+            : '#E0A83A';
         return (
           <circle
             key={ent.id}
@@ -856,7 +856,7 @@ export const TemplateMinimapSVG: React.FC<{
               cy={by}
               r={isSel ? 3.2 : 2.7}
               fill={isRecruited ? '#20B46A' : '#FACC15'}
-              stroke="#0F172A"
+              stroke="#122C23"
               strokeWidth="0.75"
             />
             <text
@@ -865,7 +865,7 @@ export const TemplateMinimapSVG: React.FC<{
               textAnchor="middle"
               fontSize="3.2"
               fontWeight="900"
-              fill="#0F172A"
+              fill="#122C23"
             >
               {b.name.charAt(0).toUpperCase()}
             </text>
@@ -878,7 +878,7 @@ export const TemplateMinimapSVG: React.FC<{
         <polyline
           points={trailPointsStr}
           fill="none"
-          stroke={isDriving ? '#38BDF8' : '#4ADE80'}
+          stroke={isDriving ? '#E0A83A' : '#4ADE80'}
           strokeWidth="1.2"
           strokeOpacity="0.65"
           strokeLinecap="round"
@@ -892,14 +892,14 @@ export const TemplateMinimapSVG: React.FC<{
           cx="0"
           cy="0"
           r="5.6"
-          fill={isDriving ? '#38BDF8' : '#20B46A'}
+          fill={isDriving ? '#E0A83A' : '#20B46A'}
           fillOpacity="0.24"
         />
         <polygon
           points="0,-4.4 3.2,3.4 0,1.7 -3.2,3.4"
           transform={`rotate(${headingDeg.toFixed(1)})`}
           fill="#FFFFFF"
-          stroke={isDriving ? '#0284C7' : '#15803D'}
+          stroke={isDriving ? '#E0A83A' : '#15803D'}
           strokeWidth="0.85"
           strokeLinejoin="round"
         />
@@ -1223,12 +1223,12 @@ export const PersistentMinimapHUD: React.FC<{ store: MakerStore }> = React.memo(
         }}
         title="Click to expand Minimap · Drag to move"
         style={customPosStyle}
-        className={`${dockClass} inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-[#11141D]/56 text-white border border-white/15 shadow-lg hover:bg-[#191E2B]/75 text-xs font-extrabold select-none touch-none ${
-          isDragging ? 'cursor-grabbing ring-2 ring-[#38BDF8]/60' : 'cursor-grab'
+        className={`${dockClass} inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-[#10231D]/56 text-white border border-white/15 shadow-lg hover:bg-[#173128]/75 text-xs font-extrabold select-none touch-none ${
+          isDragging ? 'cursor-grabbing ring-2 ring-[#E0A83A]/60' : 'cursor-grab'
         }`}
       >
         <GripVertical size={12} className="text-white/45 -ml-1 shrink-0" />
-        <MapIcon size={14} className="text-[#38BDF8]" />
+        <MapIcon size={14} className="text-[#E0A83A]" />
         <span>Minimap</span>
         <span className="text-[11px] font-semibold text-white/70 max-w-[140px] truncate">
           {zone}
@@ -1251,9 +1251,9 @@ export const PersistentMinimapHUD: React.FC<{ store: MakerStore }> = React.memo(
         containerRef.current = el;
       }}
       aria-label="Persistent Level Minimap HUD"
-      className={`${dockClass} rounded-2xl bg-[#11141D]/56 text-white border shadow-xl overflow-hidden ${
+      className={`${dockClass} rounded-2xl bg-[#10231D]/56 text-white border shadow-xl overflow-hidden ${
         isDragging
-          ? 'border-[#38BDF8]/65 ring-2 ring-[#38BDF8]/30 shadow-2xl'
+          ? 'border-[#E0A83A]/65 ring-2 ring-[#E0A83A]/30 shadow-2xl'
           : 'border-white/15 transition-[width,box-shadow]'
       }`}
       style={{ ...customPosStyle, width: mapBoxSize + 18 }}
@@ -1277,9 +1277,9 @@ export const PersistentMinimapHUD: React.FC<{ store: MakerStore }> = React.memo(
           ) : displayLevel.gameplayMode === 'buddies' ? (
             <Users size={12} className="text-[#FACC15] shrink-0" />
           ) : displayLevel.gameplayMode === 'driving' ? (
-            <Flag size={12} className="text-[#38BDF8] shrink-0" />
+            <Flag size={12} className="text-[#E0A83A] shrink-0" />
           ) : (
-            <Compass size={12} className="text-[#7C5CFF] shrink-0" />
+            <Compass size={12} className="text-[#F2B84B] shrink-0" />
           )}
           <span className="text-[11px] font-extrabold truncate">{modeLabel} Map</span>
         </div>
@@ -1332,8 +1332,8 @@ export const PersistentMinimapHUD: React.FC<{ store: MakerStore }> = React.memo(
                 }
               : undefined
           }
-          className={`rounded-xl overflow-hidden border border-white/15 bg-[#0B2239] shadow-inner mx-auto ${
-            isPlaying ? 'cursor-pointer hover:border-[#38BDF8]/70 transition-colors' : ''
+          className={`rounded-xl overflow-hidden border border-white/15 bg-[#E0A83A] shadow-inner mx-auto ${
+            isPlaying ? 'cursor-pointer hover:border-[#E0A83A]/70 transition-colors' : ''
           }`}
           style={{ width: mapBoxSize, height: mapBoxSize }}
           title={

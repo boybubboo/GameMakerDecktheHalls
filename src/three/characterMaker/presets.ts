@@ -1,6 +1,8 @@
 import type {
   CharacterMakerDoc,
   CharacterPresetId,
+  CharacterMuzzlePresetId,
+  CharacterSpikesConfig,
 } from '../../types/maker';
 import { getSavedCharacterSpeciesDefault } from '../../utils/defaultCharacterPresets';
 import type { CharacterPresetInfo } from './types';
@@ -1475,7 +1477,93 @@ export const CHARACTER_PRESETS: CharacterPresetInfo[] = [
       };
     },
   },
+  ...buildSdfMonsterPresets(),
 ];
+
+interface SdfMonsterSpec {
+  id: CharacterPresetId;
+  name: string;
+  subtitle: string;
+  body: string;
+  belly: string;
+  accent: string;
+  eye: string;
+  wing: string;
+  scale: number;
+  muzzle: CharacterMuzzlePresetId;
+  ear: CharacterMakerDoc['earStyle'];
+  hornStyle: CharacterMakerDoc['hornStyle'];
+  hornCount: CharacterMakerDoc['hornCount'];
+  hornColor: string;
+  wingStyle: CharacterMakerDoc['wingStyle'];
+  tail: CharacterMakerDoc['tailStyle'];
+  hand: CharacterMakerDoc['handStyle'];
+  foot: CharacterMakerDoc['footStyle'];
+  extraLegs: boolean;
+  extraArms: boolean;
+  spikes?: CharacterSpikesConfig['style'];
+  bulk: number;
+}
+
+function buildSdfMonsterPresets(): CharacterPresetInfo[] {
+  const specs: SdfMonsterSpec[] = [
+    { id: 'monsterTimberWolf', name: 'Timber Wolf', subtitle: 'Swift woodland runner with a bushy tail', body: '#6B7280', belly: '#E5E7EB', accent: '#374151', eye: '#FBBF24', wing: '#4B5563', scale: 1.0, muzzle: 'dogSnout', ear: 'animalPerk', hornStyle: 'straight', hornCount: 0, hornColor: '#E7E5E4', wingStyle: 'none', tail: 'dogTail', hand: 'paw', foot: 'paw', extraLegs: false, extraArms: false, bulk: 1.0 },
+    { id: 'monsterRedFox', name: 'Red Fox', subtitle: 'Nimble forest critter with a brush tail', body: '#D95F28', belly: '#FFF3E0', accent: '#2B211B', eye: '#F59E0B', wing: '#D95F28', scale: 0.88, muzzle: 'foxTaper', ear: 'catFoxTriangle', hornStyle: 'straight', hornCount: 0, hornColor: '#E7E5E4', wingStyle: 'none', tail: 'foxBrush', hand: 'paw', foot: 'paw', extraLegs: false, extraArms: false, bulk: 0.9 },
+    { id: 'monsterForestStag', name: 'Forest Stag', subtitle: 'Tall antlered guardian of the woods', body: '#8B5A3C', belly: '#EADBC8', accent: '#F3E5AB', eye: '#38BDF8', wing: '#8B5A3C', scale: 1.15, muzzle: 'horseMuzzle', ear: 'horsePerked', hornStyle: 'antler', hornCount: 2, hornColor: '#F3E5AB', wingStyle: 'none', tail: 'smooth', hand: 'hoof', foot: 'hoof', extraLegs: false, extraArms: false, bulk: 1.0 },
+    { id: 'monsterGrizzly', name: 'Grizzly Bear', subtitle: 'Heavy woodland bruiser with broad shoulders', body: '#6D442B', belly: '#B98E68', accent: '#3B2314', eye: '#FDE047', wing: '#6D442B', scale: 1.2, muzzle: 'bearBroad', ear: 'squirrelRound', hornStyle: 'straight', hornCount: 0, hornColor: '#E7E5E4', wingStyle: 'none', tail: 'smooth', hand: 'claw', foot: 'paw', extraLegs: false, extraArms: false, bulk: 1.35 },
+    { id: 'monsterTwinDragon', name: 'Two-Headed Dragon', subtitle: 'Winged drake with twin horns and a spiked tail', body: '#B91C1C', belly: '#FBBF24', accent: '#450A0A', eye: '#FEF08A', wing: '#EA580C', scale: 1.25, muzzle: 'dragonSnout', ear: 'fin', hornStyle: 'curvedBack', hornCount: 2, hornColor: '#FDE68A', wingStyle: 'wyvern', tail: 'dragonTail', hand: 'claw', foot: 'claw', extraLegs: true, extraArms: false, spikes: 'boneSpikes', bulk: 1.2 },
+    { id: 'monsterHydra', name: 'Three-Headed Hydra', subtitle: 'Armored swamp monster with a crown of spikes', body: '#0F766E', belly: '#99F6E4', accent: '#F59E0B', eye: '#FB7185', wing: '#14B8A6', scale: 1.3, muzzle: 'lizardSnout', ear: 'fin', hornStyle: 'crownSpikes', hornCount: 4, hornColor: '#F59E0B', wingStyle: 'none', tail: 'dragonTail', hand: 'claw', foot: 'claw', extraLegs: true, extraArms: false, spikes: 'armoredPlates', bulk: 1.3 },
+    { id: 'monsterManticore', name: 'Winged Manticore', subtitle: 'Horned lion-beast with wings and a stinger tail', body: '#9333EA', belly: '#FDE68A', accent: '#F59E0B', eye: '#38BDF8', wing: '#EC4899', scale: 1.2, muzzle: 'demonSnout', ear: 'bat', hornStyle: 'ramSpiral', hornCount: 2, hornColor: '#FDE68A', wingStyle: 'feather', tail: 'lionTail', hand: 'claw', foot: 'paw', extraLegs: false, extraArms: false, spikes: 'maneTufts', bulk: 1.15 },
+    { id: 'monsterShadowHound', name: 'Six-Legged Shadow Hound', subtitle: 'Spiked prowler with three pairs of legs', body: '#312E81', belly: '#818CF8', accent: '#C084FC', eye: '#22D3EE', wing: '#4F46E5', scale: 1.1, muzzle: 'dogSnout', ear: 'animalPerk', hornStyle: 'devilSweep', hornCount: 2, hornColor: '#C084FC', wingStyle: 'none', tail: 'dogTail', hand: 'paw', foot: 'claw', extraLegs: true, extraArms: true, spikes: 'crystalSpines', bulk: 1.1 },
+    { id: 'monsterCaveWeaver', name: '8-Legged Cave Weaver', subtitle: 'Arachnid monster with four pairs of limbs', body: '#1F2937', belly: '#6D28D9', accent: '#A855F7', eye: '#F43F5E', wing: '#38BDF8', scale: 1.1, muzzle: 'none', ear: 'antennae', hornStyle: 'straight', hornCount: 0, hornColor: '#A855F7', wingStyle: 'fairyButterfly', tail: 'bulbTip', hand: 'claw', foot: 'claw', extraLegs: true, extraArms: true, spikes: 'boneSpikes', bulk: 1.05 },
+  ];
+
+  return specs.map((s): CharacterPresetInfo => ({
+    id: s.id,
+    name: s.name,
+    subtitle: s.subtitle,
+    accentHex: s.body,
+    group: 'hero',
+    category: 'creatures',
+    build: () => {
+      const base = createDefaultCharacterDoc();
+      const limb = { ...base.extraLegProfile, color: s.body };
+      return {
+        ...base,
+        presetId: s.id,
+        ...makeStorybookPearBody(base, s.body, s.belly, s.body, s.scale * s.bulk),
+        extremityTipColor: s.accent,
+        muzzle: createMuzzlePreset(s.muzzle, s.belly),
+        snoutColor: s.belly,
+        earStyle: s.ear,
+        earColor: s.body,
+        hornStyle: s.hornStyle,
+        hornCount: s.hornCount,
+        hornColor: s.hornColor,
+        hornLength: 0.26,
+        hornThickness: 0.045,
+        wingStyle: s.wingStyle,
+        wingSpan: 0.8,
+        wingTilt: 0.3,
+        wingColor: s.wing,
+        wingTipColor: s.accent,
+        tailStyle: s.tail,
+        handStyle: s.hand,
+        footStyle: s.foot,
+        irisColor: s.eye,
+        eyeSize: 0.05,
+        mouthTeethStyle: 'canine',
+        extraLegsEnabled: s.extraLegs,
+        extraLegProfile: limb,
+        extraArmsEnabled: s.extraArms,
+        extraArmProfile: { ...base.extraArmProfile, color: s.body },
+        spikes: s.spikes
+          ? { enabled: true, style: s.spikes, zone: 'spine', density: 1, length: 0.16, thickness: 1, sweepDeg: 30, color: s.accent, tipColor: s.belly }
+          : base.spikes,
+      };
+    },
+  }));
+}
 
 export function createCharacterPresetDoc(id: CharacterPresetId): CharacterMakerDoc {
   const saved = getSavedCharacterSpeciesDefault(id);

@@ -2927,16 +2927,16 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   return (
     <div className="h-full w-full flex flex-col bg-[#F4F5F8] dark:bg-[#0F1117] overflow-hidden">
       {/* TOP MOTION STUDIO HEADER BAR */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 bg-white dark:bg-[#171A23] border-b border-slate-200/80 dark:border-white/[0.08]">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 bg-white dark:bg-[#16302A] border-b border-slate-200/80 dark:border-white/[0.08]">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <div className="flex items-center gap-2 pr-2 border-r border-slate-200/80 dark:border-white/[0.08]">
-            <Film size={16} className="text-[#7C5CFF] shrink-0" />
+            <Film size={16} className="text-[#F2B84B] shrink-0" />
             <span className="text-sm font-black tracking-tight whitespace-nowrap">
               Motion Maker
             </span>
           </div>
 
-          <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08]">
+          <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-[#1E3A31] border border-slate-200/80 dark:border-white/[0.08]">
             {selectedAsset && (
               <button
                 type="button"
@@ -2946,8 +2946,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 }}
                 className={`px-2.5 py-1 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                   studioMode === 'gait'
-                    ? 'bg-[#7C5CFF] text-white shadow-sm'
-                    : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#F2B84B] text-white shadow-sm'
+                    : 'text-slate-600 dark:text-[#B8BCA8] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <SlidersHorizontal size={12} />
@@ -2959,8 +2959,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               onClick={() => setStudioMode('pose')}
               className={`px-2.5 py-1 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                 studioMode === 'pose'
-                  ? 'bg-[#7C5CFF] text-white shadow-sm'
-                  : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#F2B84B] text-white shadow-sm'
+                  : 'text-slate-600 dark:text-[#B8BCA8] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <KeyRound size={12} />
@@ -2983,8 +2983,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               }}
               className={`px-2.5 py-1 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                 studioMode === 'chain'
-                  ? 'bg-[#06B6D4] text-slate-950 shadow-sm'
-                  : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#46A074] text-slate-950 shadow-sm'
+                  : 'text-slate-600 dark:text-[#B8BCA8] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Link2 size={12} />
@@ -2999,7 +2999,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               className={`px-2.5 py-1 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                 studioMode === 'actions'
                   ? 'bg-[#F59E0B] text-white shadow-sm'
-                  : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                  : 'text-slate-600 dark:text-[#B8BCA8] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Zap size={12} />
@@ -3013,7 +3013,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               onClick={handleStartNewBlankAnimation}
               title="Start new clear animation (3.0s default, keeps current character)"
               aria-label="Start new clear animation"
-              className="p-1.5 rounded-lg bg-[#7C5CFF] hover:bg-[#6A48F5] text-white inline-flex items-center justify-center shadow-sm transition-colors shrink-0"
+              className="p-1.5 rounded-lg bg-[#F2B84B] hover:bg-[#E0A83A] text-[#0E1D18] inline-flex items-center justify-center shadow-sm transition-colors shrink-0"
             >
               <Plus size={15} />
             </button>
@@ -3026,7 +3026,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               onChange={(e) => setDraft((prev) => ({ ...prev, name: e.target.value }))}
               aria-label="Custom move name"
               placeholder="Variation name"
-              className="w-40 sm:w-48 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+              className="w-40 sm:w-48 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
             />
           )}
 
@@ -3040,7 +3040,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
         <div className="flex flex-wrap items-center gap-1.5">
           {studioMode === 'actions' ? (
-            <span className="text-xs font-bold text-slate-500 dark:text-[#949BB0] tabular-nums">
+            <span className="text-xs font-bold text-slate-500 dark:text-[#A9AE9A] tabular-nums">
               {store.currentProject?.enabledActions.length ?? 0} hero moves enabled
             </span>
           ) : hasRig && studioMode === 'chain' ? (
@@ -3048,7 +3048,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               <button
                 type="button"
                 onClick={() => setMotionBrowserOpen(true)}
-                className="px-2.5 py-1.5 rounded-lg bg-[#7C5CFF] hover:bg-[#6A48F5] text-white font-extrabold text-xs inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                className="px-2.5 py-1.5 rounded-lg bg-[#F2B84B] hover:bg-[#E0A83A] text-[#0E1D18] font-extrabold text-xs inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
               >
                 <LayoutGrid size={12} />
                 <span>Motion Browser</span>
@@ -3064,7 +3064,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               <button
                 type="button"
                 onClick={handleAutoSmoothAllSeams}
-                className="px-3 py-1.5 rounded-lg bg-[#06B6D4] hover:bg-[#0891B2] text-slate-950 font-extrabold text-xs inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-[#46A074] hover:bg-[#2F8A5F] text-slate-950 font-extrabold text-xs inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
               >
                 <Wand2 size={12} />
                 <span>Auto-Smooth Seams</span>
@@ -3080,7 +3080,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     BUILT_IN_LOGIC_CHAINS[0];
                   handleLoadChainPreset(orig);
                 }}
-                className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+                className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap"
               >
                 <RotateCcw size={12} />
                 <span>Reset Chain</span>
@@ -3094,7 +3094,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                   gaitDirty
                     ? 'bg-[#20B46A] hover:bg-[#1A9E5C] text-white'
-                    : 'bg-[#7C5CFF] hover:bg-[#6A48F5] text-white'
+                    : 'bg-[#F2B84B] hover:bg-[#E0A83A] text-white'
                 }`}
               >
                 <Star size={12} className="fill-current" />
@@ -3105,7 +3105,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               <button
                 type="button"
                 onClick={handleResetSlotGait}
-                className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+                className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap"
               >
                 <RotateCcw size={12} />
                 <span>Reset</span>
@@ -3119,8 +3119,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 title="Compare built-in original sequence side-by-side in preview against your variation"
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                   compareOriginal
-                    ? 'bg-[#06B6D4] text-slate-950'
-                    : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] hover:bg-slate-200 dark:hover:bg-[#2A3142]'
+                    ? 'bg-[#46A074] text-slate-950'
+                    : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
                 }`}
               >
                 <GitCompare size={13} />
@@ -3131,7 +3131,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 <button
                   type="button"
                   onClick={handleSaveOverwrite}
-                  className="px-3 py-1.5 rounded-lg bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  className="px-3 py-1.5 rounded-lg bg-[#F2B84B] hover:bg-[#E0A83A] text-[#0E1D18] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                 >
                   <Save size={13} />
                   <span>Save</span>
@@ -3143,8 +3143,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 onClick={handleSaveAsNew}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                   savedPresetId
-                    ? 'bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-slate-900 dark:text-white'
-                    : 'bg-[#7C5CFF] hover:bg-[#6A48F5] text-white'
+                    ? 'bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-slate-900 dark:text-white'
+                    : 'bg-[#F2B84B] hover:bg-[#E0A83A] text-white'
                 }`}
               >
                 <Plus size={13} />
@@ -3175,7 +3175,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 type="button"
                 onClick={() => requestOpenContextualAiModal('motion')}
                 title="AI Motion Generator"
-                className="px-2.5 py-1.5 rounded-lg bg-[#7C5CFF]/15 hover:bg-[#7C5CFF]/25 text-[#7C5CFF] dark:text-[#C4B5FD] border border-[#7C5CFF]/30 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                className="px-2.5 py-1.5 rounded-lg bg-[#F2B84B]/15 hover:bg-[#F2B84B]/25 text-[#F2B84B] dark:text-[#F7D98B] border border-[#F2B84B]/30 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
               >
                 <Wand2 size={12} />
                 <Sparkles size={10} className="text-[#F59E0B]" />
@@ -3187,7 +3187,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 disabled={boneNames.length === 0}
                 onClick={() => handleCaptureSavedPose('')}
                 title="Capture the current joint positions as a reusable thumbnail in Saved Poses"
-                className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-[#7C5CFF] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors disabled:opacity-40"
+                className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] hover:bg-[#F2B84B] hover:text-[#0E1D18] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors disabled:opacity-40"
               >
                 <Camera size={12} />
                 <span>Pose</span>
@@ -3203,7 +3203,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     type="button"
                     onClick={() => setMotionBrowserOpen(true)}
                     title="Browse categorized motions with animated thumbnails, bulk Mixamo import, and saved sequences"
-                    className="px-2.5 py-1.5 rounded-lg bg-[#06B6D4]/15 hover:bg-[#06B6D4]/25 text-[#0891B2] dark:text-[#22D3EE] border border-[#06B6D4]/30 text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap"
+                    className="px-2.5 py-1.5 rounded-lg bg-[#46A074]/15 hover:bg-[#46A074]/25 text-[#2F8A5F] dark:text-[#6FB892] border border-[#46A074]/30 text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <LayoutGrid size={12} />
                     <span>Motion Browser</span>
@@ -3215,7 +3215,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       setMixamoModalOpen(true);
                     }}
                     title="Import one or many Mixamo .fbx / .glb clips into your universal motion library"
-                    className="px-2.5 py-1.5 rounded-lg bg-[#7C5CFF]/12 hover:bg-[#7C5CFF]/22 text-[#7C5CFF] dark:text-[#C4B5FD] border border-[#7C5CFF]/25 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
+                    className="px-2.5 py-1.5 rounded-lg bg-[#F2B84B]/12 hover:bg-[#F2B84B]/22 text-[#F2B84B] dark:text-[#F7D98B] border border-[#F2B84B]/25 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <Film size={12} />
                     <span>Mixamo Import</span>
@@ -3236,9 +3236,9 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 type="button"
                 disabled={uploading}
                 onClick={() => fileInputRef.current?.click()}
-                className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+                className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
               >
-                <Upload size={12} className="text-[#7C5CFF]" />
+                <Upload size={12} className="text-[#F2B84B]" />
                 <span>{uploading ? 'Loading…' : 'Import GLB'}</span>
               </button>
             </>
@@ -3249,7 +3249,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       {studioMode === 'actions' ? (
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
           {aiPanelState.isOpen && (
-            <aside className="w-full lg:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] overflow-hidden flex flex-col">
+            <aside className="w-full lg:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#16302A] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] overflow-hidden flex flex-col">
               <ContextualAiPanel
                 store={store}
                 initialContext={aiPanelState.preferredContext}
@@ -3265,11 +3265,11 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       ) : !selectedActor || !effectiveRig ? (
         <div className="flex-1 min-h-0 flex flex-col items-center justify-center p-6 text-center">
           <div className="max-w-md space-y-4">
-            <div className="mx-auto w-14 h-14 rounded-2xl bg-[#7C5CFF]/15 text-[#7C5CFF] flex items-center justify-center">
+            <div className="mx-auto w-14 h-14 rounded-2xl bg-[#F2B84B]/15 text-[#F2B84B] flex items-center justify-center">
               <Film size={26} />
             </div>
             <h2 className="text-xl font-black tracking-tight">Universal Motion Studio</h2>
-            <p className="text-sm text-slate-600 dark:text-[#949BB0]">
+            <p className="text-sm text-slate-600 dark:text-[#A9AE9A]">
               Load premade animations for Heroes, NPCs, Buddy Partners, and Dragons/Bosses or import a .glb model.
             </p>
             {uploadErr && (
@@ -3285,7 +3285,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden maker-scroll">
         {/* LEFT SIDEBAR: AI CREATOR OR ACTOR PICKER + REVEALED MOVES + SAVED POSES */}
         {aiPanelState.isOpen ? (
-          <aside className="w-full lg:w-72 xl:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] overflow-hidden flex flex-col">
+          <aside className="w-full lg:w-72 xl:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#16302A] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] overflow-hidden flex flex-col">
             <ContextualAiPanel
               store={store}
               initialContext={aiPanelState.preferredContext}
@@ -3294,10 +3294,10 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             />
           </aside>
         ) : (
-        <aside className="w-full lg:w-72 xl:w-80 shrink-0 lg:h-full lg:overflow-y-auto maker-scroll bg-white dark:bg-[#171A23] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] p-3.5 space-y-3.5">
+        <aside className="w-full lg:w-72 xl:w-80 shrink-0 lg:h-full lg:overflow-y-auto maker-scroll bg-white dark:bg-[#16302A] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] p-3.5 space-y-3.5">
           {/* Category Filter Tabs + Character Picker */}
           <div className="space-y-2">
-            <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.08]">
+            <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0E1D18] border border-slate-200/70 dark:border-white/[0.08]">
               {CATEGORY_TABS.map((cat) => (
                 <button
                   key={cat.id}
@@ -3314,8 +3314,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   }}
                   className={`px-2 py-1 rounded-lg text-[10px] font-extrabold transition-colors whitespace-nowrap shrink-0 ${
                     categoryFilter === cat.id
-                      ? 'bg-[#7C5CFF] text-white'
-                      : 'text-slate-600 dark:text-[#949BB0] hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-[#F2B84B] text-white'
+                      : 'text-slate-600 dark:text-[#A9AE9A] hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {cat.label}
@@ -3323,7 +3323,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               ))}
             </div>
 
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.08] space-y-1">
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1D18] border border-slate-200/70 dark:border-white/[0.08] space-y-1">
               <select
                 value={selectedActor.id}
                 onChange={(e) => {
@@ -3340,18 +3340,18 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 className="w-full bg-transparent text-xs font-extrabold focus:outline-none cursor-pointer text-slate-900 dark:text-white"
               >
                 {filteredActors.map((act) => (
-                  <option key={act.id} value={act.id} className="bg-white dark:bg-[#171A23]">
+                  <option key={act.id} value={act.id} className="bg-white dark:bg-[#16302A]">
                     {act.label}
                   </option>
                 ))}
               </select>
-              <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-[#949BB0] tabular-nums">
+              <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-[#A9AE9A] tabular-nums">
                 <span className="truncate">{selectedActor.subtitle || selectedActor.category}</span>
                 {selectedAsset && (
                   <button
                     type="button"
                     onClick={() => store.setShowingAssetVault(true)}
-                    className="text-[#7C5CFF] font-bold hover:underline shrink-0"
+                    className="text-[#F2B84B] font-bold hover:underline shrink-0"
                   >
                     Rig
                   </button>
@@ -3363,8 +3363,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           {studioMode === 'chain' ? (
             <div className="space-y-4">
               {/* Save Sequence Metadata */}
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.08] space-y-2">
-                <div className="text-[11px] font-bold text-slate-500 dark:text-[#949BB0]">
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1D18] border border-slate-200/70 dark:border-white/[0.08] space-y-2">
+                <div className="text-[11px] font-bold text-slate-500 dark:text-[#A9AE9A]">
                   Sequence Name &amp; Category
                 </div>
                 <input
@@ -3372,14 +3372,14 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   value={chainSequenceName}
                   onChange={(e) => setChainSequenceName(e.target.value)}
                   placeholder="e.g. Tavern Drink & Wave"
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1E3A31] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
                 />
                 <div className="flex items-center gap-1.5">
                   <select
                     value={chainSequenceCategory}
                     onChange={(e) => setChainSequenceCategory(e.target.value as MotionLibraryCategory)}
                     aria-label="Sequence category"
-                    className="flex-1 px-2 py-1.5 rounded-lg bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold"
+                    className="flex-1 px-2 py-1.5 rounded-lg bg-white dark:bg-[#1E3A31] border border-slate-200/80 dark:border-white/[0.08] text-xs font-semibold"
                   >
                     {MOTION_LIBRARY_CATEGORIES.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -3401,7 +3401,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               {/* Saved Custom Motion Sequences */}
               {(store.currentProject?.motionSequences ?? []).length > 0 && (
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-[#949BB0]">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-[#A9AE9A]">
                     <span>Saved Sequences ({(store.currentProject?.motionSequences ?? []).length})</span>
                     <span className="text-[10px] text-[#20B46A]">Logic Ready</span>
                   </div>
@@ -3414,7 +3414,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           className={`p-2 rounded-xl border transition-colors flex items-start justify-between gap-1.5 ${
                             active
                               ? 'border-[#20B46A] bg-[#20B46A]/10'
-                              : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E]'
+                              : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#0E1D18]'
                           }`}
                         >
                           <button
@@ -3425,7 +3425,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             <div className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
                               {seq.name}
                             </div>
-                            <div className="text-[10px] text-slate-500 dark:text-[#949BB0] truncate">
+                            <div className="text-[10px] text-slate-500 dark:text-[#A9AE9A] truncate">
                               {seq.steps.length} steps · {seq.category}
                             </div>
                           </button>
@@ -3449,9 +3449,9 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
               {/* Built-in Chained Logic Presets */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-[#949BB0]">
+                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-[#A9AE9A]">
                   <span>Chained Logic Presets ({BUILT_IN_LOGIC_CHAINS.length})</span>
-                  <span className="text-[10px] text-[#06B6D4]">Load Sequence</span>
+                  <span className="text-[10px] text-[#46A074]">Load Sequence</span>
                 </div>
                 <div className="space-y-1.5 max-h-44 overflow-y-auto maker-scroll pr-0.5">
                   {BUILT_IN_LOGIC_CHAINS.map((preset) => {
@@ -3463,19 +3463,19 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         onClick={() => handleLoadChainPreset(preset)}
                         className={`w-full text-left p-2.5 rounded-xl border transition-colors ${
                           active
-                            ? 'border-[#06B6D4] bg-[#06B6D4]/12'
-                            : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E] hover:border-[#06B6D4]/50'
+                            ? 'border-[#46A074] bg-[#46A074]/12'
+                            : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#0E1D18] hover:border-[#46A074]/50'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
                             {preset.name}
                           </span>
-                          <span className="text-[10px] font-bold text-[#0891B2] dark:text-[#22D3EE] shrink-0">
+                          <span className="text-[10px] font-bold text-[#2F8A5F] dark:text-[#6FB892] shrink-0">
                             {preset.steps.length} steps
                           </span>
                         </div>
-                        <p className="mt-1 text-[10px] text-slate-500 dark:text-[#949BB0] leading-snug line-clamp-2">
+                        <p className="mt-1 text-[10px] text-slate-500 dark:text-[#A9AE9A] leading-snug line-clamp-2">
                           {preset.description}
                         </p>
                       </button>
@@ -3486,7 +3486,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
               {/* Active Chain Step Builder */}
               <div className="space-y-2 pt-3 border-t border-slate-200/70 dark:border-white/[0.08]">
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-[#949BB0]">
+                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-[#A9AE9A]">
                   <span>Active Chain Sequence ({chainSteps.length})</span>
                   <span className="text-[10px] tabular-nums">{chainTotalDuration.toFixed(1)}s loop</span>
                 </div>
@@ -3498,8 +3498,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         key={step.id}
                         className={`p-2 rounded-xl border transition-colors ${
                           isCur
-                            ? 'border-[#06B6D4] bg-[#06B6D4]/12'
-                            : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E]'
+                            ? 'border-[#46A074] bg-[#46A074]/12'
+                            : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#0E1D18]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1.5">
@@ -3512,8 +3512,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               <span
                                 className={`w-4 h-4 rounded-md text-[10px] font-black inline-flex items-center justify-center shrink-0 ${
                                   isCur
-                                    ? 'bg-[#06B6D4] text-slate-950'
-                                    : 'bg-slate-200 dark:bg-[#1F2430] text-slate-600 dark:text-[#A5AEC4]'
+                                    ? 'bg-[#46A074] text-slate-950'
+                                    : 'bg-slate-200 dark:bg-[#1E3A31] text-slate-600 dark:text-[#B8BCA8]'
                                 }`}
                               >
                                 {idx + 1}
@@ -3522,7 +3522,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 {step.label}
                               </span>
                             </div>
-                            <div className="mt-0.5 pl-5 text-[10px] text-slate-500 dark:text-[#949BB0] tabular-nums truncate">
+                            <div className="mt-0.5 pl-5 text-[10px] text-slate-500 dark:text-[#A9AE9A] tabular-nums truncate">
                               {step.slot} · {step.durationSec.toFixed(1)}s · blend{' '}
                               {step.transitionBlendSec.toFixed(2)}s
                               {step.waveOverlay ? ' · free wave' : ''}
@@ -3568,7 +3568,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     value={addChainSlot}
                     onChange={(e) => setAddChainSlot(e.target.value as CustomClipSlot)}
                     aria-label="Choose motion slot to append to chain"
-                    className="flex-1 min-w-0 px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] text-xs font-semibold"
+                    className="flex-1 min-w-0 px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] border border-slate-200/70 dark:border-white/[0.08] text-xs font-semibold"
                   >
                     {SLOT_OPTIONS.map((opt) => (
                       <option key={opt.slot} value={opt.slot}>
@@ -3579,7 +3579,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   <button
                     type="button"
                     onClick={() => handleAddChainStep(addChainSlot)}
-                    className="px-2.5 py-1.5 rounded-lg bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                    className="px-2.5 py-1.5 rounded-lg bg-[#F2B84B] hover:bg-[#E0A83A] text-[#0E1D18] text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                   >
                     <Plus size={12} />
                     <span>Add</span>
@@ -3592,7 +3592,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       value={addChainPresetId}
                       onChange={(e) => setAddChainPresetId(e.target.value)}
                       aria-label="Choose Mixamo or custom library motion to append to chain"
-                      className="flex-1 min-w-0 px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] text-xs font-semibold"
+                      className="flex-1 min-w-0 px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] border border-slate-200/70 dark:border-white/[0.08] text-xs font-semibold"
                     >
                       <option value="">Pick Library / Mixamo motion…</option>
                       {(store.currentProject?.customMotionLibrary ?? []).map((p) => (
@@ -3610,7 +3610,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         );
                         if (found) handleAddPresetToChain(found);
                       }}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#06B6D4] hover:bg-[#0891B2] disabled:opacity-40 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#46A074] hover:bg-[#2F8A5F] disabled:opacity-40 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                     >
                       <Plus size={12} />
                       <span>Clip</span>
@@ -3622,14 +3622,14 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           ) : (
           <>
           {/* Sidebar Mode Tabs: Moves & Presets | Saved Poses */}
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.08]">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0E1D18] border border-slate-200/70 dark:border-white/[0.08]">
             <button
               type="button"
               onClick={() => setLeftSidebarTab('library')}
               className={`py-1.5 px-2 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                 leftSidebarTab === 'library'
-                  ? 'bg-[#7C5CFF] text-white shadow-sm'
-                  : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#F2B84B] text-white shadow-sm'
+                  : 'text-slate-600 dark:text-[#B8BCA8] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Film size={12} />
@@ -3640,8 +3640,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               onClick={() => setLeftSidebarTab('poses')}
               className={`py-1.5 px-2 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                 leftSidebarTab === 'poses'
-                  ? 'bg-[#7C5CFF] text-white shadow-sm'
-                  : 'text-slate-600 dark:text-[#A5AEC4] hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#F2B84B] text-white shadow-sm'
+                  : 'text-slate-600 dark:text-[#B8BCA8] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Bookmark size={12} />
@@ -3666,7 +3666,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             <div className="space-y-4">
               {/* Built-In Procedural Templates */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-[#949BB0]">
+                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-[#A9AE9A]">
                   <span>Built-In Templates ({revealedSlots.length})</span>
                   <span className="text-[10px]">Base · Reset / Edit</span>
                 </div>
@@ -3682,8 +3682,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         key={meta.slot}
                         className={`p-2 rounded-xl border transition-colors ${
                           active
-                            ? 'border-[#7C5CFF] bg-[#7C5CFF]/10'
-                            : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E]'
+                            ? 'border-[#F2B84B] bg-[#F2B84B]/10'
+                            : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#0E1D18]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1.5">
@@ -3691,7 +3691,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             <div className="text-xs font-extrabold truncate text-slate-900 dark:text-white">
                               {meta.label}
                             </div>
-                            <div className="text-[10px] text-slate-500 dark:text-[#949BB0] tabular-nums truncate">
+                            <div className="text-[10px] text-slate-500 dark:text-[#A9AE9A] tabular-nums truncate">
                               {assignedPreset ? `Assigned: ${assignedPreset.name}` : 'Built-in'} ·{' '}
                               {meta.defaultDuration}s · {meta.loop ? 'Loop' : 'Once'}
                             </div>
@@ -3702,7 +3702,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 type="button"
                                 onClick={() => handleSetDefaultForSlot(meta.slot, null)}
                                 title={`Restore built-in default for ${meta.label}`}
-                                className="p-1 rounded-lg bg-slate-200/80 dark:bg-[#1F2430] hover:bg-[#F59E0B]/20 text-slate-600 dark:text-[#A5AEC4] hover:text-[#D97706] dark:hover:text-[#FBBF24]"
+                                className="p-1 rounded-lg bg-slate-200/80 dark:bg-[#1E3A31] hover:bg-[#F59E0B]/20 text-slate-600 dark:text-[#B8BCA8] hover:text-[#D97706] dark:hover:text-[#FBBF24]"
                               >
                                 <RotateCcw size={11} />
                               </button>
@@ -3710,7 +3710,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             <button
                               type="button"
                               onClick={() => handleRevealPremadeSlot(meta.slot, false)}
-                              className="px-2 py-1 rounded-lg bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-[10px] font-bold whitespace-nowrap"
+                              className="px-2 py-1 rounded-lg bg-[#F2B84B] hover:bg-[#E0A83A] text-[#0E1D18] text-[10px] font-bold whitespace-nowrap"
                             >
                               Load &amp; Edit
                             </button>
@@ -3724,14 +3724,14 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
               {/* Saved Custom Variations */}
               <div className="space-y-2 pt-3 border-t border-slate-200/70 dark:border-white/[0.08]">
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-[#949BB0]">
+                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-[#A9AE9A]">
                   <span>Saved Variations ({savedPresets.length})</span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={handleStartNewBlankAnimation}
                       title="Start new clear 3.0s animation"
-                      className="text-[#7C5CFF] hover:underline inline-flex items-center gap-0.5"
+                      className="text-[#F2B84B] hover:underline inline-flex items-center gap-0.5"
                     >
                       <Plus size={12} />
                       <span>New</span>
@@ -3739,7 +3739,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     <button
                       type="button"
                       onClick={() => handleCreateNewDraft(draft.slot)}
-                      className="text-slate-500 dark:text-[#949BB0] hover:underline inline-flex items-center gap-0.5"
+                      className="text-slate-500 dark:text-[#A9AE9A] hover:underline inline-flex items-center gap-0.5"
                     >
                       <RotateCcw size={10} />
                       <span>Reset Slot</span>
@@ -3748,7 +3748,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 </div>
 
                 {savedPresets.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.1] p-3 text-[11px] text-slate-500 dark:text-[#949BB0] leading-relaxed">
+                  <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.1] p-3 text-[11px] text-slate-500 dark:text-[#A9AE9A] leading-relaxed">
                     Click <strong className="text-slate-700 dark:text-white">Load &amp; Edit</strong> on any
                     premade move above, tweak keyframes on the timeline, then click{' '}
                     <strong className="text-slate-700 dark:text-white">Save Preset</strong> or{' '}
@@ -3767,8 +3767,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           key={preset.id}
                           className={`p-2 rounded-xl border transition-colors ${
                             isEditing
-                              ? 'border-[#7C5CFF] bg-[#7C5CFF]/10'
-                              : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E]'
+                              ? 'border-[#F2B84B] bg-[#F2B84B]/10'
+                              : 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#0E1D18]'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-1.5">
@@ -3778,7 +3778,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               className="min-w-0 flex-1 text-left"
                             >
                               <div className="text-xs font-extrabold truncate">{preset.name}</div>
-                              <div className="text-[10px] text-slate-500 dark:text-[#949BB0] tabular-nums">
+                              <div className="text-[10px] text-slate-500 dark:text-[#A9AE9A] tabular-nums">
                                 {badgeLabel} · {preset.duration.toFixed(1)}s · {preset.keyframes.length} keys
                               </div>
                             </button>
@@ -3791,7 +3791,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               className={`px-2 py-1 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 shrink-0 ${
                                 isDefault
                                   ? 'bg-[#20B46A] text-white'
-                                  : 'bg-slate-200/80 dark:bg-[#1F2430] text-slate-600 dark:text-[#B8C0D6] hover:bg-[#7C5CFF] hover:text-white'
+                                  : 'bg-slate-200/80 dark:bg-[#1E3A31] text-slate-600 dark:text-[#CDC2A6] hover:bg-[#F2B84B] hover:text-white'
                               }`}
                             >
                               <Star size={10} className={isDefault ? 'fill-current' : ''} />
@@ -3822,9 +3822,9 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         {/* CENTER HUGE 3D STAGE */}
         <main className="flex-1 min-w-0 h-[400px] sm:h-[460px] lg:h-auto lg:min-h-0 flex flex-col bg-[#111521]">
           {/* BOLD SIDE-BY-SIDE STAGING BAR: ANIMATION | HELD OBJECT | INTERACTED OBJECT */}
-          <div className="shrink-0 px-3 py-2 bg-[#171A23] border-b border-white/[0.1] flex flex-wrap items-end gap-2.5 z-10">
+          <div className="shrink-0 px-3 py-2 bg-[#16302A] border-b border-white/[0.1] flex flex-wrap items-end gap-2.5 z-10">
             <label className="flex flex-col gap-0.5 min-w-[175px] flex-1 max-w-[260px]">
-              <span className="text-[10px] font-black tracking-[0.12em] uppercase text-[#C4B5FD]">
+              <span className="text-[10px] font-black tracking-[0.12em] uppercase text-[#F7D98B]">
                 ANIMATION
               </span>
               <select
@@ -3872,7 +3872,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   }
                 }}
                 aria-label="Animation"
-                className="w-full px-2.5 py-1.5 rounded-lg bg-[#222736] hover:bg-[#282E40] text-white text-xs font-extrabold border border-white/15 focus:outline-none focus:border-[#7C5CFF] cursor-pointer"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-[#1E3A31] hover:bg-[#282E40] text-white text-xs font-extrabold border border-white/15 focus:outline-none focus:border-[#F2B84B] cursor-pointer"
               >
                 {savedPresets.length > 0 && (
                   <optgroup label={`Imported & Saved Motions (${savedPresets.length})`}>
@@ -3928,7 +3928,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   }))
                 }
                 aria-label="Held Object"
-                className="w-full px-2.5 py-1.5 rounded-lg bg-[#222736] hover:bg-[#282E40] text-white text-xs font-extrabold border border-white/15 focus:outline-none focus:border-[#20B46A] cursor-pointer"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-[#1E3A31] hover:bg-[#282E40] text-white text-xs font-extrabold border border-white/15 focus:outline-none focus:border-[#20B46A] cursor-pointer"
               >
                 <optgroup label="Studio Props & Equipment">
                   {STUDIO_HELD_OBJECT_OPTIONS.map((opt) => (
@@ -3976,7 +3976,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               disabled={importingProp}
               onClick={() => propImportInputRef.current?.click()}
               title="Import any .GLB / .GLTF 3D prop directly into the character's hand"
-              className="px-2.5 py-1.5 rounded-lg bg-[#222736] hover:bg-[#2B3246] border border-[#34D399]/35 text-[#34D399] hover:text-white text-[11px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-50"
+              className="px-2.5 py-1.5 rounded-lg bg-[#1E3A31] hover:bg-[#2B3246] border border-[#34D399]/35 text-[#34D399] hover:text-white text-[11px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-50"
             >
               <Upload size={11} />
               <span>{importingProp ? 'Importing…' : 'Import Prop'}</span>
@@ -3999,7 +3999,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                 propEditMode
                   ? 'bg-[#20B46A] text-white shadow-sm ring-2 ring-[#34D399]/40'
-                  : 'bg-[#222736] hover:bg-[#2B3246] text-white border border-white/15'
+                  : 'bg-[#1E3A31] hover:bg-[#2B3246] text-white border border-white/15'
               }`}
             >
               <Box size={11} />
@@ -4019,7 +4019,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   }))
                 }
                 aria-label="Interacted Object"
-                className="w-full px-2.5 py-1.5 rounded-lg bg-[#222736] hover:bg-[#282E40] text-white text-xs font-extrabold border border-white/15 focus:outline-none focus:border-[#F59E0B] cursor-pointer"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-[#1E3A31] hover:bg-[#282E40] text-white text-xs font-extrabold border border-white/15 focus:outline-none focus:border-[#F59E0B] cursor-pointer"
               >
                 {STUDIO_INTERACTED_OBJECT_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -4060,7 +4060,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap ${
                   contextProps.showTelegraph
                     ? 'bg-[#FF5E3A] text-white'
-                    : 'bg-[#222736] text-[#C8D0E4] hover:text-white border border-white/10'
+                    : 'bg-[#1E3A31] text-[#E4D9BD] hover:text-white border border-white/10'
                 }`}
               >
                 <Target size={11} />
@@ -4172,7 +4172,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           )}
 
           {/* Compact Top-Left Camera Controls + Orbit Lock for Touch */}
-          <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#171A23]/95 border border-white/[0.12] z-10">
+          <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#16302A]/95 border border-white/[0.12] z-10">
             {(
               [
                 ['front', 'Front'],
@@ -4185,7 +4185,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 key={preset}
                 type="button"
                 onClick={() => triggerCamera(preset)}
-                className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-[#C8D0E4] hover:text-white hover:bg-white/10 whitespace-nowrap"
+                className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-[#E4D9BD] hover:text-white hover:bg-white/10 whitespace-nowrap"
               >
                 {label}
               </button>
@@ -4198,7 +4198,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap ${
                 lockCameraOrbit
                   ? 'bg-[#F59E0B] text-slate-950'
-                  : 'text-[#C8D0E4] hover:text-white hover:bg-white/10'
+                  : 'text-[#E4D9BD] hover:text-white hover:bg-white/10'
               }`}
             >
               {lockCameraOrbit ? <Lock size={12} /> : <Unlock size={12} />}
@@ -4207,7 +4207,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           </div>
 
           {/* Vertical Right-Side Viewport Display Toggles */}
-          <div className="absolute top-3 right-3 flex flex-col items-stretch gap-1 p-1 rounded-xl bg-[#171A23]/95 border border-white/[0.12] z-10">
+          <div className="absolute top-3 right-3 flex flex-col items-stretch gap-1 p-1 rounded-xl bg-[#16302A]/95 border border-white/[0.12] z-10">
             {studioMode === 'gait' ? (
               <button
                 type="button"
@@ -4224,7 +4224,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 type="button"
                 onClick={() => setChainPlaying((p) => !p)}
                 className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap ${
-                  chainPlaying ? 'bg-[#06B6D4] text-slate-950' : 'bg-[#F59E0B] text-slate-950'
+                  chainPlaying ? 'bg-[#46A074] text-slate-950' : 'bg-[#F59E0B] text-slate-950'
                 }`}
               >
                 {chainPlaying ? <Pause size={12} /> : <Play size={12} />}
@@ -4237,7 +4237,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   onClick={() => setOnionEnabled((v) => !v)}
                   title="Toggle ghostly 3D silhouettes of previous (rose) and next (green) keyframes"
                   className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap ${
-                    onionEnabled ? 'bg-[#FB7185] text-slate-950' : 'text-[#A5AEC4] hover:text-white hover:bg-white/10'
+                    onionEnabled ? 'bg-[#F2545B] text-slate-950' : 'text-[#B8BCA8] hover:text-white hover:bg-white/10'
                   }`}
                 >
                   <Layers size={12} />
@@ -4248,7 +4248,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   type="button"
                   onClick={() => setShowGizmo((v) => !v)}
                   className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap ${
-                    showGizmo ? 'bg-[#F59E0B] text-slate-950' : 'text-[#A5AEC4] hover:text-white hover:bg-white/10'
+                    showGizmo ? 'bg-[#F59E0B] text-slate-950' : 'text-[#B8BCA8] hover:text-white hover:bg-white/10'
                   }`}
                 >
                   <Compass size={12} />
@@ -4259,7 +4259,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   type="button"
                   onClick={() => setShowJointDots((v) => !v)}
                   className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap ${
-                    showJointDots ? 'bg-[#7C5CFF] text-white' : 'text-[#A5AEC4] hover:text-white hover:bg-white/10'
+                    showJointDots ? 'bg-[#F2B84B] text-white' : 'text-[#B8BCA8] hover:text-white hover:bg-white/10'
                   }`}
                 >
                   <CircleDot size={12} />
@@ -4272,7 +4272,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               type="button"
               onClick={() => setShowSkeleton((v) => !v)}
               className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap ${
-                showSkeleton ? 'bg-[#06B6D4] text-slate-950' : 'text-[#A5AEC4] hover:text-white hover:bg-white/10'
+                showSkeleton ? 'bg-[#46A074] text-slate-950' : 'text-[#B8BCA8] hover:text-white hover:bg-white/10'
               }`}
             >
               <Bone size={12} />
@@ -4284,7 +4284,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 type="button"
                 onClick={() => setShowLoopGhost((v) => !v)}
                 className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap ${
-                  showLoopGhost ? 'bg-[#22D3EE] text-slate-950' : 'text-[#A5AEC4] hover:text-white hover:bg-white/10'
+                  showLoopGhost ? 'bg-[#6FB892] text-slate-950' : 'text-[#B8BCA8] hover:text-white hover:bg-white/10'
                 }`}
               >
                 <Ghost size={12} />
@@ -4295,7 +4295,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
           {/* Selected Part Panel + Biomechanical Lock Toggle + Touch Gizmo Axis/Ring Dock */}
           {studioMode === 'pose' && boneNames.length > 0 && !isPlaying && (
-            <div className="absolute bottom-9 left-1/2 -translate-x-1/2 flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-2xl bg-[#171A23]/95 border border-white/[0.14] shadow-lg z-10 max-w-[95%]">
+            <div className="absolute bottom-9 left-1/2 -translate-x-1/2 flex flex-wrap items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-2xl bg-[#16302A]/95 border border-white/[0.14] shadow-lg z-10 max-w-[95%]">
               <div className="inline-flex items-center gap-1.5 px-1.5">
                 {selectedJointColor && (
                   <span
@@ -4308,7 +4308,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   {selectedLabel}
                 </span>
                 {selectedJointBounds?.shouldAvoidMoving && (
-                  <span className="text-[9px] font-extrabold uppercase tracking-wide px-1.5 py-0.5 rounded bg-[#A855F7]/25 text-[#D8B4FE]">
+                  <span className="text-[9px] font-extrabold uppercase tracking-wide px-1.5 py-0.5 rounded bg-[#F2B84B]/25 text-[#D8B4FE]">
                     Anchor
                   </span>
                 )}
@@ -4360,7 +4360,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         className={`min-w-[30px] px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition-colors ${
                           gizmoAxisFilter === axis
                             ? activeCls
-                            : 'text-[#B8C0D6] hover:text-white hover:bg-white/10'
+                            : 'text-[#CDC2A6] hover:text-white hover:bg-white/10'
                         }`}
                       >
                         {label}
@@ -4372,7 +4372,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
                   {/* Gizmo Ring Size */}
                   <div className="flex items-center gap-1">
-                    <span className="text-[10px] font-bold text-[#8E96AB] px-0.5 hidden sm:inline">
+                    <span className="text-[10px] font-bold text-[#A9AE9A] px-0.5 hidden sm:inline">
                       Ring
                     </span>
                     {(['M', 'L', 'XL'] as const).map((sz) => (
@@ -4383,8 +4383,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         title={`Set gizmo ring size to ${sz}`}
                         className={`min-w-[28px] px-2 py-1.5 rounded-lg text-[11px] font-extrabold transition-colors ${
                           gizmoSizePreset === sz
-                            ? 'bg-[#7C5CFF] text-white'
-                            : 'text-[#B8C0D6] hover:text-white hover:bg-white/10'
+                            ? 'bg-[#F2B84B] text-white'
+                            : 'text-[#CDC2A6] hover:text-white hover:bg-white/10'
                         }`}
                       >
                         {sz}
@@ -4400,14 +4400,14 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
         {/* RIGHT INSPECTOR: TWO-COLUMN (BODY PART | CHARACTER MOTION) IN POSE MODE, OR SINGLE COLUMN IN GAIT/CHAIN */}
         <aside
-          className={`w-full shrink-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] ${
+          className={`w-full shrink-0 bg-white dark:bg-[#16302A] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] ${
             boneNames.length > 0 && studioMode === 'pose'
               ? 'lg:w-[490px] xl:w-[540px] 2xl:w-[580px] lg:h-full lg:overflow-hidden p-3 flex flex-col'
               : 'lg:w-80 xl:w-[340px] lg:h-full lg:overflow-y-auto maker-scroll p-4 space-y-4'
           }`}
         >
           {boneNames.length === 0 ? (
-            <div className="py-10 text-center text-xs text-slate-500 dark:text-[#949BB0]">
+            <div className="py-10 text-center text-xs text-slate-500 dark:text-[#A9AE9A]">
               No skeleton bones detected on this model. Import a rigged character to animate joints.
             </div>
           ) : studioMode === 'gait' && stageRig && selectedAsset ? (
@@ -4443,8 +4443,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         onClick={() => setDraft((prev) => ({ ...prev, slot }))}
                         className={`relative px-1.5 py-1.5 rounded-lg text-[10px] font-bold transition-colors truncate ${
                           active
-                            ? 'bg-[#7C5CFF] text-white'
-                            : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] hover:bg-slate-200 dark:hover:bg-[#2A3142]'
+                            ? 'bg-[#F2B84B] text-white'
+                            : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
                         }`}
                       >
                         {short}
@@ -4470,15 +4470,15 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               </div>
 
               {/* Per-Motion Speed & Gait Controls */}
-              <div className="space-y-3 rounded-2xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.08] p-3">
+              <div className="space-y-3 rounded-2xl bg-slate-50 dark:bg-[#0E1D18] border border-slate-200/70 dark:border-white/[0.08] p-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#949BB0]">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#A9AE9A]">
                     {SLOT_OPTIONS.find((s) => s.slot === draft.slot)?.label} Gait & Speed
                   </span>
                   <button
                     type="button"
                     onClick={handleResetSlotGait}
-                    className="text-[10px] font-bold text-[#7C5CFF] hover:underline"
+                    className="text-[10px] font-bold text-[#F2B84B] hover:underline"
                   >
                     Reset {SLOT_OPTIONS.find((s) => s.slot === draft.slot)?.short}
                   </button>
@@ -4548,8 +4548,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   return (
                     <div key={cfg.key} className="space-y-1">
                       <div className="flex items-center justify-between text-xs font-semibold">
-                        <span className="text-slate-700 dark:text-[#D5DCF0]">{cfg.label}</span>
-                        <span className="font-mono text-[11px] tabular-nums text-slate-600 dark:text-[#949BB0]">
+                        <span className="text-slate-700 dark:text-[#E4D9BD]">{cfg.label}</span>
+                        <span className="font-mono text-[11px] tabular-nums text-slate-600 dark:text-[#A9AE9A]">
                           {cfg.fmt(val)}
                         </span>
                       </div>
@@ -4560,7 +4560,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         step={cfg.step}
                         value={val}
                         onChange={(e) => updateSlotTuning({ [cfg.key]: Number(e.target.value) })}
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </div>
                   );
@@ -4568,9 +4568,9 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               </div>
 
               {/* Character Base Arm Hang & Rig Strength */}
-              <div className="space-y-3 rounded-2xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.08] p-3">
+              <div className="space-y-3 rounded-2xl bg-slate-50 dark:bg-[#0E1D18] border border-slate-200/70 dark:border-white/[0.08] p-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#949BB0]">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#A9AE9A]">
                     Character Base Rig
                   </span>
                   {cachedInfo && (
@@ -4582,7 +4582,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           armRelaxAutoVersion: 2,
                         })
                       }
-                      className="text-[10px] font-bold text-[#7C5CFF] hover:underline"
+                      className="text-[10px] font-bold text-[#F2B84B] hover:underline"
                     >
                       Auto-Relax Arms ({cachedInfo.skeletonInfo.suggestedArmRelaxAngle}°)
                     </button>
@@ -4591,8 +4591,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs font-semibold">
-                    <span className="text-slate-700 dark:text-[#D5DCF0]">Base Arm Hang (From A-Pose)</span>
-                    <span className="font-mono text-[11px] tabular-nums text-slate-600 dark:text-[#949BB0]">
+                    <span className="text-slate-700 dark:text-[#E4D9BD]">Base Arm Hang (From A-Pose)</span>
+                    <span className="font-mono text-[11px] tabular-nums text-slate-600 dark:text-[#A9AE9A]">
                       {Math.round(stageRig.armRelaxAngle)}°
                     </span>
                   </div>
@@ -4608,14 +4608,14 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         armRelaxAutoVersion: 2,
                       })
                     }
-                    className="w-full accent-[#7C5CFF]"
+                    className="w-full accent-[#F2B84B]"
                   />
                 </div>
 
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs font-semibold">
-                    <span className="text-slate-700 dark:text-[#D5DCF0]">Overall Motion Strength</span>
-                    <span className="font-mono text-[11px] tabular-nums text-slate-600 dark:text-[#949BB0]">
+                    <span className="text-slate-700 dark:text-[#E4D9BD]">Overall Motion Strength</span>
+                    <span className="font-mono text-[11px] tabular-nums text-slate-600 dark:text-[#A9AE9A]">
                       {Math.round(stageRig.motionStrength * 100)}%
                     </span>
                   </div>
@@ -4626,14 +4626,14 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     step={0.05}
                     value={stageRig.motionStrength}
                     onChange={(e) => updateSharedRig({ motionStrength: Number(e.target.value) })}
-                    className="w-full accent-[#7C5CFF]"
+                    className="w-full accent-[#F2B84B]"
                   />
                 </div>
 
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs font-semibold">
-                    <span className="text-slate-700 dark:text-[#D5DCF0]">Head Motion</span>
-                    <span className="font-mono text-[11px] tabular-nums text-slate-600 dark:text-[#949BB0]">
+                    <span className="text-slate-700 dark:text-[#E4D9BD]">Head Motion</span>
+                    <span className="font-mono text-[11px] tabular-nums text-slate-600 dark:text-[#A9AE9A]">
                       {Math.round(stageRig.headMotion * 100)}%
                     </span>
                   </div>
@@ -4644,7 +4644,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     step={0.05}
                     value={stageRig.headMotion}
                     onChange={(e) => updateSharedRig({ headMotion: Number(e.target.value) })}
-                    className="w-full accent-[#7C5CFF]"
+                    className="w-full accent-[#F2B84B]"
                   />
                 </div>
               </div>
@@ -4669,7 +4669,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     setStudioMode('pose');
                     handleGrabLivePose(draft.slot);
                   }}
-                  className="w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-[#7C5CFF]/15 hover:text-[#7C5CFF] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                  className="w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-[#1E3A31] hover:bg-[#F2B84B]/15 hover:text-[#F2B84B] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <Sparkles size={13} />
                   <span>Grab Current Pose to Keyframes</span>
@@ -4682,7 +4682,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#0891B2] dark:text-[#22D3EE]">
+                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#2F8A5F] dark:text-[#6FB892]">
                         Step {safeChainActiveIndex + 1} of {chainSteps.length}
                       </div>
                       <h3 className="text-sm font-black text-slate-900 dark:text-white truncate">
@@ -4706,16 +4706,16 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         }
                       }}
                       title="Edit this move's keyframes in Keyframe Motion"
-                      className="px-2.5 py-1 rounded-lg bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
+                      className="px-2.5 py-1 rounded-lg bg-[#F2B84B] hover:bg-[#E0A83A] text-[#0E1D18] text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
                     >
                       <KeyRound size={11} />
                       <span>Tweak Move</span>
                     </button>
                   </div>
 
-                  <div className="space-y-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.08]">
+                  <div className="space-y-2.5 p-3 rounded-2xl bg-slate-50 dark:bg-[#0E1D18] border border-slate-200/70 dark:border-white/[0.08]">
                     <div className="space-y-1">
-                      <label className="block text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+                      <label className="block text-[10px] font-bold text-slate-500 dark:text-[#A9AE9A]">
                         Motion Slot
                       </label>
                       <select
@@ -4734,7 +4734,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 : activeChainStep.heldHand ?? 'none',
                           });
                         }}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1E3A31] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
                       >
                         {SLOT_OPTIONS.map((opt) => (
                           <option key={opt.slot} value={opt.slot}>
@@ -4745,7 +4745,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="block text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+                      <label className="block text-[10px] font-bold text-slate-500 dark:text-[#A9AE9A]">
                         Step Duration ({activeChainStep.durationSec.toFixed(1)}s)
                       </label>
                       <input
@@ -4759,12 +4759,12 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             durationSec: Number(e.target.value),
                           })
                         }
-                        className="w-full accent-[#7C5CFF]"
+                        className="w-full accent-[#F2B84B]"
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <label className="block text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+                      <label className="block text-[10px] font-bold text-slate-500 dark:text-[#A9AE9A]">
                         Crossfade Blend Into Next Step (
                         {activeChainStep.transitionBlendSec.toFixed(2)}s)
                       </label>
@@ -4779,13 +4779,13 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             transitionBlendSec: Number(e.target.value),
                           })
                         }
-                        className="w-full accent-[#06B6D4]"
+                        className="w-full accent-[#46A074]"
                       />
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 pt-1">
                       <div className="space-y-1">
-                        <label className="block text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-[#A9AE9A]">
                           Held Hand
                         </label>
                         <select
@@ -4795,7 +4795,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               heldHand: e.target.value as HeldHandKind,
                             })
                           }
-                          className="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
+                          className="w-full px-2 py-1.5 rounded-lg bg-white dark:bg-[#1E3A31] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold"
                         >
                           <option value="none">Free / None</option>
                           <option value="right">Right Hand</option>
@@ -4805,7 +4805,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       </div>
 
                       <div className="space-y-1">
-                        <label className="block text-[10px] font-bold text-slate-500 dark:text-[#949BB0]">
+                        <label className="block text-[10px] font-bold text-slate-500 dark:text-[#A9AE9A]">
                           Nearby Wave Rule
                         </label>
                         <button
@@ -4818,7 +4818,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           className={`w-full px-2 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
                             activeChainStep.waveOverlay
                               ? 'bg-[#20B46A] text-white border-[#20B46A]'
-                              : 'bg-white dark:bg-[#1F2430] text-slate-600 dark:text-[#A5AEC4] border-slate-200/80 dark:border-white/[0.08]'
+                              : 'bg-white dark:bg-[#1E3A31] text-slate-600 dark:text-[#B8BCA8] border-slate-200/80 dark:border-white/[0.08]'
                           }`}
                         >
                           {activeChainStep.waveOverlay
@@ -4844,7 +4844,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   <button
                     type="button"
                     onClick={handleAutoSmoothAllSeams}
-                    className="px-2 py-0.5 rounded-md bg-[#06B6D4]/20 text-[#0891B2] dark:text-[#22D3EE] text-[10px] font-bold hover:bg-[#06B6D4]/30"
+                    className="px-2 py-0.5 rounded-md bg-[#46A074]/20 text-[#2F8A5F] dark:text-[#6FB892] text-[10px] font-bold hover:bg-[#46A074]/30"
                   >
                     Auto-Smooth All
                   </button>
@@ -4856,7 +4856,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       key={`${m.stepA.id}->${m.stepB.id}`}
                       className={`p-2 rounded-xl border text-[11px] space-y-1.5 ${
                         m.isSmooth
-                          ? 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E]'
+                          ? 'border-slate-200/70 dark:border-white/[0.08] bg-slate-50 dark:bg-[#0E1D18]'
                           : 'border-[#F59E0B]/45 bg-[#F59E0B]/10'
                       }`}
                     >
@@ -4870,7 +4870,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             });
                             setChainPlaying(true);
                           }}
-                          className="min-w-0 flex-1 text-left font-bold text-slate-800 dark:text-white truncate hover:text-[#06B6D4]"
+                          className="min-w-0 flex-1 text-left font-bold text-slate-800 dark:text-white truncate hover:text-[#46A074]"
                           title="Jump to 0.35s before this transition seam"
                         >
                           #{m.index + 1} {m.stepA.slot} → #{m.nextIndex + 1} {m.stepB.slot}
@@ -4885,7 +4885,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           {m.deltaDeg}° · {m.stepA.transitionBlendSec.toFixed(2)}s
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-[#949BB0]">
+                      <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-[#A9AE9A]">
                         <span>
                           {m.isSmooth
                             ? 'Seamless SLERP blend'
@@ -4900,7 +4900,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 stepElapsed: Math.max(0, m.stepA.durationSec - 0.35),
                               })
                             }
-                            className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] font-bold"
+                            className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] font-bold"
                           >
                             Preview
                           </button>
@@ -4912,7 +4912,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   transitionBlendSec: m.recommendedBlend,
                                 })
                               }
-                              className="px-1.5 py-0.5 rounded bg-[#06B6D4] text-slate-950 font-extrabold"
+                              className="px-1.5 py-0.5 rounded bg-[#46A074] text-slate-950 font-extrabold"
                             >
                               Smooth ({m.recommendedBlend.toFixed(2)}s)
                             </button>
@@ -4933,7 +4933,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     <Bone size={12} />
                     <span>BODY PART</span>
                   </span>
-                  <span className="text-[10px] font-bold text-slate-400 dark:text-[#8E96AB] truncate">
+                  <span className="text-[10px] font-bold text-slate-400 dark:text-[#A9AE9A] truncate">
                     {Object.keys(workingBones).length} posed
                   </span>
                 </div>
@@ -4942,10 +4942,10 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-[#949BB0]">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-[#A9AE9A]">
                       <span>Selected Joint</span>
                       {selectedJointColor && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#1F2430] text-[10px] font-extrabold text-slate-700 dark:text-[#D5DCEB]">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#1E3A31] text-[10px] font-extrabold text-slate-700 dark:text-[#D5DCEB]">
                           <span
                             style={{ backgroundColor: selectedJointColor.color }}
                             className="w-2 h-2 rounded-full inline-block shrink-0"
@@ -4963,7 +4963,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       <button
                         type="button"
                         onClick={() => handleResetJoint(selectedBone)}
-                        className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-[11px] font-bold whitespace-nowrap"
+                        className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-[11px] font-bold whitespace-nowrap"
                       >
                         Zero Joint
                       </button>
@@ -4972,7 +4972,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       type="button"
                       onClick={handleResetPose}
                       title="Reset all joints in this frame to standing rest pose"
-                      className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+                      className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
                     >
                       <RotateCcw size={11} />
                       <span>Reset Pose</span>
@@ -4981,7 +4981,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 </div>
 
                 {/* X / Y / Z Precision Rotation Sliders with -5° / +5° nudges + Biomechanical ROM Lock */}
-                <div className="space-y-3 rounded-2xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.08] p-3">
+                <div className="space-y-3 rounded-2xl bg-slate-50 dark:bg-[#0E1D18] border border-slate-200/70 dark:border-white/[0.08] p-3">
                   {selectedBone && selectedJointBounds && (() => {
                     const b = selectedJointBounds;
                     const outsideRom =
@@ -5041,14 +5041,14 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   setUnlockedJoints({});
                                   flashToast('Re-locked all joints to natural ROM limits');
                                 }}
-                                className="px-2 py-0.5 rounded bg-slate-200/80 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] hover:bg-slate-300 dark:hover:bg-[#2A3142]"
+                                className="px-2 py-0.5 rounded bg-slate-200/80 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-300 dark:hover:bg-[#2F4A40]"
                               >
                                 Lock All
                               </button>
                             )}
                           </div>
                         </div>
-                        <div className="text-[10px] leading-snug text-slate-500 dark:text-[#8E96AB]">
+                        <div className="text-[10px] leading-snug text-slate-500 dark:text-[#A9AE9A]">
                           {selectedJointBounds.referenceNote}
                           {selectedJointBounds.shouldAvoidMoving && ' — avoid rotating heavily.'}
                         </div>
@@ -5080,11 +5080,11 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             disabled={!selectedBone}
                             onClick={() => handleNudgeAxis(idx, -5)}
                             aria-label={`Decrease ${label} by 5 degrees`}
-                            className="w-5 h-5 rounded bg-slate-200/80 dark:bg-[#1F2430] hover:bg-slate-300 dark:hover:bg-[#2A3142] flex items-center justify-center disabled:opacity-40"
+                            className="w-5 h-5 rounded bg-slate-200/80 dark:bg-[#1E3A31] hover:bg-slate-300 dark:hover:bg-[#2F4A40] flex items-center justify-center disabled:opacity-40"
                           >
                             <Minus size={10} />
                           </button>
-                          <span className="w-12 text-right font-mono text-[11px] tabular-nums text-slate-700 dark:text-[#D5DCF0]">
+                          <span className="w-12 text-right font-mono text-[11px] tabular-nums text-slate-700 dark:text-[#E4D9BD]">
                             {selectedAngles[idx] > 0 ? '+' : ''}
                             {selectedAngles[idx]}°
                           </span>
@@ -5093,7 +5093,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             disabled={!selectedBone}
                             onClick={() => handleNudgeAxis(idx, 5)}
                             aria-label={`Increase ${label} by 5 degrees`}
-                            className="w-5 h-5 rounded bg-slate-200/80 dark:bg-[#1F2430] hover:bg-slate-300 dark:hover:bg-[#2A3142] flex items-center justify-center disabled:opacity-40"
+                            className="w-5 h-5 rounded bg-slate-200/80 dark:bg-[#1E3A31] hover:bg-slate-300 dark:hover:bg-[#2F4A40] flex items-center justify-center disabled:opacity-40"
                           >
                             <Plus size={10} />
                           </button>
@@ -5122,7 +5122,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   <div className="space-y-1 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
                     <div className="flex items-center justify-between text-xs font-semibold">
                       <span>Body Bounce / Height</span>
-                      <span className="font-mono text-[11px] tabular-nums text-slate-600 dark:text-[#A5AEC4]">
+                      <span className="font-mono text-[11px] tabular-nums text-slate-600 dark:text-[#B8BCA8]">
                         {workingHipsY > 0 ? '+' : ''}
                         {workingHipsY.toFixed(2)}m
                       </span>
@@ -5134,7 +5134,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       step={0.01}
                       value={workingHipsY}
                       onChange={(e) => handleChangeHipsY(Number(e.target.value))}
-                      className="w-full accent-[#7C5CFF]"
+                      className="w-full accent-[#F2B84B]"
                     />
                   </div>
                 </div>
@@ -5159,10 +5159,10 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               )}
 
               {/* Mirror Pose & Symmetry Tool */}
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.08] space-y-2">
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0E1D18] border border-slate-200/70 dark:border-white/[0.08] space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-[#D5DCEB]">
-                    <FlipHorizontal2 size={13} className="text-[#7C5CFF]" />
+                    <FlipHorizontal2 size={13} className="text-[#F2B84B]" />
                     <span>Mirror Pose</span>
                   </div>
                   <button
@@ -5171,8 +5171,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     title="When active, rotating any left or right limb automatically mirrors the opposite limb in real time"
                     className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
                       liveMirror
-                        ? 'bg-[#7C5CFF] text-white'
-                        : 'bg-slate-200/80 dark:bg-[#1F2430] text-slate-600 dark:text-[#A5AEC4] hover:bg-slate-300/70 dark:hover:bg-[#2A3142]'
+                        ? 'bg-[#F2B84B] text-white'
+                        : 'bg-slate-200/80 dark:bg-[#1E3A31] text-slate-600 dark:text-[#B8BCA8] hover:bg-slate-300/70 dark:hover:bg-[#2F4A40]'
                     }`}
                   >
                     {liveMirror ? 'Live Symmetry: On' : 'Live Symmetry'}
@@ -5184,7 +5184,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     type="button"
                     onClick={() => handleApplyMirrorPose('flip')}
                     title="Swap Left and Right limb poses across the body (great for alternating walk/run steps)"
-                    className="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-white hover:border-[#7C5CFF] hover:text-[#6A48F5] dark:hover:text-[#C4B5FD] transition-colors"
+                    className="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-[#1E3A31] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-white hover:border-[#F2B84B] hover:text-[#E0A83A] dark:hover:text-[#F7D98B] transition-colors"
                   >
                     Flip L↔R
                   </button>
@@ -5192,7 +5192,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     type="button"
                     onClick={() => handleApplyMirrorPose('leftToRight')}
                     title="Copy the Left limbs mirrored onto the Right side and center the spine"
-                    className="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-white hover:border-[#7C5CFF] hover:text-[#6A48F5] dark:hover:text-[#C4B5FD] transition-colors"
+                    className="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-[#1E3A31] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-white hover:border-[#F2B84B] hover:text-[#E0A83A] dark:hover:text-[#F7D98B] transition-colors"
                   >
                     Copy L→R
                   </button>
@@ -5200,7 +5200,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     type="button"
                     onClick={() => handleApplyMirrorPose('rightToLeft')}
                     title="Copy the Right limbs mirrored onto the Left side and center the spine"
-                    className="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-white hover:border-[#7C5CFF] hover:text-[#6A48F5] dark:hover:text-[#C4B5FD] transition-colors"
+                    className="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-[#1E3A31] border border-slate-200/80 dark:border-white/[0.08] text-slate-800 dark:text-white hover:border-[#F2B84B] hover:text-[#E0A83A] dark:hover:text-[#F7D98B] transition-colors"
                   >
                     Copy R→L
                   </button>
@@ -5209,11 +5209,11 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
               {/* Symmetrical Visual Body-Part Selector */}
               <div className="space-y-2.5 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-[#949BB0]">
+                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-[#A9AE9A]">
                   <span>Body Map</span>
                   <span>{Object.keys(workingBones).length} posed</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[9px] font-bold text-slate-500 dark:text-[#8E96AB]">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[9px] font-bold text-slate-500 dark:text-[#A9AE9A]">
                   <span className="inline-flex items-center gap-1">
                     <span className="w-2 h-2 rounded-full bg-[#EF4444]" />
                     Torso Joints
@@ -5227,7 +5227,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     Spine / Hands / Feet
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-[#A855F7]" />
+                    <span className="w-2 h-2 rounded-full bg-[#F2B84B]" />
                     Hips Anchor
                   </span>
                 </div>
@@ -5235,7 +5235,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 {/* Upper Body Grid: Left Arm | Core | Right Arm */}
                 <div className="grid grid-cols-3 gap-1.5">
                   <div className="space-y-1">
-                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#7E869C]">
+                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
                       Left Arm
                     </div>
                     {bodySilhouette.leftArm.map((item) => {
@@ -5251,8 +5251,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             active
                               ? 'bg-[#F59E0B] text-slate-950'
                               : edited
-                              ? 'bg-[#7C5CFF]/18 text-[#6A48F5] dark:text-[#C4B5FD] border border-[#7C5CFF]/35'
-                              : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] hover:bg-slate-200 dark:hover:bg-[#2A3142]'
+                              ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
+                              : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
                           }`}
                         >
                           <span
@@ -5266,7 +5266,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   </div>
 
                   <div className="space-y-1">
-                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#7E869C]">
+                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
                       Core
                     </div>
                     {bodySilhouette.core.map((item) => {
@@ -5282,8 +5282,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             active
                               ? 'bg-[#F59E0B] text-slate-950'
                               : edited
-                              ? 'bg-[#7C5CFF]/18 text-[#6A48F5] dark:text-[#C4B5FD] border border-[#7C5CFF]/35'
-                              : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] hover:bg-slate-200 dark:hover:bg-[#2A3142]'
+                              ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
+                              : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
                           }`}
                         >
                           <span
@@ -5297,7 +5297,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   </div>
 
                   <div className="space-y-1">
-                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#7E869C]">
+                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
                       Right Arm
                     </div>
                     {bodySilhouette.rightArm.map((item) => {
@@ -5313,8 +5313,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             active
                               ? 'bg-[#F59E0B] text-slate-950'
                               : edited
-                              ? 'bg-[#7C5CFF]/18 text-[#6A48F5] dark:text-[#C4B5FD] border border-[#7C5CFF]/35'
-                              : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] hover:bg-slate-200 dark:hover:bg-[#2A3142]'
+                              ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
+                              : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
                           }`}
                         >
                           <span
@@ -5334,7 +5334,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   bodySilhouette.tail.length > 0) && (
                   <div className="grid grid-cols-3 gap-1.5 pt-1">
                     <div className="space-y-1">
-                      <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#7E869C]">
+                      <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
                         L Wing
                       </div>
                       {bodySilhouette.leftWing.map((item) => {
@@ -5349,8 +5349,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               active
                                 ? 'bg-[#F59E0B] text-slate-950'
                                 : edited
-                                ? 'bg-[#7C5CFF]/18 text-[#6A48F5] dark:text-[#C4B5FD] border border-[#7C5CFF]/35'
-                                : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] hover:bg-slate-200 dark:hover:bg-[#2A3142]'
+                                ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
+                                : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
                             }`}
                           >
                             {item.label.replace(/^L /, '')}
@@ -5360,7 +5360,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     </div>
 
                     <div className="space-y-1">
-                      <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#7E869C]">
+                      <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
                         Tail
                       </div>
                       {bodySilhouette.tail.map((item) => {
@@ -5375,8 +5375,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               active
                                 ? 'bg-[#F59E0B] text-slate-950'
                                 : edited
-                                ? 'bg-[#7C5CFF]/18 text-[#6A48F5] dark:text-[#C4B5FD] border border-[#7C5CFF]/35'
-                                : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] hover:bg-slate-200 dark:hover:bg-[#2A3142]'
+                                ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
+                                : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
                             }`}
                           >
                             {item.label}
@@ -5386,7 +5386,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     </div>
 
                     <div className="space-y-1">
-                      <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#7E869C]">
+                      <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
                         R Wing
                       </div>
                       {bodySilhouette.rightWing.map((item) => {
@@ -5401,8 +5401,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               active
                                 ? 'bg-[#F59E0B] text-slate-950'
                                 : edited
-                                ? 'bg-[#7C5CFF]/18 text-[#6A48F5] dark:text-[#C4B5FD] border border-[#7C5CFF]/35'
-                                : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] hover:bg-slate-200 dark:hover:bg-[#2A3142]'
+                                ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
+                                : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
                             }`}
                           >
                             {item.label.replace(/^R /, '')}
@@ -5416,7 +5416,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 {/* Lower Body Grid: Left Leg | Right Leg */}
                 <div className="grid grid-cols-2 gap-1.5 pt-1">
                   <div className="space-y-1">
-                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#7E869C]">
+                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
                       Left Leg
                     </div>
                     {bodySilhouette.leftLeg.map((item) => {
@@ -5432,8 +5432,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             active
                               ? 'bg-[#F59E0B] text-slate-950'
                               : edited
-                              ? 'bg-[#7C5CFF]/18 text-[#6A48F5] dark:text-[#C4B5FD] border border-[#7C5CFF]/35'
-                              : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] hover:bg-slate-200 dark:hover:bg-[#2A3142]'
+                              ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
+                              : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
                           }`}
                         >
                           <span
@@ -5447,7 +5447,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   </div>
 
                   <div className="space-y-1">
-                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#7E869C]">
+                    <div className="text-[10px] font-bold text-center text-slate-400 dark:text-[#A9AE9A]">
                       Right Leg
                     </div>
                     {bodySilhouette.rightLeg.map((item) => {
@@ -5463,8 +5463,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             active
                               ? 'bg-[#F59E0B] text-slate-950'
                               : edited
-                              ? 'bg-[#7C5CFF]/18 text-[#6A48F5] dark:text-[#C4B5FD] border border-[#7C5CFF]/35'
-                              : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] hover:bg-slate-200 dark:hover:bg-[#2A3142]'
+                              ? 'bg-[#F2B84B]/18 text-[#E0A83A] dark:text-[#F7D98B] border border-[#F2B84B]/35'
+                              : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
                           }`}
                         >
                           <span
@@ -5480,13 +5480,13 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
                 {/* All Skeleton Bones Dropdown */}
                 <div className="pt-1 space-y-1">
-                  <label className="block text-[10px] font-bold text-slate-500 dark:text-[#8E96AB]">
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-[#A9AE9A]">
                     All Skeleton Bones ({boneNames.length})
                   </label>
                   <select
                     value={selectedBone ?? ''}
                     onChange={(e) => e.target.value && handleSelectBone(e.target.value)}
-                    className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] text-xs font-semibold border border-slate-200/70 dark:border-white/[0.08]"
                   >
                     {boneNames.map((bn) => (
                       <option key={bn} value={bn}>
@@ -5532,7 +5532,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                             <Star size={11} className="fill-current shrink-0" />
                             <span>CHARACTER MOTION</span>
                           </div>
-                          <div className="text-[10px] text-slate-500 dark:text-[#8E96AB] truncate">
+                          <div className="text-[10px] text-slate-500 dark:text-[#A9AE9A] truncate">
                             {selectedActor.label} · {assignedCount} custom
                           </div>
                         </div>
@@ -5576,8 +5576,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                               key={`assigned_${slot}`}
                               className={`p-2 rounded-xl border flex items-center justify-between gap-1.5 transition-colors ${
                                 isViewingThis
-                                  ? 'border-[#7C5CFF] bg-[#7C5CFF]/10'
-                                  : 'border-slate-200/75 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E]'
+                                  ? 'border-[#F2B84B] bg-[#F2B84B]/10'
+                                  : 'border-slate-200/75 dark:border-white/[0.08] bg-slate-50 dark:bg-[#0E1D18]'
                               }`}
                             >
                               <button
@@ -5628,7 +5628,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                     setAssignModalOpen(true);
                                   }}
                                   title={`Set active viewport motion ("${draft.name}") as ${slotLabel} default`}
-                                  className="px-1.5 py-0.5 rounded-md bg-white dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] hover:bg-[#7C5CFF] hover:text-white hover:border-[#7C5CFF] text-slate-700 dark:text-[#D5DCEB] text-[10px] font-bold transition-colors"
+                                  className="px-1.5 py-0.5 rounded-md bg-white dark:bg-[#1E3A31] border border-slate-200/70 dark:border-white/[0.08] hover:bg-[#F2B84B] hover:text-[#0E1D18] hover:border-[#F2B84B] text-slate-700 dark:text-[#D5DCEB] text-[10px] font-bold transition-colors"
                                 >
                                   {assignedPreset ? 'Swap' : 'Set'}
                                 </button>
@@ -5637,7 +5637,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                     type="button"
                                     onClick={() => handleSetDefaultForSlot(slot, null)}
                                     title={`Restore built-in procedural ${slotLabel}`}
-                                    className="p-1 rounded-md bg-white dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] hover:bg-[#F59E0B]/20 text-slate-500 dark:text-[#A5AEC4] hover:text-[#D97706] dark:hover:text-[#FBBF24] transition-colors"
+                                    className="p-1 rounded-md bg-white dark:bg-[#1E3A31] border border-slate-200/70 dark:border-white/[0.08] hover:bg-[#F59E0B]/20 text-slate-500 dark:text-[#B8BCA8] hover:text-[#D97706] dark:hover:text-[#FBBF24] transition-colors"
                                   >
                                     <RotateCcw size={10} />
                                   </button>
@@ -5658,7 +5658,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
       {/* BOTTOM FULL-WIDTH KEYFRAME TIMELINE DOCK */}
       {studioMode === 'pose' && boneNames.length > 0 && (
-        <section className="shrink-0 bg-white dark:bg-[#171A23] border-t border-slate-200/80 dark:border-white/[0.08] px-4 py-3 space-y-2.5">
+        <section className="shrink-0 bg-white dark:bg-[#16302A] border-t border-slate-200/80 dark:border-white/[0.08] px-4 py-3 space-y-2.5">
           {/* Row 1: Transport, Keyframe Actions, Pose Utilities, Timing (single non-wrapping row so timeline height never shifts during playback) */}
           <div className="flex flex-nowrap items-center justify-between gap-2 overflow-x-auto maker-scroll pb-0.5">
             <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
@@ -5669,7 +5669,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 className={`min-w-[104px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors disabled:opacity-40 ${
                   isPlaying
                     ? 'bg-[#F59E0B] text-slate-950'
-                    : 'bg-[#7C5CFF] hover:bg-[#6A48F5] text-white'
+                    : 'bg-[#F2B84B] hover:bg-[#E0A83A] text-white'
                 }`}
               >
                 {isPlaying ? <Pause size={13} /> : <Play size={13} />}
@@ -5720,7 +5720,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 type="button"
                 onClick={handlePreviewWithIdleLeadIn}
                 title="Preview how standing Idle crossfades into your motion and smoothly blends back out"
-                className="px-2.5 py-1.5 rounded-lg bg-[#06B6D4]/15 text-[#0891B2] dark:text-[#22D3EE] hover:bg-[#06B6D4]/25 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                className="px-2.5 py-1.5 rounded-lg bg-[#46A074]/15 text-[#2F8A5F] dark:text-[#6FB892] hover:bg-[#46A074]/25 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
               >
                 <Play size={11} className="fill-current" />
                 <span>Idle Lead-in</span>
@@ -5730,7 +5730,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 type="button"
                 onClick={() => handleGrabLivePose(draft.slot)}
                 title="Capture the character's current live animation pose to start customizing"
-                className="px-2.5 py-1.5 rounded-lg bg-[#7C5CFF]/15 text-[#7C5CFF] hover:bg-[#7C5CFF]/25 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                className="px-2.5 py-1.5 rounded-lg bg-[#F2B84B]/15 text-[#F2B84B] hover:bg-[#F2B84B]/25 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
               >
                 <Sparkles size={12} />
                 <span>Grab {SLOT_OPTIONS.find((s) => s.slot === draft.slot)?.short} Pose</span>
@@ -5746,7 +5746,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   });
                   flashToast('Pose copied');
                 }}
-                className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
               >
                 <Copy size={12} />
                 <span>Copy</span>
@@ -5762,28 +5762,28 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     setWorkingHandPoses(clipboardPose.handPoses ? { ...clipboardPose.handPoses } : {});
                     setIsDirtyPose(true);
                   }}
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-xs font-semibold whitespace-nowrap shrink-0"
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-xs font-semibold whitespace-nowrap shrink-0"
                 >
                   Paste
                 </button>
               )}
 
               {/* Dedicated Mirror Pose Tool */}
-              <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] shrink-0">
+              <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] border border-slate-200/70 dark:border-white/[0.08] shrink-0">
                 <button
                   type="button"
                   onClick={() => handleApplyMirrorPose('flip')}
                   title="Swap Left and Right sides across the body (great for walk/run alternate steps)"
-                  className="px-2 py-1 rounded-md text-[11px] font-bold text-slate-700 dark:text-[#D5DCF0] hover:bg-white dark:hover:bg-[#2A3142] inline-flex items-center gap-1 whitespace-nowrap"
+                  className="px-2 py-1 rounded-md text-[11px] font-bold text-slate-700 dark:text-[#E4D9BD] hover:bg-white dark:hover:bg-[#2F4A40] inline-flex items-center gap-1 whitespace-nowrap"
                 >
-                  <FlipHorizontal2 size={12} className="text-[#7C5CFF]" />
+                  <FlipHorizontal2 size={12} className="text-[#F2B84B]" />
                   <span>Flip L↔R</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleApplyMirrorPose('leftToRight')}
                   title="Copy Left limb pose mirrored onto Right side for symmetry"
-                  className="px-1.5 py-1 rounded-md text-[11px] font-bold text-slate-600 dark:text-[#B8C0D6] hover:bg-white dark:hover:bg-[#2A3142] whitespace-nowrap"
+                  className="px-1.5 py-1 rounded-md text-[11px] font-bold text-slate-600 dark:text-[#CDC2A6] hover:bg-white dark:hover:bg-[#2F4A40] whitespace-nowrap"
                 >
                   L→R
                 </button>
@@ -5791,7 +5791,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   type="button"
                   onClick={() => handleApplyMirrorPose('rightToLeft')}
                   title="Copy Right limb pose mirrored onto Left side for symmetry"
-                  className="px-1.5 py-1 rounded-md text-[11px] font-bold text-slate-600 dark:text-[#B8C0D6] hover:bg-white dark:hover:bg-[#2A3142] whitespace-nowrap"
+                  className="px-1.5 py-1 rounded-md text-[11px] font-bold text-slate-600 dark:text-[#CDC2A6] hover:bg-white dark:hover:bg-[#2F4A40] whitespace-nowrap"
                 >
                   R→L
                 </button>
@@ -5801,8 +5801,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   title="Live Symmetry: rotating a left or right limb automatically mirrors the opposite limb in real time"
                   className={`px-2 py-1 rounded-md text-[11px] font-bold whitespace-nowrap transition-colors ${
                     liveMirror
-                      ? 'bg-[#7C5CFF] text-white'
-                      : 'text-slate-500 dark:text-[#949BB0] hover:bg-white dark:hover:bg-[#2A3142]'
+                      ? 'bg-[#F2B84B] text-white'
+                      : 'text-slate-500 dark:text-[#A9AE9A] hover:bg-white dark:hover:bg-[#2F4A40]'
                   }`}
                 >
                   {liveMirror ? 'Sym On' : 'Sym'}
@@ -5812,7 +5812,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               {/* Pose-to-Pose Keyframe Stepper + Onion Skinning Strip */}
               <div className="hidden sm:block h-5 w-px bg-slate-200 dark:bg-white/[0.1] mx-0.5 shrink-0" />
 
-              <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] shrink-0">
+              <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] shrink-0">
                 <button
                   type="button"
                   disabled={!prevKeyframe}
@@ -5822,7 +5822,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       ? `Jump to previous keyframe (${Math.round(prevKeyframe.time * 100)}%)`
                       : 'No previous keyframe'
                   }
-                  className="px-1.5 py-1 rounded-md text-slate-600 dark:text-[#C8D0E4] hover:bg-white dark:hover:bg-[#2A3142] disabled:opacity-35"
+                  className="px-1.5 py-1 rounded-md text-slate-600 dark:text-[#E4D9BD] hover:bg-white dark:hover:bg-[#2F4A40] disabled:opacity-35"
                 >
                   <ChevronLeft size={13} />
                 </button>
@@ -5832,8 +5832,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   title="Show ghostly 3D silhouettes of the previous and next keyframes"
                   className={`px-2 py-1 rounded-md text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
                     onionEnabled
-                      ? 'bg-[#FB7185] text-slate-950'
-                      : 'text-slate-600 dark:text-[#C8D0E4] hover:bg-white dark:hover:bg-[#2A3142]'
+                      ? 'bg-[#F2545B] text-slate-950'
+                      : 'text-slate-600 dark:text-[#E4D9BD] hover:bg-white dark:hover:bg-[#2F4A40]'
                   }`}
                 >
                   <Layers size={12} />
@@ -5848,25 +5848,25 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       ? `Jump to next keyframe (${Math.round(nextKeyframe.time * 100)}%)`
                       : 'No next keyframe'
                   }
-                  className="px-1.5 py-1 rounded-md text-slate-600 dark:text-[#C8D0E4] hover:bg-white dark:hover:bg-[#2A3142] disabled:opacity-35"
+                  className="px-1.5 py-1 rounded-md text-slate-600 dark:text-[#E4D9BD] hover:bg-white dark:hover:bg-[#2F4A40] disabled:opacity-35"
                 >
                   <ChevronRight size={13} />
                 </button>
               </div>
 
               {onionEnabled && (
-                <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-[11px] shrink-0">
+                <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#0E1D18] border border-slate-200/80 dark:border-white/[0.08] text-[11px] shrink-0">
                   <button
                     type="button"
                     onClick={() => setOnionShowPrev((v) => !v)}
                     title="Toggle Previous Keyframe ghost silhouette (Rose)"
                     className={`min-w-[68px] inline-flex items-center justify-center gap-1 px-1.5 py-0.5 rounded font-bold tabular-nums whitespace-nowrap transition-opacity ${
                       onionShowPrev
-                        ? 'bg-[#FB7185]/20 text-[#E11D48] dark:text-[#FDA4AF]'
+                        ? 'bg-[#F2545B]/20 text-[#E11D48] dark:text-[#FDA4AF]'
                         : 'text-slate-400 dark:text-[#6B7285] opacity-60'
                     }`}
                   >
-                    <span className="w-2 h-2 rounded-full bg-[#FB7185] shrink-0" />
+                    <span className="w-2 h-2 rounded-full bg-[#F2545B] shrink-0" />
                     <span>
                       Prev{prevKeyframe ? ` ${Math.round(prevKeyframe.time * 100)}%` : ''}
                     </span>
@@ -5888,7 +5888,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     </span>
                   </button>
 
-                  <label className="hidden md:inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-[#949BB0] pl-0.5 whitespace-nowrap">
+                  <label className="hidden md:inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-[#A9AE9A] pl-0.5 whitespace-nowrap">
                     <span>Ghost</span>
                     <input
                       type="range"
@@ -5897,7 +5897,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       step={0.02}
                       value={onionOpacity}
                       onChange={(e) => setOnionOpacity(Number(e.target.value))}
-                      className="w-14 accent-[#FB7185]"
+                      className="w-14 accent-[#F2545B]"
                     />
                   </label>
                 </div>
@@ -5906,7 +5906,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
             {/* Right Timing & Easing Curve Controls */}
             <div className="flex flex-nowrap items-center gap-2 text-xs shrink-0">
-              <label className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-[#A5AEC4] whitespace-nowrap">
+              <label className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-[#B8BCA8] whitespace-nowrap">
                 <span>Length</span>
                 <input
                   type="number"
@@ -5918,21 +5918,21 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     const v = Math.max(0.3, Math.min(6, Number(e.target.value) || 1.2));
                     setDraft((prev) => ({ ...prev, duration: Math.round(v * 10) / 10 }));
                   }}
-                  className="w-14 px-1.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200 dark:border-white/[0.08] font-mono text-xs tabular-nums text-center"
+                  className="w-14 px-1.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1E3A31] border border-slate-200 dark:border-white/[0.08] font-mono text-xs tabular-nums text-center"
                 />
                 <span>s</span>
               </label>
 
-              <label className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-[#A5AEC4] whitespace-nowrap">
+              <label className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-[#B8BCA8] whitespace-nowrap">
                 <span>Speed</span>
                 <select
                   value={timelineSpeed}
                   onChange={(e) => setTimelineSpeed(Number(e.target.value))}
                   aria-label="Timeline playback speed"
-                  className="px-1.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200 dark:border-white/[0.08] font-mono text-xs font-bold tabular-nums cursor-pointer"
+                  className="px-1.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1E3A31] border border-slate-200 dark:border-white/[0.08] font-mono text-xs font-bold tabular-nums cursor-pointer"
                 >
                   {TIMELINE_SPEED_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#171A23]">
+                    <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#16302A]">
                       {opt.label}
                     </option>
                   ))}
@@ -5944,8 +5944,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 onClick={() => setDraft((prev) => ({ ...prev, loop: !prev.loop }))}
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
                   draft.loop
-                    ? 'bg-[#06B6D4]/20 text-[#0E7490] dark:text-[#22D3EE]'
-                    : 'bg-slate-100 dark:bg-[#1F2430] text-slate-500 dark:text-[#949BB0]'
+                    ? 'bg-[#46A074]/20 text-[#0E7490] dark:text-[#6FB892]'
+                    : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-500 dark:text-[#A9AE9A]'
                 }`}
               >
                 <Repeat size={12} />
@@ -5953,9 +5953,9 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               </button>
 
               {/* Keyframe Easing Function Dropdown */}
-              <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200 dark:border-white/[0.08] shrink-0">
+              <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1E3A31] border border-slate-200 dark:border-white/[0.08] shrink-0">
                 <EasingCurveIcon easing={draft.easing} />
-                <span className="text-[11px] font-bold text-slate-500 dark:text-[#949BB0] hidden sm:inline">
+                <span className="text-[11px] font-bold text-slate-500 dark:text-[#A9AE9A] hidden sm:inline">
                   Easing
                 </span>
                 <select
@@ -5972,14 +5972,14 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   className="bg-transparent text-xs font-bold text-slate-900 dark:text-white focus:outline-none cursor-pointer"
                 >
                   {EASING_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#171A23]">
+                    <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#16302A]">
                       {opt.label}
                     </option>
                   ))}
                 </select>
               </div>
 
-              <span className="min-w-[132px] text-right font-mono text-[11px] tabular-nums text-slate-500 dark:text-[#949BB0] pl-1 whitespace-nowrap shrink-0">
+              <span className="min-w-[132px] text-right font-mono text-[11px] tabular-nums text-slate-500 dark:text-[#A9AE9A] pl-1 whitespace-nowrap shrink-0">
                 {(playhead * draft.duration).toFixed(2)}s / {draft.duration.toFixed(1)}s ·{' '}
                 {Math.round(playhead * 100)}%
               </span>
@@ -6020,7 +6020,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     left: `${prevKeyframe.time * 100}%`,
                     width: `${(playhead - prevKeyframe.time) * 100}%`,
                   }}
-                  className="absolute top-1 bottom-1 bg-[#FB7185]/16 border-b-2 border-[#FB7185]/70 pointer-events-none"
+                  className="absolute top-1 bottom-1 bg-[#F2545B]/16 border-b-2 border-[#F2545B]/70 pointer-events-none"
                 />
               )}
               {onionEnabled && onionShowNext && nextKeyframe && nextKeyframe.time > playhead && (
@@ -6043,9 +6043,9 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       left: `${lastKeyTime * 100}%`,
                       width: `${(1 - lastKeyTime) * 100}%`,
                     }}
-                    className="absolute top-2 bottom-2 bg-[#06B6D4]/15 border-y border-dashed border-[#06B6D4]/55 pointer-events-none flex items-center justify-center"
+                    className="absolute top-2 bottom-2 bg-[#46A074]/15 border-y border-dashed border-[#46A074]/55 pointer-events-none flex items-center justify-center"
                   >
-                    <span className="text-[10px] font-bold text-[#0891B2] dark:text-[#22D3EE] truncate px-2">
+                    <span className="text-[10px] font-bold text-[#2F8A5F] dark:text-[#6FB892] truncate px-2">
                       → Auto-Loop Blend to 0% Start
                     </span>
                   </div>
@@ -6054,7 +6054,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               {/* Progress fill */}
               <div
                 style={{ width: `${playhead * 100}%` }}
-                className="absolute top-0 bottom-0 left-0 bg-[#7C5CFF]/15 pointer-events-none"
+                className="absolute top-0 bottom-0 left-0 bg-[#F2B84B]/15 pointer-events-none"
               />
 
               {/* Keyframe diamonds (drag horizontally to move in time, click to jump playhead) */}
@@ -6141,12 +6141,12 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                           : isSelected
                           ? 'bg-[#F59E0B] border-white scale-110'
                           : isOnionPrev
-                          ? 'bg-[#FB7185] border-white ring-2 ring-[#FB7185]/60 group-hover:scale-110'
+                          ? 'bg-[#F2545B] border-white ring-2 ring-[#F2545B]/60 group-hover:scale-110'
                           : isOnionNext
                           ? 'bg-[#34D399] border-white ring-2 ring-[#34D399]/60 group-hover:scale-110'
                           : isStart
-                          ? 'bg-[#06B6D4] border-white/95 group-hover:scale-110'
-                          : 'bg-[#7C5CFF] border-white/90 group-hover:scale-110'
+                          ? 'bg-[#46A074] border-white/95 group-hover:scale-110'
+                          : 'bg-[#F2B84B] border-white/90 group-hover:scale-110'
                       }`}
                     />
                   </button>
@@ -6206,7 +6206,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       setDraft(next);
                       flashToast(`Fitted duration to ${next.duration.toFixed(2)}s`);
                     }}
-                    className="px-2 py-0.5 rounded bg-[#7C5CFF]/15 text-[#7C5CFF] font-bold inline-flex items-center gap-1 whitespace-nowrap"
+                    className="px-2 py-0.5 rounded bg-[#F2B84B]/15 text-[#F2B84B] font-bold inline-flex items-center gap-1 whitespace-nowrap"
                   >
                     <Wand2 size={10} />
                     <span>Auto-Fit Timing</span>
@@ -6239,7 +6239,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       setDraft(next);
                       flashToast('Blended loop seam cleanly');
                     }}
-                    className="px-2 py-0.5 rounded bg-[#06B6D4]/20 text-[#0E7490] dark:text-[#22D3EE] font-bold whitespace-nowrap"
+                    className="px-2 py-0.5 rounded bg-[#46A074]/20 text-[#0E7490] dark:text-[#6FB892] font-bold whitespace-nowrap"
                   >
                     Blend Seam ({loopReport.maxDiffDeg}° off)
                   </button>
@@ -6248,14 +6248,14 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
               {draft.loop && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-[#A5AEC4] cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-[#B8BCA8] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={draft.autoCloseLoop !== false}
                       onChange={(e) =>
                         setDraft((prev) => ({ ...prev, autoCloseLoop: e.target.checked }))
                       }
-                      className="accent-[#06B6D4] w-3.5 h-3.5"
+                      className="accent-[#46A074] w-3.5 h-3.5"
                     />
                     <span>Auto-Close Loop</span>
                   </label>
@@ -6265,8 +6265,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     onClick={() => setShowLoopGhost((v) => !v)}
                     className={`px-2.5 py-1 rounded-lg font-bold inline-flex items-center gap-1 whitespace-nowrap ${
                       showLoopGhost
-                        ? 'bg-[#06B6D4] text-slate-950'
-                        : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] hover:bg-slate-200 dark:hover:bg-[#2A3142]'
+                        ? 'bg-[#46A074] text-slate-950'
+                        : 'bg-slate-100 dark:bg-[#1E3A31] text-slate-700 dark:text-[#E4D9BD] hover:bg-slate-200 dark:hover:bg-[#2F4A40]'
                     }`}
                   >
                     <Ghost size={12} />
@@ -6290,7 +6290,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
       {/* BOTTOM CHAIINED LOGIC TIMELINE DOCK */}
       {studioMode === 'chain' && boneNames.length > 0 && chainSteps.length > 0 && (
-        <section className="shrink-0 bg-white dark:bg-[#171A23] border-t border-slate-200/80 dark:border-white/[0.08] px-4 py-3 space-y-2.5">
+        <section className="shrink-0 bg-white dark:bg-[#16302A] border-t border-slate-200/80 dark:border-white/[0.08] px-4 py-3 space-y-2.5">
           <div className="flex flex-nowrap items-center justify-between gap-2 overflow-x-auto maker-scroll pb-0.5">
             <div className="flex flex-nowrap items-center gap-1.5 shrink-0">
               <button
@@ -6298,8 +6298,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 onClick={() => setChainPlaying((p) => !p)}
                 className={`min-w-[116px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                   chainPlaying
-                    ? 'bg-[#06B6D4] text-slate-950'
-                    : 'bg-[#7C5CFF] hover:bg-[#6A48F5] text-white'
+                    ? 'bg-[#46A074] text-slate-950'
+                    : 'bg-[#F2B84B] hover:bg-[#E0A83A] text-white'
                 }`}
               >
                 {chainPlaying ? <Pause size={13} /> : <Play size={13} />}
@@ -6316,7 +6316,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   })
                 }
                 title="Jump to previous move step"
-                className="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap"
+                className="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap"
               >
                 <ChevronLeft size={13} />
                 <span>Prev Step</span>
@@ -6331,7 +6331,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   })
                 }
                 title="Jump to next move step"
-                className="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#2A3142] text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap"
+                className="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap"
               >
                 <span>Next Step</span>
                 <ChevronRight size={13} />
@@ -6347,7 +6347,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     })
                   }
                   title="Jump right before the outgoing transition seam"
-                  className="px-2.5 py-1.5 rounded-lg bg-[#06B6D4]/15 text-[#0891B2] dark:text-[#22D3EE] hover:bg-[#06B6D4]/25 text-xs font-bold whitespace-nowrap"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#46A074]/15 text-[#2F8A5F] dark:text-[#6FB892] hover:bg-[#46A074]/25 text-xs font-bold whitespace-nowrap"
                 >
                   Jump to Seam
                 </button>
@@ -6355,23 +6355,23 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             </div>
 
             <div className="flex flex-nowrap items-center gap-2 text-xs shrink-0">
-              <label className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-[#A5AEC4] whitespace-nowrap">
+              <label className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-[#B8BCA8] whitespace-nowrap">
                 <span>Speed</span>
                 <select
                   value={chainSpeed}
                   onChange={(e) => setChainSpeed(Number(e.target.value))}
                   aria-label="Logic chain playback speed"
-                  className="px-1.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] border border-slate-200 dark:border-white/[0.08] font-mono text-xs font-bold tabular-nums cursor-pointer"
+                  className="px-1.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1E3A31] border border-slate-200 dark:border-white/[0.08] font-mono text-xs font-bold tabular-nums cursor-pointer"
                 >
                   {TIMELINE_SPEED_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#171A23]">
+                    <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#16302A]">
                       {opt.label}
                     </option>
                   ))}
                 </select>
               </label>
 
-              <span className="min-w-[148px] text-right font-mono text-[11px] tabular-nums text-slate-500 dark:text-[#949BB0] whitespace-nowrap shrink-0">
+              <span className="min-w-[148px] text-right font-mono text-[11px] tabular-nums text-slate-500 dark:text-[#A9AE9A] whitespace-nowrap shrink-0">
                 {chainTotalElapsed.toFixed(2)}s / {chainTotalDuration.toFixed(1)}s · Step{' '}
                 {safeChainActiveIndex + 1}/{chainSteps.length}
               </span>
@@ -6420,15 +6420,15 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   style={{ width: `${widthPct}%` }}
                   className={`relative h-full border-r border-slate-300/90 dark:border-white/[0.12] flex items-center px-2 overflow-hidden ${
                     isCur
-                      ? 'bg-[#7C5CFF]/22 text-slate-900 dark:text-white'
-                      : 'bg-transparent text-slate-600 dark:text-[#A5AEC4]'
+                      ? 'bg-[#F2B84B]/22 text-slate-900 dark:text-white'
+                      : 'bg-transparent text-slate-600 dark:text-[#B8BCA8]'
                   }`}
                 >
                   {blendInPct > 0 && (
                     <div
                       style={{ width: `${blendInPct}%` }}
                       title={`Incoming crossfade blend: ${blendInSec.toFixed(2)}s`}
-                      className="absolute left-0 top-0 bottom-0 bg-[#06B6D4]/28 border-r border-dashed border-[#06B6D4]/70 pointer-events-none"
+                      className="absolute left-0 top-0 bottom-0 bg-[#46A074]/28 border-r border-dashed border-[#46A074]/70 pointer-events-none"
                     />
                   )}
                   <div className="relative z-10 min-w-0 flex items-center gap-1 text-[11px] font-bold truncate pointer-events-none">

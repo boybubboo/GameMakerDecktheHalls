@@ -1,4 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { PageViewFrame, PAGE_ASPECTS, readSavedPageViews, type AspectId } from '../world/PageViewFrame';
+import { createPortal } from 'react-dom';
+import { setCameraPose } from '../world/cameraBridge';
+import { StudioToolRail } from '../studio/StudioToolRail';
+import { STUDIO_FORMATS, type StudioSlots } from '../studio/studioTypes';
 import {
   Box,
   Check,
@@ -12,6 +17,7 @@ import {
   Globe,
   HelpCircle,
   Lock,
+  Monitor,
   Map as MapIcon,
   MapPin,
   Mountain,
@@ -196,7 +202,12 @@ const DropKinds: EntityKind[] = [
   'checkpoint',
 ];
 
-export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
+const StudioSlot: React.FC<{ studio?: StudioSlots; target?: HTMLElement | null; children: React.ReactNode }> = ({ studio, target, children }) => {
+  if (!studio) return <>{children}</>;
+  return target ? createPortal(children, target) : null;
+};
+
+export const WorldStage: React.FC<{ store: MakerStore; studio?: StudioSlots }> = ({ store, studio }) => {
   const { currentProject, currentLevel, currentEntity } = store;
   const tool = store.worldTool;
   const setTool = store.setWorldTool;
@@ -247,6 +258,22 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   } | null>(null);
 
   const [hintsEnabled, setHintsEnabled] = useHintsEnabled();
+  const [showPageFrame, setShowPageFrame] = useState(true);
+  const [liveAspect, setLiveAspect] = useState<AspectId | null>(null);
+  const openLiveView = (aspect: AspectId) => {
+    setLiveAspect(aspect);
+    const pose = readSavedPageViews().poses[aspect];
+    if (pose) window.setTimeout(() => setCameraPose(pose), 250);
+  };
+  useEffect(() => {
+    if (!liveAspect) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLiveAspect(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [liveAspect]);
+  const liveRatio = PAGE_ASPECTS.find((a) => a.id === liveAspect)?.ratio ?? 16 / 9;
   const [worldMapSelectMode, setWorldMapSelectMode] = useState(false);
   const [leftPanelVisible, setLeftPanelVisible] = useState<boolean>(() => {
     try {
@@ -988,14 +1015,21 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     'start'.includes(searchQ);
 
   const isWorldMapScope = envType === 'openWorld' && store.worldEditorScope === 'worldMap';
+  const studioDomain = store.activeWorldDomain;
+  const isStudio = Boolean(studio);
+  useEffect(() => {
+    if (isStudio) selectWorldDomain(studioDomain);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isStudio, studioDomain]);
+
   const wm = store.resolvedWorldMap;
   const wmRegions = wm?.regions ?? [];
   const activeRegion = wmRegions.find((r) => r.levelId === currentLevel.id) ?? null;
 
   return (
-    <div className="h-full min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden maker-scroll">
+    <div className={studio ? 'h-full min-h-0 w-full flex' : 'h-full min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden maker-scroll'}>
       {/* Left sidebar: Contextual AI Creator OR Focused Creation & Land Elements Panel */}
-      {aiPanelState.isOpen ? (
+      {studio ? null : aiPanelState.isOpen ? (
         <aside className="w-full lg:w-[296px] xl:w-[320px] shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] overflow-hidden flex flex-col">
           <ContextualAiPanel
             store={store}
@@ -2780,11 +2814,16 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
       {/* Center: Docked Viewport Header + Optional Guided Hint + Canvas + Lightweight Bottom Bar */}
       <main
-        className={`shrink-0 lg:shrink lg:flex-1 lg:h-full lg:min-h-0 lg:min-w-0 flex flex-col lg:overflow-hidden ${
-          showLeftPanel ? 'p-2.5 sm:p-3 gap-2' : 'p-2 gap-2'
-        }`}
+        className={
+          studio
+            ? 'flex-1 h-full min-h-0 min-w-0 flex items-center justify-center overflow-hidden [container-type:size]'
+            : `shrink-0 lg:shrink lg:flex-1 lg:h-full lg:min-h-0 lg:min-w-0 flex flex-col lg:overflow-hidden ${
+                showLeftPanel ? 'p-2.5 sm:p-3 gap-2' : 'p-2 gap-2'
+              }`
+        }
       >
         {/* Docked Top Viewport Control Bar (never overlaps the map or 3D scene) */}
+        {!studio && (
         <div className="shrink-0 flex items-stretch justify-between gap-2.5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#151822] border border-slate-200/80 dark:border-white/[0.08]">
           <div className="flex-1 min-w-0 flex flex-col justify-center gap-1.5">
             {/* Row 1: Viewport mode & camera framing */}
@@ -2903,6 +2942,29 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   >
                     {store.cameraAngleLocked ? <Lock size={11} /> : <Unlock size={11} />}
                     <span>{store.cameraAngleLocked ? 'Angle Locked (L)' : 'Lock Angle (L)'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={showPageFrame}
+                    onClick={() => setShowPageFrame((v) => !v)}
+                    title="Show what a visitor sees on this page"
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition-colors whitespace-nowrap ${
+                      showPageFrame
+                        ? 'bg-[#F59E0B] border-[#F59E0B] text-white'
+                        : 'bg-slate-100 dark:bg-[#12151E] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    <Monitor size={11} />
+                    <span>Page view</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openLiveView(readSavedPageViews().aspect)}
+                    title="Open a full-size live preview of this page"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition-colors whitespace-nowrap bg-[#16A34A] border-[#16A34A] text-white hover:bg-[#15803D]"
+                  >
+                    <Eye size={11} />
+                    <span>Live view</span>
                   </button>
                 </>
               ) : (
@@ -3253,9 +3315,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             </button>
           )}
         </div>
+        )}
 
         <WorldGuidanceBanner
-          visible={hintsEnabled}
+          visible={hintsEnabled && !studio}
           isWorldMapScope={isWorldMapScope}
           hasWorldTerrain={hasWorldTerrain}
           landCount={wmRegions.length}
@@ -3279,7 +3342,53 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           }
         />
 
-        <div className="h-[420px] sm:h-[480px] lg:h-auto lg:flex-1 min-h-[280px] rounded-2xl overflow-hidden border border-slate-200/80 dark:border-white/[0.1] shadow-sm relative bg-[#0B0F1A]">
+        <div
+          className={
+            studio
+              ? 'relative shrink-0 overflow-hidden rounded-[28px] border-4 border-[#f2b84b] bg-[#0B0F1A] shadow-2xl shadow-black/50'
+              : liveAspect
+              ? 'fixed inset-0 m-auto z-[100] overflow-hidden bg-[#0B0F1A]'
+              : 'h-[420px] sm:h-[480px] lg:h-auto lg:flex-1 min-h-[280px] rounded-2xl overflow-hidden border border-slate-200/80 dark:border-white/[0.1] shadow-sm relative bg-[#0B0F1A]'
+          }
+          style={
+            studio
+              ? (() => {
+                  const r = STUDIO_FORMATS.find((f) => f.id === studio.aspect)?.ratio ?? 16 / 9;
+                  return { width: `min(100cqw, calc(100cqh * ${r}))`, height: `min(100cqh, calc(100cqw / ${r}))` };
+                })()
+              : liveAspect
+              ? {
+                  width: `min(100vw, calc(100vh * ${liveRatio}))`,
+                  height: `min(100vh, calc(100vw / ${liveRatio}))`,
+                  boxShadow: '0 0 0 100vmax #05070c',
+                }
+              : undefined
+          }
+        >
+          {liveAspect && (
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5 whitespace-nowrap rounded-full bg-black/70 backdrop-blur px-1 py-0.5 text-[10px] font-extrabold text-white shadow-lg">
+              {PAGE_ASPECTS.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => openLiveView(a.id)}
+                  className={`px-2 py-1 rounded-full transition-colors ${liveAspect === a.id ? 'bg-[#F59E0B] text-black' : 'hover:bg-white/15'}`}
+                >
+                  {a.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setLiveAspect(null)}
+                className="ml-0.5 px-2.5 py-1 rounded-full bg-white text-black hover:bg-slate-200"
+              >
+                Back (Esc)
+              </button>
+            </div>
+          )}
+          {!store.isPlaying && store.worldViewMode === '3d' && showPageFrame && !liveAspect && !studio && (
+            <PageViewFrame pageTitle="Home" onClose={() => setShowPageFrame(false)} />
+          )}
           {!store.isPlaying &&
             (store.worldViewMode === '2d' && envType === 'openWorld' ? (
               <Overview2DPainter
@@ -3347,6 +3456,8 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 shadowQuality={store.viewportShadowQuality}
                 terrainQuality={store.terrainQuality}
                 cameraAngleLocked={store.cameraAngleLocked}
+                mannequinVisible={Boolean(studio?.mannequin)}
+                mannequinColors={studio?.heroColors}
                 cameraFocusRequest={store.cameraFocusRequest}
                 cameraPresetRequest={cameraPresetRequest}
                 activeWorldDomain={store.activeWorldDomain}
@@ -3635,7 +3746,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         </div>
 
         {/* Bottom Precision & Viewport Action Bar (Land/Level scope only; World Map stays clean in Left Panel) */}
-        {!isWorldMapScope && (
+        {!isWorldMapScope && !studio && (
         <div className="shrink-0 space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#151822] border border-slate-200/80 dark:border-white/[0.08]">
             {/* Transform & Drop Tools */}
@@ -4005,6 +4116,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       </main>
 
       {/* Right Contextual World Domain / Entity Inspector */}
+      <StudioSlot studio={studio} target={studio?.leftEl}>
       <WorldDomainInspector
         store={store}
         activeTool={activeTool}
@@ -4069,6 +4181,12 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         isPlacingHero={activeTool === 'add' && dropPreset === 'heroStart'}
         onStartPlaceHero={() => focusHeroStart(true)}
       />
+      </StudioSlot>
+      {studio && (
+        <StudioSlot studio={studio} target={studio.rightEl}>
+          <StudioToolRail store={store} activeTool={activeTool} setTool={setTool} />
+        </StudioSlot>
+      )}
 
       {showingMap && (
         <LevelMapModal

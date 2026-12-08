@@ -348,7 +348,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
           onPick(point ?? { x: 0.5, y: 0.5 });
         }
       }}
-      className="relative h-36 rounded-xl bg-slate-100 dark:bg-[#131620] border border-slate-200/90 dark:border-white/[0.1] overflow-hidden cursor-crosshair select-none"
+      className="relative h-36 rounded-xl bg-slate-100 dark:bg-[#12261F] border border-slate-200/90 dark:border-white/[0.1] overflow-hidden cursor-crosshair select-none"
       title="Click anywhere on the island map to set position"
     >
       {/* Subtle island silhouette */}
@@ -399,7 +399,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-3 sm:p-5">
-      <div className="w-full max-w-6xl h-[90vh] max-h-[860px] rounded-3xl bg-white dark:bg-[#171A23] text-slate-900 dark:text-[#F3F5FA] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-6xl h-[90vh] max-h-[860px] rounded-3xl bg-white dark:bg-[#162922] text-slate-900 dark:text-[#F9F7F4] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
         <header className="shrink-0 px-5 py-3.5 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -410,7 +410,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
               <h2 className="text-base sm:text-lg font-black leading-tight truncate">
                 Story Director — Live Camera Cutaways & Skits
               </h2>
-              <p className="text-xs text-slate-500 dark:text-[#949BB0] truncate">
+              <p className="text-xs text-slate-500 dark:text-[#B0A894] truncate">
                 Stage "Meanwhile..." camera swoops, character emotes, and voiced storybook beats on{' '}
                 <span className="font-semibold text-slate-700 dark:text-slate-200">
                   {currentLevel.name}
@@ -433,7 +433,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#272D3C] flex items-center justify-center text-slate-500 dark:text-[#949BB0]"
+              className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#224137] flex items-center justify-center text-slate-500 dark:text-[#B0A894]"
               aria-label="Close Story Director"
             >
               <X size={18} />
@@ -444,13 +444,13 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
         {/* Body */}
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
           {/* Left Rail: Skits & Camera Shots */}
-          <aside className="w-full lg:w-80 shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] overflow-y-auto maker-scroll p-4 space-y-5 bg-slate-50/70 dark:bg-[#13161F]">
+          <aside className="w-full lg:w-80 shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] overflow-y-auto maker-scroll p-4 space-y-5 bg-slate-50/70 dark:bg-[#12251F]">
             {/* Story Skits Section */}
             <section className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <Film size={14} className="text-[#F59E0B]" />
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-[#949BB0]">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-[#B0A894]">
                     Story Skits ({skits.length})
                   </span>
                 </div>
@@ -467,7 +467,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                   <button
                     type="button"
                     onClick={handleCreateSkit}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#7C5CFF] text-white text-[11px] font-bold hover:opacity-90 whitespace-nowrap"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#F2B84B] text-[#0e1d18] text-[11px] font-bold hover:opacity-90 whitespace-nowrap"
                   >
                     <Plus size={11} />
                     <span>New Skit</span>
@@ -476,7 +476,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
               </div>
 
               {skits.length === 0 ? (
-                <div className="p-3 rounded-2xl border border-dashed border-slate-300 dark:border-white/[0.12] text-xs text-slate-500 dark:text-[#949BB0] space-y-2">
+                <div className="p-3 rounded-2xl border border-dashed border-slate-300 dark:border-white/[0.12] text-xs text-slate-500 dark:text-[#B0A894] space-y-2">
                   <p>
                     No skits yet. Create a skit to swoop the live camera across the island, play
                     voices, and cut back to your hero.
@@ -491,8 +491,8 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                         key={skit.id}
                         className={`group flex items-center gap-2 p-2.5 rounded-xl border transition-colors ${
                           active
-                            ? 'bg-[#7C5CFF]/15 border-[#7C5CFF]/60'
-                            : 'bg-white dark:bg-[#1A1E29] border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20'
+                            ? 'bg-[#F2B84B]/15 border-[#F2B84B]/60'
+                            : 'bg-white dark:bg-[#182F27] border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20'
                         }`}
                       >
                         <button
@@ -504,7 +504,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                           className="flex-1 min-w-0 text-left"
                         >
                           <div className="text-xs font-extrabold truncate">{skit.name}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-[#949BB0] truncate">
+                          <div className="text-[11px] text-slate-500 dark:text-[#B0A894] truncate">
                             {skit.beats.length} beat{skit.beats.length === 1 ? '' : 's'} ·{' '}
                             {skit.triggerKind === 'levelStart'
                               ? 'On Level Start'
@@ -560,8 +560,8 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
             <section className="pt-4 border-t border-slate-200/80 dark:border-white/[0.08] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
-                  <Camera size={14} className="text-[#38BDF8]" />
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-[#949BB0]">
+                  <Camera size={14} className="text-[#E0A83A]" />
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-[#B0A894]">
                     Camera Shots ({shots.length})
                   </span>
                 </div>
@@ -571,7 +571,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                       type="button"
                       onClick={handleCaptureFromViewport}
                       title="Capture your current 3D World viewport camera angle as a reusable shot"
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#38BDF8]/15 text-[#0284C7] dark:text-[#38BDF8] text-[11px] font-bold hover:bg-[#38BDF8]/25 whitespace-nowrap"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#E0A83A]/15 text-[#E0A83A] dark:text-[#E0A83A] text-[11px] font-bold hover:bg-[#E0A83A]/25 whitespace-nowrap"
                     >
                       <Video size={11} />
                       <span>Capture 3D</span>
@@ -580,7 +580,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                   <button
                     type="button"
                     onClick={handleCreateBlankShot}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-200 dark:bg-[#232938] text-slate-800 dark:text-slate-100 text-[11px] font-bold hover:opacity-90 whitespace-nowrap"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-200 dark:bg-[#1F3D33] text-slate-800 dark:text-slate-100 text-[11px] font-bold hover:opacity-90 whitespace-nowrap"
                   >
                     <Plus size={11} />
                     <span>New</span>
@@ -589,7 +589,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
               </div>
 
               {shots.length === 0 ? (
-                <p className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                <p className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                   Add camera shots to aim cutaways at specific clearings, props, or characters.
                 </p>
               ) : (
@@ -605,8 +605,8 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                         key={shot.id}
                         className={`flex items-center gap-1.5 p-2 rounded-xl border transition-colors ${
                           active
-                            ? 'bg-[#38BDF8]/15 border-[#38BDF8]/60'
-                            : 'bg-white dark:bg-[#1A1E29] border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20'
+                            ? 'bg-[#E0A83A]/15 border-[#E0A83A]/60'
+                            : 'bg-white dark:bg-[#182F27] border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20'
                         }`}
                       >
                         <button
@@ -618,7 +618,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                           className="flex-1 min-w-0 text-left"
                         >
                           <div className="text-xs font-bold truncate">{shot.name}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-[#949BB0] truncate">
+                          <div className="text-[11px] text-slate-500 dark:text-[#B0A894] truncate">
                             {targetEnt ? `Focus: ${targetEnt.name}` : 'World spot'} · {shot.distance}m
                           </div>
                         </button>
@@ -627,7 +627,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                             type="button"
                             onClick={() => handlePreviewShot(shot)}
                             title="Preview this shot in the 3D World viewport behind this window"
-                            className="p-1.5 rounded-lg text-[#38BDF8] hover:bg-[#38BDF8]/15"
+                            className="p-1.5 rounded-lg text-[#E0A83A] hover:bg-[#E0A83A]/15"
                           >
                             <Eye size={13} />
                           </button>
@@ -661,8 +661,8 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                 onClick={() => setRightTab('skit')}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
                   rightTab === 'skit'
-                    ? 'bg-[#7C5CFF] text-white'
-                    : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                    ? 'bg-[#F2B84B] text-[#0e1d18]'
+                    : 'bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#B0A894]'
                 }`}
               >
                 <Film size={13} />
@@ -673,8 +673,8 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                 onClick={() => setRightTab('shot')}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
                   rightTab === 'shot'
-                    ? 'bg-[#0284C7] text-white'
-                    : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#949BB0]'
+                    ? 'bg-[#E0A83A] text-white'
+                    : 'bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#B0A894]'
                 }`}
               >
                 <Camera size={13} />
@@ -695,14 +695,14 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                           name: e.target.value,
                         }))
                       }
-                      className="text-lg font-black bg-slate-100 dark:bg-[#1F2430] rounded-xl px-3.5 py-2 border border-slate-200/80 dark:border-white/[0.08] flex-1 min-w-[200px]"
+                      className="text-lg font-black bg-slate-100 dark:bg-[#1C352D] rounded-xl px-3.5 py-2 border border-slate-200/80 dark:border-white/[0.08] flex-1 min-w-[200px]"
                       placeholder="Camera shot name"
                     />
                     {bridgeAvailable && (
                       <button
                         type="button"
                         onClick={() => handlePreviewShot(selectedShot)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#38BDF8]/18 text-[#0284C7] dark:text-[#38BDF8] text-xs font-extrabold hover:bg-[#38BDF8]/25 whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#E0A83A]/18 text-[#E0A83A] dark:text-[#E0A83A] text-xs font-extrabold hover:bg-[#E0A83A]/25 whitespace-nowrap"
                       >
                         <Eye size={14} />
                         <span>Preview in 3D</span>
@@ -728,7 +728,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                               fov: preset.fov,
                             }))
                           }
-                          className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#272D3C] text-xs font-bold"
+                          className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#224137] text-xs font-bold"
                         >
                           {preset.label}
                         </button>
@@ -738,7 +738,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Target */}
-                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#13161F] border border-slate-200/80 dark:border-white/[0.08] space-y-3">
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#12251F] border border-slate-200/80 dark:border-white/[0.08] space-y-3">
                       <FieldLabel text="What does this camera aim at?" />
                       <div className="grid grid-cols-2 gap-2">
                         <button
@@ -752,8 +752,8 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                           }
                           className={`py-2 rounded-xl text-xs font-bold border ${
                             selectedShot.targetMode === 'entity'
-                              ? 'bg-[#38BDF8]/18 border-[#38BDF8] text-[#0284C7] dark:text-[#38BDF8]'
-                              : 'bg-white dark:bg-[#1A1E29] border-slate-200/80 dark:border-white/[0.08]'
+                              ? 'bg-[#E0A83A]/18 border-[#E0A83A] text-[#E0A83A] dark:text-[#E0A83A]'
+                              : 'bg-white dark:bg-[#182F27] border-slate-200/80 dark:border-white/[0.08]'
                           }`}
                         >
                           Follow Character / Prop
@@ -769,8 +769,8 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                           }
                           className={`py-2 rounded-xl text-xs font-bold border ${
                             selectedShot.targetMode === 'point'
-                              ? 'bg-[#38BDF8]/18 border-[#38BDF8] text-[#0284C7] dark:text-[#38BDF8]'
-                              : 'bg-white dark:bg-[#1A1E29] border-slate-200/80 dark:border-white/[0.08]'
+                              ? 'bg-[#E0A83A]/18 border-[#E0A83A] text-[#E0A83A] dark:text-[#E0A83A]'
+                              : 'bg-white dark:bg-[#182F27] border-slate-200/80 dark:border-white/[0.08]'
                           }`}
                         >
                           Fixed Island Spot
@@ -788,7 +788,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                 targetEntityId: e.target.value || undefined,
                               }))
                             }
-                            className="w-full rounded-xl bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] px-3 py-2 text-xs font-semibold"
+                            className="w-full rounded-xl bg-white dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] px-3 py-2 text-xs font-semibold"
                           >
                             <option value="">Hero / Center</option>
                             {entities.map((ent) => (
@@ -808,7 +808,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                 ...s,
                                 point: pt,
                               })),
-                            '#0284C7',
+                            '#E0A83A',
                             selectedShot.name
                           )}
                         </div>
@@ -816,7 +816,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                     </div>
 
                     {/* Sliders */}
-                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#13161F] border border-slate-200/80 dark:border-white/[0.08] space-y-3">
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#12251F] border border-slate-200/80 dark:border-white/[0.08] space-y-3">
                       <div>
                         <div className="flex justify-between text-xs font-bold mb-1">
                           <span>Orbit Angle (Yaw)</span>
@@ -834,7 +834,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                               yaw: Number(e.target.value),
                             }))
                           }
-                          className="w-full accent-[#38BDF8]"
+                          className="w-full accent-[#E0A83A]"
                         />
                       </div>
 
@@ -855,7 +855,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                               pitch: Number(e.target.value),
                             }))
                           }
-                          className="w-full accent-[#38BDF8]"
+                          className="w-full accent-[#E0A83A]"
                         />
                       </div>
 
@@ -876,7 +876,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                               distance: Number(e.target.value),
                             }))
                           }
-                          className="w-full accent-[#38BDF8]"
+                          className="w-full accent-[#E0A83A]"
                         />
                       </div>
 
@@ -900,7 +900,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                 heightOffset: Number(e.target.value),
                               }))
                             }
-                            className="w-full accent-[#38BDF8]"
+                            className="w-full accent-[#E0A83A]"
                           />
                         </div>
                         <div>
@@ -922,7 +922,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                 fov: Number(e.target.value),
                               }))
                             }
-                            className="w-full accent-[#38BDF8]"
+                            className="w-full accent-[#E0A83A]"
                           />
                         </div>
                       </div>
@@ -931,16 +931,16 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                 </div>
               ) : (
                 <div className="p-8 rounded-2xl border border-dashed border-slate-300 dark:border-white/[0.12] text-center space-y-3">
-                  <Camera size={28} className="mx-auto text-[#38BDF8]" />
+                  <Camera size={28} className="mx-auto text-[#E0A83A]" />
                   <div className="text-sm font-extrabold">No Camera Shot Selected</div>
-                  <p className="text-xs text-slate-500 dark:text-[#949BB0] max-w-md mx-auto">
+                  <p className="text-xs text-slate-500 dark:text-[#B0A894] max-w-md mx-auto">
                     Add a shot or orbit your 3D World behind this window and click "Capture 3D" to
                     save that exact camera framing.
                   </p>
                   <button
                     type="button"
                     onClick={handleCreateBlankShot}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0284C7] text-white text-xs font-bold"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#E0A83A] text-white text-xs font-bold"
                   >
                     <Plus size={14} />
                     <span>New Camera Shot</span>
@@ -950,7 +950,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
             ) : selectedSkit ? (
               <div className="space-y-5">
                 {/* Skit Settings Header */}
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#13161F] border border-slate-200/80 dark:border-white/[0.08] space-y-3.5">
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#12251F] border border-slate-200/80 dark:border-white/[0.08] space-y-3.5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <FieldLabel text="Skit Title" />
@@ -963,7 +963,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                             name: e.target.value,
                           }))
                         }
-                        className="w-full rounded-xl bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] px-3 py-2 text-sm font-extrabold"
+                        className="w-full rounded-xl bg-white dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] px-3 py-2 text-sm font-extrabold"
                       />
                     </div>
                     <div>
@@ -978,7 +978,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                           }))
                         }
                         placeholder="e.g. Meanwhile, across the forest..."
-                        className="w-full rounded-xl bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] px-3 py-2 text-xs font-semibold"
+                        className="w-full rounded-xl bg-white dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] px-3 py-2 text-xs font-semibold"
                       />
                     </div>
                   </div>
@@ -995,7 +995,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                             triggerKind: e.target.value as StorySkitTriggerKind,
                           }))
                         }
-                        className="w-full rounded-xl bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] px-3 py-2 text-xs font-semibold"
+                        className="w-full rounded-xl bg-white dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] px-3 py-2 text-xs font-semibold"
                       >
                         {TRIGGER_OPTIONS.map((t) => (
                           <option key={t.value} value={t.value}>
@@ -1018,7 +1018,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                 triggerEntityId: e.target.value || undefined,
                               }))
                             }
-                            className="w-full rounded-xl bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] px-3 py-2 text-xs font-semibold"
+                            className="w-full rounded-xl bg-white dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] px-3 py-2 text-xs font-semibold"
                           >
                             <option value="">Choose character...</option>
                             {entities.map((ent) => (
@@ -1045,7 +1045,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                   triggerRadius: Number(e.target.value),
                                 }))
                               }
-                              className="w-full accent-[#7C5CFF] mt-2"
+                              className="w-full accent-[#F2B84B] mt-2"
                             />
                           </div>
                         )}
@@ -1065,7 +1065,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                             }))
                           }
                           placeholder="e.g. found_duckling"
-                          className="w-full rounded-xl bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] px-3 py-2 text-xs font-semibold"
+                          className="w-full rounded-xl bg-white dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] px-3 py-2 text-xs font-semibold"
                         />
                       </div>
                     )}
@@ -1084,7 +1084,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                               triggerBuddyCount: Math.max(1, Number(e.target.value) || 1),
                             }))
                           }
-                          className="w-full rounded-xl bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] px-3 py-2 text-xs font-semibold"
+                          className="w-full rounded-xl bg-white dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] px-3 py-2 text-xs font-semibold"
                         />
                       </div>
                     )}
@@ -1102,7 +1102,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                             playOnce: e.target.checked,
                           }))
                         }
-                        className="accent-[#7C5CFF]"
+                        className="accent-[#F2B84B]"
                       />
                       <span>Play once</span>
                     </label>
@@ -1116,7 +1116,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                             pauseHeroMovement: e.target.checked,
                           }))
                         }
-                        className="accent-[#7C5CFF]"
+                        className="accent-[#F2B84B]"
                       />
                       <span>Hold hero movement during skit</span>
                     </label>
@@ -1130,13 +1130,13 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                             showLetterbox: e.target.checked,
                           }))
                         }
-                        className="accent-[#7C5CFF]"
+                        className="accent-[#F2B84B]"
                       />
                       <span>Cinema bars</span>
                     </label>
 
                     <div className="inline-flex items-center gap-1.5 ml-auto">
-                      <span className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                      <span className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                         Return to hero:
                       </span>
                       <select
@@ -1147,7 +1147,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                             returnTransition: e.target.value as CameraCutawayTransition,
                           }))
                         }
-                        className="rounded-lg bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] px-2 py-1 text-xs font-bold"
+                        className="rounded-lg bg-white dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] px-2 py-1 text-xs font-bold"
                       >
                         {TRANSITION_OPTIONS.map((t) => (
                           <option key={t.value} value={t.value}>
@@ -1158,7 +1158,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                     </div>
 
                     <div className="inline-flex items-center gap-1.5">
-                      <span className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                      <span className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                         Set flag after:
                       </span>
                       <input
@@ -1171,7 +1171,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                           }))
                         }
                         placeholder="optional"
-                        className="w-28 rounded-lg bg-white dark:bg-[#1F2430] border border-slate-200/80 dark:border-white/[0.08] px-2 py-1 text-xs font-semibold"
+                        className="w-28 rounded-lg bg-white dark:bg-[#1C352D] border border-slate-200/80 dark:border-white/[0.08] px-2 py-1 text-xs font-semibold"
                       />
                     </div>
                   </div>
@@ -1184,7 +1184,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                       <h3 className="text-sm font-extrabold">
                         Skit Beats ({selectedSkit.beats.length})
                       </h3>
-                      <p className="text-[11px] text-slate-500 dark:text-[#949BB0]">
+                      <p className="text-[11px] text-slate-500 dark:text-[#B0A894]">
                         Each beat frames a camera shot, plays optional recorded voice, and animates
                         your character.
                       </p>
@@ -1197,7 +1197,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                           beats: [...s.beats, makeDefaultBeat(entities[0]?.id)],
                         }))
                       }
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#7C5CFF] text-white text-xs font-extrabold hover:opacity-90 whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F2B84B] text-[#0e1d18] text-xs font-extrabold hover:opacity-90 whitespace-nowrap"
                     >
                       <Plus size={13} />
                       <span>Add Beat</span>
@@ -1225,11 +1225,11 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                     return (
                       <div
                         key={beat.id}
-                        className="p-4 rounded-2xl bg-white dark:bg-[#1B1F2B] border border-slate-200/80 dark:border-white/[0.09] space-y-3"
+                        className="p-4 rounded-2xl bg-white dark:bg-[#193129] border border-slate-200/80 dark:border-white/[0.09] space-y-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="w-6 h-6 rounded-lg bg-[#7C5CFF]/15 text-[#7C5CFF] text-xs font-black flex items-center justify-center tabular-nums">
+                            <span className="w-6 h-6 rounded-lg bg-[#F2B84B]/15 text-[#F2B84B] text-xs font-black flex items-center justify-center tabular-nums">
                               {idx + 1}
                             </span>
                             <span className="text-xs font-extrabold">{speakerLabel}</span>
@@ -1240,7 +1240,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                               type="button"
                               disabled={idx === 0}
                               onClick={() => moveBeat(idx, -1)}
-                              className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#252B3B] disabled:opacity-35"
+                              className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#204036] disabled:opacity-35"
                               title="Move beat up"
                             >
                               <ArrowUp size={12} />
@@ -1249,7 +1249,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                               type="button"
                               disabled={idx === selectedSkit.beats.length - 1}
                               onClick={() => moveBeat(idx, 1)}
-                              className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#252B3B] disabled:opacity-35"
+                              className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#204036] disabled:opacity-35"
                               title="Move beat down"
                             >
                               <ArrowDown size={12} />
@@ -1263,7 +1263,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                   return { ...sk, beats: copy };
                                 })
                               }
-                              className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#252B3B]"
+                              className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#204036]"
                               title="Duplicate beat"
                             >
                               <Copy size={12} />
@@ -1277,7 +1277,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                     beats: sk.beats.filter((b) => b.id !== beat.id),
                                   }))
                                 }
-                                className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#252B3B] text-[#F2545B]"
+                                className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#204036] text-[#F2545B]"
                                 title="Delete beat"
                               >
                                 <Trash2 size={12} />
@@ -1302,7 +1302,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                       : b.speakerEntityId,
                                 }))
                               }
-                              className="w-full rounded-xl bg-slate-100 dark:bg-[#13161F] px-2.5 py-2 text-xs font-semibold"
+                              className="w-full rounded-xl bg-slate-100 dark:bg-[#12251F] px-2.5 py-2 text-xs font-semibold"
                             >
                               <option value="entity">Woodland Character / Entity</option>
                               <option value="hero">{currentProject.heroName || 'Hero'}</option>
@@ -1321,7 +1321,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                     speakerEntityId: e.target.value || undefined,
                                   }))
                                 }
-                                className="w-full rounded-xl bg-slate-100 dark:bg-[#13161F] px-2.5 py-2 text-xs font-semibold"
+                                className="w-full rounded-xl bg-slate-100 dark:bg-[#12251F] px-2.5 py-2 text-xs font-semibold"
                               >
                                 <option value="">Choose character...</option>
                                 {entities.map((ent) => (
@@ -1348,7 +1348,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                     ? 'Narrator'
                                     : currentProject.heroName || 'Hero'
                                 }
-                                className="w-full rounded-xl bg-slate-100 dark:bg-[#13161F] px-2.5 py-2 text-xs font-semibold"
+                                className="w-full rounded-xl bg-slate-100 dark:bg-[#12251F] px-2.5 py-2 text-xs font-semibold"
                               />
                             </div>
                           )}
@@ -1363,7 +1363,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                   cameraShotId: e.target.value || undefined,
                                 }))
                               }
-                              className="w-full rounded-xl bg-slate-100 dark:bg-[#13161F] px-2.5 py-2 text-xs font-semibold"
+                              className="w-full rounded-xl bg-slate-100 dark:bg-[#12251F] px-2.5 py-2 text-xs font-semibold"
                             >
                               <option value="">Auto-frame Speaker</option>
                               {shots.map((sh) => (
@@ -1384,7 +1384,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                   transition: e.target.value as CameraCutawayTransition,
                                 }))
                               }
-                              className="w-full rounded-xl bg-slate-100 dark:bg-[#13161F] px-2.5 py-2 text-xs font-semibold"
+                              className="w-full rounded-xl bg-slate-100 dark:bg-[#12251F] px-2.5 py-2 text-xs font-semibold"
                             >
                               {TRANSITION_OPTIONS.map((t) => (
                                 <option key={t.value} value={t.value}>
@@ -1408,7 +1408,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                               }))
                             }
                             placeholder="What is said or narrated in this beat?"
-                            className="w-full rounded-xl bg-slate-100 dark:bg-[#13161F] px-3 py-2 text-sm font-semibold"
+                            className="w-full rounded-xl bg-slate-100 dark:bg-[#12251F] px-3 py-2 text-sm font-semibold"
                           />
                         </div>
 
@@ -1424,7 +1424,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                   emote: e.target.value as SkitBeatEmote,
                                 }))
                               }
-                              className="w-full rounded-xl bg-slate-100 dark:bg-[#13161F] px-2.5 py-2 text-xs font-semibold"
+                              className="w-full rounded-xl bg-slate-100 dark:bg-[#12251F] px-2.5 py-2 text-xs font-semibold"
                             >
                               {EMOTE_OPTIONS.map((em) => (
                                 <option key={em.value} value={em.value}>
@@ -1444,7 +1444,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                   lookAtKind: e.target.value as 'camera' | 'hero' | 'entity',
                                 }))
                               }
-                              className="w-full rounded-xl bg-slate-100 dark:bg-[#13161F] px-2.5 py-2 text-xs font-semibold"
+                              className="w-full rounded-xl bg-slate-100 dark:bg-[#12251F] px-2.5 py-2 text-xs font-semibold"
                             >
                               <option value="camera">Look at Camera</option>
                               <option value="hero">Look at Hero</option>
@@ -1466,7 +1466,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                   durationSec: Number(e.target.value),
                                 }))
                               }
-                              className="w-full accent-[#7C5CFF] mb-2"
+                              className="w-full accent-[#F2B84B] mb-2"
                             />
                           </div>
 
@@ -1481,7 +1481,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                     waitForVoice: e.target.checked,
                                   }))
                                 }
-                                className="accent-[#7C5CFF]"
+                                className="accent-[#F2B84B]"
                               />
                               <span>Wait for voice</span>
                             </label>
@@ -1494,7 +1494,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                 className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap ${
                                   beat.moveToPoint || walkPickBeatId === beat.id
                                     ? 'bg-[#20B46A]/18 text-[#16A34A] dark:text-[#4ADE80]'
-                                    : 'bg-slate-100 dark:bg-[#252B3B] text-slate-600 dark:text-[#949BB0]'
+                                    : 'bg-slate-100 dark:bg-[#204036] text-slate-600 dark:text-[#B0A894]'
                                 }`}
                                 title="Optional: have this character walk to a spot during this beat"
                               >
@@ -1516,7 +1516,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                                   lookAtEntityId: e.target.value || undefined,
                                 }))
                               }
-                              className="w-full rounded-xl bg-slate-100 dark:bg-[#13161F] px-2.5 py-2 text-xs font-semibold"
+                              className="w-full rounded-xl bg-slate-100 dark:bg-[#12251F] px-2.5 py-2 text-xs font-semibold"
                             >
                               <option value="">Select target...</option>
                               {entities.map((ent) => (
@@ -1529,7 +1529,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                         )}
 
                         {walkPickBeatId === beat.id && (
-                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#13161F] border border-slate-200/80 dark:border-white/[0.08] space-y-2">
+                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#12251F] border border-slate-200/80 dark:border-white/[0.08] space-y-2">
                             <div className="flex items-center justify-between text-xs font-bold">
                               <span>Click where {speakerLabel} should walk during this beat</span>
                               {beat.moveToPoint && (
@@ -1584,7 +1584,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
               <div className="p-8 rounded-2xl border border-dashed border-slate-300 dark:border-white/[0.12] text-center space-y-3">
                 <Clapperboard size={30} className="mx-auto text-[#F59E0B]" />
                 <div className="text-sm font-extrabold">Build Your First Storybook Cutaway</div>
-                <p className="text-xs text-slate-500 dark:text-[#949BB0] max-w-md mx-auto">
+                <p className="text-xs text-slate-500 dark:text-[#B0A894] max-w-md mx-auto">
                   Start with a one-click sample cutaway or create a blank skit to stage characters,
                   swoop the live 3D camera across the island, and record voices.
                 </p>
@@ -1600,7 +1600,7 @@ export const StoryDirectorModal: React.FC<{ store: MakerStore; onClose: () => vo
                   <button
                     type="button"
                     onClick={handleCreateSkit}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#7C5CFF] text-white text-xs font-extrabold"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F2B84B] text-[#0e1d18] text-xs font-extrabold"
                   >
                     <Plus size={13} />
                     <span>New Blank Skit</span>

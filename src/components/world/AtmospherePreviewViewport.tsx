@@ -227,7 +227,7 @@ export const AtmospherePreviewViewport: React.FC<AtmospherePreviewViewportProps>
 
     const camera = new THREE.PerspectiveCamera(48, w0 / h0, 0.15, 1100);
 
-    const hemi = new THREE.HemisphereLight('#A8D2F0', '#4E663C', 0.72);
+    const hemi = new THREE.HemisphereLight('#F6D48A', '#4E663C', 0.72);
     scene.add(hemi);
 
     const sun = new THREE.DirectionalLight('#FFF0D4', 1.55);
@@ -242,7 +242,7 @@ export const AtmospherePreviewViewport: React.FC<AtmospherePreviewViewportProps>
     const uMistSoftness = uniform(4.2);
     const uMistNoise = uniform(0.95);
     const uMistPatchiness = uniform(0.45);
-    const uMistColor = uniform(new THREE.Color('#C8DCEB'));
+    const uMistColor = uniform(new THREE.Color('#E4DECF'));
     const uWindSpeed = uniform(0.6);
 
     const buildMistEmissiveNode = () => {
@@ -323,7 +323,7 @@ export const AtmospherePreviewViewport: React.FC<AtmospherePreviewViewportProps>
     // 3. Distant 360° Horizon Mountain Ring
     const mountainGroup = new THREE.Group();
     const mountainMat = new MeshStandardNodeMaterial({
-      color: '#5B6E82',
+      color: '#617C6F',
       roughness: 0.94,
       metalness: 0.0,
       flatShading: true,
@@ -467,7 +467,7 @@ export const AtmospherePreviewViewport: React.FC<AtmospherePreviewViewportProps>
     const snowAccum = new SnowAccumulationController();
     const baseTerrainCol = new THREE.Color('#65A852');
     const baseFoliageCol = new THREE.Color('#3F8739');
-    const baseMountainCol = new THREE.Color('#5A6D82');
+    const baseMountainCol = new THREE.Color('#617B6E');
     const snowCol = new THREE.Color('#EEF5FF');
     const onResetPreviewSnow = () => snowAccum.resetToFreshDusting();
     window.addEventListener(RESET_SNOW_ACCUMULATION_EVENT, onResetPreviewSnow);
@@ -501,9 +501,9 @@ export const AtmospherePreviewViewport: React.FC<AtmospherePreviewViewportProps>
       geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
       const mat = new THREE.PointsMaterial({
         color: isStorm
-          ? '#98C7EB'
+          ? '#F6D48A'
           : isRain
-          ? '#BAE6FD'
+          ? '#F6D48A'
           : isFireflies
           ? '#FFE97D'
           : isLeaves
@@ -569,7 +569,7 @@ export const AtmospherePreviewViewport: React.FC<AtmospherePreviewViewportProps>
       baseMountainCol
         .set(biome.detail)
         .lerp(atmo.midColor, 0.45)
-        .lerp(new THREE.Color('#5A6D82'), 0.35);
+        .lerp(new THREE.Color('#617B6E'), 0.35);
       mountainMat.color.copy(baseMountainCol);
 
       // Sync Visual Style Roughness feel
@@ -953,13 +953,13 @@ export const AtmospherePreviewViewport: React.FC<AtmospherePreviewViewportProps>
   ];
 
   return (
-    <div className="rounded-xl border border-slate-200/85 dark:border-white/[0.1] bg-slate-100/90 dark:bg-[#111520] overflow-hidden flex flex-col shrink-0">
+    <div className="rounded-xl border border-slate-200/85 dark:border-white/[0.1] bg-slate-100/90 dark:bg-[#10261F] overflow-hidden flex flex-col shrink-0">
       {/* Compact Header */}
-      <div className="px-2.5 py-1.5 flex items-center justify-between gap-2 border-b border-slate-200/75 dark:border-white/[0.07] bg-white/80 dark:bg-[#161B28]">
+      <div className="px-2.5 py-1.5 flex items-center justify-between gap-2 border-b border-slate-200/75 dark:border-white/[0.07] bg-white/80 dark:bg-[#142E25]">
         <span className="text-[11px] font-extrabold text-slate-800 dark:text-slate-100 tracking-tight truncate">
           Live Atmosphere Preview
         </span>
-        <span className="text-[10px] font-bold text-slate-500 dark:text-[#8E96AB] shrink-0">
+        <span className="text-[10px] font-bold text-slate-500 dark:text-[#ABA28E] shrink-0">
           {moodSummary} · Drag to look
         </span>
       </div>
@@ -971,7 +971,7 @@ export const AtmospherePreviewViewport: React.FC<AtmospherePreviewViewportProps>
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         title="Drag to orbit land and tilt up toward sky, moon, stars, aurora & clouds"
-        className="relative w-full h-[186px] cursor-grab active:cursor-grabbing select-none overflow-hidden bg-[#0F1524]"
+        className="relative w-full h-[186px] cursor-grab active:cursor-grabbing select-none overflow-hidden bg-[#102820]"
       >
         <div ref={mountRef} className="w-full h-full" style={postFilterStyle} />
 
@@ -1001,7 +1001,7 @@ export const AtmospherePreviewViewport: React.FC<AtmospherePreviewViewportProps>
       </div>
 
       {/* Camera Framing Bar */}
-      <div className="grid grid-cols-3 gap-1 p-1.5 bg-white/80 dark:bg-[#161B28] border-t border-slate-200/75 dark:border-white/[0.07]">
+      <div className="grid grid-cols-3 gap-1 p-1.5 bg-white/80 dark:bg-[#142E25] border-t border-slate-200/75 dark:border-white/[0.07]">
         {modes.map(({ id, label, Icon }) => {
           const active = cameraMode === id;
           return (
@@ -1019,8 +1019,8 @@ export const AtmospherePreviewViewport: React.FC<AtmospherePreviewViewportProps>
               }}
               className={`py-1 px-1.5 rounded-lg text-[10px] font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors ${
                 active
-                  ? 'bg-[#0EA5E9] text-white'
-                  : 'bg-slate-100 dark:bg-[#1E2331] text-slate-600 dark:text-[#9AA3B8] hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#E0A83A] text-white'
+                  : 'bg-slate-100 dark:bg-[#1B362D] text-slate-600 dark:text-[#B8AF9A] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Icon size={11} />

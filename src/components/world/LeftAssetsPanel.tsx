@@ -76,7 +76,7 @@ const SECTIONS: SectionMeta[] = [
     label: 'All Categories',
     makerLabel: 'Object Maker',
     makerTitle: 'New in Object Maker',
-    accentHex: '#7C5CFF',
+    accentHex: '#F2B84B',
     Icon: Layers,
     matches: () => true,
   },
@@ -94,7 +94,7 @@ const SECTIONS: SectionMeta[] = [
     label: 'Characters',
     makerLabel: 'Character Maker',
     makerTitle: 'New in Character Maker',
-    accentHex: '#A855F7',
+    accentHex: '#F2B84B',
     Icon: User,
     matches: (a) => a.category === 'character',
   },
@@ -311,18 +311,18 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
   const content = (
     <>
       {!embedded && (
-        <div className="shrink-0 p-2 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center gap-1.5 bg-slate-50/80 dark:bg-[#131720]">
-          <div className="flex-1 grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-slate-200/70 dark:bg-[#1C212E]">
+        <div className="shrink-0 p-2 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center gap-1.5 bg-slate-50/80 dark:bg-[#12261F]">
+          <div className="flex-1 grid grid-cols-2 gap-1 p-0.5 rounded-xl bg-slate-200/70 dark:bg-[#19342B]">
             <button
               type="button"
               onClick={onSwitchToLevelPanel}
-              className="py-1 px-2 rounded-lg text-[11px] font-bold text-slate-600 dark:text-[#9FA8BE] hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap"
+              className="py-1 px-2 rounded-lg text-[11px] font-bold text-slate-600 dark:text-[#BEB59F] hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap"
             >
               Contents
             </button>
             <button
               type="button"
-              className="py-1 px-2 rounded-lg text-[11px] font-extrabold bg-white dark:bg-[#272E3F] text-[#7C5CFF] dark:text-white shadow-xs whitespace-nowrap"
+              className="py-1 px-2 rounded-lg text-[11px] font-extrabold bg-white dark:bg-[#224439] text-[#F2B84B] dark:text-white shadow-xs whitespace-nowrap"
             >
               Assets ({store.customAssets.length})
             </button>
@@ -332,7 +332,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
             onClick={onCollapseLeftPanel}
             title="Hide left panel to expand viewport"
             aria-label="Hide left panel"
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-[#949BB0] dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#1F2430]"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-[#B0A894] dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#1C352D]"
           >
             <ChevronLeft size={15} />
           </button>
@@ -348,7 +348,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
             onClick={() => setDropdownOpen((o) => !o)}
             aria-expanded={dropdownOpen}
             aria-haspopup="listbox"
-            className="flex-1 min-w-0 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.09] hover:border-[#7C5CFF] transition-colors text-left"
+            className="flex-1 min-w-0 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.09] hover:border-[#F2B84B] transition-colors text-left"
           >
             <span className="flex items-center gap-2 min-w-0">
               <span
@@ -363,7 +363,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
               <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
                 {activeSectionMeta.label}
               </span>
-              <span className="text-[10px] font-bold tabular-nums text-slate-500 dark:text-[#8E96AB] shrink-0">
+              <span className="text-[10px] font-bold tabular-nums text-slate-500 dark:text-[#ABA28E] shrink-0">
                 ({sectionCounts[activeSection]})
               </span>
             </span>
@@ -390,7 +390,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
             <div
               role="listbox"
               aria-label="Asset categories"
-              className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-2xl bg-white dark:bg-[#191E2B] border border-slate-200/90 dark:border-white/[0.12] shadow-xl p-1.5 space-y-0.5"
+              className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-2xl bg-white dark:bg-[#173128] border border-slate-200/90 dark:border-white/[0.12] shadow-xl p-1.5 space-y-0.5"
             >
               {visibleSections.map((sec) => {
                 const Icon = sec.Icon;
@@ -408,8 +408,8 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                     }}
                     className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-colors ${
                       isActive
-                        ? 'bg-[#7C5CFF]/14 text-slate-950 dark:text-white'
-                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#23293A]'
+                        ? 'bg-[#F2B84B]/14 text-slate-950 dark:text-white'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1F3F34]'
                     }`}
                   >
                     <span className="flex items-center gap-2 min-w-0">
@@ -425,10 +425,10 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                       <span className="text-xs font-bold truncate">{sec.label}</span>
                     </span>
                     <span className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[11px] font-semibold tabular-nums text-slate-400 dark:text-[#8E96AB]">
+                      <span className="text-[11px] font-semibold tabular-nums text-slate-400 dark:text-[#ABA28E]">
                         {count}
                       </span>
-                      {isActive && <Check size={13} className="text-[#7C5CFF]" />}
+                      {isActive && <Check size={13} className="text-[#F2B84B]" />}
                     </span>
                   </button>
                 );
@@ -449,7 +449,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={`Search ${activeSection === 'all' ? 'assets' : activeSectionMeta.label.toLowerCase()}…`}
-              className="w-full pl-7 pr-6 py-1.5 rounded-xl bg-slate-100 dark:bg-[#12151E] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-semibold focus:outline-none focus:border-[#7C5CFF]"
+              className="w-full pl-7 pr-6 py-1.5 rounded-xl bg-slate-100 dark:bg-[#11241E] border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-semibold focus:outline-none focus:border-[#F2B84B]"
             />
             {search && (
               <button
@@ -466,7 +466,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
             type="button"
             onClick={() => store.setShowingAssetVault(true)}
             title="Import external GLB / GLTF model"
-            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C212E] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-[#D5DCF0] hover:border-[#7C5CFF] text-[10px] font-bold shrink-0 whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-100 dark:bg-[#19342B] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-[#EAE6DB] hover:border-[#F2B84B] text-[10px] font-bold shrink-0 whitespace-nowrap"
           >
             <FolderUp size={12} />
             <span>GLB</span>
@@ -476,7 +476,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
         {/* Filter & View Mode Row */}
         <div className="flex items-center justify-between gap-1.5">
           {/* Source Filter: All / Procedural / GLB */}
-          <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.06]">
+          <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/70 dark:border-white/[0.06]">
             {(
               [
                 { id: 'all', label: 'All' },
@@ -490,8 +490,8 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                 onClick={() => setSourceFilter(opt.id)}
                 className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold transition-colors whitespace-nowrap ${
                   sourceFilter === opt.id
-                    ? 'bg-white dark:bg-[#272E3F] text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-500 dark:text-[#8E96AB] hover:text-slate-800 dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#224439] text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-500 dark:text-[#ABA28E] hover:text-slate-800 dark:hover:text-white'
                 }`}
               >
                 {opt.label}
@@ -512,7 +512,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
               className={`inline-flex items-center gap-0.5 px-1.5 py-1 rounded-lg border text-[10px] font-bold transition-colors whitespace-nowrap ${
                 favoritesOnly
                   ? 'bg-[#F59E0B]/18 border-[#F59E0B] text-[#D97706] dark:text-[#FBBF24]'
-                  : 'bg-slate-100 dark:bg-[#12151E] border-slate-200/70 dark:border-white/[0.06] text-slate-500 dark:text-[#8E96AB] hover:text-slate-900 dark:hover:text-white'
+                  : 'bg-slate-100 dark:bg-[#11241E] border-slate-200/70 dark:border-white/[0.06] text-slate-500 dark:text-[#ABA28E] hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Star size={11} className={favoritesOnly ? 'fill-current' : ''} />
@@ -523,7 +523,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
 
             {/* View Mode: List | 3x Thumbnails | 4x Thumbnails */}
             <div
-              className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#12151E] border border-slate-200/70 dark:border-white/[0.06]"
+              className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#11241E] border border-slate-200/70 dark:border-white/[0.06]"
               title="Asset browser view mode"
             >
               <button
@@ -533,8 +533,8 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                 aria-label="List view"
                 className={`p-1 rounded-md transition-colors ${
                   viewMode === 'list'
-                    ? 'bg-[#7C5CFF] text-white shadow-xs'
-                    : 'text-slate-500 dark:text-[#8E96AB] hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#F2B84B] text-[#0e1d18] shadow-xs'
+                    : 'text-slate-500 dark:text-[#ABA28E] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <List size={11} />
@@ -546,8 +546,8 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                 aria-label="3 thumbnails per row"
                 className={`px-1 py-0.5 rounded-md text-[9px] font-extrabold inline-flex items-center gap-0.5 transition-colors ${
                   viewMode === 'grid3'
-                    ? 'bg-[#7C5CFF] text-white shadow-xs'
-                    : 'text-slate-500 dark:text-[#8E96AB] hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#F2B84B] text-[#0e1d18] shadow-xs'
+                    : 'text-slate-500 dark:text-[#ABA28E] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <LayoutGrid size={10} />
@@ -560,8 +560,8 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                 aria-label="4 thumbnails per row"
                 className={`px-1 py-0.5 rounded-md text-[9px] font-extrabold inline-flex items-center gap-0.5 transition-colors ${
                   viewMode === 'grid4'
-                    ? 'bg-[#7C5CFF] text-white shadow-xs'
-                    : 'text-slate-500 dark:text-[#8E96AB] hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#F2B84B] text-[#0e1d18] shadow-xs'
+                    : 'text-slate-500 dark:text-[#ABA28E] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Grid3x3 size={10} />
@@ -592,7 +592,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                 ? 'No assets saved yet'
                 : `No ${activeSectionMeta.label.toLowerCase()} yet`}
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-[#8E96AB] leading-snug">
+            <p className="text-[11px] text-slate-500 dark:text-[#ABA28E] leading-snug">
               {hasActiveFilter
                 ? favoritesOnly
                   ? 'Star any asset using its favorite button to access it here.'
@@ -608,7 +608,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                     setSourceFilter('all');
                     setFavoritesOnly(false);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-[#272E3F] text-slate-800 dark:text-white text-[11px] font-bold"
+                  className="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-[#224439] text-slate-800 dark:text-white text-[11px] font-bold"
                 >
                   Reset Filters
                 </button>
@@ -694,13 +694,13 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                   style={cardStyle}
                   className={`group flex items-center gap-2.5 p-2 rounded-xl border cursor-grab active:cursor-grabbing transition-all ${
                     isSelectedOnMap
-                      ? 'border-[#7C5CFF] bg-[#7C5CFF]/15 ring-2 ring-[#7C5CFF]/35'
+                      ? 'border-[#F2B84B] bg-[#F2B84B]/15 ring-2 ring-[#F2B84B]/35'
                       : isOnMap
                       ? 'shadow-xs'
                       : 'border-slate-200/70 dark:border-white/[0.06] bg-transparent hover:border-slate-300 dark:hover:border-white/20 opacity-80 hover:opacity-100'
                   }`}
                 >
-                  <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-white/80 dark:bg-[#171B26] border border-slate-200/60 dark:border-white/[0.06]">
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-white/80 dark:bg-[#152C24] border border-slate-200/60 dark:border-white/[0.06]">
                     {isChar ? (
                       <CharacterShapeIcon
                         seedId={asset.id}
@@ -720,7 +720,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                     <div className="text-[11px] font-extrabold truncate text-slate-900 dark:text-white">
                       {asset.name}
                     </div>
-                    <div className="text-[10px] font-semibold text-slate-500 dark:text-[#8E96AB] flex items-center gap-1 truncate tabular-nums">
+                    <div className="text-[10px] font-semibold text-slate-500 dark:text-[#ABA28E] flex items-center gap-1 truncate tabular-nums">
                       <span className="capitalize">
                         {isBuilding ? 'Building' : isProp ? 'Prop' : asset.category}
                       </span>
@@ -734,7 +734,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                           · On map{placedList.length > 1 ? ` ×${placedList.length}` : ''}
                         </span>
                       ) : (
-                        <span className="text-slate-400 dark:text-[#6E768C]">
+                        <span className="text-slate-400 dark:text-[#6E8C7D]">
                           · {proc ? 'Unplaced' : 'GLB'}
                         </span>
                       )}
@@ -756,7 +756,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                     className={`p-1 rounded-md transition-colors shrink-0 ${
                       asset.favorite
                         ? 'text-[#F59E0B]'
-                        : 'text-slate-300 dark:text-[#555D74] hover:text-[#F59E0B]'
+                        : 'text-slate-300 dark:text-[#587165] hover:text-[#F59E0B]'
                     }`}
                   >
                     <Star size={11} className={asset.favorite ? 'fill-current' : ''} />
@@ -818,7 +818,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                   }
                   className={`relative aspect-square rounded-xl cursor-grab active:cursor-grabbing transition-all overflow-hidden flex flex-col items-center justify-center p-1 ${
                     isSelectedOnMap
-                      ? 'ring-2 ring-[#7C5CFF] border border-[#7C5CFF] bg-[#7C5CFF]/15'
+                      ? 'ring-2 ring-[#F2B84B] border border-[#F2B84B] bg-[#F2B84B]/15'
                       : isOnMap
                       ? 'border-2 border-[#20B46A] bg-[#20B46A]/10'
                       : 'border border-slate-200/70 dark:border-white/[0.06] bg-transparent opacity-80 hover:opacity-100 hover:border-slate-300 dark:hover:border-white/25'
@@ -874,13 +874,13 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
 
       {/* Selected Asset Action Bar (Favorite / Edit / Duplicate / Delete) */}
       {selectedAsset && (
-        <div className="shrink-0 px-2.5 py-2 border-t border-slate-200/80 dark:border-white/[0.08] bg-slate-50/90 dark:bg-[#131720] space-y-1.5">
+        <div className="shrink-0 px-2.5 py-2 border-t border-slate-200/80 dark:border-white/[0.08] bg-slate-50/90 dark:bg-[#12261F] space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-extrabold truncate text-slate-900 dark:text-white">
                 {selectedAsset.name}
               </div>
-              <div className="text-[10px] text-slate-500 dark:text-[#8E96AB] truncate tabular-nums">
+              <div className="text-[10px] text-slate-500 dark:text-[#ABA28E] truncate tabular-nums">
                 <span className="capitalize">{selectedAsset.category}</span>
                 <span> · </span>
                 <span>{isProceduralAsset(selectedAsset) ? 'Procedural' : 'GLB'}</span>
@@ -895,7 +895,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                 className={`p-1.5 rounded-lg border transition-colors ${
                   selectedAsset.favorite
                     ? 'bg-[#F59E0B]/15 border-[#F59E0B] text-[#F59E0B]'
-                    : 'bg-white dark:bg-[#1C212E] border-slate-200/80 dark:border-white/[0.08] text-slate-500 hover:text-[#F59E0B]'
+                    : 'bg-white dark:bg-[#19342B] border-slate-200/80 dark:border-white/[0.08] text-slate-500 hover:text-[#F59E0B]'
                 }`}
               >
                 <Star size={12} className={selectedAsset.favorite ? 'fill-current' : ''} />
@@ -905,7 +905,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                 type="button"
                 onClick={() => handleEditAsset(selectedAsset)}
                 title="Open in Maker editor"
-                className="p-1.5 rounded-lg bg-white dark:bg-[#1C212E] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:text-[#7C5CFF] hover:border-[#7C5CFF]"
+                className="p-1.5 rounded-lg bg-white dark:bg-[#19342B] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:text-[#F2B84B] hover:border-[#F2B84B]"
               >
                 <Edit3 size={12} />
               </button>
@@ -920,7 +920,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                   }
                 }}
                 title="Duplicate selected asset"
-                className="p-1.5 rounded-lg bg-white dark:bg-[#1C212E] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:text-[#20B46A] hover:border-[#20B46A]"
+                className="p-1.5 rounded-lg bg-white dark:bg-[#19342B] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:text-[#20B46A] hover:border-[#20B46A]"
               >
                 <Copy size={12} />
               </button>
@@ -944,7 +944,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
                   type="button"
                   onClick={() => setConfirmDeleteId(selectedAsset.id)}
                   title="Delete selected asset"
-                  className="p-1.5 rounded-lg bg-white dark:bg-[#1C212E] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 hover:text-red-500 hover:border-red-500/60"
+                  className="p-1.5 rounded-lg bg-white dark:bg-[#19342B] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 hover:text-red-500 hover:border-red-500/60"
                 >
                   <Trash2 size={12} />
                 </button>
@@ -955,12 +955,12 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
       )}
 
       {/* Footer Tip */}
-      <div className="shrink-0 px-2.5 py-1.5 border-t border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#131720] flex items-center justify-between gap-2 text-[10px] font-semibold text-slate-500 dark:text-[#8E96AB]">
+      <div className="shrink-0 px-2.5 py-1.5 border-t border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#12261F] flex items-center justify-between gap-2 text-[10px] font-semibold text-slate-500 dark:text-[#ABA28E]">
         <span>Drag onto 3D or 2D map</span>
         <button
           type="button"
           onClick={() => store.setShowingAssetVault(true)}
-          className="text-[#7C5CFF] hover:underline font-bold"
+          className="text-[#F2B84B] hover:underline font-bold"
         >
           Asset Vault
         </button>
@@ -973,7 +973,7 @@ export const LeftAssetsPanel: React.FC<LeftAssetsPanelProps> = ({
   }
 
   return (
-    <aside className="w-[268px] xl:w-[292px] shrink-0 rounded-2xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] flex flex-col min-h-0 overflow-hidden shadow-xs">
+    <aside className="w-[268px] xl:w-[292px] shrink-0 rounded-2xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] flex flex-col min-h-0 overflow-hidden shadow-xs">
       {content}
     </aside>
   );

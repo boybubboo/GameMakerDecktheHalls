@@ -335,7 +335,7 @@ export const CanopyTreeInspector: React.FC<CanopyTreeInspectorProps> = ({
 
           {supportsFruit && (
             <div className="space-y-1.5">
-              <label className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] font-bold cursor-pointer">
+              <label className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-[11px] font-bold cursor-pointer">
                 <span>
                   3D Leaves (
                   {CANOPY_LEAF_SHAPE_OPTIONS.find((s) => s.id === (cfg.canopyLeafShape ?? 'basic'))
@@ -349,7 +349,7 @@ export const CanopyTreeInspector: React.FC<CanopyTreeInspectorProps> = ({
                   className="accent-[#20B46A]"
                 />
               </label>
-              <label className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] font-bold cursor-pointer">
+              <label className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-[11px] font-bold cursor-pointer">
                 <span>Grow Fruit ({cfg.fruitCount ?? 12})</span>
                 <input
                   type="checkbox"
@@ -364,7 +364,7 @@ export const CanopyTreeInspector: React.FC<CanopyTreeInspectorProps> = ({
       )}
 
       {/* Tree Moss Quick Controls */}
-      <div className="p-2.5 rounded-xl bg-slate-100/80 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.07] space-y-2">
+      <div className="p-2.5 rounded-xl bg-slate-100/80 dark:bg-[#1C352D] border border-slate-200/70 dark:border-white/[0.07] space-y-2">
         <label className="flex items-center justify-between text-[11px] font-bold cursor-pointer">
           <span>Velvety Tree Moss</span>
           <input
@@ -392,7 +392,7 @@ export const CanopyTreeInspector: React.FC<CanopyTreeInspectorProps> = ({
                   className={`py-1 px-1.5 rounded text-[10px] font-bold truncate border ${
                     (cfg.mossPlacement ?? 'lowerTrunk') === opt.id
                       ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                      : 'bg-white dark:bg-[#171A23] border-slate-200/70 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                      : 'bg-white dark:bg-[#162922] border-slate-200/70 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   {opt.label}
@@ -436,7 +436,7 @@ export const CanopyTreeInspector: React.FC<CanopyTreeInspectorProps> = ({
           step={1}
           value={cfg.hueShift}
           onChange={(e) => patchTree({ hueShift: Number(e.target.value) })}
-          className="w-full accent-[#7C5CFF]"
+          className="w-full accent-[#F2B84B]"
         />
       </div>
 
@@ -445,7 +445,7 @@ export const CanopyTreeInspector: React.FC<CanopyTreeInspectorProps> = ({
           <button
             type="button"
             onClick={onOpenVertexPainter}
-            className="w-full py-2 rounded-xl bg-[#7C5CFF]/15 hover:bg-[#7C5CFF]/25 text-[#7C5CFF] text-xs font-bold inline-flex items-center justify-center gap-1.5"
+            className="w-full py-2 rounded-xl bg-[#F2B84B]/15 hover:bg-[#F2B84B]/25 text-[#F2B84B] text-xs font-bold inline-flex items-center justify-center gap-1.5"
           >
             <Paintbrush size={13} />
             <span>Vertex Paint Leaves &amp; Branches</span>
@@ -483,7 +483,7 @@ export const CanopyTreeInspector: React.FC<CanopyTreeInspectorProps> = ({
         <button
           type="button"
           onClick={onOpenStudio}
-          className="w-full py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] hover:bg-slate-200 dark:hover:bg-[#272D3C] text-xs font-bold inline-flex items-center justify-center gap-1.5"
+          className="w-full py-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] hover:bg-slate-200 dark:hover:bg-[#224137] text-xs font-bold inline-flex items-center justify-center gap-1.5"
         >
           <Sliders size={13} />
           <span>Open Tree Maker</span>

@@ -86,7 +86,7 @@ export const EASING_OPTIONS: { value: MotionEasing; label: string; short: string
 
 export const EasingCurveIcon: React.FC<{ easing: MotionEasing; className?: string }> = ({
   easing,
-  className = 'w-4 h-3.5 shrink-0 text-[#7C5CFF]',
+  className = 'w-4 h-3.5 shrink-0 text-[#F2B84B]',
 }) => {
   const path =
     easing === 'linear'
@@ -597,7 +597,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
 
   if (boneNames.length === 0) {
     return (
-      <div className="py-8 text-center text-xs text-slate-500 dark:text-[#949BB0]">
+      <div className="py-8 text-center text-xs text-slate-500 dark:text-[#B0A894]">
         This model has no detected rig bones, so keyframe animations cannot be created for it.
       </div>
     );
@@ -606,7 +606,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
   return (
     <div className="space-y-4">
       {/* 1. COMPACT KEYFRAME TIMELINE */}
-      <div className="rounded-2xl border border-slate-200/80 dark:border-white/[0.1] bg-slate-50 dark:bg-[#12151E] p-3.5 space-y-3">
+      <div className="rounded-2xl border border-slate-200/80 dark:border-white/[0.1] bg-slate-50 dark:bg-[#11241E] p-3.5 space-y-3">
         {/* Transport & Timing Row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -617,7 +617,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
               className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors disabled:opacity-40 ${
                 isPlaying
                   ? 'bg-[#F59E0B] text-slate-950'
-                  : 'bg-[#7C5CFF] hover:bg-[#6A48F5] text-white'
+                  : 'bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18]'
               }`}
             >
               {isPlaying ? <Pause size={13} /> : <Play size={13} />}
@@ -630,7 +630,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
               className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                 isDirtyPose
                   ? 'bg-[#20B46A] hover:bg-[#1A9E5C] text-white'
-                  : 'bg-slate-200 dark:bg-[#23293A] hover:bg-slate-300 dark:hover:bg-[#2D354A] text-slate-800 dark:text-white'
+                  : 'bg-slate-200 dark:bg-[#1F3F34] hover:bg-slate-300 dark:hover:bg-[#264F41] text-slate-800 dark:text-white'
               }`}
             >
               <KeyRound size={13} />
@@ -650,7 +650,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono tabular-nums text-slate-600 dark:text-[#A8B0C6]">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono tabular-nums text-slate-600 dark:text-[#C6BDA8]">
             <span>
               {(playhead * draft.duration).toFixed(2)}s / {draft.duration.toFixed(1)}s
             </span>
@@ -669,7 +669,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
             ref={trackRef}
             onPointerDown={handleTrackPointerDown}
             onPointerMove={handleTrackPointerMove}
-            className="relative h-11 rounded-xl bg-slate-200/80 dark:bg-[#0B0E16] border border-slate-300/80 dark:border-white/[0.08] cursor-ew-resize select-none touch-none overflow-hidden"
+            className="relative h-11 rounded-xl bg-slate-200/80 dark:bg-[#0C1C17] border border-slate-300/80 dark:border-white/[0.08] cursor-ew-resize select-none touch-none overflow-hidden"
           >
             {/* Quarter tick marks */}
             {[0, 25, 50, 75, 100].map((pct) => (
@@ -688,9 +688,9 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
                   width: `${(1 - lastKeyTime) * 100}%`,
                 }}
                 title="Auto-loop smoothly blends back to the 0% Start Keyframe"
-                className="absolute top-2 bottom-2 bg-[#06B6D4]/15 border-y border-dashed border-[#06B6D4]/55 pointer-events-none flex items-center justify-center"
+                className="absolute top-2 bottom-2 bg-[#E0A83A]/15 border-y border-dashed border-[#E0A83A]/55 pointer-events-none flex items-center justify-center"
               >
-                <span className="text-[9px] font-bold text-[#0891B2] dark:text-[#22D3EE] truncate px-1">
+                <span className="text-[9px] font-bold text-[#E0A83A] dark:text-[#E0A83A] truncate px-1">
                   → Loop Start
                 </span>
               </div>
@@ -699,7 +699,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
             {/* Filled progress bar */}
             <div
               style={{ width: `${playhead * 100}%` }}
-              className="absolute top-0 bottom-0 left-0 bg-[#7C5CFF]/15 pointer-events-none"
+              className="absolute top-0 bottom-0 left-0 bg-[#F2B84B]/15 pointer-events-none"
             />
 
             {/* Keyframe diamonds */}
@@ -724,8 +724,8 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
                       isSelected
                         ? 'bg-[#F59E0B] border-white scale-110'
                         : isStart
-                        ? 'bg-[#06B6D4] border-white/90 group-hover:scale-110'
-                        : 'bg-[#7C5CFF] border-white/85 group-hover:scale-110'
+                        ? 'bg-[#E0A83A] border-white/90 group-hover:scale-110'
+                        : 'bg-[#F2B84B] border-white/85 group-hover:scale-110'
                     }`}
                   />
                 </button>
@@ -741,7 +741,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-[#8E96AB] tabular-nums px-0.5">
+          <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-[#ABA28E] tabular-nums px-0.5">
             <span>0.0s (Start)</span>
             <span>{(draft.duration * 0.25).toFixed(2)}s</span>
             <span>{(draft.duration * 0.5).toFixed(2)}s</span>
@@ -753,7 +753,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
         {/* Timeline Settings & Pose Helpers Row */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/70 dark:border-white/[0.08]">
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <label className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-[#A5AEC4]">
+            <label className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-[#C4BBA5]">
               <span>Length</span>
               <input
                 type="number"
@@ -765,19 +765,19 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
                   const v = Math.max(0.3, Math.min(6, Number(e.target.value) || 1.2));
                   onUpdateDraft({ duration: Math.round(v * 10) / 10 });
                 }}
-              className="w-14 px-1.5 py-1 rounded-md bg-white dark:bg-[#1F2430] border border-slate-200 dark:border-white/[0.08] text-xs font-mono tabular-nums text-center"
+              className="w-14 px-1.5 py-1 rounded-md bg-white dark:bg-[#1C352D] border border-slate-200 dark:border-white/[0.08] text-xs font-mono tabular-nums text-center"
               />
               <span>s</span>
             </label>
 
             {onChangePlaybackSpeed && (
-              <label className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-[#A5AEC4] whitespace-nowrap">
+              <label className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-[#C4BBA5] whitespace-nowrap">
                 <span>Speed</span>
                 <select
                   value={playbackSpeed}
                   onChange={(e) => onChangePlaybackSpeed(Number(e.target.value))}
                   aria-label="Timeline playback speed"
-                  className="px-1.5 py-1 rounded-md bg-white dark:bg-[#1F2430] border border-slate-200 dark:border-white/[0.08] text-xs font-mono font-bold tabular-nums cursor-pointer"
+                  className="px-1.5 py-1 rounded-md bg-white dark:bg-[#1C352D] border border-slate-200 dark:border-white/[0.08] text-xs font-mono font-bold tabular-nums cursor-pointer"
                 >
                   {TIMELINE_SPEED_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -793,15 +793,15 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
               onClick={() => onUpdateDraft({ loop: !draft.loop })}
               className={`px-2 py-1 rounded-md text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap ${
                 draft.loop
-                  ? 'bg-[#06B6D4]/20 text-[#0E7490] dark:text-[#22D3EE]'
-                  : 'bg-slate-200/80 dark:bg-[#1F2430] text-slate-500 dark:text-[#949BB0]'
+                  ? 'bg-[#E0A83A]/20 text-[#E0A83A] dark:text-[#E0A83A]'
+                  : 'bg-slate-200/80 dark:bg-[#1C352D] text-slate-500 dark:text-[#B0A894]'
               }`}
             >
               <Repeat size={11} />
               <span>{draft.loop ? 'Loop On' : 'Play Once'}</span>
             </button>
 
-            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-[#1F2430] border border-slate-200 dark:border-white/[0.08]">
+            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-[#1C352D] border border-slate-200 dark:border-white/[0.08]">
               <EasingCurveIcon easing={draft.easing} />
               <select
                 value={draft.easing}
@@ -824,7 +824,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
               type="button"
               onClick={() => onGrabLivePose(draft.slot)}
               title="Copy the character's current live move pose into this frame to customize it"
-              className="px-2 py-1 rounded-md bg-[#7C5CFF]/15 text-[#7C5CFF] hover:bg-[#7C5CFF]/25 text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
+              className="px-2 py-1 rounded-md bg-[#F2B84B]/15 text-[#F2B84B] hover:bg-[#F2B84B]/25 text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
             >
               <Sparkles size={11} />
               <span>Grab {SLOT_OPTIONS.find((s) => s.slot === draft.slot)?.label ?? 'Live'} Pose</span>
@@ -839,7 +839,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
                 });
                 flashToast('Pose copied');
               }}
-              className="px-2 py-1 rounded-md bg-slate-200/70 dark:bg-[#1F2430] hover:bg-slate-300 dark:hover:bg-[#2A3142] text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+              className="px-2 py-1 rounded-md bg-slate-200/70 dark:bg-[#1C352D] hover:bg-slate-300 dark:hover:bg-[#24473B] text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
             >
               <Copy size={11} />
               <span>Copy</span>
@@ -849,7 +849,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
               <button
                 type="button"
                 onClick={() => onApplyPose(clipboardPose.bones, clipboardPose.hipsY)}
-                className="px-2 py-1 rounded-md bg-slate-200/70 dark:bg-[#1F2430] hover:bg-slate-300 dark:hover:bg-[#2A3142] text-[11px] font-semibold whitespace-nowrap"
+                className="px-2 py-1 rounded-md bg-slate-200/70 dark:bg-[#1C352D] hover:bg-slate-300 dark:hover:bg-[#24473B] text-[11px] font-semibold whitespace-nowrap"
               >
                 Paste
               </button>
@@ -864,7 +864,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
                 )
               }
               title="Mirror left and right limbs symmetrically"
-              className="px-2 py-1 rounded-md bg-slate-200/70 dark:bg-[#1F2430] hover:bg-slate-300 dark:hover:bg-[#2A3142] text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+              className="px-2 py-1 rounded-md bg-slate-200/70 dark:bg-[#1C352D] hover:bg-slate-300 dark:hover:bg-[#24473B] text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
             >
               <FlipHorizontal2 size={11} />
               <span>Mirror L↔R</span>
@@ -890,19 +890,19 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
                   : `Loop Seam · ${loopReport.matchPercent}% match (${loopReport.maxDiffDeg}° off)`}
               </span>
               {!loopReport.isSeamless && loopReport.mismatchedJoints.length > 0 && (
-                <span className="text-slate-500 dark:text-[#949BB0] truncate">
+                <span className="text-slate-500 dark:text-[#B0A894] truncate">
                   Adjust: {loopReport.mismatchedJoints.join(', ')}
                 </span>
               )}
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <label className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-[#A5AEC4] cursor-pointer">
+              <label className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-[#C4BBA5] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={draft.autoCloseLoop !== false}
                   onChange={(e) => onUpdateDraft({ autoCloseLoop: e.target.checked })}
-                  className="accent-[#06B6D4] w-3.5 h-3.5"
+                  className="accent-[#E0A83A] w-3.5 h-3.5"
                 />
                 <span>Auto-Close Loop</span>
               </label>
@@ -913,8 +913,8 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
                 title="Show a translucent 3D skeleton ghost of the 0% Start Keyframe so you can align the end pose visually"
                 className={`px-2.5 py-1 rounded-lg font-bold inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
                   showLoopGhost
-                    ? 'bg-[#06B6D4] text-slate-950'
-                    : 'bg-slate-200/80 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] hover:bg-slate-300 dark:hover:bg-[#2A3142]'
+                    ? 'bg-[#E0A83A] text-slate-950'
+                    : 'bg-slate-200/80 dark:bg-[#1C352D] text-slate-700 dark:text-[#E1DBCB] hover:bg-slate-300 dark:hover:bg-[#24473B]'
                 }`}
               >
                 <Ghost size={12} />
@@ -944,7 +944,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
             <button
               type="button"
               onClick={onResetPose}
-              className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 dark:text-[#949BB0] dark:hover:text-white inline-flex items-center gap-1"
+              className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 dark:text-[#B0A894] dark:hover:text-white inline-flex items-center gap-1"
             >
               <RotateCcw size={11} />
               <span>Reset Pose</span>
@@ -965,7 +965,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
               if (items.length === 0) return null;
               return (
                 <div key={grp} className="space-y-1">
-                  <div className="text-[10px] font-bold text-slate-500 dark:text-[#8E96AB]">
+                  <div className="text-[10px] font-bold text-slate-500 dark:text-[#ABA28E]">
                     {title}
                   </div>
                   <div className="flex flex-wrap gap-1">
@@ -981,8 +981,8 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
                             active
                               ? 'bg-[#F59E0B] text-slate-950'
                               : hasEdit
-                              ? 'bg-[#7C5CFF]/18 text-[#6A48F5] dark:text-[#C4B5FD] border border-[#7C5CFF]/35'
-                              : 'bg-slate-100 dark:bg-[#1F2430] text-slate-700 dark:text-[#B8C0D6] hover:bg-slate-200 dark:hover:bg-[#2A3142]'
+                              ? 'bg-[#F2B84B]/18 text-[#F2B84B] dark:text-[#F6D48A] border border-[#F2B84B]/35'
+                              : 'bg-slate-100 dark:bg-[#1C352D] text-slate-700 dark:text-[#D6CDB8] hover:bg-slate-200 dark:hover:bg-[#24473B]'
                           }`}
                         >
                           {item.label}
@@ -996,13 +996,13 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
 
             {/* Full skeleton bone selector for extra joints (hands, fingers, tails, etc.) */}
             <div className="pt-1 flex items-center gap-2">
-              <span className="text-[10px] font-semibold text-slate-500 dark:text-[#8E96AB] whitespace-nowrap">
+              <span className="text-[10px] font-semibold text-slate-500 dark:text-[#ABA28E] whitespace-nowrap">
                 All Bones:
               </span>
               <select
                 value={selectedBone ?? ''}
                 onChange={(e) => e.target.value && onSelectBone(e.target.value)}
-                className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1F2430] text-[11px] font-semibold border border-slate-200/70 dark:border-white/[0.08]"
+                className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C352D] text-[11px] font-semibold border border-slate-200/70 dark:border-white/[0.08]"
               >
                 {boneNames.map((bn) => (
                   <option key={bn} value={bn}>
@@ -1015,13 +1015,13 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
         </div>
 
         {/* Right: Rotation Controller (synced with 3D Gizmo Rings) */}
-        <div className="md:col-span-6 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E] p-3 space-y-2.5">
+        <div className="md:col-span-6 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#11241E] p-3 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="text-xs font-extrabold truncate text-slate-900 dark:text-white">
                 Rotate: {selectedLabel}
               </div>
-              <div className="text-[10px] text-slate-500 dark:text-[#8E96AB]">
+              <div className="text-[10px] text-slate-500 dark:text-[#ABA28E]">
                 Drag colored 3D rings on the character or slide below
               </div>
             </div>
@@ -1029,7 +1029,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
               <button
                 type="button"
                 onClick={() => onResetJoint(selectedBone)}
-                className="px-2 py-1 rounded-lg bg-slate-200/80 dark:bg-[#1F2430] hover:bg-slate-300 dark:hover:bg-[#2A3142] text-[11px] font-semibold whitespace-nowrap shrink-0"
+                className="px-2 py-1 rounded-lg bg-slate-200/80 dark:bg-[#1C352D] hover:bg-slate-300 dark:hover:bg-[#24473B] text-[11px] font-semibold whitespace-nowrap shrink-0"
               >
                 Zero Joint
               </button>
@@ -1052,7 +1052,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
                   />
                   <span>{label}</span>
                 </span>
-                <span className="font-mono tabular-nums text-slate-600 dark:text-[#A5AEC4]">
+                <span className="font-mono tabular-nums text-slate-600 dark:text-[#C4BBA5]">
                   {selectedAngles[idx] > 0 ? '+' : ''}
                   {selectedAngles[idx]}°
                 </span>
@@ -1079,7 +1079,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
           <div className="space-y-0.5 pt-1.5 border-t border-slate-200/70 dark:border-white/[0.08]">
             <div className="flex items-center justify-between text-[11px] font-semibold">
               <span>Body Bounce / Crouch (Hips Y)</span>
-              <span className="font-mono tabular-nums text-slate-600 dark:text-[#A5AEC4]">
+              <span className="font-mono tabular-nums text-slate-600 dark:text-[#C4BBA5]">
                 {workingHipsY > 0 ? '+' : ''}
                 {workingHipsY.toFixed(2)}m
               </span>
@@ -1091,7 +1091,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
               step={0.01}
               value={workingHipsY}
               onChange={(e) => onChangeHipsY(Number(e.target.value))}
-              className="w-full accent-[#7C5CFF]"
+              className="w-full accent-[#F2B84B]"
             />
           </div>
         </div>
@@ -1116,14 +1116,14 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
             onChange={(e) => onUpdateDraft({ name: e.target.value })}
             placeholder="Move name (e.g. Hero Idle, Victory Wave)"
             aria-label="Custom move preset name"
-            className="sm:col-span-5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200 dark:border-white/[0.08] text-xs font-bold"
+            className="sm:col-span-5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] border border-slate-200 dark:border-white/[0.08] text-xs font-bold"
           />
 
           <select
             value={draft.slot}
             onChange={(e) => onUpdateDraft({ slot: e.target.value as CustomClipSlot })}
             aria-label="Target action slot"
-            className="sm:col-span-3 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200 dark:border-white/[0.08] text-xs font-semibold"
+            className="sm:col-span-3 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1C352D] border border-slate-200 dark:border-white/[0.08] text-xs font-semibold"
           >
             {SLOT_OPTIONS.map((opt) => (
               <option key={opt.slot} value={opt.slot}>
@@ -1140,7 +1140,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
                   onSaveOverwrite();
                   flashToast(`Saved "${draft.name || 'Custom Move'}"`);
                 }}
-                className="flex-1 px-3 py-2 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                className="flex-1 px-3 py-2 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
                 <Save size={13} />
                 <span>Save</span>
@@ -1155,8 +1155,8 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
               }}
               className={`flex-1 px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
                 savedPresetId
-                  ? 'bg-slate-200 dark:bg-[#23293A] hover:bg-slate-300 dark:hover:bg-[#2D354A] text-slate-900 dark:text-white'
-                  : 'bg-[#7C5CFF] hover:bg-[#6A48F5] text-white'
+                  ? 'bg-slate-200 dark:bg-[#1F3F34] hover:bg-slate-300 dark:hover:bg-[#264F41] text-slate-900 dark:text-white'
+                  : 'bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18]'
               }`}
             >
               <Plus size={13} />
@@ -1167,12 +1167,12 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
 
         {/* Saved Custom Presets Library for this Character */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#949BB0]">
+          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#B0A894]">
             <span>Saved Custom Moves ({savedPresets.length})</span>
             <button
               type="button"
               onClick={() => onCreateNewDraft(draft.slot)}
-              className="text-[#7C5CFF] font-bold hover:underline inline-flex items-center gap-1"
+              className="text-[#F2B84B] font-bold hover:underline inline-flex items-center gap-1"
             >
               <Plus size={11} />
               <span>New Blank Move</span>
@@ -1180,7 +1180,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
           </div>
 
           {savedPresets.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.1] px-3.5 py-3 text-xs text-slate-500 dark:text-[#949BB0]">
+            <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.1] px-3.5 py-3 text-xs text-slate-500 dark:text-[#B0A894]">
               Click any body part above, pose the joint, click <strong>Save Keyframe</strong>, scrub
               forward on the timeline, pose again, and save as a reusable move preset.
             </div>
@@ -1196,8 +1196,8 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
                     key={preset.id}
                     className={`flex items-center justify-between gap-2 p-2.5 rounded-xl border transition-colors ${
                       isEditing
-                        ? 'border-[#7C5CFF] bg-[#7C5CFF]/10'
-                        : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#12151E]'
+                        ? 'border-[#F2B84B] bg-[#F2B84B]/10'
+                        : 'border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-[#11241E]'
                     }`}
                   >
                     <button
@@ -1208,7 +1208,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
                       <div className="text-xs font-extrabold truncate text-slate-900 dark:text-white">
                         {preset.name}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-[#949BB0] tabular-nums truncate">
+                      <div className="text-[11px] text-slate-500 dark:text-[#B0A894] tabular-nums truncate">
                         {slotTitle} · {preset.duration.toFixed(1)}s · {preset.keyframes.length} keys
                         {isDefault ? ' · Default' : ''}
                       </div>
@@ -1228,7 +1228,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
                         className={`px-2 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap ${
                           isDefault
                             ? 'bg-[#20B46A] text-white'
-                            : 'bg-slate-200/80 dark:bg-[#1F2430] text-slate-700 dark:text-[#C8D0E4] hover:bg-[#7C5CFF] hover:text-white'
+                            : 'bg-slate-200/80 dark:bg-[#1C352D] text-slate-700 dark:text-[#E1DBCB] hover:bg-[#F2B84B] hover:text-white'
                         }`}
                       >
                         <Star size={11} className={isDefault ? 'fill-current' : ''} />
@@ -1251,8 +1251,8 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
           )}
 
           {savedPresetId && (
-            <div className="flex items-center justify-between rounded-xl bg-slate-100/80 dark:bg-[#12151E] px-3 py-2 text-xs">
-              <span className="text-slate-600 dark:text-[#A5AEC4]">
+            <div className="flex items-center justify-between rounded-xl bg-slate-100/80 dark:bg-[#11241E] px-3 py-2 text-xs">
+              <span className="text-slate-600 dark:text-[#C4BBA5]">
                 Active default for{' '}
                 <strong className="text-slate-900 dark:text-white">
                   {SLOT_OPTIONS.find((s) => s.slot === draft.slot)?.label}
@@ -1272,7 +1272,7 @@ export const MotionEditorPanel: React.FC<MotionEditorProps> = ({
                 }
                 className={`px-2.5 py-1 rounded-lg font-bold whitespace-nowrap ${
                   isCurrentDefault
-                    ? 'bg-slate-200 dark:bg-[#23293A] text-slate-700 dark:text-[#D5DCF0]'
+                    ? 'bg-slate-200 dark:bg-[#1F3F34] text-slate-700 dark:text-[#EAE6DB]'
                     : 'bg-[#20B46A] text-white hover:bg-[#1A9E5C]'
                 }`}
               >

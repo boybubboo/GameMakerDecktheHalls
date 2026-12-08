@@ -59,19 +59,19 @@ interface BrushMeta {
 }
 
 const PAINTER_2D_TOOLS: BrushMeta[] = [
-  { id: 'inspect', label: 'Select', accent: '#7C5CFF', Icon: MousePointer2 },
+  { id: 'inspect', label: 'Select', accent: '#F2B84B', Icon: MousePointer2 },
   { id: 'terrain', label: 'Terrain', accent: WORLD_TERRAIN_YELLOW, Icon: Globe },
   { id: 'coniferWoods', label: 'Conifers', accent: '#1F5C36', Icon: Trees },
   { id: 'deciduousWoods', label: 'Deciduous', accent: '#4EA343', Icon: Trees },
   { id: 'bushes', label: 'Bushes', accent: '#20B46A', Icon: Shrub },
-  { id: 'wildflowers', label: 'Flowers', accent: '#EC4899', Icon: Flower2 },
+  { id: 'wildflowers', label: 'Flowers', accent: '#E07A5F', Icon: Flower2 },
   { id: 'plants', label: 'Plants', accent: '#16A34A', Icon: Sprout },
-  { id: 'rocks', label: 'Rocks', accent: '#64748B', Icon: Mountain },
+  { id: 'rocks', label: 'Rocks', accent: '#698678', Icon: Mountain },
   { id: 'hills', label: 'Hills', accent: '#F59E0B', Icon: Mountain },
   { id: 'beaches', label: 'Beach', accent: '#D6B66A', Icon: Umbrella },
-  { id: 'lakes', label: 'Lake', accent: '#0EA5E9', Icon: Waves },
+  { id: 'lakes', label: 'Lake', accent: '#E0A83A', Icon: Waves },
   { id: 'rivers', label: 'Creek', accent: '#2A9D8F', Icon: Waves },
-  { id: 'caves', label: 'Cave', accent: '#A855F7', Icon: Mountain },
+  { id: 'caves', label: 'Cave', accent: '#F2B84B', Icon: Mountain },
   { id: 'roads', label: 'Trail', accent: '#C2854E', Icon: Route },
   { id: 'erase', label: 'Erase', accent: '#F2545B', Icon: Eraser },
 ];
@@ -80,9 +80,9 @@ const LAYER_COLORS = [
   '#4EA343', // 0 grass
   '#E5C67E', // 1 sand
   '#7D828F', // 2 rock
-  '#E2E8F0', // 3 snow
+  '#EFEBE3', // 3 snow
   '#5D7B3B', // 4 moss
-  '#8C939E', // 5 cobble
+  '#9E998C', // 5 cobble
   '#9C6F44', // 6 dirt
 ];
 
@@ -412,7 +412,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
     ctx.scale(dpr, dpr);
 
     // Deep ocean backdrop
-    ctx.fillStyle = '#0D2438';
+    ctx.fillStyle = '#E0A83A';
     ctx.fillRect(0, 0, w, h);
 
     const cx = w * 0.5 + pan[0];
@@ -599,7 +599,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
             : store.worldMapBrushMode === 'eraseTerrain'
             ? '#F2545B'
             : store.worldMapBrushMode === 'clearLand'
-            ? '#94A3B8'
+            ? '#B8AD94'
             : activeRegion?.colorHex ?? '#20B46A';
         ctx.strokeStyle = ringColor;
         ctx.lineWidth = 2.2;
@@ -838,7 +838,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
         ctx.arc(px, py, Math.max(2.0, 1.7 * scaleM), 0, Math.PI * 2);
         ctx.fill();
       } else if (item.kind === 'deadTree') {
-        ctx.fillStyle = '#4B5563';
+        ctx.fillStyle = '#4D6157';
         ctx.beginPath();
         ctx.arc(px, py, Math.max(2.0, 1.6 * scaleM), 0, Math.PI * 2);
         ctx.fill();
@@ -851,7 +851,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
         ctx.fillStyle = '#38A169';
         ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
       } else if (item.kind === 'flower') {
-        ctx.fillStyle = '#F472B6';
+        ctx.fillStyle = '#E07A5F';
         ctx.fillRect(px - 1.2, py - 1.2, 2.4, 2.4);
       } else if (item.kind === 'plant') {
         ctx.fillStyle = '#22C55E';
@@ -862,10 +862,10 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
         ctx.fill();
         ctx.stroke();
       } else if (item.kind === 'rock') {
-        ctx.fillStyle = '#94A3B8';
+        ctx.fillStyle = '#B8AD94';
         ctx.fillRect(px - 1.8, py - 1.8, 3.6, 3.6);
       } else if (item.kind === 'custom') {
-        ctx.fillStyle = '#A855F7';
+        ctx.fillStyle = '#F2B84B';
         ctx.beginPath();
         ctx.arc(px, py, 2.8, 0, Math.PI * 2);
         ctx.fill();
@@ -877,7 +877,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
       const [px, py] = toPx(cave.x, cave.z);
       const selected = store.selectedCaveId === cave.id;
       ctx.fillStyle = '#1F1B2E';
-      ctx.strokeStyle = selected ? '#FFFFFF' : '#A855F7';
+      ctx.strokeStyle = selected ? '#FFFFFF' : '#F2B84B';
       ctx.lineWidth = selected ? 2.5 : 1.5;
       ctx.beginPath();
       ctx.arc(px, py, Math.max(5, 4.2 * (cave.scale ?? 1) * scaleM), 0, Math.PI * 2);
@@ -926,7 +926,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
       const [px, py] = toPx(hoverWorld[0], hoverWorld[1]);
       const activeMeta = PAINTER_2D_TOOLS.find((t) => t.id === tool);
       ctx.strokeStyle = isPlacingHero
-        ? '#7C5CFF'
+        ? '#F2B84B'
         : activePlacementAssetId
         ? '#20B46A'
         : activeMeta?.accent ?? '#FFFFFF';
@@ -1120,13 +1120,13 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
   const maxZoom = 6;
 
   return (
-    <div className="w-full h-full flex flex-col bg-[#0D2438] select-none overflow-hidden">
+    <div className="w-full h-full flex flex-col bg-[#E0A83A] select-none overflow-hidden">
       {/* Upper Workspace: Unobstructed Map Canvas + Outside Side Rail */}
       <div className="flex-1 min-h-0 flex">
         {/* Pure Map Canvas Area (zero overlays on top of the map) */}
         <div
           ref={containerRef}
-          className="flex-1 min-w-0 min-h-0 relative bg-[#0D2438] overflow-hidden"
+          className="flex-1 min-w-0 min-h-0 relative bg-[#E0A83A] overflow-hidden"
           onDragOver={(e) => {
             if (isWorldMapMode) return;
             const hasAsset = e.dataTransfer.types.includes(MAKER_ASSET_DRAG_MIME);
@@ -1249,7 +1249,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
         </div>
 
         {/* Outside Right Rail: Brush Size, Density, Magnify & Live Readout */}
-        <aside className="w-[128px] shrink-0 bg-[#101522] border-l border-white/[0.1] flex flex-col justify-between p-2.5 gap-3 overflow-y-auto maker-scroll text-white">
+        <aside className="w-[128px] shrink-0 bg-[#10271F] border-l border-white/[0.1] flex flex-col justify-between p-2.5 gap-3 overflow-y-auto maker-scroll text-white">
           <div className="space-y-3">
             {/* Magnify / Zoom Controls */}
             <div className="space-y-1.5">
@@ -1380,7 +1380,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
 
       {/* Flush Bottom Toolbar Under the Map Border (Hidden in World Map mode when Left Panel handles brushes) */}
       {!(isWorldMapMode && hideWorldMapToolbar) && (
-      <div className="shrink-0 bg-[#121725] border-t border-white/[0.1] px-2.5 py-2">
+      <div className="shrink-0 bg-[#112A22] border-t border-white/[0.1] px-2.5 py-2">
         {isWorldMapMode && worldMap ? (
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <div className="flex flex-wrap items-center gap-1">
@@ -1389,7 +1389,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
                 onClick={() => setWorldMapSelectMode(true)}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors whitespace-nowrap ${
                   worldMapSelectMode
-                    ? 'bg-[#7C5CFF] text-white'
+                    ? 'bg-[#F2B84B] text-[#0e1d18]'
                     : 'text-slate-300 hover:bg-white/10 hover:text-white'
                 }`}
               >
@@ -1484,7 +1484,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
                   setWorldMapSelectMode(false);
                   store.addWorldLandRegion();
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-[11px] font-extrabold whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-[11px] font-extrabold whitespace-nowrap"
               >
                 <Plus size={12} />
                 <span>New Land</span>

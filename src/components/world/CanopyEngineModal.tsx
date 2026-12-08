@@ -233,7 +233,7 @@ const SliderRow: React.FC<SliderRowProps> = ({
   <div className="space-y-1">
     <div className="flex items-center justify-between gap-2 text-xs font-semibold">
       <span className="text-slate-700 dark:text-slate-200 truncate">{label}</span>
-      <span className="tabular-nums font-mono text-[11px] text-slate-500 dark:text-[#949BB0] shrink-0">
+      <span className="tabular-nums font-mono text-[11px] text-slate-500 dark:text-[#B0A894] shrink-0">
         {display ?? value.toFixed(step >= 1 ? 0 : 2)}
       </span>
     </div>
@@ -248,7 +248,7 @@ const SliderRow: React.FC<SliderRowProps> = ({
       className="w-full h-1.5 cursor-pointer"
     />
     {hint && (
-      <p className="text-[10px] text-slate-400 dark:text-[#7D859B] leading-snug">{hint}</p>
+      <p className="text-[10px] text-slate-400 dark:text-[#7E9A8C] leading-snug">{hint}</p>
     )}
   </div>
 );
@@ -326,7 +326,7 @@ function cloneExportSafeTreeGroup(src: THREE.Object3D): THREE.Group {
 }
 
 const BARK_SWATCHES = ['#72503A', '#5D3F2E', '#8A6345', '#E8E1D5', '#4E4440', '#4A3A63'];
-const FRUIT_SWATCHES = ['#D93B3B', '#F29F38', '#E6C23E', '#7D4AD1', '#FFE08A'];
+const FRUIT_SWATCHES = ['#D93B3B', '#F29F38', '#E6C23E', '#D99A2B', '#FFE08A'];
 const BIRCH_PALETTES: {
   label: string;
   leafColor: string;
@@ -379,7 +379,7 @@ const CONIFER_PALETTES: {
   { label: 'Blue Spruce', top: '#70B8B0', bottom: '#1D4454' },
   { label: 'Frosted Mint', top: '#CBEAE4', bottom: '#204C52' },
   { label: 'Golden Larch', top: '#E8B848', bottom: '#6E4622' },
-  { label: 'Mystic Pine', top: '#9C82E8', bottom: '#2A2358' },
+  { label: 'Mystic Pine', top: '#F2B84B', bottom: '#2A2358' },
 ];
 
 interface CanopyEngineModalProps {
@@ -725,8 +725,8 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#141A24');
-    scene.fog = new THREE.FogExp2('#141A24', 0.02);
+    scene.background = new THREE.Color('#132A22');
+    scene.fog = new THREE.FogExp2('#132A22', 0.02);
     let envTex: THREE.Texture | null = null;
 
     const camera = new THREE.PerspectiveCamera(
@@ -750,7 +750,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
 
     let controls = createControls(renderer.domElement);
 
-    const hemi = new THREE.HemisphereLight('#DDF0FF', '#44583E', 0.95);
+    const hemi = new THREE.HemisphereLight('#F6D48A', '#44583E', 0.95);
     scene.add(hemi);
 
     const keyLight = new THREE.DirectionalLight('#FFF6E3', 1.75);
@@ -766,7 +766,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
     keyLight.shadow.bias = -0.001;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight('#8CC8FF', 0.65);
+    const rimLight = new THREE.DirectionalLight('#F6D48A', 0.65);
     rimLight.position.set(-10, 7, -10);
     scene.add(rimLight);
 
@@ -1390,14 +1390,14 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-2.5 sm:p-4">
-      <div className="w-full max-w-7xl h-[min(93vh,820px)] rounded-2xl bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-7xl h-[min(93vh,820px)] rounded-2xl bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.1] shadow-2xl flex flex-col overflow-hidden">
         {/* Top bar */}
         <header className="shrink-0 px-5 py-3 border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-base font-extrabold tracking-tight truncate">
               Tree Maker · Bark &amp; Canopy Designer
             </h2>
-            <p className="text-xs text-slate-500 dark:text-[#949BB0] truncate">
+            <p className="text-xs text-slate-500 dark:text-[#B0A894] truncate">
               Sculpt bark, branches, owl hollows, arched roots, multi-species canopies &amp; fruit
             </p>
           </div>
@@ -1413,7 +1413,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
               <Sparkles size={11} className="text-[#F59E0B]" />
               <span>AI</span>
             </button>
-            <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1F2430] border border-slate-200/70 dark:border-white/[0.08] text-xs font-bold cursor-pointer select-none whitespace-nowrap">
+            <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1C352D] border border-slate-200/70 dark:border-white/[0.08] text-xs font-bold cursor-pointer select-none whitespace-nowrap">
               <input
                 type="checkbox"
                 checked={cfg.enabled}
@@ -1436,9 +1436,9 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
         </header>
 
         {/* Species Type Selector Strip */}
-        <div className="shrink-0 px-5 py-2.5 bg-slate-50 dark:bg-[#131720] border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="shrink-0 px-5 py-2.5 bg-slate-50 dark:bg-[#12261F] border-b border-slate-200/80 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB] mr-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E] mr-1">
               Tree Type
             </span>
             {TREE_SPECIES_OPTIONS.map((sp) => {
@@ -1461,7 +1461,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors whitespace-nowrap ${
                     isSelected
                       ? 'bg-[#20B46A] text-white shadow-sm'
-                      : 'bg-white dark:bg-[#1C212D] text-slate-700 dark:text-[#C8D0E4] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A]'
+                      : 'bg-white dark:bg-[#19332A] text-slate-700 dark:text-[#E1DBCB] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A]'
                   }`}
                 >
                   <span>{label}</span>
@@ -1509,7 +1509,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold border transition-colors whitespace-nowrap ${
                   savedDefaultNote === activeSpeciesLabel
                     ? 'bg-[#20B46A] border-[#20B46A] text-white'
-                    : 'bg-white dark:bg-[#1C212D] border-[#20B46A]/45 text-[#20B46A] hover:bg-[#20B46A]/10'
+                    : 'bg-white dark:bg-[#19332A] border-[#20B46A]/45 text-[#20B46A] hover:bg-[#20B46A]/10'
                 }`}
               >
                 <Check size={12} />
@@ -1525,7 +1525,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   type="button"
                   onClick={() => clearDefaultTreeStyle(activeSpecies)}
                   title={`Clear custom default for ${activeSpeciesLabel}`}
-                  className="p-1.5 rounded-lg bg-white dark:bg-[#1C212D] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 hover:text-red-500 transition-colors"
+                  className="p-1.5 rounded-lg bg-white dark:bg-[#19332A] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 hover:text-red-500 transition-colors"
                   aria-label={`Reset default ${activeSpeciesLabel}`}
                 >
                   <RotateCcw size={12} />
@@ -1541,7 +1541,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                     window.setTimeout(() => setAppliedAllNote(false), 2200);
                   }}
                   title="Apply your saved default tree styles across every land & level in this game"
-                  className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1C212D] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A] text-[11px] font-bold text-slate-700 dark:text-[#C8D0E4] whitespace-nowrap transition-colors"
+                  className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#19332A] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A] text-[11px] font-bold text-slate-700 dark:text-[#E1DBCB] whitespace-nowrap transition-colors"
                 >
                   {appliedAllNote ? 'Applied to All Lands' : 'Apply to All Lands'}
                 </button>
@@ -1549,7 +1549,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
             </div>
 
             {/* Generator Engine Switcher: Stylized Canopy vs EZ-Tree Branching */}
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-white dark:bg-[#1C212D] border border-slate-200/80 dark:border-white/[0.08]">
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-white dark:bg-[#19332A] border border-slate-200/80 dark:border-white/[0.08]">
               {([
                 { id: 'stylized', label: 'Stylized Canopy' },
                 { id: 'ezTree', label: 'EZ-Tree Branching' },
@@ -1572,7 +1572,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold transition-colors whitespace-nowrap ${
                     (cfg.treeGeneratorMode ?? 'stylized') === mode.id
                       ? 'bg-[#20B46A] text-white shadow-sm'
-                      : 'text-slate-600 dark:text-[#9FA8BE] hover:text-slate-900 dark:hover:text-white'
+                      : 'text-slate-600 dark:text-[#BEB59F] hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {mode.label}
@@ -1582,7 +1582,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
 
             {activeSpecies === 'custom' && (
               <div className="flex items-center gap-2">
-                <label className="text-[11px] font-bold text-slate-500 dark:text-[#949BB0] whitespace-nowrap">
+                <label className="text-[11px] font-bold text-slate-500 dark:text-[#B0A894] whitespace-nowrap">
                   Custom Name
                 </label>
                 <input
@@ -1593,7 +1593,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                     updateConfig({ customTypeName: e.target.value }, 'rename custom tree type')
                   }
                   placeholder="Name your custom tree..."
-                  className="w-40 px-2.5 py-1 rounded-lg bg-white dark:bg-[#1C212D] border border-slate-200 dark:border-white/[0.12] text-xs font-bold focus:outline-none focus:border-[#20B46A]"
+                  className="w-40 px-2.5 py-1 rounded-lg bg-white dark:bg-[#19332A] border border-slate-200 dark:border-white/[0.12] text-xs font-bold focus:outline-none focus:border-[#20B46A]"
                 />
               </div>
             )}
@@ -1603,12 +1603,12 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
         {/* Main 2-column body */}
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
           {/* Left: Live 3D 3-Tree Showcase Viewport */}
-          <div className="relative lg:w-[54%] h-72 lg:h-auto shrink-0 bg-[#141A24] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08]">
+          <div className="relative lg:w-[54%] h-72 lg:h-auto shrink-0 bg-[#132A22] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08]">
             <div ref={previewMountRef} className="w-full h-full" />
 
             {/* Top-left hint */}
             <div className="absolute top-3 left-3 pointer-events-none">
-              <div className="px-3 py-1.5 rounded-xl bg-[#10151E]/90 border border-white/[0.1] text-[11px] font-semibold text-slate-200">
+              <div className="px-3 py-1.5 rounded-xl bg-[#0F241D]/90 border border-white/[0.1] text-[11px] font-semibold text-slate-200">
                 3 Unique {activeSpeciesLabel} Variations · Drag to orbit · Scroll to zoom
               </div>
             </div>
@@ -1622,7 +1622,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition-colors ${
                     baseOnlyPreview
                       ? 'bg-[#D97706] border-[#F59E0B] text-white'
-                      : 'bg-[#10151E]/90 hover:bg-[#1B2230] border-white/[0.12] text-slate-100'
+                      : 'bg-[#0F241D]/90 hover:bg-[#18362C] border-white/[0.12] text-slate-100'
                   }`}
                 >
                   {baseOnlyPreview ? <Eye size={13} /> : <EyeOff size={13} />}
@@ -1638,7 +1638,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                       true
                     )
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#10151E]/90 hover:bg-[#1B2230] border border-white/[0.12] text-xs font-bold text-slate-100 whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0F241D]/90 hover:bg-[#18362C] border border-white/[0.12] text-xs font-bold text-slate-100 whitespace-nowrap"
                 >
                   <Dices size={13} />
                   <span>Re-Roll</span>
@@ -1650,7 +1650,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap ${
                     autoSpin
                       ? 'bg-[#20B46A]/25 border-[#20B46A]/70 text-[#86EFAC]'
-                      : 'bg-[#10151E]/90 border-white/[0.12] text-slate-300'
+                      : 'bg-[#0F241D]/90 border-white/[0.12] text-slate-300'
                   }`}
                 >
                   <RotateCw size={12} />
@@ -1673,10 +1673,10 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   title="Preview how leaves & canopy react to scene wind"
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition-colors ${
                     previewWindMode === 'gusty'
-                      ? 'bg-[#38BDF8]/25 border-[#38BDF8]/70 text-[#BAE6FD]'
+                      ? 'bg-[#E0A83A]/25 border-[#E0A83A]/70 text-[#F6D48A]'
                       : previewWindMode === 'calm'
-                      ? 'bg-[#10151E]/90 border-white/[0.12] text-slate-400'
-                      : 'bg-[#10151E]/90 hover:bg-[#1B2230] border-white/[0.12] text-slate-200'
+                      ? 'bg-[#0F241D]/90 border-white/[0.12] text-slate-400'
+                      : 'bg-[#0F241D]/90 hover:bg-[#18362C] border-white/[0.12] text-slate-200'
                   }`}
                 >
                   <Wind size={12} />
@@ -1692,7 +1692,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                 </button>
               </div>
 
-              <div className="px-2.5 py-1 rounded-lg bg-[#10151E]/85 border border-white/[0.08] text-[11px] font-mono tabular-nums text-slate-300">
+              <div className="px-2.5 py-1 rounded-lg bg-[#0F241D]/85 border border-white/[0.08] text-[11px] font-mono tabular-nums text-slate-300">
                 Seed #{cfg.seed}
               </div>
             </div>
@@ -1733,7 +1733,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   className={`inline-flex items-center justify-center gap-1 py-2 px-1 rounded-xl text-[10px] font-extrabold whitespace-nowrap transition-colors ${
                     activeTab === tab.id
                       ? 'bg-[#20B46A] text-white'
-                      : 'bg-slate-100 dark:bg-[#1F2430] text-slate-600 dark:text-[#A3ACBF] hover:text-slate-900 dark:hover:text-white'
+                      : 'bg-slate-100 dark:bg-[#1C352D] text-slate-600 dark:text-[#BFB7A3] hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {tab.icon}
@@ -1756,7 +1756,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   {isEzTree && (
                     <>
                       {/* EZ-Tree One-Click Species Presets */}
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-[#20B46A]/35 space-y-2.5">
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-[#20B46A]/35 space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-extrabold">EZ-Tree Branch Presets</span>
                           <span className="text-[10px] font-semibold text-[#20B46A]">
@@ -1774,7 +1774,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                 className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-left transition-colors ${
                                   selected
                                     ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                                    : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:border-[#20B46A]/50'
+                                    : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:border-[#20B46A]/50'
                                 }`}
                               >
                                 <span
@@ -1791,12 +1791,12 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                       </div>
 
                       {/* EZ-Tree Branch Hierarchy & Growth Tropism */}
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-extrabold">
                             Recursive Branch Architecture
                           </span>
-                          <div className="inline-flex p-0.5 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08]">
+                          <div className="inline-flex p-0.5 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08]">
                             {(['deciduous', 'evergreen'] as EzTreeGrowthType[]).map((gt) => (
                               <button
                                 key={gt}
@@ -1955,7 +1955,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           min={-0.12}
                           max={0.12}
                           step={0.005}
-                          accent="#38BDF8"
+                          accent="#E0A83A"
                           display={(() => {
                             const signed =
                               (ezCfg.forceDirection[1] < 0 ? -1 : 1) * ezCfg.forceStrength;
@@ -1979,7 +1979,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   {/* Bark Style */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                         Bark Style
                       </span>
                       <button
@@ -2001,7 +2001,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition-colors whitespace-nowrap ${
                             cfg.barkStyle === b.id
                               ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                              : 'bg-slate-50 dark:bg-[#1C212D] border-slate-200/80 dark:border-white/[0.07] text-slate-700 dark:text-slate-300'
+                              : 'bg-slate-50 dark:bg-[#19332A] border-slate-200/80 dark:border-white/[0.07] text-slate-700 dark:text-slate-300'
                           }`}
                         >
                           {b.label}
@@ -2011,7 +2011,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   </div>
 
                   {/* Bark Color & Lighter Uneven Vertical Lines */}
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-extrabold">Bark Color &amp; Wood Grain</span>
                       <div className="flex items-center gap-1.5">
@@ -2072,7 +2072,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   </div>
 
                   {/* Trunk Sculpting */}
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                     <span className="text-xs font-extrabold block">Trunk Shape, Scale &amp; Variety</span>
                     <SliderRow
                       label="Monument / Overall Tree Scale"
@@ -2141,7 +2141,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
 
                   {/* Separate Major Branches (Classic Stylized Canopy Mount) */}
                   {!isEzTree && (
-                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-extrabold">Major Branches (Canopy Mount)</span>
                         <span className="text-[11px] font-semibold text-slate-400">
@@ -2227,7 +2227,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   )}
 
                   {/* Optional Custom Trunk GLB Override */}
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold">Custom Trunk .GLB (Optional)</span>
                       <div className="flex items-center gap-1.5">
@@ -2258,7 +2258,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                         Using custom trunk: {selectedTrunkAsset.name}
                       </p>
                     ) : (
-                      <p className="text-[11px] text-slate-500 dark:text-[#8E96AB]">
+                      <p className="text-[11px] text-slate-500 dark:text-[#ABA28E]">
                         Using procedural Tree Base Maker trunk with bark lines, branches &amp; roots.
                       </p>
                     )}
@@ -2297,7 +2297,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                     </div>
                   )}
                   {/* Gnarl & Knots */}
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-extrabold">Trunk Gnarl &amp; Knots</span>
                       <button
@@ -2332,7 +2332,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   </div>
 
                   {/* Owl Hollow Hole */}
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                     <span className="text-xs font-extrabold block">Owl Hollow Cavity</span>
                     <div className="grid grid-cols-4 gap-1.5">
                       {FEATURE_FREQUENCY_OPTIONS.map((opt) => (
@@ -2349,7 +2349,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           className={`py-1.5 rounded-lg text-xs font-bold border transition-colors ${
                             (cfg.hollowMode ?? 'none') === opt.id
                               ? 'bg-[#D97706]/15 border-[#D97706] text-[#D97706]'
-                              : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                              : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                           }`}
                         >
                           {opt.label}
@@ -2411,7 +2411,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   </div>
 
                   {/* Curved Ground-Entering Roots */}
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-extrabold">Curved Ground Roots</span>
                       <span className="text-[11px] font-semibold text-slate-400">
@@ -2434,7 +2434,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           className={`py-1.5 rounded-lg text-xs font-bold border transition-colors ${
                             (cfg.rootMode ?? 'none') === opt.id
                               ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                              : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                              : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                           }`}
                         >
                           {opt.label}
@@ -2510,7 +2510,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   </div>
 
                   {/* 3D Velvety Tree Moss Painter */}
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-[#20B46A]/35 space-y-3">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-[#20B46A]/35 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div>
                         <span className="text-xs font-extrabold text-[#20B46A] block">
@@ -2552,7 +2552,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                             className={`py-1.5 rounded-lg text-xs font-bold border transition-colors ${
                               (cfg.mossMode ?? 'none') === opt.id
                                 ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                                : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                                : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                             }`}
                           >
                             {opt.label}
@@ -2606,7 +2606,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                   className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border text-left transition-colors ${
                                     isSelected
                                       ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                                      : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                                      : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                                   }`}
                                 >
                                   {opt.label}
@@ -2688,7 +2688,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                   className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[10px] font-bold transition-colors ${
                                     active
                                       ? 'border-[#20B46A] bg-[#20B46A]/15 text-[#20B46A]'
-                                      : 'border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#171A23] text-slate-600 dark:text-slate-300'
+                                      : 'border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#162922] text-slate-600 dark:text-slate-300'
                                   }`}
                                 >
                                   <span
@@ -2733,7 +2733,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   {/* CONIFER / PINE TIERED WIND-SWAYING BOUGHS */}
                   {activeSpecies === 'conifer' && (
                     <>
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
                         <span className="text-xs font-extrabold block">Evergreen Style</span>
                         <div className="grid grid-cols-2 gap-1.5">
                           {CONIFER_SHAPE_OPTIONS.map((sh) => (
@@ -2750,7 +2750,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                               className={`py-1.5 px-2.5 rounded-lg text-xs font-bold border text-left transition-colors ${
                                 (cfg.coniferShape ?? 'classic') === sh.id
                                   ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                                  : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300'
+                                  : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300'
                               }`}
                             >
                               {sh.label}
@@ -2759,7 +2759,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                         </div>
                       </div>
 
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                         <span className="text-xs font-extrabold block">
                           Tiered Foliage Layers (Wind-Animated)
                         </span>
@@ -2840,14 +2840,14 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                       </div>
 
                       {/* Per-Tier Top-to-Bottom Gradient (Repeats on Every Individual Tier) */}
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-extrabold">
                             Per-Tier Gradient (Top → Bottom of Each Row)
                           </span>
                         </div>
                         <div className="grid grid-cols-2 gap-2.5">
-                          <label className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold cursor-pointer">
+                          <label className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold cursor-pointer">
                             <span>Tier Top</span>
                             <input
                               type="color"
@@ -2856,7 +2856,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                               className="w-7 h-6 rounded cursor-pointer border-0 bg-transparent"
                             />
                           </label>
-                          <label className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold cursor-pointer">
+                          <label className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold cursor-pointer">
                             <span>Tier Bottom</span>
                             <input
                               type="color"
@@ -2894,7 +2894,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                   true
                                 )
                               }
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A] text-[11px] font-bold"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A] text-[11px] font-bold"
                             >
                               <span
                                 className="w-3.5 h-3.5 rounded-sm shrink-0"
@@ -2909,17 +2909,17 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                       </div>
 
                       {/* Whole-Tree Gradient (Spans Across ALL Tiers Top to Bottom) */}
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-extrabold">
                             Whole-Tree Gradient (Across All Tiers)
                           </span>
-                          <span className="text-[10px] font-bold text-slate-400 dark:text-[#7D859B]">
+                          <span className="text-[10px] font-bold text-slate-400 dark:text-[#7E9A8C]">
                             {(cfg.coniferWholeGradientStrength ?? 0) > 0.01 ? 'Active' : 'Off'}
                           </span>
                         </div>
                         <div className="grid grid-cols-2 gap-2.5">
-                          <label className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold cursor-pointer">
+                          <label className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold cursor-pointer">
                             <span>Tree Top</span>
                             <input
                               type="color"
@@ -2936,7 +2936,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                               className="w-7 h-6 rounded cursor-pointer border-0 bg-transparent"
                             />
                           </label>
-                          <label className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold cursor-pointer">
+                          <label className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] text-xs font-bold cursor-pointer">
                             <span>Tree Bottom</span>
                             <input
                               type="color"
@@ -2961,7 +2961,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           min={0}
                           max={1}
                           step={0.02}
-                          accent="#7C5CFF"
+                          accent="#F2B84B"
                           display={`${Math.round((cfg.coniferWholeGradientStrength ?? 0) * 100)}%`}
                           hint="Sweeps from Tree Top to Tree Bottom across all tiers as a whole. Blend with Per-Tier or drag to 100% for a full-tree gradient."
                           onChange={(v) => updateConfig({ coniferWholeGradientStrength: v })}
@@ -2986,7 +2986,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                   true
                                 )
                               }
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#7C5CFF] text-[11px] font-bold"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#F2B84B] text-[11px] font-bold"
                             >
                               <span
                                 className="w-3.5 h-3.5 rounded-sm shrink-0"
@@ -3004,13 +3004,13 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
 
                   {/* BOTW PAINTERLY LEAF SHELL MODE SWITCHER (Oak, Birch, Fantasy, Custom) */}
                   {supportsBotwLeafShell && (
-                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <div>
                           <span className="text-xs font-extrabold block">
                             Canopy Render Mode
                           </span>
-                          <span className="text-[10px] text-slate-500 dark:text-[#8E96AB] block leading-snug">
+                          <span className="text-[10px] text-slate-500 dark:text-[#ABA28E] block leading-snug">
                             Switch between solid oval puffs and Breath of the Wild normal-transferred leaf shells.
                           </span>
                         </div>
@@ -3037,13 +3037,13 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           className={`p-2 rounded-xl border text-left transition-colors ${
                             !isBotwShellActive
                               ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                              : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:border-[#20B46A]/50'
+                              : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:border-[#20B46A]/50'
                           }`}
                         >
                           <span className="text-xs font-extrabold block">
                             {activeSpecies === 'birch' ? 'Birch Twig Sprigs' : 'Solid Oval Puffs'}
                           </span>
-                          <span className="text-[10px] text-slate-500 dark:text-[#8E96AB] block leading-tight">
+                          <span className="text-[10px] text-slate-500 dark:text-[#ABA28E] block leading-tight">
                             {activeSpecies === 'birch'
                               ? 'Classic fine twigs & scattered leaves'
                               : 'Sculpted spheres + optional contour leaves'}
@@ -3066,11 +3066,11 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           className={`p-2 rounded-xl border text-left transition-colors ${
                             isBotwShellActive
                               ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                              : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:border-[#20B46A]/50'
+                              : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:border-[#20B46A]/50'
                           }`}
                         >
                           <span className="text-xs font-extrabold block">BotW Leaf Shell</span>
-                          <span className="text-[10px] text-slate-500 dark:text-[#8E96AB] block leading-tight">
+                          <span className="text-[10px] text-slate-500 dark:text-[#ABA28E] block leading-tight">
                             No solid spheres — painterly leaves on invisible ovals
                           </span>
                         </button>
@@ -3081,7 +3081,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   {/* BIRCH FINE TAPERED TWIGS + CLUSTERED LEAVES */}
                   {activeSpecies === 'birch' && !isBotwShellActive && (
                     <>
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                         <span className="text-xs font-extrabold block">
                           Fine Tapered Twigs &amp; Leaf Sprigs
                         </span>
@@ -3135,7 +3135,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                         />
                       </div>
 
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-extrabold">
                             Leaf Color &amp; Autumn Hue Scatter
@@ -3178,7 +3178,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                   true
                                 )
                               }
-                              className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A] text-xs font-bold"
+                              className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A] text-xs font-bold"
                             >
                               <span
                                 className="w-3.5 h-3.5 rounded-full shrink-0"
@@ -3199,7 +3199,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                       {!isBotwShellActive && (
                         <>
                       {/* Upload Stylized Treetop .GLB Model */}
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-extrabold">
                             Stylized Treetop .GLB Model
@@ -3239,7 +3239,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                             {cfg.maxPuffs} overlapping puffs)
                           </p>
                         ) : (
-                          <p className="text-[11px] text-slate-500 dark:text-[#8E96AB]">
+                          <p className="text-[11px] text-slate-500 dark:text-[#ABA28E]">
                             Upload your sphere treetop .GLB or sculpt with built-in textured leaf
                             clouds below.
                           </p>
@@ -3247,18 +3247,18 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                       </div>
 
                       {/* Canopy Base (Single Base Color, Grain / Noise Pattern & Vertical Gradient) */}
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <div>
                             <span className="text-xs font-extrabold block">
                               Canopy Base (Color, Grain &amp; Gradient)
                             </span>
-                            <span className="text-[10px] text-slate-500 dark:text-[#8E96AB]">
+                            <span className="text-[10px] text-slate-500 dark:text-[#ABA28E]">
                               Clean leaf-free base shell — add 3D leaves anytime in the Leaves tab.
                             </span>
                           </div>
                           {!cfg.canopyAssetId && (
-                            <label className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] cursor-pointer shrink-0">
+                            <label className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] cursor-pointer shrink-0">
                               <input
                                 type="color"
                                 value={cfg.foliageBaseColor ?? '#4B9A40'}
@@ -3267,7 +3267,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                 }
                                 className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent"
                               />
-                              <span className="text-[10px] font-mono uppercase text-slate-500 dark:text-[#949BB0]">
+                              <span className="text-[10px] font-mono uppercase text-slate-500 dark:text-[#B0A894]">
                                 Base
                               </span>
                             </label>
@@ -3283,7 +3283,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                               { hex: '#719A36', label: 'Warm Olive' },
                               { hex: '#C96B28', label: 'Autumn' },
                               { hex: '#3B7D72', label: 'Teal Sage' },
-                              { hex: '#8A56C7', label: 'Mystic' },
+                              { hex: '#D99A2B', label: 'Mystic' },
                             ].map((sw) => {
                               const selected =
                                 (cfg.foliageBaseColor ?? '#4B9A40').toLowerCase() ===
@@ -3303,7 +3303,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                   className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
                                     selected
                                       ? 'border-[#20B46A] bg-[#20B46A]/15 text-[#20B46A]'
-                                      : 'border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#171A23] text-slate-600 dark:text-slate-300'
+                                      : 'border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#162922] text-slate-600 dark:text-slate-300'
                                   }`}
                                 >
                                   <span
@@ -3319,7 +3319,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
 
                         {!cfg.canopyAssetId && (
                           <div className="space-y-1.5">
-                            <span className="text-[11px] font-bold text-slate-500 dark:text-[#8E96AB] block">
+                            <span className="text-[11px] font-bold text-slate-500 dark:text-[#ABA28E] block">
                               Base Surface Mode
                             </span>
                             <div className="grid grid-cols-2 gap-1.5">
@@ -3337,7 +3337,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                   className={`py-1.5 px-2.5 rounded-lg text-xs font-bold border text-left transition-colors ${
                                     (cfg.foliageTextureStyle ?? 'cleanBase') === ft.id
                                       ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                                      : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300'
+                                      : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300'
                                   }`}
                                 >
                                   {ft.label}
@@ -3370,7 +3370,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                     className={`py-1.5 px-1.5 rounded-lg text-[11px] font-bold border text-center transition-colors ${
                                       (cfg.canopyBasePattern ?? 'noise') === pat.id
                                         ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                                        : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                                        : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                                     }`}
                                   >
                                     {pat.label}
@@ -3451,7 +3451,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                   true
                                 );
                               }}
-                              className="px-2 py-0.5 rounded-md bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A] text-[10px] font-bold text-slate-600 dark:text-slate-300"
+                              className="px-2 py-0.5 rounded-md bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A] text-[10px] font-bold text-slate-600 dark:text-slate-300"
                             >
                               Auto From Base
                             </button>
@@ -3469,7 +3469,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           />
 
                           <div className="grid grid-cols-2 gap-2.5">
-                            <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] cursor-pointer">
+                            <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] cursor-pointer">
                               <span className="text-[11px] font-bold">Top Color</span>
                               <input
                                 type="color"
@@ -3480,7 +3480,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                 className="w-6 h-5 rounded cursor-pointer border-0 bg-transparent"
                               />
                             </label>
-                            <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] cursor-pointer">
+                            <label className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] cursor-pointer">
                               <span className="text-[11px] font-bold">Bottom Color</span>
                               <input
                                 type="color"
@@ -3519,7 +3519,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                 className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border text-center transition-colors ${
                                   (cfg.canopyBaseGradientScope ?? 'both') === sc.id
                                     ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                                    : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                                    : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                                 }`}
                               >
                                 {sc.label}
@@ -3532,7 +3532,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                       )}
 
                       {/* Grouping, Branch Distribution & Silhouette */}
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-extrabold block">
                             {isBotwShellActive
@@ -3603,7 +3603,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
                                 cfg.silhouette === sil.id
                                   ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                                  : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                                  : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                               }`}
                             >
                               {sil.label}
@@ -3652,7 +3652,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                       </div>
 
                       {/* Squish & Reshape */}
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                         <span className="text-xs font-extrabold block">Squish &amp; Reshape</span>
                         <div className="grid grid-cols-2 gap-3">
                           <SliderRow
@@ -3735,7 +3735,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   {isEzTree ? (
                     <>
                       {/* EZ-Tree Foliage Mode Switcher */}
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-extrabold">EZ-Tree Foliage Style</span>
                           <label className="inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer select-none">
@@ -3769,7 +3769,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                               className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border transition-colors ${
                                 ezCfg.foliageMode === fm.id
                                   ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                                  : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                                  : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                               }`}
                             >
                               {fm.label}
@@ -3781,7 +3781,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                       {ezCfg.leavesEnabled && ezCfg.foliageMode !== 'canopyPuffs' && (
                         <>
                           {/* Leaf Sprite Type */}
-                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
+                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
                             <span className="text-xs font-extrabold block">
                               Leaf Cluster Sprite
                             </span>
@@ -3800,11 +3800,11 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                   className={`p-2 rounded-xl border text-left transition-colors ${
                                     ezCfg.leafStyle === opt.id
                                       ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                                      : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200'
+                                      : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200'
                                   }`}
                                 >
                                   <span className="text-xs font-extrabold block">{opt.label}</span>
-                                  <span className="text-[10px] text-slate-500 dark:text-[#8E96AB] block">
+                                  <span className="text-[10px] text-slate-500 dark:text-[#ABA28E] block">
                                     {opt.blurb}
                                   </span>
                                 </button>
@@ -3815,7 +3815,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                               <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
                                 Billboard Cards
                               </span>
-                              <div className="inline-flex p-0.5 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08]">
+                              <div className="inline-flex p-0.5 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08]">
                                 {([
                                   { id: 'single', label: 'Single' },
                                   { id: 'double', label: 'Crossed 3D' },
@@ -3840,10 +3840,10 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           </div>
 
                           {/* Leaf Tint & Season Swatches */}
-                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
+                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-xs font-extrabold">Leaf Color &amp; Season</span>
-                              <label className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] cursor-pointer">
+                              <label className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] cursor-pointer">
                                 <input
                                   type="color"
                                   value={ezCfg.leafTint}
@@ -3867,7 +3867,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                       true
                                     )
                                   }
-                                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A]/60 text-left"
+                                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A]/60 text-left"
                                 >
                                   <span
                                     className="w-3.5 h-3.5 rounded-full shrink-0"
@@ -3882,7 +3882,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           </div>
 
                           {/* Leaf Density, Size, Spread & Cutout */}
-                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                             <span className="text-xs font-extrabold block">
                               Leaf Distribution &amp; Cutout
                             </span>
@@ -3946,11 +3946,11 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                       )}
                     </>
                   ) : !supportsBotwLeafShell ? (
-                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
                       <span className="text-xs font-extrabold block">
                         Conifer Layered Needle Boughs
                       </span>
-                      <p className="text-xs text-slate-500 dark:text-[#949BB0] leading-relaxed">
+                      <p className="text-xs text-slate-500 dark:text-[#B0A894] leading-relaxed">
                         Conifer trees use sculpted tiered evergreen needle whorls. Adjust frond count, leaf angle, and gradients in the Canopy tab.
                       </p>
                       <button
@@ -3968,7 +3968,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                         className={`p-3 rounded-xl border space-y-2 transition-colors ${
                           isBotwShellActive
                             ? 'bg-[#20B46A]/10 border-[#20B46A]/55'
-                            : 'bg-slate-50 dark:bg-[#1B202C] border-slate-200/70 dark:border-white/[0.07]'
+                            : 'bg-slate-50 dark:bg-[#183229] border-slate-200/70 dark:border-white/[0.07]'
                         }`}
                       >
                         <label className="flex items-center justify-between gap-2 cursor-pointer select-none">
@@ -3976,7 +3976,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                             <span className="text-xs font-extrabold block">
                               BotW Painterly Leaf Shell (No Solid Spheres)
                             </span>
-                            <span className="text-[11px] text-slate-500 dark:text-[#8E96AB] leading-snug block">
+                            <span className="text-[11px] text-slate-500 dark:text-[#ABA28E] leading-snug block">
                               Hides solid spheres &amp; wraps normal-transferred leaf clusters directly around invisible sculpted ovals for soft sunlit foliage at 60 FPS.
                             </span>
                           </div>
@@ -4006,7 +4006,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                       {isBotwShellActive ? (
                         <>
                           {/* Leaf Species / Cluster Shape */}
-                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
+                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
                             <span className="text-xs font-extrabold block">
                               Leaf Species &amp; Cluster Silhouette
                             </span>
@@ -4029,13 +4029,13 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                     className={`p-2 rounded-xl border text-left transition-colors ${
                                       isActive
                                         ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                                        : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:border-[#20B46A]/50'
+                                        : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:border-[#20B46A]/50'
                                     }`}
                                   >
                                     <span className="text-xs font-extrabold block">
                                       {opt.label}
                                     </span>
-                                    <span className="text-[10px] text-slate-500 dark:text-[#8E96AB] block leading-tight">
+                                    <span className="text-[10px] text-slate-500 dark:text-[#ABA28E] block leading-tight">
                                       {opt.blurb}
                                     </span>
                                   </button>
@@ -4045,7 +4045,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           </div>
 
                           {/* Shell Orientation, Randomness & Normal Transfer */}
-                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                             <span className="text-xs font-extrabold block">
                               Leaf Angle, Randomness &amp; Painterly Lighting
                             </span>
@@ -4084,7 +4084,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                 min={0}
                                 max={1}
                                 step={0.02}
-                                accent="#7C5CFF"
+                                accent="#F2B84B"
                                 display={`${Math.round((cfg.botwLeafNormalBlend ?? 0.9) * 100)}%`}
                                 hint="100% transfers smooth oval-shell normals (BotW look); 0% shows crisp flat card shading."
                                 onChange={(v) => updateConfig({ botwLeafNormalBlend: v })}
@@ -4095,7 +4095,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                 min={0}
                                 max={2.2}
                                 step={0.05}
-                                accent="#38BDF8"
+                                accent="#E0A83A"
                                 display={`${(cfg.canopyLeafWindFlutter ?? 1.15).toFixed(2)}×`}
                                 hint="GPU-animated crown sway & individual leaf tip shimmer in weather wind."
                                 onChange={(v) => updateConfig({ canopyLeafWindFlutter: v })}
@@ -4104,7 +4104,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           </div>
 
                           {/* Cluster Density, Size & Optional Inner Shade Core */}
-                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                             <span className="text-xs font-extrabold block">
                               Shell Coverage, Leaf Size &amp; Depth
                             </span>
@@ -4166,7 +4166,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                 <span className="text-[11px] font-extrabold block">
                                   Optional Shaded Inner Core Sphere
                                 </span>
-                                <span className="text-[10px] text-slate-500 dark:text-[#8E96AB]">
+                                <span className="text-[10px] text-slate-500 dark:text-[#ABA28E]">
                                   Off by default for 100% sphere-free pure foliage; toggle on only for extra dark inner shadow.
                                 </span>
                               </div>
@@ -4186,7 +4186,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           </div>
 
                           {/* Seasonal Hue Presets */}
-                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
+                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
                             <span className="text-xs font-extrabold block">
                               Seasonal Hue Presets
                             </span>
@@ -4212,7 +4212,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                     className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-left transition-colors ${
                                       isActive
                                         ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                                        : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:border-[#20B46A]/50'
+                                        : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:border-[#20B46A]/50'
                                     }`}
                                   >
                                     <span className="flex items-center -space-x-1 shrink-0">
@@ -4235,12 +4235,12 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           </div>
 
                           {/* Leaf Color & Hue Spread */}
-                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-xs font-extrabold">
                                 Leaf Color &amp; Hue Variance
                               </span>
-                              <label className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] cursor-pointer">
+                              <label className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] cursor-pointer">
                                 <input
                                   type="color"
                                   value={cfg.canopyLeafColor ?? '#66C247'}
@@ -4252,7 +4252,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                   }
                                   className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent"
                                 />
-                                <span className="text-[10px] font-mono uppercase text-slate-500 dark:text-[#949BB0]">
+                                <span className="text-[10px] font-mono uppercase text-slate-500 dark:text-[#B0A894]">
                                   Leaf
                                 </span>
                               </label>
@@ -4286,11 +4286,11 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           </div>
                         </>
                       ) : activeSpecies === 'birch' ? (
-                        <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
+                        <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
                           <span className="text-xs font-extrabold block">
                             Classic Birch Twig Leaf Clusters
                           </span>
-                          <p className="text-xs text-slate-500 dark:text-[#949BB0] leading-relaxed">
+                          <p className="text-xs text-slate-500 dark:text-[#B0A894] leading-relaxed">
                             Toggle <strong>BotW Painterly Leaf Shell</strong> above for an airy sculpted leaf shell around invisible ovals, or tune classic birch twigs in the Canopy tab.
                           </p>
                           <button
@@ -4304,13 +4304,13 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                       ) : (
                         <>
                       {/* Master Enable Toggle */}
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2">
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2">
                         <label className="flex items-center justify-between gap-2 cursor-pointer select-none">
                           <div>
                             <span className="text-xs font-extrabold block">
                               Add 3D Contour Leaves
                             </span>
-                            <span className="text-[11px] text-slate-500 dark:text-[#8E96AB]">
+                            <span className="text-[11px] text-slate-500 dark:text-[#ABA28E]">
                               Wraps dimensional leaves around the canopy base contour &amp; flutters in weather wind.
                             </span>
                           </div>
@@ -4332,7 +4332,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                       {(cfg.canopyLeavesEnabled ?? true) && (
                         <>
                           {/* Leaf Shape Presets */}
-                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
+                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
                             <span className="text-xs font-extrabold block">
                               Leaf Preset Shape
                             </span>
@@ -4353,7 +4353,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                     className={`flex items-center gap-2.5 p-2 rounded-xl border text-left transition-colors ${
                                       isActive
                                         ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                                        : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:border-[#20B46A]/50'
+                                        : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-200 hover:border-[#20B46A]/50'
                                     }`}
                                   >
                                     <LeafShapeSvg shape={opt.id} active={isActive} />
@@ -4361,7 +4361,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                       <span className="text-xs font-extrabold block truncate">
                                         {opt.label}
                                       </span>
-                                      <span className="text-[10px] text-slate-500 dark:text-[#8E96AB] block leading-tight">
+                                      <span className="text-[10px] text-slate-500 dark:text-[#ABA28E] block leading-tight">
                                         {opt.blurb}
                                       </span>
                                     </div>
@@ -4372,7 +4372,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           </div>
 
                           {/* Seasonal Hue Presets */}
-                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
+                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-2.5">
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-xs font-extrabold">
                                 Seasonal Hue Presets
@@ -4395,7 +4395,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                     true
                                   );
                                 }}
-                                className="px-2 py-0.5 rounded-md bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A] text-[10px] font-bold text-slate-600 dark:text-slate-300"
+                                className="px-2 py-0.5 rounded-md bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] hover:border-[#20B46A] text-[10px] font-bold text-slate-600 dark:text-slate-300"
                               >
                                 Match Base to Season
                               </button>
@@ -4422,7 +4422,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                     className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-left transition-colors ${
                                       isActive
                                         ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                                        : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:border-[#20B46A]/50'
+                                        : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:border-[#20B46A]/50'
                                     }`}
                                   >
                                     <span className="flex items-center -space-x-1 shrink-0">
@@ -4445,12 +4445,12 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           </div>
 
                           {/* Leaf Color & Hue Spread */}
-                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-xs font-extrabold">
                                 Leaf Color &amp; Hue Variance
                               </span>
-                              <label className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white dark:bg-[#171A23] border border-slate-200/80 dark:border-white/[0.08] cursor-pointer">
+                              <label className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white dark:bg-[#162922] border border-slate-200/80 dark:border-white/[0.08] cursor-pointer">
                                 <input
                                   type="color"
                                   value={cfg.canopyLeafColor ?? '#62B84A'}
@@ -4462,7 +4462,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                   }
                                   className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent"
                                 />
-                                <span className="text-[10px] font-mono uppercase text-slate-500 dark:text-[#949BB0]">
+                                <span className="text-[10px] font-mono uppercase text-slate-500 dark:text-[#B0A894]">
                                   Leaf
                                 </span>
                               </label>
@@ -4499,7 +4499,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           </div>
 
                           {/* Leaf Sizing, 3D Contour Offset & Wind Flutter */}
-                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                          <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                             <span className="text-xs font-extrabold block">
                               Contour Fit, 3D Offset &amp; Wind Motion
                             </span>
@@ -4543,7 +4543,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                 min={0}
                                 max={0.42}
                                 step={0.01}
-                                accent="#7C5CFF"
+                                accent="#F2B84B"
                                 display={`+${(cfg.canopyLeafSurfaceOffset ?? 0.11).toFixed(2)}m`}
                                 hint="Lifts leaves slightly outside the canopy shell for crisp 3D depth."
                                 onChange={(v) => updateConfig({ canopyLeafSurfaceOffset: v })}
@@ -4568,7 +4568,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                                 min={0}
                                 max={2.2}
                                 step={0.05}
-                                accent="#38BDF8"
+                                accent="#E0A83A"
                                 display={`${(cfg.canopyLeafWindFlutter ?? 1.0).toFixed(2)}×`}
                                 hint="Blows & ripples dynamically with scene Weather & Wind Strength."
                                 onChange={(v) => updateConfig({ canopyLeafWindFlutter: v })}
@@ -4587,7 +4587,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
               {/* TAB 5: COLOR, HUE & WIND */}
               {activeTab === 'color' && (
                 <>
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                     <span className="text-xs font-extrabold block">
                       Hue, Saturation &amp; Value
                     </span>
@@ -4597,7 +4597,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                         className="h-2.5 w-full rounded-full"
                         style={{
                           background:
-                            'linear-gradient(90deg, #ff4d4d, #f59e0b, #84cc16, #10b981, #06b6d4, #6366f1, #d946ef, #ff4d4d)',
+                            'linear-gradient(90deg, #ff4d4d, #f59e0b, #84cc16, #10b981, #e0a83a, #f2b84b, #f2b84b, #ff4d4d)',
                         }}
                       />
                       <SliderRow
@@ -4606,7 +4606,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                         min={-180}
                         max={180}
                         step={1}
-                        accent="#7C5CFF"
+                        accent="#F2B84B"
                         display={`${cfg.hueShift > 0 ? '+' : ''}${Math.round(cfg.hueShift)}°`}
                         onChange={(v) => updateConfig({ hueShift: v })}
                       />
@@ -4631,7 +4631,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                         min={-0.6}
                         max={0.6}
                         step={0.02}
-                        accent="#7C5CFF"
+                        accent="#F2B84B"
                         display={`${cfg.saturationShift >= 0 ? '+' : ''}${Math.round(
                           cfg.saturationShift * 100
                         )}%`}
@@ -4672,7 +4672,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   </div>
 
                   {/* Wind & Island Target */}
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                     <SliderRow
                       label="Living Wind Sway"
                       value={cfg.windSway}
@@ -4703,14 +4703,14 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                             className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
                               cfg.targetTrees === t.id
                                 ? 'bg-[#20B46A]/15 border-[#20B46A] text-[#20B46A]'
-                                : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                                : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                             }`}
                           >
                             {t.label}
                           </button>
                         ))}
                       </div>
-                      <p className="text-[10px] text-slate-400 dark:text-[#7D859B]">
+                      <p className="text-[10px] text-slate-400 dark:text-[#7E9A8C]">
                         &ldquo;Match Species&rdquo; uses your Conifer profile for pines, Oak/Fantasy/Custom
                         for oaks, and Birch profile for birches simultaneously.
                       </p>
@@ -4723,13 +4723,13 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
               {activeTab === 'fruit' && (
                 <>
                   {/* Fruit Distribution (Oak, Fantasy & Custom) */}
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B202C] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#183229] border border-slate-200/70 dark:border-white/[0.07] space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div>
                         <span className="text-xs font-extrabold block">
                           Tree Fruit &amp; Orbs
                         </span>
-                        <span className="text-[10px] text-slate-500 dark:text-[#8E96AB]">
+                        <span className="text-[10px] text-slate-500 dark:text-[#ABA28E]">
                           {supportsBroadleafCanopy
                             ? 'Distribute stylized fruit spheres or your own custom Fruit .GLB'
                             : 'Switch to Oak, Fantasy, or Custom to grow canopy fruit'}
@@ -4837,7 +4837,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                               className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border transition-colors ${
                                 (cfg.fruitDistribution ?? 'outerCrown') === d.id
                                   ? 'bg-[#E11D48]/15 border-[#E11D48] text-[#E11D48]'
-                                  : 'bg-white dark:bg-[#171A23] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                                  : 'bg-white dark:bg-[#162922] border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                               }`}
                             >
                               {d.label}
@@ -4897,7 +4897,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   <div className="space-y-2">
                     <div className="flex items-center gap-1.5">
                       <Sparkles size={13} className="text-[#20B46A]" />
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#ABA28E]">
                         Species Showcase Presets
                       </span>
                     </div>
@@ -4907,7 +4907,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                           key={preset.id}
                           type="button"
                           onClick={() => applyPreset(preset)}
-                          className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#1B202C] hover:bg-slate-100 dark:hover:bg-[#222838] border border-slate-200/80 dark:border-white/[0.08] text-left transition-colors space-y-1"
+                          className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#183229] hover:bg-slate-100 dark:hover:bg-[#1E3D33] border border-slate-200/80 dark:border-white/[0.08] text-left transition-colors space-y-1"
                         >
                           <div className="flex items-center gap-2">
                             <span
@@ -4918,7 +4918,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                             />
                             <span className="text-xs font-extrabold truncate">{preset.name}</span>
                           </div>
-                          <p className="text-[10px] text-slate-500 dark:text-[#8E96AB] leading-snug line-clamp-2">
+                          <p className="text-[10px] text-slate-500 dark:text-[#ABA28E] leading-snug line-clamp-2">
                             {preset.blurb}
                           </p>
                         </button>
@@ -4981,20 +4981,20 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
             </div>
 
             {/* Bottom Action Footer */}
-            <footer className="shrink-0 px-4 py-3 border-t border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#131720] flex flex-wrap items-center justify-between gap-2">
+            <footer className="shrink-0 px-4 py-3 border-t border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#12261F] flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="text"
                   value={treeAssetName}
                   onChange={(e) => setTreeAssetName(e.target.value)}
                   placeholder="Tree asset name…"
-                  className="w-32 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#1C212D] border border-slate-200 dark:border-white/[0.1] text-xs font-bold focus:outline-none focus:border-[#20B46A]"
+                  className="w-32 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#19332A] border border-slate-200 dark:border-white/[0.1] text-xs font-bold focus:outline-none focus:border-[#20B46A]"
                 />
                 <button
                   type="button"
                   disabled={savingTreeAsset}
                   onClick={() => void handleSaveTreeAsset()}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#7C5CFF] hover:bg-[#6A48F5] text-white text-xs font-extrabold whitespace-nowrap disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F2B84B] hover:bg-[#F2B84B] text-[#0e1d18] text-xs font-extrabold whitespace-nowrap disabled:opacity-50"
                 >
                   <Save size={13} />
                   <span>
@@ -5029,7 +5029,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveTab('paint')}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#EC4899]/15 hover:bg-[#EC4899]/25 text-[#EC4899] text-xs font-extrabold whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#E07A5F]/15 hover:bg-[#E07A5F]/25 text-[#E07A5F] text-xs font-extrabold whitespace-nowrap"
                   >
                     <Paintbrush size={13} />
                     <span>Paint Brush</span>
@@ -5052,7 +5052,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
                     }
                   }}
                   title="Save this Tree Maker design into your local saved presets library"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-200/80 dark:bg-[#1F2430] hover:bg-slate-300/80 dark:hover:bg-[#272D3C] text-xs font-extrabold whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-200/80 dark:bg-[#1C352D] hover:bg-slate-300/80 dark:hover:bg-[#224137] text-xs font-extrabold whitespace-nowrap"
                 >
                   <Save size={13} className="text-[#20B46A]" />
                   <span>{savedTreePresetNote ? 'Saved to Presets!' : 'Save Preset'}</span>
@@ -5061,7 +5061,7 @@ export const CanopyEngineModal: React.FC<CanopyEngineModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl bg-slate-200/80 dark:bg-[#232938] hover:bg-slate-300 dark:hover:bg-[#2C3346] text-xs font-extrabold"
+                className="px-4 py-2 rounded-xl bg-slate-200/80 dark:bg-[#1F3D33] hover:bg-slate-300 dark:hover:bg-[#264B3F] text-xs font-extrabold"
               >
                 Done
               </button>
