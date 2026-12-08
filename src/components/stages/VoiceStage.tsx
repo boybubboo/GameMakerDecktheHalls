@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Mic, Pause, Play, Plus, Trash2, Upload, Wand2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Mic, Pause, Play, Plus, Square, Trash2, Upload, Wand2, ZoomIn, ZoomOut } from 'lucide-react';
 import type { MakerStore } from '../../store/useMakerStore';
 import { RigPreviewStage } from '../shared/RigPreviewStage';
 import type { CustomAssetMeta, CustomRigSettings } from '../../types/maker';
@@ -166,6 +166,46 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       setEnv(null);
     }
   }, []);
+
+  const [recording, setRecording] = useState(false);
+  const [recError, setRecError] = useState('');
+  const recorderRef = useRef<MediaRecorder | null>(null);
+
+  const toggleRecord = useCallback(async () => {
+    if (recorderRef.current && recorderRef.current.state === 'recording') {
+      recorderRef.current.stop();
+      return;
+    }
+    setRecError('');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      rec.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setRecording(false);
+        recorderRef.current = null;
+        const type = rec.mimeType || 'audio/webm';
+        const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
+        void loadAudio(new File(chunks, `Recording.${ext}`, { type }));
+      };
+      recorderRef.current = rec;
+      setPlaying(false);
+      rec.start();
+      setRecording(true);
+    } catch {
+      setRecError('Microphone unavailable. Allow mic access and try again.');
+    }
+  }, [loadAudio]);
+
+  useEffect(
+    () => () => {
+      const r = recorderRef.current;
+      if (r && r.state === 'recording') r.stop();
+    },
+    [],
+  );
 
   // Playback clock and per-frame direction
   useEffect(() => {
@@ -334,7 +374,21 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             onChange={(e) => e.target.files?.[0] && void loadAudio(e.target.files[0])}
           />
         </label>
-        <button type="button" className={btn} disabled={!audioUrl} onClick={() => setPlaying((p) => !p)}>
+        <button
+          type="button"
+          className={`${btn} ${recording ? '!bg-[#b3261e] animate-pulse' : ''}`}
+          aria-pressed={recording}
+          onClick={() => void toggleRecord()}
+        >
+          {recording ? <Square className="size-4" aria-hidden="true" /> : <Mic className="size-4" aria-hidden="true" />}
+          {recording ? 'Stop recording' : 'Record'}
+        </button>
+        {recError && (
+          <span role="alert" className="text-sm text-[#f2b84b]">
+            {recError}
+          </span>
+        )}
+        <button type="button" className={btn} disabled={!audioUrl || recording} onClick={() => setPlaying((p) => !p)}>
           {playing ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
           {playing ? 'Pause' : 'Play'}
         </button>
