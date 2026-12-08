@@ -2193,10 +2193,15 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     let highFpsStreak = 0;
 
     function afterDraw(cb: () => void) {
-      const gl =
-        typeof renderer.getContext === 'function'
-          ? (renderer.getContext() as Partial<WebGL2RenderingContext> | null)
-          : null;
+  let gl: Partial<WebGL2RenderingContext> | null = null;
+  try {
+  gl =
+  typeof renderer.getContext === 'function'
+  ? (renderer.getContext() as Partial<WebGL2RenderingContext> | null)
+  : null;
+  } catch {
+  gl = null;
+  }
       if (!gl || typeof gl.fenceSync !== 'function') {
         frameId = window.setTimeout(cb, 80);
         return;
@@ -2900,9 +2905,15 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       scene.environment = null;
       scene.fog = null;
       scene.clear();
-      const preCapturedGl =
-        typeof renderer.getContext === 'function' ? renderer.getContext() : null;
-      try {
+  let preCapturedGl: ReturnType<typeof renderer.getContext> | null = null;
+  try {
+  preCapturedGl =
+  typeof renderer.getContext === 'function' ? renderer.getContext() : null;
+  } catch {
+  // WebGPU renderer that never finished init has no device to convert
+  preCapturedGl = null;
+  }
+  try {
         renderer.dispose();
       } catch {
         // ignore if device already lost
