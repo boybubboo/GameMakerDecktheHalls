@@ -121,6 +121,7 @@ import { PropPlacementPanel } from '../shared/PropPlacementPanel';
 import { PropTracksPanel } from '../shared/PropTracksPanel';
 import { MotionLibraryPanel, type MotionLibraryItem } from '../shared/MotionLibraryPanel';
 import { samplePropTrack } from '../../three/propTracks';
+import { buildDisplayMap, computeBlockSpans } from '../../utils/timelineBlocks';
 import { PROP_MOTION_TEMPLATES } from '../../three/propMotionTemplates';
 import { HandPoseControlsCard, type HandEditTarget } from '../shared/HandPoseControlsCard';
 import {
@@ -1087,6 +1088,26 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     () => [...draft.keyframes].sort((a, b) => a.time - b.time),
     [draft.keyframes]
   );
+
+  const blockSpans = useMemo(() => computeBlockSpans(draft), [draft]);
+  const displayMap = useMemo(
+    () => buildDisplayMap(blockSpans, draft.duration),
+    [blockSpans, draft.duration]
+  );
+  const collapsedKeyIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const s of blockSpans) if (s.block.collapsed) for (const id of s.block.keyIds) ids.add(id);
+    return ids;
+  }, [blockSpans]);
+
+  const toggleBlock = (blockId: string) =>
+    setDraft((prev) => ({
+      ...prev,
+      blocks: prev.blocks?.map((b) => (b.id === blockId ? { ...b, collapsed: !b.collapsed } : b)),
+    }));
+
+  const setAllBlocksCollapsed = (collapsed: boolean) =>
+    setDraft((prev) => ({ ...prev, blocks: prev.blocks?.map((b) => ({ ...b, collapsed })) }));
 
   const activeKeyframe = useMemo(
     () => sortedKeyframes.find((kf) => Math.abs(kf.time - playhead) < 0.018) ?? null,
@@ -2739,7 +2760,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     if (!el) return;
     const rect = el.getBoundingClientRect();
     if (rect.width <= 0) return;
-    const norm = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const shown = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const norm = displayMap.fromDisplay(shown);
     handleScrub(Math.round(norm * 100) / 100);
   };
 
@@ -2897,6 +2919,16 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         ...(base.markers ?? []),
         { id: uid(), time: startN, name: `${preset.name} (${selectedActor.label})` },
       ],
+      blocks: [
+        ...(base.blocks ?? []),
+        {
+          id: uid(),
+          name: preset.name,
+          target: selectedActor.label,
+          keyIds: placed.map((k) => k.id),
+          collapsed: false,
+        },
+      ],
       updatedAt: new Date().toISOString(),
     };
     setDraft(next);
@@ -2933,6 +2965,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       visible: true,
     };
     const base = retimeDraft(draft, newDur);
+    const placedIds: string[] = [];
     const nextTracks = (base.propTracks ?? []).map((tr) => {
       if (tr.id !== track.id) return tr;
       const kept = tr.keys.filter((k) => k.time < startN - 0.001 || k.time > endN + 0.001);
@@ -2941,9 +2974,18 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         id: uid(),
         time: Math.min(1, startN + at * (tpl.duration / newDur)),
       }));
+      placedIds.push(...placed.map((k) => k.id));
       return { ...tr, keys: [...kept, ...placed].sort((a, b) => a.time - b.time) };
     });
-    setDraft({ ...base, propTracks: nextTracks, updatedAt: new Date().toISOString() });
+    setDraft({
+      ...base,
+      propTracks: nextTracks,
+      blocks: [
+        ...(base.blocks ?? []),
+        { id: uid(), name: tpl.name, target: track.name, keyIds: placedIds, collapsed: false },
+      ],
+      updatedAt: new Date().toISOString(),
+    });
     setIsDirtyPose(true);
     flashToast(`"${tpl.name}" placed on ${track.name} at ${startSec.toFixed(2)}s`);
   };
@@ -6153,6 +6195,29 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
           {/* Row 2: Wide Scrubber Track */}
           <div className="space-y-1">
+            {blockSpans.length > 0 && (
+              <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-[#A9AE9A]">
+                <span>
+                  {blockSpans.length} {blockSpans.length === 1 ? 'motion' : 'motions'} on the timeline
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAllBlocksCollapsed(true)}
+                  title="Shrink every motion to a small block so the timeline shows more time"
+                  className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40]"
+                >
+                  Collapse all
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAllBlocksCollapsed(false)}
+                  title="Open every motion so you can edit its keyframes"
+                  className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40]"
+                >
+                  Expand all
+                </button>
+              </div>
+            )}
             <div
               ref={trackRef}
               onPointerDown={(e) => {
@@ -6166,7 +6231,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               className="relative h-12 rounded-xl bg-slate-200/80 dark:bg-[#0B0E16] border border-slate-300/80 dark:border-white/[0.09] cursor-ew-resize select-none touch-none overflow-hidden"
             >
               {/* 10% subtle grid lines */}
-              {[10, 20, 30, 40, 50, 60, 70, 80, 90].map((pct) => (
+              {!displayMap.warped && [10, 20, 30, 40, 50, 60, 70, 80, 90].map((pct) => (
                 <div
                   key={pct}
                   style={{ left: `${pct}%` }}
@@ -6182,8 +6247,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               {onionEnabled && onionShowPrev && prevKeyframe && prevKeyframe.time < playhead && (
                 <div
                   style={{
-                    left: `${prevKeyframe.time * 100}%`,
-                    width: `${(playhead - prevKeyframe.time) * 100}%`,
+                    left: `${displayMap.toDisplay(prevKeyframe.time) * 100}%`,
+                    width: `${(displayMap.toDisplay(playhead) - displayMap.toDisplay(prevKeyframe.time)) * 100}%`,
                   }}
                   className="absolute top-1 bottom-1 bg-[#F2545B]/16 border-b-2 border-[#F2545B]/70 pointer-events-none"
                 />
@@ -6191,8 +6256,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               {onionEnabled && onionShowNext && nextKeyframe && nextKeyframe.time > playhead && (
                 <div
                   style={{
-                    left: `${playhead * 100}%`,
-                    width: `${(nextKeyframe.time - playhead) * 100}%`,
+                    left: `${displayMap.toDisplay(playhead) * 100}%`,
+                    width: `${(displayMap.toDisplay(nextKeyframe.time) - displayMap.toDisplay(playhead)) * 100}%`,
                   }}
                   className="absolute top-1 bottom-1 bg-[#34D399]/16 border-b-2 border-[#34D399]/70 pointer-events-none"
                 />
@@ -6205,8 +6270,8 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 lastKeyTime < 0.98 && (
                   <div
                     style={{
-                      left: `${lastKeyTime * 100}%`,
-                      width: `${(1 - lastKeyTime) * 100}%`,
+                      left: `${displayMap.toDisplay(lastKeyTime) * 100}%`,
+                      width: `${(1 - displayMap.toDisplay(lastKeyTime)) * 100}%`,
                     }}
                     className="absolute top-2 bottom-2 bg-[#46A074]/15 border-y border-dashed border-[#46A074]/55 pointer-events-none flex items-center justify-center"
                   >
@@ -6218,12 +6283,88 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
               {/* Progress fill */}
               <div
-                style={{ width: `${playhead * 100}%` }}
+                style={{ width: `${displayMap.toDisplay(playhead) * 100}%` }}
                 className="absolute top-0 bottom-0 left-0 bg-[#F2B84B]/15 pointer-events-none"
               />
 
+              {/* Open motions: a labelled band along the bottom with a collapse button */}
+              {blockSpans
+                .filter((s) => !s.block.collapsed)
+                .map((s) => {
+                  const left = displayMap.toDisplay(s.start) * 100;
+                  const right = displayMap.toDisplay(s.end) * 100;
+                  return (
+                    <div
+                      key={s.block.id}
+                      style={{
+                        left: `${left}%`,
+                        width: `${Math.max(0, right - left)}%`,
+                        minWidth: 72,
+                        backgroundColor: `${s.color}33`,
+                        borderColor: s.color,
+                      }}
+                      className="absolute bottom-0 h-4 border-t-2 flex items-center gap-0.5 overflow-hidden pointer-events-none z-[5]"
+                    >
+                      <button
+                        type="button"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={() => toggleBlock(s.block.id)}
+                        title={`Collapse "${s.block.name}"`}
+                        className="pointer-events-auto shrink-0 px-0.5 text-slate-700 dark:text-[#E4D9BD]"
+                      >
+                        <ChevronRight size={10} className="rotate-90" />
+                      </button>
+                      <span
+                        style={{ color: s.color }}
+                        className="text-[9px] font-extrabold truncate leading-none"
+                      >
+                        {s.block.name}
+                        {s.block.target ? ` · ${s.block.target}` : ''}
+                      </span>
+                    </div>
+                  );
+                })}
+
+              {/* Collapsed motions: one chip per group, click to open it again */}
+              {displayMap.regions.map((r) => {
+                const left = displayMap.toDisplay(r.start) * 100;
+                const right = displayMap.toDisplay(r.end) * 100;
+                const color = blockSpans.find((s) => s.block.id === r.blocks[0].id)?.color ?? '#46A074';
+                const label = r.blocks.map((b) => b.name).join(' + ');
+                return (
+                  <button
+                    key={r.blocks.map((b) => b.id).join('-')}
+                    type="button"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        blocks: prev.blocks?.map((b) =>
+                          r.blocks.some((x) => x.id === b.id) ? { ...b, collapsed: false } : b
+                        ),
+                      }))
+                    }
+                    title={`${label} (collapsed). Click to open and edit its keyframes.`}
+                    style={{
+                      left: `${left}%`,
+                      width: `${Math.max(0, right - left)}%`,
+                      minWidth: 64,
+                      backgroundColor: `${color}55`,
+                      borderColor: color,
+                    }}
+                    className="absolute top-1 bottom-1 rounded-md border-2 flex items-center gap-1 px-1 overflow-hidden z-[12] cursor-pointer"
+                  >
+                    <ChevronRight size={11} className="shrink-0 text-slate-700 dark:text-[#E4D9BD]" />
+                    <span className="text-[10px] font-extrabold truncate text-slate-800 dark:text-[#F4EBD0]">
+                      {label}
+                    </span>
+                  </button>
+                );
+              })}
+
               {/* Keyframe diamonds (drag horizontally to move in time, click to jump playhead) */}
               {sortedKeyframes.map((kf, idx) => {
+                if (collapsedKeyIds.has(kf.id)) return null;
                 const isSelected = activeKeyframe?.id === kf.id;
                 const isDragging = draggingKeyframeId === kf.id;
                 const isStart = idx === 0;
@@ -6265,7 +6406,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         const rect = trackRef.current.getBoundingClientRect();
                         if (rect.width > 0) {
                           const raw = (e.clientX - rect.left) / rect.width;
-                          handleMoveKeyframeTime(kf.id, raw);
+                          handleMoveKeyframeTime(kf.id, displayMap.fromDisplay(raw));
                         }
                       }
                     }}
@@ -6289,7 +6430,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       keyframeDragRef.current = null;
                       setDraggingKeyframeId(null);
                     }}
-                    style={{ left: `${kf.time * 100}%` }}
+                    style={{ left: `${displayMap.toDisplay(kf.time) * 100}%` }}
                     className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center z-10 group ${
                       isDragging ? 'cursor-grabbing z-30' : 'cursor-grab'
                     }`}
@@ -6322,7 +6463,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               {(draft.events ?? []).map((ev) => (
                 <div
                   key={ev.id}
-                  style={{ left: `${ev.time * 100}%` }}
+                  style={{ left: `${displayMap.toDisplay(ev.time) * 100}%` }}
                   title={`${ev.label ?? ev.kind} (${Math.round(ev.time * 100)}%)`}
                   className="absolute top-0.5 -translate-x-1/2 pointer-events-none z-10 flex flex-col items-center"
                 >
@@ -6334,7 +6475,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
               {/* Playhead needle */}
               <div
-                style={{ left: `${playhead * 100}%` }}
+                style={{ left: `${displayMap.toDisplay(playhead) * 100}%` }}
                 className="absolute top-0 bottom-0 w-0.5 bg-[#F59E0B] -translate-x-1/2 pointer-events-none z-20"
               >
                 <div className="w-3 h-3 rounded-full bg-[#F59E0B] border border-white -translate-x-[5px] -translate-y-0.5" />

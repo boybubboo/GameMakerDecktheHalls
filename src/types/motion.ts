@@ -324,10 +324,26 @@ export interface PropTrack {
   keys: PropTrackKey[];
 }
 
+/**
+ * A motion placed on the timeline for a character or prop. It owns the keyframes it created,
+ * so the timeline can label it and collapse it down to a small chip.
+ */
+export interface MotionBlock {
+  id: string;
+  name: string;
+  /** Character or prop track the motion was placed on */
+  target?: string;
+  /** Ids of character keyframes and prop track keys that belong to this block */
+  keyIds: string[];
+  collapsed: boolean;
+}
+
 export interface CustomMotionPreset {
   id: string;
   name: string;
   slot: CustomClipSlot;
+  /** Motions placed on the timeline, shown as labelled blocks that can be collapsed */
+  blocks?: MotionBlock[];
   /** Scene props animated alongside the character on the same timeline */
   propTracks?: PropTrack[];
   /** Camera moves keyed on the same timeline */
