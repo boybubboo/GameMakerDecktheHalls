@@ -303,7 +303,7 @@ export function applySpeechVisemeToMouth(
   const tgtSmile = frame.isSpeaking ? THREE.MathUtils.clamp(frame.smile, 0, 1.4) * (1 - pursedIn * 0.8) : 0;
   // Curling the upper lip down is boosted so the full slider travel gives a proper round O
   const snarlIn = THREE.MathUtils.clamp(frame.snarl, -1, 1);
-  const tgtSnarl = frame.isSpeaking ? (snarlIn < 0 ? snarlIn * 2.4 : snarlIn) * openFade : 0;
+  const tgtSnarl = frame.isSpeaking ? snarlIn * openFade : 0;
   const tgtTeeth = frame.isSpeaking ? THREE.MathUtils.clamp(frame.teeth ?? 0, 0, 1.4) * openFade : 0;
   const tgtUpperTeeth = frame.isSpeaking ? THREE.MathUtils.clamp(frame.upperTeeth ?? 0, -1, 1) : 0;
   const tgtLowerTeeth = frame.isSpeaking ? THREE.MathUtils.clamp(frame.lowerTeeth ?? 0, -1, 1) : 0;

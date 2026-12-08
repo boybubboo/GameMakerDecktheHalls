@@ -1455,8 +1455,8 @@ export function applyMouthRecessToGeometry(params: MouthRecessBuildParams): Mout
     const snarlDv =
       -cornerMask * snarlDrop * 0.5 +
       snarlFlareW * (openTravel * 0.2) +
-      upperFull * openTravel * (0.95 * archEdge + 0.6 * archCenter) -
-      lowerSide * lowerVertFade * archCenter * uMaskLip * lipDepthWeight * (openTravel * 0.22);
+      upperFull * openTravel * (0.6 * archEdge + 0.4 * archCenter) -
+      lowerSide * lowerVertFade * archCenter * uMaskLip * lipDepthWeight * (openTravel * 0.04);
     const snarlDn = snarlFlareW * 0.0065;
     const snarlDu = signU * cornerMask * lipSpanU * 0.08;
     writeDelta(dSnarl, idx3, snarlDu, snarlDv, snarlDn);
