@@ -2548,6 +2548,8 @@ export class ProceduralRigController {
       f.lowerTeeth = vo.mouth.lowerTeeth ?? 0;
       f.upperTeethDepth = vo.mouth.upperTeethDepth ?? 0;
       f.lowerTeethDepth = vo.mouth.lowerTeethDepth ?? 0;
+      f.upperTeethThickness = vo.mouth.upperTeethThickness ?? 0;
+      f.lowerTeethThickness = vo.mouth.lowerTeethThickness ?? 0;
       f.tongueWidth = vo.mouth.tongueWidth ?? 0;
       f.tongueOut = vo.mouth.tongueOut ?? 0;
       f.tongueLift = vo.mouth.tongueLift ?? 0;
@@ -2568,6 +2570,8 @@ export class ProceduralRigController {
         f.lowerTeeth = 0;
         f.upperTeethDepth = 0;
         f.lowerTeethDepth = 0;
+        f.upperTeethThickness = 0;
+        f.lowerTeethThickness = 0;
         f.tongueWidth = 0;
         f.tongueOut = 0;
         f.tongueLift = 0;
@@ -2598,6 +2602,8 @@ export class ProceduralRigController {
       this.speechVisemeFrame.lowerTeeth = 0;
       this.speechVisemeFrame.upperTeethDepth = 0;
       this.speechVisemeFrame.lowerTeethDepth = 0;
+      this.speechVisemeFrame.upperTeethThickness = 0;
+      this.speechVisemeFrame.lowerTeethThickness = 0;
       this.speechVisemeFrame.tongueWidth = 0;
       this.speechVisemeFrame.tongueOut = 0;
       this.speechVisemeFrame.tongueLift = 0;
