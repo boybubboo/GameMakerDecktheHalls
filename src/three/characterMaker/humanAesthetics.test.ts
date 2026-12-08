@@ -148,7 +148,7 @@ test('female adaptation creates feminine proportions without facial hair and bac
 
 test('cross-template humanoid routing includes human NPCs/enemies across worlds while excluding creatures', () => {
   const humanEntities = [
-    createEntity('npc', 'Skipper the Islander', 0, 0),
+    createEntity('npc', 'Garrick the Lumberjack', 0, 0),
     createEntity('npc', 'Mira the Merchant', 0, 0),
     createEntity('baddie', 'Bandit Raider', 0, 0),
     createEntity('baddie', 'Dark Forest Cultist', 0, 0),

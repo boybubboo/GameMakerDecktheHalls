@@ -1085,8 +1085,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
     }
   }, [closeAllWorldBuilders, openWorldBuilderLauncher]);
   const [equipment, setEquipment] = useState<HeroEquipment>({
-    heldItemId: 'iron_sword',
-    offhandItemId: 'oak_shield',
+    heldItemId: null,
+    offhandItemId: null,
     headItemId: null,
     bodyItemId: null,
     accessoryItemId: null,
@@ -4120,6 +4120,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
       let mechWarpCooldownUntil = 0;
       let heroInSecretRoom = false;
       let platformerVelX = 0;
+      let cannonLaunchTimer = 0;
       let airDashTimer = 0;
       let airDashVX = 0;
       let airDashVY = 0;
@@ -4311,6 +4312,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           entityChunkStartMs = performance.now();
         }
         const ent = activeLevel.entities[entIdx];
+        if (ent.name === 'Skipper the Islander') continue;
         let customInst: CustomModelInstance | null = null;
         let fxRuntime: FxEmitterRuntime | null = null;
         let mesh: THREE.Group;
@@ -4756,12 +4758,20 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           mustLandBeforeAttack: false,
           talkBeforeFight,
           hostileTriggered: false,
+          lastCombatActivityAt: -10,
+          hasFoughtHero: false,
+          hasStruckHero: false,
           logicAnimName: null,
           logicAnimTimer: 0,
           logicAnimDuration: 1,
           motionBlend: 0,
           motionElapsed: 0,
           motionKey: '',
+          dogFollowHero: Boolean(
+            ent.notes?.toLowerCase().includes('followherotovillage') ||
+              ent.name.toLowerCase().includes('pugglewuggle')
+          ),
+          dogSettledInVillage: false,
         });
       }
 
@@ -4773,12 +4783,13 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           return;
         }
         targetRt.hostileTriggered = true;
+        targetRt.hasFoughtHero = true;
         targetRt.kind = 'baddie';
         if (targetRt.aiState !== 'stagger' && targetRt.aiState !== 'getup') {
           targetRt.aiState = 'chase';
         }
         targetRt.behaviorChaseOrdered = true;
-        targetRt.attackCooldown = Math.max(targetRt.attackCooldown, 0.85);
+        targetRt.attackCooldown = Math.max(targetRt.attackCooldown, 1.15);
         targetRt.aggroShouted = true;
         if (!targetRt.baddieAI) {
           targetRt.baddieAI = resolveBaddieAIConfig({
@@ -5230,6 +5241,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           postAirHoverTimer: 0,
           groundedHoldTimer: 0,
           mustLandBeforeAttack: false,
+          hasFoughtHero: false,
+          hasStruckHero: false,
           logicAnimName: null,
           logicAnimTimer: 0,
           logicAnimDuration: 1,
@@ -5397,6 +5410,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           postAirHoverTimer: 0,
           groundedHoldTimer: 0,
           mustLandBeforeAttack: false,
+          hasFoughtHero: false,
+          hasStruckHero: false,
           logicAnimName: null,
           logicAnimTimer: 0,
           logicAnimDuration: 1,
@@ -7003,11 +7018,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           if (rt.pickupItemId && !rt.giftGiven) {
             rt.giftGiven = true;
             const itemDef = itemByIdRef.current.get(rt.pickupItemId);
-            addItemToBag(
-              rt.pickupItemId,
-              rt.pickupQty,
-              itemDef?.category === 'tool' || itemDef?.category === 'weapon'
-            );
+            addItemToBag(rt.pickupItemId, rt.pickupQty, false);
             toastText = `${rt.name} handed you ${itemDef?.name ?? 'an item'}!`;
           } else {
             coins += 2;
@@ -7981,6 +7992,58 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           setStickOffset({ x: 0, y: 0 });
         }
 
+        const getEntityInteriorKey = (
+          ex: number,
+          ez: number,
+          ey: number
+        ): string | null => {
+          if (env === 'openWorld' && activeLevel.terrain) {
+            const cb = sampleCaveBoundsAt(activeLevel.terrain, ex, ez, ey);
+            if (cb.inside) {
+              return `cave:${cb.caveId || (cb.isMainMountainCave ? 'mainMountainCave' : 'grotto')}`;
+            }
+          }
+          for (let i = 0; i < runtimeEntities.length; i++) {
+            const br = runtimeEntities[i];
+            if (!br.alive || !br.mesh.userData?.walkInBuilding || !br.mesh.userData?.walkInSpec) {
+              continue;
+            }
+            const spec = br.mesh.userData.walkInSpec as WalkInBuildingSpec;
+            const yb = br.mesh.rotation.y;
+            const cb = Math.cos(yb);
+            const sb = Math.sin(yb);
+            const dx = ex - br.x;
+            const dz = ez - br.z;
+            const lx = dx * cb - dz * sb;
+            const lz = dx * sb + dz * cb;
+
+            const insideFootprint =
+              Math.abs(lx) <= spec.halfW - 0.05 && Math.abs(lz) <= spec.halfD - 0.05;
+            const inDoor =
+              Boolean(br.opened) &&
+              Math.abs(lx) <= spec.doorHalfW + 0.65 &&
+              lz >= spec.halfD - 0.6 &&
+              lz <= spec.halfD + 1.4;
+
+            if (insideFootprint || inDoor) {
+              const scY = Math.max(0.65, br.mesh.scale.y || 1);
+              const bFloorY = br.mesh.position.y + spec.floorOffset;
+              const bCeilY = bFloorY + (spec.wallHeight / scY) * 0.95 * scY;
+              if (ey >= bFloorY - 0.8 && ey <= bCeilY + 0.6) {
+                return `building:${br.id}`;
+              }
+            }
+          }
+          const pbKey = playerBuilder?.getInteriorClusterKeyAt(ex, ey, ez);
+          if (pbKey) return `pb:${pbKey}`;
+          return null;
+        };
+
+        const isSameSpeechSpace = (sx: number, sy: number, sz: number): boolean => {
+          if (Math.abs(heroY - sy) > 2.6) return false;
+          return getEntityInteriorKey(heroX, heroZ, heroY) === getEntityInteriorKey(sx, sz, sy);
+        };
+
         if (pausedNow) {
           inp.jumpPointerDown = false;
           inp.jumpPressQueuedCount = 0;
@@ -8433,6 +8496,11 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           const beginBaddieDeath = (rt: RuntimeEntity, knockX: number, knockZ: number) => {
             if (!rt.alive || rt.aiState === 'dying') return;
             rt.aiState = 'dying';
+            rt.hasFoughtHero = true;
+            rt.knockdownTimer = 0;
+            rt.wasKnockedDown = false;
+            rt.recoilPitch = 0;
+            rt.recoilRoll = 0;
             const dyingPreset = resolveMotionPresetForRuntime({
               slot: 'dying',
               actorCategory: 'enemy',
@@ -8443,15 +8511,17 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             rt.dyingDuration = dyingPreset
               ? Math.max(0.45, dyingPreset.duration)
               : rt.isBoss
-              ? 1.45
+              ? 1.35
               : 0.95;
             rt.stateTimer = rt.dyingDuration;
             rt.motionElapsed = 0;
             rt.deathFinalized = false;
-            rt.vx = knockX * (rt.isBoss ? 5.2 : 10.2);
-            rt.vz = knockZ * (rt.isBoss ? 5.2 : 10.2);
-            rt.vy = rt.isBoss ? 1.1 : 3.4;
-            rt.defeatSpin = rt.quadrupedRig ? 0 : (Math.random() > 0.5 ? 1 : -1) * 7.5;
+            // Gentle local collapse impulse only — never launch defeated enemies tens of meters away
+            const collapsePush = rt.isBoss ? 1.05 : 1.45;
+            rt.vx = knockX * collapsePush;
+            rt.vz = knockZ * collapsePush;
+            rt.vy = 0;
+            rt.defeatSpin = 0;
             hitStopTimer = 0;
             shakeTimer = Math.max(shakeTimer, rt.isBoss ? 0.36 : 0.2);
             navMeshEngine?.removeAgent(rt.id);
@@ -8460,22 +8530,10 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 rt.x,
                 rt.mesh.position.y + 0.7,
                 rt.z,
-                4.5,
-                rt.isBoss ? 18 : 11,
-                0.55
+                3.2,
+                rt.isBoss ? 10 : 6,
+                0.35
               );
-              if (!dyingPreset && !rt.isBoss && !rt.quadrupedRig) {
-                rapierPhysics.launchTumbleBody(
-                  rt.id,
-                  rt.mesh,
-                  knockX * 9.5,
-                  5.8,
-                  knockZ * 9.5,
-                  0.52 * Math.max(0.6, Math.min(1.6, rt.entityScale || 1)),
-                  rt.dyingDuration + 0.25
-                );
-                rapierTumblingIds.add(rt.id);
-              }
             }
 
             if (rt.hpBar) {
@@ -8726,51 +8784,6 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               }
             }
             return false;
-          };
-
-          const getEntityInteriorKey = (
-            ex: number,
-            ez: number,
-            ey: number
-          ): string | null => {
-            if (env === 'openWorld' && activeLevel.terrain) {
-              const cb = sampleCaveBoundsAt(activeLevel.terrain, ex, ez, ey);
-              if (cb.inside) {
-                return `cave:${cb.caveId || (cb.isMainMountainCave ? 'mainMountainCave' : 'grotto')}`;
-              }
-            }
-            for (let i = 0; i < runtimeEntities.length; i++) {
-              const br = runtimeEntities[i];
-              if (!br.alive || br.kind !== 'building' || !br.mesh.userData?.walkInBuilding || !br.mesh.userData?.walkInSpec) {
-                continue;
-              }
-              const spec = br.mesh.userData.walkInSpec as WalkInBuildingSpec;
-              const yb = br.mesh.rotation.y;
-              const cb = Math.cos(yb);
-              const sb = Math.sin(yb);
-              const dx = ex - br.x;
-              const dz = ez - br.z;
-              const lx = dx * cb - dz * sb;
-              const lz = dx * sb + dz * cb;
-
-              const insideFootprint =
-                Math.abs(lx) <= spec.halfW - 0.05 && Math.abs(lz) <= spec.halfD - 0.05;
-              const inDoor =
-                Boolean(br.opened) &&
-                Math.abs(lx) <= spec.doorHalfW + 0.65 &&
-                lz >= spec.halfD - 0.6 &&
-                lz <= spec.halfD + 1.4;
-
-              if (insideFootprint || inDoor) {
-                const scY = Math.max(0.65, br.mesh.scale.y || 1);
-                const bFloorY = br.mesh.position.y + spec.floorOffset;
-                const bCeilY = bFloorY + (spec.wallHeight / scY) * 0.95 * scY;
-                if (ey >= bFloorY - 0.8 && ey <= bCeilY + 0.6) {
-                  return `building:${br.id}`;
-                }
-              }
-            }
-            return null;
           };
 
           const sampleHorseGroundY = (hx: number, hz: number, refY: number): number => {
@@ -10399,8 +10412,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               heroYaw = Math.atan2(worldDX, worldDZ);
             }
 
-            const rawNextX = heroX + worldDX * moveSpeed * dt;
-            const rawNextZ = heroZ + worldDZ * moveSpeed * dt;
+            const walkMoveScale = cannonLaunchTimer > 0 ? 0.2 : 1.0;
+            const rawNextX = heroX + worldDX * moveSpeed * walkMoveScale * dt;
+            const rawNextZ = heroZ + worldDZ * moveSpeed * walkMoveScale * dt;
             const [resolvedX, resolvedZ] = resolveHorizontalCollision(
               activeLevel,
               rawNextX,
@@ -10703,6 +10717,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               platformerVelX = platStepOut.overrideVX;
               heroVelY = platStepOut.overrideVY;
             }
+            if (platStepOut.cannonLaunched) {
+              cannonLaunchTimer = 2.4;
+            }
             if (platStepOut.floorY > -900) {
               floorY = Math.max(floorY, platStepOut.floorY);
             }
@@ -10748,7 +10765,15 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             if (platStepOut.speedBoostVX !== 0) {
               platformerVelX = platStepOut.speedBoostVX;
             }
-            if (platStepOut.surfaceFriction === 'ice') {
+            if (cannonLaunchTimer > 0) {
+              if (heroY <= floorY + 0.08 && heroVelY <= 0.1) {
+                cannonLaunchTimer = 0;
+                platformerVelX = THREE.MathUtils.damp(platformerVelX, 0, 7.5, simDt);
+              } else {
+                cannonLaunchTimer = Math.max(0, cannonLaunchTimer - simDt);
+                platformerVelX = THREE.MathUtils.damp(platformerVelX, 0, 0.04, simDt);
+              }
+            } else if (platStepOut.surfaceFriction === 'ice') {
               platformerVelX = THREE.MathUtils.damp(platformerVelX + moveX * 9.5 * simDt, 0, 1.35, simDt);
             } else {
               platformerVelX = THREE.MathUtils.damp(platformerVelX, 0, 7.5, simDt);
@@ -10766,6 +10791,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               inp.dashQueued = false;
               if (platTuning.airDash && canAirDash && airDashTimer <= 0 && platStepOut.activeControlMode === 'none') {
                 canAirDash = false;
+                cannonLaunchTimer = 0;
                 airDashTimer = 0.16;
                 isGroundPounding = false;
                 const dirX = Math.abs(moveX) > 0.12 ? Math.sign(moveX) : Math.sin(heroYaw) >= 0 ? 1 : -1;
@@ -10794,6 +10820,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               platStepOut.activeControlMode === 'none'
             ) {
               isGroundPounding = true;
+              cannonLaunchTimer = 0;
               heroVelY = -22.5;
               AudioEngine.playSound('whoosh');
             }
@@ -11576,12 +11603,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                         if (nowOpen && rt.mechController.markRewarded(mech.id)) {
                           if (rule.rewardCoins && rule.rewardCoins > 0) coins += rule.rewardCoins;
                           if (rule.rewardItemId) {
-                            const iDef = itemByIdRef.current.get(rule.rewardItemId);
-                            addItemToBag(
-                              rule.rewardItemId,
-                              1,
-                              iDef?.category === 'tool' || iDef?.category === 'weapon'
-                            );
+                            addItemToBag(rule.rewardItemId, 1, false);
                           }
                         }
                       }
@@ -13860,19 +13882,34 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     3.6
                   );
                 }
-                // Small forward combat step so melee swings feel committed
+                // Small forward combat step only when not already right against a foe (prevents stepping past/through enemies)
                 if (!isSwimming && !isChore) {
-                  heroKnockVX += Math.sin(heroYaw) * (isAxe ? 1.4 : 2.2);
-                  heroKnockVZ += Math.cos(heroYaw) * (isAxe ? 1.4 : 2.2);
+                  const hFwdX = Math.sin(heroYaw);
+                  const hFwdZ = Math.cos(heroYaw);
+                  let closeEnemyInFront = false;
+                  for (const eRt of runtimeEntities) {
+                    if (!eRt.alive || eRt.kind !== 'baddie' || eRt.aiState === 'dying') continue;
+                    const edx = eRt.x - heroX;
+                    const edz = eRt.z - heroZ;
+                    const ed = Math.hypot(edx, edz);
+                    if (ed <= 1.85 && (ed < 0.05 || (edx / ed) * hFwdX + (edz / ed) * hFwdZ > 0.2)) {
+                      closeEnemyInFront = true;
+                      break;
+                    }
+                  }
+                  if (!closeEnemyInFront) {
+                    heroKnockVX += hFwdX * (isAxe ? 0.85 : 1.15);
+                    heroKnockVZ += hFwdZ * (isAxe ? 0.85 : 1.15);
+                  }
                 }
                 if (rapierPhysics?.isReady() && !isChore) {
                   rapierPhysics.applyRadialImpulse(
                     heroX + Math.sin(heroYaw) * 1.35,
                     heroY + 0.85,
                     heroZ + Math.cos(heroYaw) * 1.35,
-                    3.6,
-                    isAxe ? 13.5 : 10.5,
-                    0.52
+                    3.2,
+                    isAxe ? 10.5 : 8.5,
+                    0.45
                   );
                 }
               }
@@ -14111,11 +14148,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     hideBatchEntry(be, bestRock.x, bestRock.y - 60, bestRock.z);
                   }
                   const collectDef = itemByIdRef.current.get(rockRule.itemId);
-                  addItemToBag(
-                    rockRule.itemId,
-                    rockRule.qty,
-                    collectDef?.category === 'tool'
-                  );
+                  addItemToBag(rockRule.itemId, rockRule.qty, false);
                   AudioEngine.playLevelEventSound('hit', activeLevel.audio.hit);
                   spawnCombatSparks(
                     bestRock.x,
@@ -14343,7 +14376,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   showToast(`${meleeOut.matchupNote} (${meleeOut.damage} DMG)`);
                 }
 
-                // Directional physical knockback & hit-side stagger reaction (front vs flank vs rear!)
+                // Directional local knockback & hit-side stagger reaction (never launch enemies tens of meters away)
                 const bFwdX = Math.sin(rt.mesh.rotation.y);
                 const bFwdZ = Math.cos(rt.mesh.rotation.y);
                 const bRightX = Math.cos(rt.mesh.rotation.y);
@@ -14353,23 +14386,39 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 const isRearHit = hitFrontDot > 0.38;
                 const isFlankHit = Math.abs(hitSideDot) > 0.45 && !isRearHit;
 
-                const powerStrikeBonus = heroSkillSet.has('powerStrike') ? 1.25 : 1;
-                const directionalMult = isRearHit ? 1.24 : isFlankHit ? 1.12 : 1.0;
+                const isChoreHit =
+                  activeAttackKind === 'shovel' ||
+                  activeAttackKind === 'rake' ||
+                  activeAttackKind === 'hoe' ||
+                  activeAttackKind === 'broom' ||
+                  activeAttackKind === 'wateringCan';
+                const canPreCombatKnockdown =
+                  rt.health > 0 &&
+                  !rt.hasFoughtHero &&
+                  !rt.hasStruckHero &&
+                  !isChoreHit &&
+                  meleeOut.damage >= 1;
+                const powerStrikeBonus = heroSkillSet.has('powerStrike') ? 1.15 : 1;
                 const knockSpeed =
-                  (rt.isBoss ? 5.2 : 7.8) *
+                  (canPreCombatKnockdown ? (rt.isBoss ? 2.1 : 2.7) : rt.isBoss ? 1.0 : 1.55) *
                   powerStrikeBonus *
-                  directionalMult *
-                  (rt.monsterAbility === 'thickFat' ? 0.6 : 1);
-                rt.vx = nx * knockSpeed + (isFlankHit ? -bRightX * Math.sign(hitSideDot) * 1.4 : 0);
-                rt.vz = nz * knockSpeed + (isFlankHit ? -bRightZ * Math.sign(hitSideDot) * 1.4 : 0);
-                rt.vy = (rt.isBoss ? 1.8 : 2.5) * (rt.monsterAbility === 'thickFat' ? 0.65 : 1);
+                  (rt.monsterAbility === 'thickFat' ? 0.65 : 1);
+                rt.vx = nx * knockSpeed + (isFlankHit ? -bRightX * Math.sign(hitSideDot) * 0.35 : 0);
+                rt.vz = nz * knockSpeed + (isFlankHit ? -bRightZ * Math.sign(hitSideDot) * 0.35 : 0);
+                rt.vy = 0;
                 rt.hitFlashTimer = 0.22;
-                rt.recoilPitch = isRearHit ? 0.72 : -0.74;
-                rt.recoilRoll = isFlankHit
-                  ? (hitSideDot > 0 ? -0.68 : 0.68)
-                  : (hitSideDot >= 0 ? -0.28 : 0.28);
+                const recoilScale = rt.customInst ? 0.32 : 0.65;
+                rt.recoilPitch = (isRearHit ? 0.52 : -0.56) * recoilScale;
+                rt.recoilRoll =
+                  (isFlankHit
+                    ? hitSideDot > 0
+                      ? -0.45
+                      : 0.45
+                    : hitSideDot >= 0
+                    ? -0.2
+                    : 0.2) * recoilScale;
                 if (!isRearHit) {
-                  rt.mesh.rotation.y = Math.atan2(-nx, -nz) + (isFlankHit ? -hitSideDot * 0.45 : 0);
+                  rt.mesh.rotation.y = Math.atan2(-nx, -nz) + (isFlankHit ? -hitSideDot * 0.3 : 0);
                 }
                 worldInteract?.spawnDebrisBurst(
                   rt.x,
@@ -14416,23 +14465,18 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 // Unobtrusive yellow victim body ghost silhouette flash + evaporating enemy HP number overhead!
                 spawnVictimHitGhost(rpgVisualFx, rt.mesh, '#FACC15');
 
-                const enemyInactiveSec = gameElapsed - (rt.lastCombatActivityAt ?? -10);
                 let didKnockdownEnemy = false;
-                if (
-                  rt.health > 0 &&
-                  (enemyInactiveSec >= 1.1 || weaponProf.knockdownBonus) &&
-                  (rt.knockdownTimer ?? 0) <= 0 &&
-                  gameElapsed - (rt.lastKnockdownAt ?? -10) >= 2.6
-                ) {
+                if (canPreCombatKnockdown) {
                   didKnockdownEnemy = true;
                   rt.knockdownTimer = rt.isBoss ? 0.68 : 0.95;
                   rt.lastKnockdownAt = gameElapsed;
                   rt.aiState = 'stagger';
                   rt.stateTimer = rt.knockdownTimer;
                   rt.wasKnockedDown = true;
-                  rt.recoilPitch = -1.22;
-                  rt.attackCooldown = Math.max(rt.attackCooldown, rt.knockdownTimer + 0.85);
+                  rt.recoilPitch = rt.customInst ? 0 : -1.18;
+                  rt.attackCooldown = Math.max(rt.attackCooldown, rt.knockdownTimer + 1.05);
                 }
+                rt.hasFoughtHero = true;
                 pulseGamepadRumble(
                   didKnockdownEnemy ? 140 : 75,
                   didKnockdownEnemy ? 0.5 : 0.3,
@@ -14460,12 +14504,13 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   hitStopTimer = 0.042;
                   shakeTimer = Math.max(shakeTimer, 0.14);
                   spawnCombatSparks(sparkX, impactY, sparkZ, '#FFF3B0', 9, 7.2);
-                  // Stagger enemy and interrupt windup (boss keeps poise only during active strike)
+                  // In battle mode, hits trigger only a brief light flinch (boss keeps poise during active strike)
                   if (!(rt.isBoss && rt.aiState === 'strike') && !didKnockdownEnemy) {
                     rt.aiState = 'stagger';
-                    rt.stateTimer = rt.isBoss ? 0.32 : 0.46;
+                    rt.stateTimer = rt.isBoss ? 0.22 : 0.30;
                     rt.wasKnockedDown = false;
-                    rt.attackCooldown = Math.max(rt.attackCooldown, 0.72);
+                    rt.knockdownTimer = 0;
+                    rt.attackCooldown = Math.max(rt.attackCooldown, 0.45);
                   }
                   if (rt.isBoss && rt.health === Math.ceil(rt.maxHealth / 2)) {
                     shakeTimer = 0.4;
@@ -14954,11 +14999,14 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     const d = Math.hypot(rt.x - heroX, rt.z - heroZ);
                     if (rt.kind === 'baddie' && rt.aiState !== 'dying' && d <= 6.2) {
                       const pushLen = Math.max(0.1, d);
-                      rt.vx = ((rt.x - heroX) / pushLen) * 9.5;
-                      rt.vz = ((rt.z - heroZ) / pushLen) * 9.5;
-                      rt.vy = 2.8;
+                      rt.vx = ((rt.x - heroX) / pushLen) * 3.4;
+                      rt.vz = ((rt.z - heroZ) / pushLen) * 3.4;
+                      rt.vy = 0;
+                      rt.hasFoughtHero = true;
+                      rt.wasKnockedDown = false;
+                      rt.knockdownTimer = 0;
                       rt.aiState = 'stagger';
-                      rt.stateTimer = 2.2;
+                      rt.stateTimer = 1.6;
                       rt.hitFlashTimer = 0.25;
                       calmedCount++;
                     } else if (rt.kind === 'puzzle' && !rt.opened && rt.puzzleRequires === 'skunkScent' && d <= 6.4) {
@@ -15106,17 +15154,20 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   rt.health -= 1;
                   AudioEngine.playLevelEventSound('hit', activeLevel.audio.hit);
                   const ql = Math.max(0.1, Math.hypot(q.vx, q.vz));
-                  rt.vx = (q.vx / ql) * 8.5;
-                  rt.vz = (q.vz / ql) * 8.5;
-                  rt.vy = 2.8;
+                  rt.vx = (q.vx / ql) * 1.8;
+                  rt.vz = (q.vz / ql) * 1.8;
+                  rt.vy = 0;
+                  rt.hasFoughtHero = true;
                   rt.hitFlashTimer = 0.2;
-                  rt.recoilPitch = -0.45;
+                  rt.recoilPitch = rt.customInst ? -0.18 : -0.35;
                   spawnCombatSparks(q.mesh.position.x, q.mesh.position.y, q.mesh.position.z, '#F59E0B', 7, 6.2);
                   if (rt.health <= 0) {
                     beginBaddieDeath(rt, q.vx / ql, q.vz / ql);
                   } else {
                     rt.aiState = 'stagger';
-                    rt.stateTimer = 0.45;
+                    rt.stateTimer = 0.28;
+                    rt.wasKnockedDown = false;
+                    rt.knockdownTimer = 0;
                   }
                   break;
                 }
@@ -15203,12 +15254,22 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               tavernCelebrated
             );
             duckPeepCooldown -= dt;
+            const duckHeroDist = Math.hypot(
+              ducklingMesh.position.x - heroX,
+              ducklingMesh.position.z - heroZ
+            );
             if (
               duckPeepCooldown <= 0 &&
               !activeCutaway &&
-              !activeSpeechesRef.current.some((s) => s.key === 'duckling')
+              duckHeroDist <= 3.4 &&
+              isSameSpeechSpace(
+                ducklingMesh.position.x,
+                ducklingMesh.position.y,
+                ducklingMesh.position.z
+              ) &&
+              activeSpeechesRef.current.length === 0
             ) {
-              duckPeepCooldown = 14 + Math.random() * 8;
+              duckPeepCooldown = 26 + Math.random() * 14;
               const nearestBuddy = buddyEntities.find((b) => b.alive && !b.recruited);
               const peepLine = nearestBuddy
                 ? `Peep! (${nearestBuddy.buddyAreaLabel || 'Adventure ahead!'})`
@@ -15223,8 +15284,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   lines: [peepLine],
                   lineIndex: 0,
                   style: heroChatStyleRef.current,
-                  isProximity: false,
-                  expiresAt: performance.now() + 2600,
+                  isProximity: true,
+                  expiresAt: performance.now() + 2400,
                 },
                 false,
                 false
@@ -15299,12 +15360,13 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 );
                 zapTarget.health -= zapDmg;
                 zapTarget.hitFlashTimer = 0.24;
-                zapTarget.recoilPitch = -0.62;
+                zapTarget.recoilPitch = zapTarget.customInst ? -0.2 : -0.42;
                 const znx = Math.sin(aimYaw);
                 const znz = Math.cos(aimYaw);
-                zapTarget.vx = znx * 8.5;
-                zapTarget.vz = znz * 8.5;
-                zapTarget.vy = 3.2;
+                zapTarget.vx = znx * 2.2;
+                zapTarget.vz = znz * 2.2;
+                zapTarget.vy = 0;
+                zapTarget.hasFoughtHero = true;
                 spawnCombatSparks(zapTarget.x, targetY, zapTarget.z, '#C084FC', 14, 7.8);
                 spawnEvaporatingDamageNumber(
                   scene,
@@ -15320,7 +15382,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   beginBaddieDeath(zapTarget, znx, znz);
                 } else {
                   zapTarget.aiState = 'stagger';
-                  zapTarget.stateTimer = 0.45;
+                  zapTarget.stateTimer = 0.32;
+                  zapTarget.wasKnockedDown = false;
+                  zapTarget.knockdownTimer = 0;
                 }
               } else {
                 const boltMesh = new THREE.Mesh(
@@ -15450,11 +15514,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 const bLen = Math.max(0.1, Math.hypot(b.vx, b.vz));
                 const bnx = b.vx / bLen;
                 const bnz = b.vz / bLen;
-                rt.vx = bnx * 10.5;
-                rt.vz = bnz * 10.5;
-                rt.vy = 3.6;
+                rt.vx = bnx * 2.1;
+                rt.vz = bnz * 2.1;
+                rt.vy = 0;
+                rt.hasFoughtHero = true;
                 rt.hitFlashTimer = 0.2;
-                rt.recoilPitch = -0.58;
+                rt.recoilPitch = rt.customInst ? -0.18 : -0.36;
                 spawnCombatSparks(
                   b.mesh.position.x,
                   b.mesh.position.y,
@@ -15477,7 +15542,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   beginBaddieDeath(rt, bnx, bnz);
                 } else {
                   rt.aiState = 'stagger';
-                  rt.stateTimer = 0.4;
+                  rt.stateTimer = 0.28;
+                  rt.wasKnockedDown = false;
+                  rt.knockdownTimer = 0;
                 }
                 break;
               }
@@ -15830,15 +15897,19 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 const bRightZ = -Math.sin(rt.mesh.rotation.y);
                 const hitFrontDot = dirX * bFwdX + dirZ * bFwdZ;
                 const hitSideDot = dirX * bRightX + dirZ * bRightZ;
+                const wasPreCombat = !rt.hasFoughtHero && !rt.hasStruckHero;
+                const canRockKnockdown = wasPreCombat && kind === 'boulder';
                 const kbForce =
-                  (kind === 'boulder' ? (rt.isBoss ? 6.5 : 9.5) : rt.isBoss ? 4.2 : 6.8) *
+                  (canRockKnockdown ? (rt.isBoss ? 2.4 : 3.2) : rt.isBoss ? 1.2 : 1.8) *
                   (rt.monsterAbility === 'thickFat' ? 0.65 : 1);
                 rt.vx = dirX * kbForce;
                 rt.vz = dirZ * kbForce;
-                rt.vy = kind === 'boulder' ? (rt.isBoss ? 2.2 : 3.0) : rt.isBoss ? 1.4 : 2.2;
+                rt.vy = 0;
                 rt.hitFlashTimer = 0.25;
-                rt.recoilPitch = hitFrontDot > 0.35 ? 0.85 : -0.85;
-                rt.recoilRoll = hitSideDot > 0 ? -0.62 : 0.62;
+                const rScale = rt.customInst ? 0.28 : 0.55;
+                rt.recoilPitch = (hitFrontDot > 0.35 ? 0.55 : -0.55) * rScale;
+                rt.recoilRoll = (hitSideDot > 0 ? -0.45 : 0.45) * rScale;
+                rt.hasFoughtHero = true;
                 hitStopTimer = kind === 'boulder' ? 0.055 : 0.032;
                 shakeTimer = Math.max(shakeTimer, kind === 'boulder' ? 0.26 : 0.14);
                 spawnCombatSparks(impactX, impactY, impactZ, kind === 'boulder' ? '#FB923C' : '#FDE047', 12, 7.2);
@@ -15856,13 +15927,15 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   beginBaddieDeath(rt, dirX, dirZ);
                 } else if (!(rt.isBoss && rt.aiState === 'strike')) {
                   rt.aiState = 'stagger';
-                  rt.stateTimer = kind === 'boulder' ? 0.85 : 0.48;
-                  rt.wasKnockedDown = kind === 'boulder';
-                  if (kind === 'boulder') {
+                  rt.stateTimer = canRockKnockdown ? 0.85 : 0.30;
+                  rt.wasKnockedDown = canRockKnockdown;
+                  if (canRockKnockdown) {
                     rt.knockdownTimer = 0.85;
-                    rt.recoilPitch = -1.22;
+                    rt.recoilPitch = rt.customInst ? 0 : -1.18;
+                  } else {
+                    rt.knockdownTimer = 0;
                   }
-                  rt.attackCooldown = Math.max(rt.attackCooldown, kind === 'boulder' ? 1.5 : 0.75);
+                  rt.attackCooldown = Math.max(rt.attackCooldown, canRockKnockdown ? 1.35 : 0.5);
                 }
               },
               onRockImpactGround: (kind, ix, iy, iz) => {
@@ -16179,6 +16252,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           heroInsideWalkInBuilding = false;
           insideBuildingCeilingY = 999;
           insideBuildingBounds = null;
+          const heroSpeechIntKey = getEntityInteriorKey(heroX, heroZ, heroY);
+          let bestProxCandidate: {
+            rt: RuntimeEntity;
+            dist: number;
+            outputMode: DialogueOutputMode;
+          } | null = null;
 
           // Refresh stroll seat index when progressive island rock scatter finishes streaming in
           if (islandHandles.harvestableScatter.length !== strollIndexScatterCount) {
@@ -16461,136 +16540,345 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 const s2 = (((hash * 17) >>> 0) % 1000) / 1000;
                 rt.dogMode = s1 < 0.65 ? 'walk' : 'idle';
                 rt.dogTimer = 1.2 + s2 * 2.2;
-                rt.dogYaw = s1 * Math.PI * 2;
+                rt.dogYaw = rt.dogFollowHero ? (rt.entityYaw ?? s1 * Math.PI * 2) : s1 * Math.PI * 2;
                 rt.dogBarkCooldown = 3.5 + s2 * 5.0;
               }
               rt.dogBarkCooldown = Math.max(0, (rt.dogBarkCooldown ?? 4) - dt);
               rt.dogTimer -= dt;
 
-              // Check nearby friendlies or hero to playfully greet
-              let greetTargetX = heroX;
-              let greetTargetZ = heroZ;
-              let greetDist = Math.hypot(heroX - rt.x, heroZ - rt.z);
-              for (let pi = 0; pi < runtimeEntities.length; pi++) {
-                const other = runtimeEntities[pi];
-                if (!other.alive || other.kind !== 'npc' || other.talkBeforeFight) continue;
-                const dO = Math.hypot(other.x - rt.x, other.z - rt.z);
-                if (dO < greetDist) {
-                  greetDist = dO;
-                  greetTargetX = other.x;
-                  greetTargetZ = other.z;
+              const isFloatingIslandWorld =
+                getEnvironmentType(activeLevel) === 'openWorld' &&
+                (Boolean(activeLevel.promotedVillagePieces?.some((p) => p.id.startsWith('rhv_'))) ||
+                  activeLevel.name.toLowerCase().includes('floating island'));
+              const isPointInsideVillage = (vx: number, vz: number): boolean => {
+                if (isFloatingIslandWorld) {
+                  // Hanklin Village proper (east of Grand Entrance Arch at x = -58 through town & orchard)
+                  return vx >= -51.5 && vx <= 36.0 && vz >= 12.0 && vz <= 84.0;
                 }
-              }
-
-              if (rt.dogTimer <= 0) {
-                const homeDist = Math.hypot(rt.startX - rt.x, rt.startZ - rt.z);
-                const r = Math.random();
-                if (homeDist > 11.5) {
-                  rt.dogMode = 'walk';
-                  rt.dogYaw = Math.atan2(rt.startX - rt.x, rt.startZ - rt.z) + (Math.random() - 0.5) * 0.7;
-                  rt.dogTimer = 1.8 + Math.random() * 1.4;
-                } else if (greetDist < 9.5 && greetDist > 1.8 && r < 0.52) {
-                  rt.dogMode = 'greet';
-                  rt.dogYaw = Math.atan2(greetTargetX - rt.x, greetTargetZ - rt.z);
-                  rt.dogTimer = 1.4 + Math.random() * 1.2;
-                } else if (greetDist < 4.5 && (rt.dogBarkCooldown ?? 0) <= 0 && r < 0.8) {
-                  rt.dogMode = 'bark';
-                  rt.dogTimer = 0.9 + Math.random() * 0.6;
-                  rt.dogYaw = Math.atan2(greetTargetX - rt.x, greetTargetZ - rt.z);
-                  rt.dogBarkCooldown = 6.5 + Math.random() * 6.5;
-                  if (Math.hypot(heroX - rt.x, heroZ - rt.z) < 22) {
-                    AudioEngine.playSound('bark');
+                if (Math.hypot(vx - rt.startX, vz - rt.startZ) < 18) return false;
+                let friendlyNearby = 0;
+                for (let vi = 0; vi < runtimeEntities.length; vi++) {
+                  const ve = runtimeEntities[vi];
+                  if (!ve.alive || ve.id === rt.id) continue;
+                  const vd = Math.hypot(ve.x - vx, ve.z - vz);
+                  if (ve.mesh.userData?.walkInBuilding && vd < 15) return true;
+                  if (ve.kind === 'npc' && !ve.talkBeforeFight && vd < 14) {
+                    friendlyNearby++;
+                    if (friendlyNearby >= 2) return true;
                   }
-                  const barkPhrases = ['Woof! Woof!', 'Arf! *wag*', 'Bow-wow!'];
-                  pushCharacterSpeech(
-                    {
-                      key: rt.id,
-                      entityId: rt.id,
-                      speaker: rt.name,
-                      roleLabel: 'Village Dog',
-                      kind: 'npc',
-                      lines: [barkPhrases[Math.floor(Math.random() * barkPhrases.length)]],
-                      lineIndex: 0,
-                      style: rt.chatStyle,
-                      isProximity: true,
-                      expiresAt: performance.now() + 1800,
-                    },
-                    false,
-                    false
+                }
+                return false;
+              };
+
+              if (rt.dogFollowHero && !rt.dogSettledInVillage) {
+                if (isPointInsideVillage(heroX, heroZ) && isPointInsideVillage(rt.x, rt.z)) {
+                  rt.dogSettledInVillage = true;
+                  const homeX = isFloatingIslandWorld
+                    ? Math.max(-44.0, Math.min(30.0, rt.x))
+                    : rt.x;
+                  const homeZ = isFloatingIslandWorld
+                    ? Math.max(18.0, Math.min(78.0, rt.z))
+                    : rt.z;
+                  rt.dogVillageHomeX = homeX;
+                  rt.dogVillageHomeZ = homeZ;
+                  rt.startX = homeX;
+                  rt.startZ = homeZ;
+                  rt.dogMode = 'bark';
+                  rt.dogTimer = 1.4;
+                  rt.dogBarkCooldown = 4.5;
+                  AudioEngine.playSound('bark');
+                  showToast(`${rt.name} arrived in the village and wants to stay and play!`);
+                  if (
+                    Math.hypot(heroX - rt.x, heroZ - rt.z) <= 5.5 &&
+                    isSameSpeechSpace(rt.x, rt.mesh.position.y, rt.z) &&
+                    !activeSpeechesRef.current.some((s) => s.isProximity)
+                  ) {
+                    pushCharacterSpeech(
+                      {
+                        key: rt.id,
+                        entityId: rt.id,
+                        speaker: rt.name,
+                        roleLabel: 'Pomeranian Pup',
+                        kind: 'npc',
+                        lines: ['Arf arf! We made it to the village!'],
+                        lineIndex: 0,
+                        style: rt.chatStyle,
+                        isProximity: true,
+                        expiresAt: performance.now() + 2600,
+                      },
+                      false,
+                      false
+                    );
+                  }
+                } else {
+                  const distToHero = Math.hypot(heroX - rt.x, heroZ - rt.z);
+                  if (distToHero > 22) {
+                    const catchAngle = heroYaw - Math.PI * 0.82;
+                    const warpX = heroX + Math.sin(catchAngle) * 3.0;
+                    const warpZ = heroZ + Math.cos(catchAngle) * 3.0;
+                    const [safeX, safeZ] = resolveHorizontalCollision(
+                      activeLevel,
+                      warpX,
+                      warpZ,
+                      0.34,
+                      false,
+                      collisionCtx
+                    );
+                    const warpFloor = sampleLevelHeight(activeLevel, safeX, safeZ);
+                    if (
+                      getEnvironmentType(activeLevel) !== 'openWorld' ||
+                      warpFloor > IslandTerrain.waterLevel + 0.25
+                    ) {
+                      rt.x = safeX;
+                      rt.z = safeZ;
+                    }
+                  }
+
+                  const heelAngle = heroYaw - Math.PI * 0.72;
+                  const followTargetX = heroX + Math.sin(heelAngle) * 1.55;
+                  const followTargetZ = heroZ + Math.cos(heelAngle) * 1.55;
+                  const targetDx = followTargetX - rt.x;
+                  const targetDz = followTargetZ - rt.z;
+                  const distToTarget = Math.hypot(targetDx, targetDz);
+
+                  let followStride = 0;
+                  let isFollowingMove = false;
+                  if (distToTarget > 0.48 && distToHero > 1.75) {
+                    isFollowingMove = true;
+                    rt.dogMode = 'greet';
+                    rt.dogYaw = Math.atan2(targetDx, targetDz);
+                    const followSpd =
+                      distToHero > 6.5 ? 6.8 : distToHero > 3.2 ? 4.9 : 3.25;
+                    const candX = rt.x + Math.sin(rt.dogYaw) * followSpd * dt;
+                    const candZ = rt.z + Math.cos(rt.dogYaw) * followSpd * dt;
+                    let [colX, colZ] = resolveHorizontalCollision(
+                      activeLevel,
+                      candX,
+                      candZ,
+                      0.34,
+                      false,
+                      collisionCtx
+                    );
+                    // If heel offset is blocked by an obstacle, steer directly toward hero
+                    if (Math.hypot(colX - rt.x, colZ - rt.z) < followSpd * dt * 0.3) {
+                      const directYaw = Math.atan2(heroX - rt.x, heroZ - rt.z);
+                      const dirCandX = rt.x + Math.sin(directYaw) * followSpd * dt;
+                      const dirCandZ = rt.z + Math.cos(directYaw) * followSpd * dt;
+                      const [dColX, dColZ] = resolveHorizontalCollision(
+                        activeLevel,
+                        dirCandX,
+                        dirCandZ,
+                        0.34,
+                        false,
+                        collisionCtx
+                      );
+                      if (Math.hypot(dColX - rt.x, dColZ - rt.z) > Math.hypot(colX - rt.x, colZ - rt.z)) {
+                        colX = dColX;
+                        colZ = dColZ;
+                        rt.dogYaw = directYaw;
+                      }
+                    }
+                    const candFloorY = sampleLevelHeight(activeLevel, colX, colZ);
+                    const dryLand =
+                      getEnvironmentType(activeLevel) !== 'openWorld' ||
+                      candFloorY > IslandTerrain.waterLevel + 0.2 ||
+                      heroY > IslandTerrain.waterLevel + 0.55;
+                    if (dryLand) {
+                      rt.x = colX;
+                      rt.z = colZ;
+                      rt.walkPhase += dt * (followSpd > 4.2 ? 14.5 : 10.5);
+                      followStride = Math.sin(rt.walkPhase) * 0.52;
+                    }
+                  } else {
+                    rt.dogYaw = Math.atan2(heroX - rt.x, heroZ - rt.z);
+                    if (rt.dogTimer <= 0) {
+                      if ((rt.dogBarkCooldown ?? 0) <= 0 && Math.random() < 0.45) {
+                        rt.dogMode = 'bark';
+                        rt.dogTimer = 0.85;
+                        rt.dogBarkCooldown = 7.5 + Math.random() * 5.0;
+                        AudioEngine.playSound('bark');
+                      } else {
+                        rt.dogMode = 'idle';
+                        rt.dogTimer = 1.1 + Math.random() * 1.4;
+                      }
+                    }
+                  }
+
+                  const dogGroundY = sampleLevelHeight(activeLevel, rt.x, rt.z);
+                  const dogBounce = isFollowingMove
+                    ? Math.abs(Math.sin(rt.walkPhase)) * 0.052
+                    : 0;
+                  rt.mesh.position.set(rt.x, dogGroundY + dogBounce, rt.z);
+                  const dYawDiff = Math.atan2(
+                    Math.sin(rt.dogYaw - rt.mesh.rotation.y),
+                    Math.cos(rt.dogYaw - rt.mesh.rotation.y)
                   );
-                } else if (r < 0.72) {
-                  rt.dogMode = 'walk';
-                  rt.dogYaw = (rt.dogYaw ?? 0) + (Math.random() - 0.5) * 2.2;
-                  rt.dogTimer = 1.5 + Math.random() * 2.1;
-                } else {
-                  rt.dogMode = 'idle';
-                  rt.dogTimer = 1.0 + Math.random() * 1.6;
+                  rt.mesh.rotation.y += dYawDiff * Math.min(1, dt * 9.0);
+                  wd.legFL.rotation.x = THREE.MathUtils.damp(wd.legFL.rotation.x, followStride, 14, dt);
+                  wd.legBR.rotation.x = THREE.MathUtils.damp(wd.legBR.rotation.x, followStride, 14, dt);
+                  wd.legFR.rotation.x = THREE.MathUtils.damp(wd.legFR.rotation.x, -followStride, 14, dt);
+                  wd.legBL.rotation.x = THREE.MathUtils.damp(wd.legBL.rotation.x, -followStride, 14, dt);
+                  wd.tailPivot.rotation.z = Math.sin(gameElapsed * 12.5 + wd.phase) * 0.46;
+                  wd.headPivot.rotation.x = THREE.MathUtils.damp(
+                    wd.headPivot.rotation.x,
+                    rt.dogMode === 'bark' ? -0.22 + Math.abs(Math.sin(gameElapsed * 12)) * 0.16 : -0.06,
+                    12,
+                    dt
+                  );
+                  wd.headPivot.rotation.z = THREE.MathUtils.damp(
+                    wd.headPivot.rotation.z,
+                    !isFollowingMove ? 0.16 * Math.sin(gameElapsed * 2.4) : 0,
+                    10,
+                    dt
+                  );
                 }
-              }
+              } else {
+                const homeAnchorX = rt.dogSettledInVillage
+                  ? rt.dogVillageHomeX ?? rt.startX
+                  : rt.startX;
+                const homeAnchorZ = rt.dogSettledInVillage
+                  ? rt.dogVillageHomeZ ?? rt.startZ
+                  : rt.startZ;
 
-              const isDogMoving =
-                rt.dogMode === 'walk' || (rt.dogMode === 'greet' && greetDist > 1.75);
-              let dogStride = 0;
-              if (isDogMoving) {
-                if (rt.dogMode === 'greet') {
-                  rt.dogYaw = Math.atan2(greetTargetX - rt.x, greetTargetZ - rt.z);
+                // Check nearby friendlies (or hero if in village/nearby) to playfully greet
+                const heroEligibleToGreet =
+                  !rt.dogSettledInVillage || isPointInsideVillage(heroX, heroZ);
+                let greetTargetX = heroX;
+                let greetTargetZ = heroZ;
+                let greetDist = heroEligibleToGreet
+                  ? Math.hypot(heroX - rt.x, heroZ - rt.z)
+                  : Infinity;
+                for (let pi = 0; pi < runtimeEntities.length; pi++) {
+                  const other = runtimeEntities[pi];
+                  if (!other.alive || other.kind !== 'npc' || other.talkBeforeFight) continue;
+                  if (rt.dogSettledInVillage && !isPointInsideVillage(other.x, other.z)) continue;
+                  const dO = Math.hypot(other.x - rt.x, other.z - rt.z);
+                  if (dO < greetDist) {
+                    greetDist = dO;
+                    greetTargetX = other.x;
+                    greetTargetZ = other.z;
+                  }
                 }
-                const dogSpd = rt.dogMode === 'greet' ? 2.45 : 1.75;
-                const candX = rt.x + Math.sin(rt.dogYaw) * dogSpd * dt;
-                const candZ = rt.z + Math.cos(rt.dogYaw) * dogSpd * dt;
-                const [colX, colZ] = resolveHorizontalCollision(
-                  activeLevel,
-                  candX,
-                  candZ,
-                  0.38,
-                  false,
-                  collisionCtx
+
+                if (rt.dogTimer <= 0) {
+                  const homeDist = Math.hypot(homeAnchorX - rt.x, homeAnchorZ - rt.z);
+                  const r = Math.random();
+                  if (homeDist > 11.5) {
+                    rt.dogMode = 'walk';
+                    rt.dogYaw = Math.atan2(homeAnchorX - rt.x, homeAnchorZ - rt.z) + (Math.random() - 0.5) * 0.7;
+                    rt.dogTimer = 1.8 + Math.random() * 1.4;
+                  } else if (greetDist < 9.5 && greetDist > 1.8 && r < 0.52) {
+                    rt.dogMode = 'greet';
+                    rt.dogYaw = Math.atan2(greetTargetX - rt.x, greetTargetZ - rt.z);
+                    rt.dogTimer = 1.4 + Math.random() * 1.2;
+                  } else if (greetDist < 4.5 && (rt.dogBarkCooldown ?? 0) <= 0 && r < 0.8) {
+                    rt.dogMode = 'bark';
+                    rt.dogTimer = 0.9 + Math.random() * 0.6;
+                    rt.dogYaw = Math.atan2(greetTargetX - rt.x, greetTargetZ - rt.z);
+                    rt.dogBarkCooldown = 6.5 + Math.random() * 6.5;
+                    const heroDogDist = Math.hypot(heroX - rt.x, heroZ - rt.z);
+                    if (heroDogDist < 22) {
+                      AudioEngine.playSound('bark');
+                    }
+                    if (
+                      heroDogDist <= 2.8 &&
+                      isSameSpeechSpace(rt.x, rt.mesh.position.y, rt.z) &&
+                      !activeSpeechesRef.current.some((s) => s.isProximity)
+                    ) {
+                      const barkPhrases = ['Woof! Woof!', 'Arf! *wag*', 'Bow-wow!'];
+                      pushCharacterSpeech(
+                        {
+                          key: rt.id,
+                          entityId: rt.id,
+                          speaker: rt.name,
+                          roleLabel: 'Village Dog',
+                          kind: 'npc',
+                          lines: [barkPhrases[Math.floor(Math.random() * barkPhrases.length)]],
+                          lineIndex: 0,
+                          style: rt.chatStyle,
+                          isProximity: true,
+                          expiresAt: performance.now() + 1800,
+                        },
+                        false,
+                        false
+                      );
+                    }
+                  } else if (r < 0.72) {
+                    rt.dogMode = 'walk';
+                    rt.dogYaw = (rt.dogYaw ?? 0) + (Math.random() - 0.5) * 2.2;
+                    rt.dogTimer = 1.5 + Math.random() * 2.1;
+                  } else {
+                    rt.dogMode = 'idle';
+                    rt.dogTimer = 1.0 + Math.random() * 1.6;
+                  }
+                }
+
+                const isDogMoving =
+                  rt.dogMode === 'walk' || (rt.dogMode === 'greet' && greetDist > 1.75);
+                let dogStride = 0;
+                if (isDogMoving) {
+                  if (rt.dogMode === 'greet') {
+                    rt.dogYaw = Math.atan2(greetTargetX - rt.x, greetTargetZ - rt.z);
+                  }
+                  const dogSpd = rt.dogMode === 'greet' ? 2.45 : 1.75;
+                  const candX = rt.x + Math.sin(rt.dogYaw) * dogSpd * dt;
+                  const candZ = rt.z + Math.cos(rt.dogYaw) * dogSpd * dt;
+                  const [colX, colZ] = resolveHorizontalCollision(
+                    activeLevel,
+                    candX,
+                    candZ,
+                    0.38,
+                    false,
+                    collisionCtx
+                  );
+                  const candFloorY = sampleLevelHeight(activeLevel, colX, colZ);
+                  const dryLand =
+                    getEnvironmentType(activeLevel) !== 'openWorld' ||
+                    candFloorY > IslandTerrain.waterLevel + 0.25;
+                  const staysInVillage = !rt.dogSettledInVillage || isPointInsideVillage(colX, colZ);
+                  if (
+                    !dryLand ||
+                    !staysInVillage ||
+                    Math.hypot(colX - rt.x, colZ - rt.z) < dogSpd * dt * 0.35 ||
+                    Math.hypot(colX - homeAnchorX, colZ - homeAnchorZ) > 13.0
+                  ) {
+                    rt.dogYaw = Math.atan2(homeAnchorX - rt.x, homeAnchorZ - rt.z) + (Math.random() - 0.5) * 1.3;
+                    rt.dogTimer = 0.8 + Math.random() * 0.8;
+                  } else {
+                    rt.x = colX;
+                    rt.z = colZ;
+                    rt.walkPhase += dt * (rt.dogMode === 'greet' ? 11.5 : 8.8);
+                    dogStride = Math.sin(rt.walkPhase) * 0.48;
+                  }
+                }
+
+                const dogGroundY = sampleLevelHeight(activeLevel, rt.x, rt.z);
+                const dogBounce = isDogMoving ? Math.abs(Math.sin(rt.walkPhase)) * 0.045 : 0;
+                rt.mesh.position.set(rt.x, dogGroundY + dogBounce, rt.z);
+                const dYawDiff = Math.atan2(
+                  Math.sin(rt.dogYaw - rt.mesh.rotation.y),
+                  Math.cos(rt.dogYaw - rt.mesh.rotation.y)
                 );
-                const candFloorY = sampleLevelHeight(activeLevel, colX, colZ);
-                const dryLand =
-                  getEnvironmentType(activeLevel) !== 'openWorld' ||
-                  candFloorY > IslandTerrain.waterLevel + 0.25;
-                if (
-                  !dryLand ||
-                  Math.hypot(colX - rt.x, colZ - rt.z) < dogSpd * dt * 0.35 ||
-                  Math.hypot(colX - rt.startX, colZ - rt.startZ) > 13.0
-                ) {
-                  rt.dogYaw = Math.atan2(rt.startX - rt.x, rt.startZ - rt.z) + (Math.random() - 0.5) * 1.3;
-                  rt.dogTimer = 0.8 + Math.random() * 0.8;
-                } else {
-                  rt.x = colX;
-                  rt.z = colZ;
-                  rt.walkPhase += dt * (rt.dogMode === 'greet' ? 11.5 : 8.8);
-                  dogStride = Math.sin(rt.walkPhase) * 0.48;
-                }
+                rt.mesh.rotation.y += dYawDiff * Math.min(1, dt * 7.5);
+                wd.legFL.rotation.x = THREE.MathUtils.damp(wd.legFL.rotation.x, dogStride, 14, dt);
+                wd.legBR.rotation.x = THREE.MathUtils.damp(wd.legBR.rotation.x, dogStride, 14, dt);
+                wd.legFR.rotation.x = THREE.MathUtils.damp(wd.legFR.rotation.x, -dogStride, 14, dt);
+                wd.legBL.rotation.x = THREE.MathUtils.damp(wd.legBL.rotation.x, -dogStride, 14, dt);
+                const wagRate = rt.dogMode === 'greet' || rt.dogMode === 'bark' ? 13 : 6.5;
+                wd.tailPivot.rotation.z = Math.sin(gameElapsed * wagRate + wd.phase) * 0.44;
+                wd.headPivot.rotation.x = THREE.MathUtils.damp(
+                  wd.headPivot.rotation.x,
+                  rt.dogMode === 'bark' ? -0.22 + Math.abs(Math.sin(gameElapsed * 12)) * 0.16 : 0,
+                  12,
+                  dt
+                );
+                wd.headPivot.rotation.z = THREE.MathUtils.damp(
+                  wd.headPivot.rotation.z,
+                  rt.dogMode === 'greet' || rt.dogMode === 'bark' ? 0.18 * Math.sin(gameElapsed * 2.2) : 0,
+                  10,
+                  dt
+                );
               }
-
-              const dogGroundY = sampleLevelHeight(activeLevel, rt.x, rt.z);
-              const dogBounce = isDogMoving ? Math.abs(Math.sin(rt.walkPhase)) * 0.045 : 0;
-              rt.mesh.position.set(rt.x, dogGroundY + dogBounce, rt.z);
-              const dYawDiff = Math.atan2(
-                Math.sin(rt.dogYaw - rt.mesh.rotation.y),
-                Math.cos(rt.dogYaw - rt.mesh.rotation.y)
-              );
-              rt.mesh.rotation.y += dYawDiff * Math.min(1, dt * 7.5);
-              wd.legFL.rotation.x = THREE.MathUtils.damp(wd.legFL.rotation.x, dogStride, 14, dt);
-              wd.legBR.rotation.x = THREE.MathUtils.damp(wd.legBR.rotation.x, dogStride, 14, dt);
-              wd.legFR.rotation.x = THREE.MathUtils.damp(wd.legFR.rotation.x, -dogStride, 14, dt);
-              wd.legBL.rotation.x = THREE.MathUtils.damp(wd.legBL.rotation.x, -dogStride, 14, dt);
-              const wagRate = rt.dogMode === 'greet' || rt.dogMode === 'bark' ? 13 : 6.5;
-              wd.tailPivot.rotation.z = Math.sin(gameElapsed * wagRate + wd.phase) * 0.44;
-              wd.headPivot.rotation.x = THREE.MathUtils.damp(
-                wd.headPivot.rotation.x,
-                rt.dogMode === 'bark' ? -0.22 + Math.abs(Math.sin(gameElapsed * 12)) * 0.16 : 0,
-                12,
-                dt
-              );
-              wd.headPivot.rotation.z = THREE.MathUtils.damp(
-                wd.headPivot.rotation.z,
-                rt.dogMode === 'greet' || rt.dogMode === 'bark' ? 0.18 * Math.sin(gameElapsed * 2.2) : 0,
-                10,
-                dt
-              );
             }
             if (rt.mesh.userData?.freePastureHorse) {
               rt.mesh.userData.playModeControlled = true;
@@ -17148,12 +17436,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                         coins += rule.rewardCoins;
                       }
                       if (rule.rewardItemId) {
-                        const itemDef = itemByIdRef.current.get(rule.rewardItemId);
-                        addItemToBag(
-                          rule.rewardItemId,
-                          1,
-                          itemDef?.category === 'tool' || itemDef?.category === 'weapon'
-                        );
+                        addItemToBag(rule.rewardItemId, 1, false);
                       }
                     }
                     rt.opened = true;
@@ -17183,15 +17466,13 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               rt.mesh.visible = false;
               const targetItemId = rt.pickupItemId || 'wild_berries';
               const itemDef = itemByIdRef.current.get(targetItemId);
-              const isToolOrWeapon =
-                itemDef?.category === 'tool' || itemDef?.category === 'weapon';
-              addItemToBag(targetItemId, rt.pickupQty, isToolOrWeapon);
+              addItemToBag(targetItemId, rt.pickupQty, false);
               AudioEngine.playLevelEventSound('coin', activeLevel.audio.coin);
               spawnCombatSparks(rt.x, rtBaseY + 0.8, rt.z, itemDef?.colorHex ?? '#FACC15', 7, 4.5);
               if (itemDef?.toolKind === 'axe') {
-                showToast(`Found ${itemDef.name}! Equipped — press F near trees to chop.`);
+                showToast(`Found ${itemDef.name}! Added to your inventory — equip it to chop trees.`);
               } else if (itemDef?.toolKind === 'fishingPole') {
-                showToast(`Found ${itemDef.name}! Equipped — face water & press F to fish.`);
+                showToast(`Found ${itemDef.name}! Added to your inventory — equip it to fish.`);
               } else {
                 showToast(
                   `Collected ${rt.pickupQty > 1 ? `${rt.pickupQty}× ` : ''}${itemDef?.name ?? rt.name}!`
@@ -17231,11 +17512,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               rt.alive = false;
               rt.mesh.visible = false;
               const itemDef = itemByIdRef.current.get(rt.pickupItemId);
-              addItemToBag(
-                rt.pickupItemId,
-                rt.pickupQty,
-                itemDef?.category === 'tool' || itemDef?.category === 'weapon'
-              );
+              addItemToBag(rt.pickupItemId, rt.pickupQty, false);
               AudioEngine.playLevelEventSound('coin', activeLevel.audio.coin);
               showToast(
                 `Picked up ${rt.pickupQty > 1 ? `${rt.pickupQty}× ` : ''}${itemDef?.name ?? rt.name}!`
@@ -18794,11 +19071,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 if (rt.pickupable && rt.pickupItemId && !rt.giftGiven) {
                   rt.giftGiven = true;
                   const itemDef = itemByIdRef.current.get(rt.pickupItemId);
-                  addItemToBag(
-                    rt.pickupItemId,
-                    rt.pickupQty,
-                    itemDef?.category === 'tool' || itemDef?.category === 'weapon'
-                  );
+                  addItemToBag(rt.pickupItemId, rt.pickupQty, false);
                   AudioEngine.playSound('chime');
                   showToast(`${rt.name} gave you ${itemDef?.name ?? 'an item'}!`);
                 }
@@ -18823,39 +19096,36 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     true
                   );
                 }
-              } else if (
-                (inBubblesMode || rtOutputMode === 'audio') &&
-                rt.chatStyle.autoShowOnApproach &&
-                !rt.recruited
-              ) {
-                if (dist <= autoDist && !existingSpeech) {
-                  const nowMs = performance.now();
-                  const allowProxVoice = nowMs - rt.lastProximityVoiceAt > 12000;
-                  if (allowProxVoice && rtOutputMode !== 'text') {
-                    rt.lastProximityVoiceAt = nowMs;
+              } else {
+                const sameSpeechSpace = isSameSpeechSpace(rt.x, rt.mesh.position.y, rt.z);
+                const proxTriggerRange =
+                  heroSpeechIntKey !== null
+                    ? Math.min(autoDist, 4.0)
+                    : Math.min(autoDist, 2.45);
+                const proxDismissRange = proxTriggerRange + 0.55;
+                if (
+                  (inBubblesMode || rtOutputMode === 'audio') &&
+                  rt.chatStyle.autoShowOnApproach &&
+                  !rt.recruited
+                ) {
+                  if (sameSpeechSpace && dist <= proxTriggerRange) {
+                    if (!bestProxCandidate || dist < bestProxCandidate.dist) {
+                      bestProxCandidate = { rt, dist, outputMode: rtOutputMode };
+                    }
+                  } else if (
+                    existingSpeech &&
+                    existingSpeech.isProximity &&
+                    (!sameSpeechSpace || dist > proxDismissRange)
+                  ) {
+                    dismissCharacterSpeech(rt.id);
                   }
-                  pushCharacterSpeech(
-                    {
-                      key: rt.id,
-                      entityId: rt.id,
-                      speaker: rt.name,
-                      roleLabel: EntityKindMeta[rt.kind as EntityKind]?.title ?? 'Character',
-                      kind: rt.kind as EntityKind,
-                      lines: rt.dialogueLines,
-                      lineIndex: 0,
-                      style: rt.chatStyle,
-                      voiceConfig: rt.voiceConfig,
-                      isProximity: true,
-                      expiresAt: null,
-                    },
-                    false,
-                    allowProxVoice
-                  );
-                } else if (dist > autoDist + 1.5 && existingSpeech && existingSpeech.isProximity) {
+                } else if (
+                  existingSpeech &&
+                  existingSpeech.isProximity &&
+                  (!inBubblesMode && rtOutputMode !== 'audio' || !sameSpeechSpace)
+                ) {
                   dismissCharacterSpeech(rt.id);
                 }
-              } else if (existingSpeech && existingSpeech.isProximity && !inBubblesMode && rtOutputMode !== 'audio') {
-                dismissCharacterSpeech(rt.id);
               }
             } else if (rt.kind === 'door') {
               if (dist < 2.6 && vertOk) {
@@ -18894,12 +19164,13 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               if (rt.talkBeforeFight && !rt.hostileTriggered) {
                 if (rt.health < rt.maxHealth) {
                   rt.hostileTriggered = true;
+                  rt.hasFoughtHero = true;
                   rt.behaviorChaseOrdered = true;
                   if (rt.hpBar) rt.hpBar.group.visible = true;
                   if (rt.aiState !== 'stagger' && rt.aiState !== 'getup') {
                     rt.aiState = 'chase';
                   }
-                  rt.attackCooldown = Math.max(rt.attackCooldown, 1.0);
+                  rt.attackCooldown = Math.max(rt.attackCooldown, 1.05);
                 } else {
                   const baseGY = sampleLevelHeight(activeLevel, rt.x, rt.z, rt.mesh.position.y) + (rt.elevationY ?? 0);
                   rt.mesh.position.set(rt.x, baseGY, rt.z);
@@ -18962,7 +19233,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
 
               if ((rt.knockdownTimer ?? 0) > 0 && rt.aiState === 'stagger') {
                 rt.knockdownTimer = Math.max(0, (rt.knockdownTimer ?? 0) - simDt);
-                rt.recoilPitch = -1.18;
+                rt.recoilPitch = rt.customInst ? 0 : -1.18;
               } else if (rt.aiState !== 'getup') {
                 rt.recoilPitch = THREE.MathUtils.damp(rt.recoilPitch, 0, 9.5, dt);
               }
@@ -18979,12 +19250,20 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 });
               const canFly = false;
 
-              // Apply physical knockback/lunge velocity and vertical hop gravity
+              // Apply bounded physical knockback/lunge velocity and vertical hop gravity
               if (Math.abs(rt.vx) > 0.03 || Math.abs(rt.vz) > 0.03) {
+                let stepVX = rt.vx * simDt;
+                let stepVZ = rt.vz * simDt;
+                const stepLen = Math.hypot(stepVX, stepVZ);
+                if (stepLen > 0.35) {
+                  const cap = 0.35 / stepLen;
+                  stepVX *= cap;
+                  stepVZ *= cap;
+                }
                 const [kx, kz] = resolveHorizontalCollision(
                   activeLevel,
-                  rt.x + rt.vx * simDt,
-                  rt.z + rt.vz * simDt,
+                  rt.x + stepVX,
+                  rt.z + stepVZ,
                   0.6,
                   false,
                   collisionCtx
@@ -18992,16 +19271,46 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 rt.x = kx;
                 rt.z = kz;
                 const drag =
-                  rt.aiState === 'stagger' || rt.aiState === 'getup'
-                    ? 9.5
+                  rt.aiState === 'dying'
+                    ? 12.0
+                    : rt.aiState === 'stagger' || rt.aiState === 'getup'
+                    ? 12.5
                     : rt.aiState === 'strike'
-                    ? 5.2
-                    : 7.4;
+                    ? 7.5
+                    : 9.0;
                 rt.vx = THREE.MathUtils.damp(rt.vx, 0, drag, dt);
                 rt.vz = THREE.MathUtils.damp(rt.vz, 0, drag, dt);
               } else {
                 rt.vx = 0;
                 rt.vz = 0;
+              }
+
+              // Prevent living grounded baddies from sliding or lunging straight through the hero (ending up behind hero)
+              if (rt.aiState !== 'dying' && Math.abs(heroY - rt.mesh.position.y) < 2.1) {
+                const sepDx = rt.x - heroX;
+                const sepDz = rt.z - heroZ;
+                const sepD = Math.hypot(sepDx, sepDz);
+                const minSep = rt.isBoss ? 1.15 : 0.88;
+                if (sepD < minSep) {
+                  const pushOutX = sepD > 0.02 ? sepDx / sepD : Math.sin(heroYaw);
+                  const pushOutZ = sepD > 0.02 ? sepDz / sepD : Math.cos(heroYaw);
+                  const [sx, sz] = resolveHorizontalCollision(
+                    activeLevel,
+                    heroX + pushOutX * minSep,
+                    heroZ + pushOutZ * minSep,
+                    0.6,
+                    false,
+                    collisionCtx
+                  );
+                  rt.x = sx;
+                  rt.z = sz;
+                  // Cancel inward/overshoot velocity if enemy is trying to pass through hero
+                  const towardHeroDot = rt.vx * -pushOutX + rt.vz * -pushOutZ;
+                  if (towardHeroDot > 0) {
+                    rt.vx += pushOutX * towardHeroDot;
+                    rt.vz += pushOutZ * towardHeroDot;
+                  }
+                }
               }
 
               if (rt.yOffset > 0 || rt.vy !== 0) {
@@ -19273,47 +19582,43 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   rt.hpBar.group.visible = false;
                   rt.hpBar.mesh.visible = false;
                 }
+                rt.hitFlashTimer = 0;
                 rt.stateTimer -= dt;
                 if (rapierTumblingIds.has(rt.id)) {
-                  const dyingScale = THREE.MathUtils.clamp(rt.stateTimer / 0.28, 0.01, 1);
-                  rt.mesh.scale.setScalar(dyingScale * Math.max(0.25, rt.entityScale || 1));
-                  if (rt.stateTimer <= 0) {
-                    rapierTumblingIds.delete(rt.id);
-                    rapierPhysics?.removeProp(rt.id);
-                    rt.deathFinalized = true;
-                    rt.alive = false;
-                    rt.mesh.visible = false;
-                  }
-                  continue;
+                  rapierTumblingIds.delete(rt.id);
+                  rapierPhysics?.removeProp(rt.id);
                 }
                 if (canFly && rt.flightY > 0) {
                   rt.flightY = Math.max(0, rt.flightY - dt * 7.2);
                 }
-                if (rt.defeatSpin !== 0) {
-                  rt.mesh.rotation.y += rt.defeatSpin * dt;
-                }
-                if (rt.baddieRig && !rt.quadrupedRig) {
-                  const hasCustomDying = Boolean(
-                    resolveMotionPresetForRuntime({
-                      slot: 'dying',
-                      actorCategory: 'enemy',
-                      project: activeProject,
-                      entity: rt.sourceEntity,
-                      monsterBp: rt.resolvedMonster,
-                    })
-                  );
-                  const fadeWindow = hasCustomDying ? 0.25 : 0.3;
-                  const dyingScale = THREE.MathUtils.clamp(rt.stateTimer / fadeWindow, 0.01, 1);
-                  rt.mesh.scale.setScalar(dyingScale);
-                }
                 if (rt.stateTimer <= 0) {
+                  rt.vx = 0;
+                  rt.vz = 0;
+                  rt.vy = 0;
+                  rt.defeatSpin = 0;
                   rt.deathFinalized = true;
                   rt.alive = false;
-                  rt.mesh.visible = false;
-                  if (rt.hpBar) {
-                    rt.hpBar.group.visible = false;
-                    rt.hpBar.opacity = 0;
+                  rt.mesh.visible = true;
+                  if (rt.customInst) {
+                    rt.mesh.rotation.x = 0;
+                    rt.mesh.rotation.z = 0;
+                    rt.customInst.setAction('dying', 0.06);
+                    rt.customInst.update(Math.max(dt, 0.05), 1);
                   }
+                  const finalY =
+                    sampleLevelHeight(activeLevel, rt.x, rt.z, rt.mesh.position.y) + (rt.elevationY ?? 0);
+                  const finalInCave = isInsideAnyCave(activeLevel.terrain, rt.x, rt.z, rt.mesh.position.y);
+                  rt.mesh.position.set(rt.x, finalInCave ? finalY : Math.max(-1, finalY), rt.z);
+                  const deadFlashMats = rt.baddieRig
+                    ? rt.baddieRig.flashMaterials
+                    : rt.quadrupedRig
+                    ? rt.quadrupedRig.flashMaterials
+                    : rt.customFlashMats;
+                  for (const m of deadFlashMats) {
+                    m.emissive.setHex(0x000000);
+                    m.emissiveIntensity = 0;
+                  }
+                  collisionCtx.actorY = undefined;
                   continue;
                 }
               } else if (rt.aiState === 'stagger') {
@@ -19324,7 +19629,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                     rt.aiState = 'getup';
                     rt.stateTimer = 0.75;
                     rt.wasKnockedDown = false;
-                    rt.attackCooldown = Math.max(rt.attackCooldown, 0.95);
+                    rt.hasFoughtHero = true;
+                    rt.attackCooldown = Math.max(rt.attackCooldown, 1.05);
                   } else {
                     rt.aiState = heroDetected || rt.behaviorChaseOrdered ? 'chase' : 'patrol';
                   }
@@ -19334,8 +19640,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 rt.vx = 0;
                 rt.vz = 0;
                 const getUpProg = THREE.MathUtils.clamp(1 - rt.stateTimer / 0.75, 0, 1);
-                rt.recoilPitch = THREE.MathUtils.lerp(-1.18, 0, getUpProg);
-                rt.recoilRoll = THREE.MathUtils.lerp(rt.recoilRoll, 0, getUpProg);
+                rt.recoilPitch = rt.customInst ? 0 : THREE.MathUtils.lerp(-1.18, 0, getUpProg);
+                rt.recoilRoll = rt.customInst ? 0 : THREE.MathUtils.lerp(rt.recoilRoll, 0, getUpProg);
                 if (curDistToHero > 0.1) {
                   const targetYaw = Math.atan2(dxToHero, dzToHero);
                   const yDiff = Math.atan2(Math.sin(targetYaw - rt.mesh.rotation.y), Math.cos(targetYaw - rt.mesh.rotation.y));
@@ -19344,6 +19650,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 if (rt.stateTimer <= 0) {
                   rt.recoilPitch = 0;
                   rt.recoilRoll = 0;
+                  rt.hasFoughtHero = true;
+                  rt.attackCooldown = Math.max(rt.attackCooldown, 0.75);
                   rt.aiState = heroDetected || rt.behaviorChaseOrdered ? 'chase' : 'patrol';
                 }
               } else if (rt.aiState === 'landing') {
@@ -19356,6 +19664,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 if (rt.flightY <= 0.14 || rt.stateTimer <= 0) {
                   rt.flightY = 0;
                   rt.aiState = 'windup';
+                  rt.hasFoughtHero = true;
                   rt.stateTimer = windupTotal;
                   rt.attackDirX = dist > 0.1 ? dxToHero * invDist : Math.sin(rt.mesh.rotation.y);
                   rt.attackDirZ = dist > 0.1 ? dzToHero * invDist : Math.cos(rt.mesh.rotation.y);
@@ -19366,6 +19675,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 }
               } else if (rt.aiState === 'windup') {
                 rt.lastCombatActivityAt = gameElapsed;
+                rt.hasFoughtHero = true;
                 rt.stateTimer -= simDt;
                 const windupProg = THREE.MathUtils.clamp(
                   1 - rt.stateTimer / Math.max(0.05, windupTotal),
@@ -19394,15 +19704,17 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 );
                 if (rt.stateTimer <= 0) {
                   rt.aiState = 'strike';
+                  rt.hasFoughtHero = true;
+                  rt.hasStruckHero = true;
                   rt.stateTimer = strikeTotal;
                   rt.strikeDidHit = false;
                   const lungeMult =
                     curAttack === 'chargeGore'
-                      ? 1.45
+                      ? 1.3
                       : actionDef.category === 'breath' || actionDef.category === 'spell' || actionDef.category === 'smash'
-                      ? 0.16
-                      : 0.95;
-                  const lungeSpeed = (rt.isBoss ? 4.2 : 3.4) * lungeMult;
+                      ? 0.12
+                      : 0.72;
+                  const lungeSpeed = curDistToHero > 1.25 ? (rt.isBoss ? 2.4 : 1.9) * lungeMult : 0;
                   rt.vx += rt.attackDirX * lungeSpeed;
                   rt.vz += rt.attackDirZ * lungeSpeed;
                   if (actionDef.id === 'waterJet') {
@@ -19422,6 +19734,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 }
               } else if (rt.aiState === 'strike') {
                 rt.lastCombatActivityAt = gameElapsed;
+                rt.hasFoughtHero = true;
+                rt.hasStruckHero = true;
                 rt.stateTimer -= simDt;
                 const strikeProg = THREE.MathUtils.clamp(
                   1 - rt.stateTimer / Math.max(0.05, strikeTotal),
@@ -19472,7 +19786,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                         : Math.max(attackReach, actionDef.defaultRange);
                     didStrikeConnect =
                       curDist <= hitReach &&
-                      (dot >= actionDef.coneHalfAngleCos || curDist < 1.05);
+                      (dot >= actionDef.coneHalfAngleCos || (curDist < 1.05 && dot >= 0.25));
                   }
 
                   const strikeHeroIntKey = getEntityInteriorKey(heroX, heroZ, heroY);
@@ -20083,8 +20397,17 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 let bobY = 0;
 
                 if (rt.aiState === 'dying') {
-                  targetPitch = -1.25;
-                  targetRoll = 0.65;
+                  const dieProg = THREE.MathUtils.clamp(
+                    1 - rt.stateTimer / Math.max(0.1, rt.dyingDuration),
+                    0,
+                    1
+                  );
+                  const fallEase = dieProg * dieProg * (3 - 2 * dieProg);
+                  targetPitch = -Math.PI * 0.48 * fallEase;
+                  targetRoll = 0.28 * fallEase;
+                  targetArmRX = 0.45 * fallEase;
+                  targetArmLX = 0.35 * fallEase;
+                  bobY = 0.22 * fallEase;
                 } else if ((rt.knockdownTimer ?? 0) > 0) {
                   targetPitch = -1.18;
                   targetRoll = 0.24;
@@ -20139,9 +20462,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   const flap = Math.sin(gameElapsed * flapSpeed + rt.walkPhase) * 0.65;
                   if (bRig.wingL) bRig.wingL.rotation.z = 0.25 + flap;
                   if (bRig.wingR) bRig.wingR.rotation.z = -0.25 - flap;
-                  bRig.bodyPivot.position.y = 0.45 + Math.sin(gameElapsed * 3.5 + rt.walkPhase) * 0.12;
+                  bRig.bodyPivot.position.y =
+                    rt.aiState === 'dying'
+                      ? Math.max(0.18, 0.45 + bobY * 0.6)
+                      : 0.45 + Math.sin(gameElapsed * 3.5 + rt.walkPhase) * 0.12;
                 } else {
-                  bRig.bodyPivot.position.y = bobY;
+                  bRig.bodyPivot.position.y = rt.aiState === 'dying' ? bobY : bobY;
                   if (bRig.armR) {
                     const armLmb = rt.aiState === 'strike' ? 30 : 14;
                     bRig.armR.rotation.x = THREE.MathUtils.damp(bRig.armR.rotation.x, targetArmRX, armLmb, dt);
@@ -20432,9 +20758,24 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   qRig.slashArc.visible = false;
                 }
               } else {
-                // Custom GLB baddie motion & recoil tilt
-                rt.mesh.rotation.x = THREE.MathUtils.damp(rt.mesh.rotation.x, rt.recoilPitch, 14, dt);
-                rt.mesh.rotation.z = THREE.MathUtils.damp(rt.mesh.rotation.z, rt.recoilRoll, 14, dt);
+                // Custom GLB baddie motion & subtle recoil tilt (full knockdown/death falls are driven by rig bones)
+                const keepRootUpright =
+                  Boolean(rt.customInst) &&
+                  (rt.aiState === 'dying' ||
+                    rt.aiState === 'getup' ||
+                    (rt.aiState === 'stagger' && (rt.wasKnockedDown || (rt.knockdownTimer ?? 0) > 0)));
+                rt.mesh.rotation.x = THREE.MathUtils.damp(
+                  rt.mesh.rotation.x,
+                  keepRootUpright ? 0 : rt.recoilPitch,
+                  14,
+                  dt
+                );
+                rt.mesh.rotation.z = THREE.MathUtils.damp(
+                  rt.mesh.rotation.z,
+                  keepRootUpright ? 0 : rt.recoilRoll,
+                  14,
+                  dt
+                );
                 if (rt.customInst) {
                   const bLogicTarget =
                     rt.logicAnimTimer > 0 && rt.logicAnimName
@@ -20604,6 +20945,38 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               }
             }
           }
+          if (bestProxCandidate) {
+            const proxRt = bestProxCandidate.rt;
+            for (const sp of activeSpeechesRef.current) {
+              if (sp.isProximity && sp.key !== proxRt.id) {
+                dismissCharacterSpeech(sp.key);
+              }
+            }
+            if (!activeSpeechesRef.current.some((s) => s.key === proxRt.id)) {
+              const nowMs = performance.now();
+              const allowProxVoice = nowMs - proxRt.lastProximityVoiceAt > 12000;
+              if (allowProxVoice && bestProxCandidate.outputMode !== 'text') {
+                proxRt.lastProximityVoiceAt = nowMs;
+              }
+              pushCharacterSpeech(
+                {
+                  key: proxRt.id,
+                  entityId: proxRt.id,
+                  speaker: proxRt.name,
+                  roleLabel: EntityKindMeta[proxRt.kind as EntityKind]?.title ?? 'Character',
+                  kind: proxRt.kind as EntityKind,
+                  lines: proxRt.dialogueLines,
+                  lineIndex: 0,
+                  style: proxRt.chatStyle,
+                  voiceConfig: proxRt.voiceConfig,
+                  isProximity: true,
+                  expiresAt: null,
+                },
+                false,
+                allowProxVoice
+              );
+            }
+          }
           mechLevelStartsFired = true;
 
           const doorPromptKey = nearestDoorPrompt
@@ -20767,12 +21140,14 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 } else if (wk === 'playerNear' || wk === 'seesPlayer') {
                   const customRange = parseFloat(card.when?.detail || '');
                   const rad = Number.isFinite(customRange) && customRange > 0.5 ? customRange : 5.5;
-                  const inside = dHero <= rad;
+                  const inside =
+                    dHero <= rad && isSameSpeechSpace(rt.x, rt.mesh.position.y, rt.z);
                   const wasIn = cardNearState.get(card.id) ?? false;
                   cardNearState.set(card.id, inside);
                   whenMatched = inside && !wasIn;
                 } else if (wk === 'playerTouches') {
-                  const inside = dHero <= 1.75;
+                  const inside =
+                    dHero <= 1.75 && isSameSpeechSpace(rt.x, rt.mesh.position.y, rt.z);
                   const wasIn = cardNearState.get(card.id) ?? false;
                   cardNearState.set(card.id, inside);
                   whenMatched = inside && !wasIn;
@@ -20978,7 +21353,11 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                           activeTimer: 0,
                           cooldownUntil: cdUntil,
                         };
-                        if (!activeSpeechesRef.current.some((s) => s.key === rt.id)) {
+                        if (
+                          dHero <= (heroSpeechIntKey !== null ? 4.0 : 2.7) &&
+                          isSameSpeechSpace(rt.x, rt.mesh.position.y, rt.z) &&
+                          !activeSpeechesRef.current.some((s) => s.isProximity)
+                        ) {
                           pushCharacterSpeech(
                             {
                               key: rt.id,
@@ -21663,11 +22042,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               for (const be of nearestScatter.batchedEntries) {
                 hideBatchEntry(be, nearestScatter.x, nearestScatter.y - 60, nearestScatter.z);
               }
-              addItemToBag(
-                nearestScatterRule.itemId,
-                nearestScatterRule.qty,
-                collectDef?.category === 'tool'
-              );
+              addItemToBag(nearestScatterRule.itemId, nearestScatterRule.qty, false);
               AudioEngine.playLevelEventSound('coin', activeLevel.audio.coin);
               spawnCombatSparks(
                 nearestScatter.x,
@@ -23617,6 +23992,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
         if (chatSettingsRef.current.displayMode === 'bubbles' && activeSpeechesRef.current.length > 0) {
           const vw = container?.clientWidth || window.innerWidth;
           const vh = container?.clientHeight || window.innerHeight;
+          const heroIntProj = getEntityInteriorKey(heroX, heroZ, heroY);
           for (const sp of activeSpeechesRef.current) {
             if (sp.outputMode === 'audio') continue;
             const el = bubbleDomRefs.current[sp.key];
@@ -23625,6 +24001,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             let wx = heroX;
             let wy = heroY + 2.05 + sp.style.floatHeight;
             let wz = heroZ;
+            let speakerBaseY = heroY;
             let visible = true;
 
             if (sp.entityId === 'duckling') {
@@ -23632,7 +24009,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 visible = false;
               } else {
                 wx = ducklingMesh.position.x;
-                wy = ducklingMesh.position.y + 1.25;
+                speakerBaseY = ducklingMesh.position.y;
+                wy = speakerBaseY + 1.25;
                 wz = ducklingMesh.position.z;
               }
             } else if (sp.entityId !== 'hero') {
@@ -23641,8 +24019,29 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 visible = false;
               } else {
                 wx = rt.mesh.position.x;
-                wy = rt.mesh.position.y + rt.headHeight + sp.style.floatHeight;
+                speakerBaseY = rt.mesh.position.y;
+                wy = speakerBaseY + rt.headHeight + sp.style.floatHeight;
                 wz = rt.mesh.position.z;
+              }
+            }
+
+            if (visible && sp.entityId !== 'hero' && !activeCutaway) {
+              const spIntProj = getEntityInteriorKey(wx, wz, speakerBaseY);
+              const dHeroSp = Math.hypot(heroX - wx, heroZ - wz);
+              const maxBubbleDist = sp.isProximity
+                ? heroIntProj !== null
+                  ? 4.6
+                  : 3.0
+                : 8.8;
+              if (
+                spIntProj !== heroIntProj ||
+                Math.abs(heroY - speakerBaseY) > 2.8 ||
+                dHeroSp > maxBubbleDist
+              ) {
+                visible = false;
+                if (sp.isProximity) {
+                  dismissCharacterSpeech(sp.key);
+                }
               }
             }
 
@@ -23656,14 +24055,21 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             const distToCam = camera.position.distanceTo(_bubbleProjVec);
             _bubbleProjVec.project(camera);
 
-            if (_bubbleProjVec.z > 1) {
+            const rawX = (_bubbleProjVec.x * 0.5 + 0.5) * vw;
+            const rawY = (-_bubbleProjVec.y * 0.5 + 0.5) * vh;
+
+            if (
+              _bubbleProjVec.z > 1 ||
+              rawX < 12 ||
+              rawX > vw - 12 ||
+              rawY < 48 ||
+              rawY > vh - 24
+            ) {
               el.style.opacity = '0';
               el.style.pointerEvents = 'none';
               continue;
             }
 
-            const rawX = (_bubbleProjVec.x * 0.5 + 0.5) * vw;
-            const rawY = (-_bubbleProjVec.y * 0.5 + 0.5) * vh;
             const halfClampX = Math.min(vw * 0.34, Math.max(96, sp.style.maxWidth * 0.5 + 14));
             const px = THREE.MathUtils.clamp(rawX, halfClampX, vw - halfClampX);
             const py = THREE.MathUtils.clamp(rawY, 84, vh - 90);
@@ -24255,8 +24661,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
       { itemId: 'parachute_blanket', qty: 1, durability: 100, maxDurability: 100 },
     ]);
     setEquipment({
-      heldItemId: 'iron_sword',
-      offhandItemId: 'oak_shield',
+      heldItemId: null,
+      offhandItemId: null,
       headItemId: null,
       bodyItemId: null,
       accessoryItemId: null,

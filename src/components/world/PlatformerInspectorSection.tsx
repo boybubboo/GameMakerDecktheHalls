@@ -7,8 +7,109 @@ import type {
   PlatformerAddonConfig,
   PlatformerMovementConfig,
 } from '../../types/maker';
-import { getSideScrollerConfig } from '../../utils/terrain';
+import { getSideScrollerConfig, createOrganicPlatformerTerrain } from '../../utils/terrain';
+import type { SideScrollerConfig } from '../../types/maker';
 import { FieldLabel, MakerCard } from '../shared/MakerUI';
+
+export const SideScrollerStyleInspector: React.FC<{
+  store: MakerStore;
+  level: GameLevel;
+}> = ({ store, level }) => {
+  if (level.environmentType !== 'sideScroller') return null;
+  const sideCfg = getSideScrollerConfig(level);
+  const style = sideCfg.platformerStyle ?? 'flat';
+  const layer = sideCfg.activeBuildLayer ?? 'hero';
+
+  const patchSide = (patch: Partial<SideScrollerConfig>, label: string) => {
+    store.updateLevel(
+      label,
+      (lvl) => ({
+        ...lvl,
+        sideScrollerConfig: {
+          ...getSideScrollerConfig(lvl),
+          ...patch,
+        },
+        ...(patch.platformerStyle === 'organic' && !lvl.terrain ? { terrain: createOrganicPlatformerTerrain() } : {}),
+      }),
+      true
+    );
+  };
+
+  return (
+    <MakerCard className="space-y-3 border border-[#20B46A]/30">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-extrabold text-[#20B46A]">
+          Platformer World Style &amp; Layers
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={() => patchSide({ platformerStyle: 'flat' }, 'switch to flat platformer')}
+          className={`py-1.5 px-2 rounded-lg text-xs font-bold transition-colors ${
+            style === 'flat' ? 'bg-[#20B46A] text-white' : 'bg-slate-100 dark:bg-[#1F2430] text-slate-500'
+          }`}
+        >
+          Flat Platformer
+        </button>
+        <button
+          type="button"
+          onClick={() => patchSide({ platformerStyle: 'organic' }, 'switch to organic platformer')}
+          className={`py-1.5 px-2 rounded-lg text-xs font-bold transition-colors ${
+            style === 'organic' ? 'bg-[#20B46A] text-white' : 'bg-slate-100 dark:bg-[#1F2430] text-slate-500'
+          }`}
+        >
+          Organic Platformer
+        </button>
+      </div>
+
+      {style === 'organic' && (
+        <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
+          <FieldLabel text="Active Paint &amp; Build Layer" />
+          <div className="grid grid-cols-3 gap-1">
+            {(
+              [
+                ['foreground', '🌿 Front'],
+                ['hero', '⚔️ Hero (12ft)'],
+                ['background', '🌲 Back'],
+              ] as const
+            ).map(([lKey, lLabel]) => (
+              <button
+                key={lKey}
+                type="button"
+                onClick={() => patchSide({ activeBuildLayer: lKey }, `switch build layer to ${lKey}`)}
+                className={`py-1 px-1 rounded text-[10px] font-extrabold transition-colors ${
+                  layer === lKey
+                    ? 'bg-[#7C5CFF] text-white'
+                    : 'bg-slate-100 dark:bg-[#1F2430] text-slate-500'
+                }`}
+              >
+                {lLabel}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-1 pt-1">
+            <div className="flex justify-between text-[11px] font-semibold">
+              <span>Hero Lane Width (Container)</span>
+              <span className="tabular-nums text-slate-500">{(sideCfg.heroLaneWidth ?? 3.6).toFixed(1)}m</span>
+            </div>
+            <input
+              type="range"
+              min={2.4}
+              max={6.0}
+              step={0.2}
+              value={sideCfg.heroLaneWidth ?? 3.6}
+              onChange={(e) => patchSide({ heroLaneWidth: Number(e.target.value) }, 'adjust hero lane width')}
+              className="w-full accent-[#20B46A]"
+            />
+          </div>
+        </div>
+      )}
+    </MakerCard>
+  );
+};
 
 export const PlatformerModuleInspector: React.FC<{
   store: MakerStore;

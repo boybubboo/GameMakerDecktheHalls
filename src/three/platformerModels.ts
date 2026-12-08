@@ -210,8 +210,8 @@ export function buildPlatformerAddonMesh(entity: LevelEntity): THREE.Group {
 
       const pivot = new THREE.Group();
       pivot.position.y = 1.25;
-      const aimRad = ((90 - (cfg.cannonAngleDeg ?? 45)) * Math.PI) / 180;
-      pivot.rotation.z = -aimRad;
+      const polarRad = Math.PI * 0.5 - THREE.MathUtils.degToRad(cfg.cannonAngleDeg ?? 45);
+      pivot.rotation.z = polarRad - Math.PI * 0.5;
 
       const body = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.72, 1.9, 14), woodMat);
       body.castShadow = true;

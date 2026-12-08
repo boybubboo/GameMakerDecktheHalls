@@ -533,9 +533,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   if (!currentProject || !currentLevel) return null;
 
   const envType = getEnvironmentType(currentLevel);
+  const isOrganicSideScroller = envType === 'sideScroller' && currentLevel?.sideScrollerConfig?.platformerStyle === 'organic';
   const cameraMode: CameraMode =
     currentLevel.cameraMode ?? (envType === 'sideScroller' ? 'sideScroll' : 'front');
-  const activeTool: ViewportTool = envType !== 'openWorld' && tool === 'terrain' ? 'move' : tool;
+  const activeTool: ViewportTool = envType !== 'openWorld' && !isOrganicSideScroller && tool === 'terrain' ? 'move' : tool;
 
   const triggerFxBurst = (entityId: string) =>
     setFxBurstSignal((prev) => ({ entityId, nonce: (prev?.nonce ?? 0) + 1 }));
@@ -897,7 +898,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       return;
     }
     setPlacePlatformerModuleId(null);
-    if (envType !== 'openWorld') {
+    if (envType !== 'openWorld' && !isOrganicSideScroller) {
       setTool('move');
       return;
     }
@@ -3851,7 +3852,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
             {/* Active Brush Quick Size (when sculpting terrain) + Snap */}
             <div className="flex flex-wrap items-center gap-2">
-              {activeTool === 'terrain' && envType === 'openWorld' && (
+              {activeTool === 'terrain' && (envType === 'openWorld' || isOrganicSideScroller) && (
                 <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-extrabold">
                   <span className="text-slate-700 dark:text-[#9CB0A3]">Brush</span>
                   <input

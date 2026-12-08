@@ -41,6 +41,7 @@ import {
   getSideScrollerSegments,
   IslandTerrain,
   sampleLevelHeight,
+  sampleTerrainHeight,
 } from '../../utils/terrain';
 import {
   getCachedAssetSync,
@@ -673,6 +674,41 @@ export function buildSideScrollerScene(level: GameLevel, customAssets: CustomAss
   // Track min/max X extent for liquid & parallax span
   let minSpanX = -56;
   let maxSpanX = 56;
+
+  const isOrganic = cfg.platformerStyle === 'organic';
+  const halfLane = (cfg.heroLaneWidth ?? 3.6) * 0.5;
+
+  if (isOrganic && level.terrain) {
+    const terr = level.terrain;
+    const size = Math.min(48, terr.size);
+    const geometry = new THREE.PlaneGeometry(100, halfLane * 2, size, 8);
+    geometry.rotateX(-Math.PI / 2);
+    const posAttr = geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < posAttr.count; i++) {
+      const vx = posAttr.getX(i);
+      const vz = posAttr.getZ(i);
+      const th = sampleTerrainHeight(terr, vx, vz);
+      posAttr.setY(i, th);
+    }
+    geometry.computeVertexNormals();
+    const organicTop = new THREE.Mesh(geometry, grassMat);
+    organicTop.position.set(0, 0, 0);
+    organicTop.receiveShadow = true;
+    organicTop.castShadow = true;
+    organicTop.userData.isGround = true;
+
+    const strataGeo = new THREE.BoxGeometry(120, 16.0, 0.4);
+    const frontWall = new THREE.Mesh(strataGeo, cliffMat);
+    frontWall.position.set(0, -8.0, halfLane + 0.2);
+    frontWall.castShadow = true;
+    frontWall.receiveShadow = true;
+
+    const backWall = new THREE.Mesh(strataGeo, cliffMat);
+    backWall.position.set(0, -8.0, -halfLane - 0.2);
+    backWall.receiveShadow = true;
+
+    group.add(organicTop, frontWall, backWall);
+  }
 
   // Walkable 3D Platform Lane (foreground/hero Z in [-3.4, +3.4])
   for (const seg of segments) {

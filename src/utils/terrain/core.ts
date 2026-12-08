@@ -1483,7 +1483,23 @@ export function sampleSideScrollerSurfaceAtY(
   actorY: number,
   allowDropThrough = false
 ): number {
-  if (Math.abs(z) > 3.6) return -28;
+  const cfg = level?.sideScrollerConfig;
+  const halfWidth = (cfg?.heroLaneWidth ?? 3.6) * 0.5;
+  if (Math.abs(z) > halfWidth) return -28;
+  if (cfg?.platformerStyle === 'organic' && level.terrain) {
+    const terrainH = sampleTerrainHeight(level.terrain, x, z);
+    const segs = getSideScrollerSegments(level);
+    let bestY = terrainH;
+    for (const seg of segs) {
+      if (x >= seg.minX && x <= seg.maxX) {
+        if (allowDropThrough && seg.oneWay) continue;
+        if (seg.y <= actorY + 0.65 && seg.y > bestY) {
+          bestY = seg.y;
+        }
+      }
+    }
+    return bestY;
+  }
   const segs = getSideScrollerSegments(level);
   let bestY = -28;
   for (const seg of segs) {
@@ -2681,7 +2697,21 @@ export function sampleLevelHeight(level: GameLevel, x: number, z: number, actorY
     return rim * rim * 2.4;
   }
   if (env === 'sideScroller') {
-    if (Math.abs(z) > 3.6) return -28;
+    const cfg = level.sideScrollerConfig;
+    const halfWidth = (cfg?.heroLaneWidth ?? 3.6) * 0.5;
+    if (Math.abs(z) > halfWidth) return -28;
+    if (cfg?.platformerStyle === 'organic' && level.terrain) {
+      const terrainH = sampleTerrainHeight(level.terrain, x, z);
+      const segs = getSideScrollerSegments(level);
+      let bestY = terrainH;
+      for (const seg of segs) {
+        if (seg.isSecretFloor) continue;
+        if (x >= seg.minX && x <= seg.maxX) {
+          if (seg.y > bestY) bestY = seg.y;
+        }
+      }
+      return bestY;
+    }
     const segs = getSideScrollerSegments(level);
     let lowestBaseY: number | null = null;
     for (const seg of segs) {
@@ -2951,4 +2981,28 @@ export function sampleTerrainWeathering(
     frost: bilerp(s00.frost, s10.frost, s01.frost, s11.frost),
   };
 }
+
+export function createOrganicPlatformerTerrain(): TerrainData {
+  const size = 64;
+  const radius = 48;
+  const heights = new Float32Array((size + 1) * (size + 1));
+  const width = size + 1;
+  for (let r = 0; r <= size; r++) {
+    for (let c = 0; c <= size; c++) {
+      const x = -radius + (c / size) * (2 * radius);
+      const h = Math.sin(x * 0.12) * 1.8 + Math.cos(x * 0.05) * 2.2 + (x > 15 ? 3.2 : 0);
+      heights[r * width + c] = Math.max(-4, Math.min(12, h));
+    }
+  }
+  return {
+    size,
+    heights: Array.from(heights),
+    layers: new Array((size + 1) * (size + 1)).fill(0),
+    scatter: [],
+    caves: [],
+    worldRadius: radius,
+    revision: 1,
+  };
+}
+
 

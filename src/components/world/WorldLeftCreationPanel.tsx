@@ -576,11 +576,12 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
     }
   };
 
+  const isOrganicPlatformer = envType === 'sideScroller' && currentLevel?.sideScrollerConfig?.platformerStyle === 'organic';
   const landDomainsList =
-    envType === 'openWorld'
+    envType === 'openWorld' || isOrganicPlatformer
       ? is2DView
         ? OPEN_WORLD_LAND_DOMAINS.filter((d) => d.id !== 'buildings')
-        : OPEN_WORLD_LAND_DOMAINS
+        : [...OPEN_WORLD_LAND_DOMAINS, { id: 'platformerKit' as const, label: 'Platformer Kit', hint: 'Movers, vines, traps & pads', accent: '#16A34A', Icon: Gamepad2 }]
       : ARENA_DOMAINS;
 
   return (
@@ -822,6 +823,33 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
               )}
             </div>
 
+            {isOrganicPlatformer && (
+              <div className="space-y-1.5 p-3 border-t-2 border-[#2E4D39] shrink-0 bg-[#C8DAC5] dark:bg-[#15271D]">
+                <div className="text-[11px] font-bold text-[#3C5C47] dark:text-[#9CB0A3]">
+                  Terrain &amp; Scenery Brushes
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {OPEN_WORLD_LAND_DOMAINS.map((d) => {
+                    const Icon = d.Icon;
+                    const active = store.activeWorldDomain === d.id;
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => onSelectDomain(d.id)}
+                        className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] ${EMBOSSED_TAB_BASE} ${
+                          active ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARK
+                        }`}
+                      >
+                        <Icon size={13} />
+                        <span className="truncate">{d.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Live Hovered / Armed Detail Bar */}
             <div className="shrink-0 px-2.5 py-2 border-t-2 border-[#365B43] bg-[#D3E3D0] dark:bg-[#111F16] min-h-[54px] flex items-center gap-2.5">
               {inspectedPlatSpec ? (
@@ -1026,7 +1054,7 @@ export const WorldLeftCreationPanel: React.FC<WorldLeftCreationPanelProps> = ({
                 );
               })}
 
-              {envType === 'openWorld' && (
+              {!isOrganicPlatformer && envType === 'openWorld' && (
                 <button
                   type="button"
                   onClick={() => onSelectDomain('platformerKit')}

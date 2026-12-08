@@ -241,6 +241,10 @@ export interface RuntimeEntity {
   dogTimer?: number;
   dogYaw?: number;
   dogBarkCooldown?: number;
+  dogFollowHero?: boolean;
+  dogSettledInVillage?: boolean;
+  dogVillageHomeX?: number;
+  dogVillageHomeZ?: number;
   horseMode?: 'walk' | 'graze' | 'idle' | 'ridden';
   horseTimer?: number;
   horseYaw?: number;
@@ -293,6 +297,8 @@ export interface RuntimeEntity {
   farAnimAccumDt?: number;
   farAnimSkip?: boolean;
   lastCombatActivityAt?: number;
+  hasFoughtHero?: boolean;
+  hasStruckHero?: boolean;
   knockdownTimer?: number;
   lastKnockdownAt?: number;
   wasKnockedDown?: boolean;

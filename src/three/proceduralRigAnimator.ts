@@ -4592,11 +4592,19 @@ export class ProceduralRigController {
     // Idle <-> Mixamo <-> Actions crossfade smoothly with zero snap.
     const procDriverKey = slot === 'walk' || slot === 'run' ? 'proc:loco' : `proc:${slot}`;
     const isSnappyProc =
-      slot === 'attack' || slot === 'swing' || slot === 'jump' || slot === 'hurt';
+      slot === 'attack' ||
+      slot === 'swing' ||
+      slot === 'jump' ||
+      slot === 'hurt' ||
+      slot === 'stagger' ||
+      slot === 'knockdown' ||
+      slot === 'getUp' ||
+      slot === 'dying' ||
+      slot === 'die';
     this.prepareRuntimeTransition(
       procDriverKey,
-      isSnappyProc ? 0.12 : 0.2,
-      isSnappyProc ? 0.18 : 0.22
+      isSnappyProc ? 0.1 : 0.2,
+      isSnappyProc ? 0.16 : 0.22
     );
     const lambda = this.evaluateProceduralSlotRaw(slot, this.elapsed, clampedDt, speed);
     this.applyActivePoseTransition(clampedDt);
@@ -5776,6 +5784,167 @@ export class ProceduralRigController {
       this.applyCharSpacePose('leftUpperLeg', 0.18 * (lift / 1.52) * strength, 0, 0, false);
       this.applyCharSpacePose('leftLowerLeg', 0.16 * strength, 0, 0, false);
       return 24;
+    }
+
+    if (slot === 'hurt' || slot === 'stagger') {
+      // Snappy brief upper-body battle flinch without falling down or flying back
+      const p = THREE.MathUtils.clamp(this.slotElapsed / 0.3, 0, 1);
+      const recoil = p < 0.28 ? smooth01(p / 0.28) : 1 - smooth01((p - 0.28) / 0.72);
+      this.applyCharSpacePose('hips', -0.08 * recoil * strength, -0.08 * recoil * strength, 0);
+      this.applyCharSpacePose('spine', -0.24 * recoil * strength, 0.16 * recoil * strength, -0.06 * recoil * strength);
+      this.applyCharSpacePose('chest', -0.18 * recoil * strength, 0.12 * recoil * strength, 0);
+      this.applyCharSpacePose('head', -0.26 * recoil * headMult, -0.14 * recoil * headMult, 0.08 * recoil * headMult);
+      this.applyCharSpacePose('leftUpperArm', (-0.36 - 0.34 * recoil) * strength, -0.18 * recoil, leftRelax * 0.9, false);
+      this.applyCharSpacePose('rightUpperArm', (-0.36 - 0.38 * recoil) * strength, 0.18 * recoil, rightRelax * 0.9, true);
+      this.applyCharSpacePose('leftLowerArm', (-0.52 - 0.45 * recoil) * strength, 0, 0, false);
+      this.applyCharSpacePose('rightLowerArm', (-0.52 - 0.45 * recoil) * strength, 0, 0, true);
+      this.applyAnatomicalHandPose('left', { twist: -0.25, extend: 0.12, radial: -0.08 });
+      this.applyAnatomicalHandPose('right', { twist: -0.25, extend: 0.12, radial: -0.08 });
+      this.applyCharSpacePose('leftUpperLeg', -0.18 * recoil * strength, 0, 0, false);
+      this.applyCharSpacePose('rightUpperLeg', 0.14 * recoil * strength, 0, 0, true);
+      this.applyCharSpacePose('leftLowerLeg', 0.24 * recoil * strength, 0, 0, false);
+      this.applyCharSpacePose('rightLowerLeg', 0.18 * recoil * strength, 0, 0, true);
+      this.pinFeetToGround();
+      return 28;
+    }
+
+    if (slot === 'knockdown') {
+      // One-shot heavy knockdown onto the ground, holding sprawled on back/side until getUp
+      const p = THREE.MathUtils.clamp(this.slotElapsed / 0.4, 0, 1);
+      const fallEase = smooth01(p);
+      const bounce = p > 0.72 ? Math.sin(((p - 0.72) / 0.28) * Math.PI) * 0.08 : 0;
+      const hipsCap = this.settings.boneMap.hips ? this.allBones.get(this.settings.boneMap.hips) : undefined;
+      if (hipsCap) {
+        const restCharH = Math.max(0.35, Math.abs(hipsCap.charRestY) || 0.85);
+        this.shiftHipsCharY(hipsCap, (-0.77 * fallEase + bounce * 0.18) * restCharH);
+      }
+      this.applyCharSpacePose('hips', (-Math.PI * 0.46) * fallEase + bounce, 0.12 * fallEase, 0.16 * fallEase);
+      this.applyCharSpacePose('spine', (0.14 - 0.22 * fallEase) * strength, 0, 0);
+      this.applyCharSpacePose('chest', -0.1 * fallEase * strength, 0, 0);
+      this.applyCharSpacePose('head', 0.28 * fallEase * headMult, -0.22 * fallEase * headMult, 0.12 * fallEase * headMult);
+      this.applyCharSpacePose('leftUpperArm', (-0.32 - 0.55 * fallEase) * strength, -0.35 * fallEase, leftRelax * 0.55 + 0.35 * fallEase, false);
+      this.applyCharSpacePose('rightUpperArm', (-0.28 - 0.48 * fallEase) * strength, 0.35 * fallEase, rightRelax * 0.55 - 0.35 * fallEase, true);
+      this.applyCharSpacePose('leftLowerArm', (-0.45 + 0.15 * fallEase) * strength, 0, 0, false);
+      this.applyCharSpacePose('rightLowerArm', (-0.48 + 0.15 * fallEase) * strength, 0, 0, true);
+      this.applyAnatomicalHandPose('left', { twist: -0.45, extend: -0.1, radial: -0.06 });
+      this.applyAnatomicalHandPose('right', { twist: -0.45, extend: -0.1, radial: -0.06 });
+      this.applyCharSpacePose('leftUpperLeg', (-0.34 * fallEase) * strength, 0, -0.08 * fallEase, false);
+      this.applyCharSpacePose('rightUpperLeg', (-0.22 * fallEase) * strength, 0, 0.1 * fallEase, true);
+      this.applyCharSpacePose('leftLowerLeg', (0.48 * fallEase) * strength, 0, 0, false);
+      this.applyCharSpacePose('rightLowerLeg', (0.32 * fallEase) * strength, 0, 0, true);
+      return 24;
+    }
+
+    if (slot === 'getUp') {
+      // Smooth push-up from knocked-down pose back to combat stance over 0.75s
+      const p = THREE.MathUtils.clamp(this.slotElapsed / 0.75, 0, 1);
+      const riseEase = smooth01(p);
+      const midPush = Math.sin(p * Math.PI);
+      const hipsCap = this.settings.boneMap.hips ? this.allBones.get(this.settings.boneMap.hips) : undefined;
+      if (hipsCap) {
+        const restCharH = Math.max(0.35, Math.abs(hipsCap.charRestY) || 0.85);
+        this.shiftHipsCharY(hipsCap, -0.77 * (1 - riseEase) * restCharH);
+      }
+      this.applyCharSpacePose('hips', -Math.PI * 0.46 * (1 - riseEase) + 0.16 * midPush, 0.12 * (1 - riseEase), 0.16 * (1 - riseEase));
+      this.applyCharSpacePose('spine', (0.34 * midPush - 0.08 * (1 - riseEase)) * strength, 0, 0);
+      this.applyCharSpacePose('chest', (0.18 * midPush - 0.1 * (1 - riseEase)) * strength, 0, 0);
+      this.applyCharSpacePose('head', (-0.18 * midPush + 0.24 * (1 - riseEase)) * headMult, 0, 0);
+      this.applyCharSpacePose('leftUpperArm', (-0.85 * (1 - riseEase) - 0.55 * midPush) * strength, 0, leftRelax * (0.55 + 0.45 * riseEase), false);
+      this.applyCharSpacePose('rightUpperArm', (-0.75 * (1 - riseEase) - 0.55 * midPush) * strength, 0, rightRelax * (0.55 + 0.45 * riseEase), true);
+      this.applyCharSpacePose('leftLowerArm', (-0.35 - 0.45 * midPush) * strength, 0, 0, false);
+      this.applyCharSpacePose('rightLowerArm', (-0.35 - 0.45 * midPush) * strength, 0, 0, true);
+      this.applyCharSpacePose('leftUpperLeg', (-0.34 * (1 - riseEase) - 0.52 * midPush) * strength, 0, 0, false);
+      this.applyCharSpacePose('rightUpperLeg', (-0.22 * (1 - riseEase) + 0.18 * midPush) * strength, 0, 0, true);
+      this.applyCharSpacePose('leftLowerLeg', (0.48 * (1 - riseEase) + 0.72 * midPush) * strength, 0, 0, false);
+      this.applyCharSpacePose('rightLowerLeg', (0.32 * (1 - riseEase) + 0.22 * midPush) * strength, 0, 0, true);
+      return 22;
+    }
+
+    if (slot === 'dying' || slot === 'die') {
+      // One-shot fall-to-death collapse: stagger beat -> knees buckle -> collapse flat & rest on ground
+      const p = THREE.MathUtils.clamp(this.slotElapsed / 0.88, 0, 1);
+      const hitBeat = p < 0.24 ? smooth01(p / 0.24) : 1 - smooth01((p - 0.24) / 0.34);
+      const dropP = smooth01((p - 0.14) / 0.62);
+      const settleP = smooth01((p - 0.68) / 0.32);
+      const hipsCap = this.settings.boneMap.hips ? this.allBones.get(this.settings.boneMap.hips) : undefined;
+      if (hipsCap) {
+        const restCharH = Math.max(0.35, Math.abs(hipsCap.charRestY) || 0.85);
+        this.shiftHipsCharY(hipsCap, -0.80 * dropP * restCharH);
+      }
+      this.applyCharSpacePose(
+        'hips',
+        (-0.18 * hitBeat - Math.PI * 0.48 * dropP),
+        0.16 * dropP,
+        0.24 * dropP
+      );
+      this.applyCharSpacePose(
+        'spine',
+        (-0.22 * hitBeat + 0.08 * dropP) * strength,
+        0.12 * hitBeat * strength,
+        0.08 * settleP * strength
+      );
+      this.applyCharSpacePose('chest', (-0.14 * hitBeat + 0.06 * dropP) * strength, 0, 0);
+      this.applyCharSpacePose(
+        'head',
+        (-0.22 * hitBeat + 0.18 * dropP) * headMult,
+        0.34 * dropP * headMult,
+        0.22 * settleP * headMult
+      );
+      this.applyCharSpacePose(
+        'leftUpperArm',
+        (-0.42 * hitBeat - 0.26 * dropP) * strength,
+        -0.25 * dropP,
+        leftRelax * 0.55 + 0.42 * dropP,
+        false
+      );
+      this.applyCharSpacePose(
+        'rightUpperArm',
+        (-0.36 * hitBeat - 0.2 * dropP) * strength,
+        0.28 * dropP,
+        rightRelax * 0.55 - 0.48 * dropP,
+        true
+      );
+      this.applyCharSpacePose('leftLowerArm', (-0.45 * hitBeat - 0.25 * dropP) * strength, 0, 0, false);
+      this.applyCharSpacePose('rightLowerArm', (-0.4 * hitBeat - 0.22 * dropP) * strength, 0, 0, true);
+      this.applyAnatomicalHandPose('left', { twist: -0.35, extend: -0.18, radial: -0.06 });
+      this.applyAnatomicalHandPose('right', { twist: -0.35, extend: -0.18, radial: -0.06 });
+      this.applyCharSpacePose(
+        'leftUpperLeg',
+        (-0.38 * hitBeat - 0.16 * dropP) * strength,
+        0,
+        -0.1 * dropP,
+        false
+      );
+      this.applyCharSpacePose(
+        'rightUpperLeg',
+        (0.18 * hitBeat - 0.1 * dropP) * strength,
+        0,
+        0.14 * dropP,
+        true
+      );
+      this.applyCharSpacePose('leftLowerLeg', (0.65 * hitBeat + 0.24 * dropP) * strength, 0, 0, false);
+      this.applyCharSpacePose('rightLowerLeg', (0.28 * hitBeat + 0.16 * dropP) * strength, 0, 0, true);
+      return 20;
+    }
+
+    if (slot === 'grumpy') {
+      // Stern/hostile guard stance with folded/tense arms instead of friendly waving
+      const breathe = Math.sin(t * 2.2);
+      this.applyCharSpacePose('spine', (0.08 + breathe * 0.02) * strength, -0.06 * strength, 0);
+      this.applyCharSpacePose('chest', (0.05 + breathe * 0.02) * strength, 0, 0);
+      this.applyCharSpacePose('head', (0.09 + breathe * 0.02) * headMult, Math.sin(t * 0.9) * 0.08 * headMult, -0.04 * headMult);
+      this.applyCharSpacePose('leftUpperArm', -0.48 * strength, -0.34, leftRelax * 0.72, false);
+      this.applyCharSpacePose('rightUpperArm', -0.48 * strength, 0.34, rightRelax * 0.72, true);
+      this.applyCharSpacePoseLiveParent('leftLowerArm', -1.25 * strength, -0.22, 0, false);
+      this.applyCharSpacePoseLiveParent('rightLowerArm', -1.25 * strength, 0.22, 0, true);
+      this.applyAnatomicalHandPose('left', { twist: -0.45, extend: -0.1, radial: -0.12 });
+      this.applyAnatomicalHandPose('right', { twist: -0.45, extend: -0.1, radial: -0.12 });
+      this.applyCharSpacePose('leftUpperLeg', -0.08 * strength, 0, -0.06, false);
+      this.applyCharSpacePose('rightUpperLeg', 0.06 * strength, 0, 0.06, true);
+      this.applyCharSpacePose('leftLowerLeg', 0.12 * strength, 0, 0, false);
+      this.applyCharSpacePose('rightLowerLeg', 0.08 * strength, 0, 0, true);
+      this.pinFeetToGround();
+      return 16;
     }
 
     // 'interact' (friendly wave + head tilt: elbow raised upward, palm turned forward, wrist wagging!)

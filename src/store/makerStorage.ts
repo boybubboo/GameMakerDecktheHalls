@@ -5,6 +5,7 @@ import {
   starterProjects,
 } from '../data/registries';
 import type {
+  GameLevel,
   GameProject,
   StudioTheme,
   TerrainQualityTier,
@@ -61,6 +62,21 @@ const FLOATING_ISLAND_HUMANOID_CAST_MIGRATION_KEY = 'maker.floatingIslandHumanoi
 export const BOTW_DEFAULT_CANOPY_MIGRATION_KEY = 'maker.botwDefaultCanopy.v1';
 export const DECATEGORIZE_MIXAMO_MIGRATION_KEY = 'maker.decategorizeMixamo.v1';
 
+function isFloatingIslandLevel(lvl: GameLevel): boolean {
+  if (lvl.name.toLowerCase().includes('floating island')) return true;
+  if (lvl.promotedVillagePieces?.some((p) => p.id.startsWith('rhv_'))) return true;
+  return Boolean(
+    lvl.entities?.some(
+      (e) =>
+        e.name === 'Skipper the Islander' ||
+        e.name === 'Tavern Hitching Horses' ||
+        e.name === 'Garrick the Lumberjack' ||
+        e.name === 'Lantern Signpost' ||
+        e.name === 'Corvus the Shrine Raider'
+    )
+  );
+}
+
 export function upgradeBotwDefaultCanopyInProject(proj: GameProject): GameProject {
   const prefs = loadDefaultTreeStyles();
   if (!prefs.autoApplyOnNewMaps && Object.keys(prefs.species).length === 0) {
@@ -69,9 +85,7 @@ export function upgradeBotwDefaultCanopyInProject(proj: GameProject): GameProjec
   let changed = false;
   const nextLevels = (proj.levels ?? []).map((lvl) => {
     const env = getEnvironmentType(lvl);
-    const isFloatingIsland =
-      lvl.name.toLowerCase().includes('floating island') ||
-      lvl.entities.some((e) => e.name === 'Skipper the Islander');
+    const isFloatingIsland = isFloatingIslandLevel(lvl);
     if (env !== 'openWorld' && !isFloatingIsland) return lvl;
 
     const upgraded = buildCanopyConfigFromUserDefaults(lvl.canopyEngine, {
@@ -144,7 +158,7 @@ export function migrateProject(proj: GameProject): GameProject {
     const isFloatingIslandLvl =
       (lvl.worldRadius ?? 0) >= 580 &&
       Boolean(lvl.terrain) &&
-      Boolean(lvl.entities?.some((e) => e.name === 'Skipper the Islander'));
+      isFloatingIslandLevel(lvl);
     const hasOldHanklinLayout = Boolean(
       lvl.promotedVillagePieces?.some(
         (p) =>
@@ -192,7 +206,9 @@ export function migrateProject(proj: GameProject): GameProject {
       'Alder the Town Crier': { wx: -18.0, wz: 60.4 },
       'Maren the Ferrywoman': { wx: -16.5, wz: 22.2 },
     };
-    const migratedEntities = (lvl.entities ?? []).map((e) => {
+    const migratedEntities = (lvl.entities ?? [])
+      .filter((e) => e.name !== 'Skipper the Islander')
+      .map((e) => {
       const nextName = renameTownText(e.name) ?? e.name;
       const nextDialogue = renameTownText(e.dialogue);
       const relocated = needsFloatingIslandTerrainRepair ? movedVillageEntitySpots[nextName] : undefined;
@@ -209,6 +225,18 @@ export function migrateProject(proj: GameProject): GameProject {
           : {}),
       };
     });
+    if (isFloatingIslandLvl && !migratedEntities.some((e) => e.name === 'Pugglewuggle')) {
+      const pugPt = levelWorldToBoard(lvl, -104.2, 85.4);
+      migratedEntities.push(
+        createEntity('prop', 'Pugglewuggle', pugPt.x, pugPt.y, {
+          notes: 'RPG Prop: villageDog pomeranian followHeroToVillage',
+          scale: 0.84,
+          rotation: 145,
+          styleTint: '#DC8B38',
+          dialogue: 'Arf! *happy fluffy tail wag*',
+        })
+      );
+    }
     const migratedVillagePieces =
       needsFloatingIslandTerrainRepair && migratedTerrain && lvl.promotedVillagePieces?.some((p) => p.id.startsWith('rhv_'))
         ? [
@@ -351,11 +379,7 @@ export function loadInitialProjects(): GameProject[] {
       if (!needsMigration) return base;
       const isFloatingIslandProject =
         base.name.toLowerCase().includes('floating island') ||
-        base.levels.some(
-          (lvl) =>
-            lvl.name.toLowerCase().includes('floating island') ||
-            lvl.entities.some((e) => e.name === 'Skipper the Islander')
-        );
+        base.levels.some((lvl) => isFloatingIslandLevel(lvl));
       if (
         shouldFloatingIslandHumanoidCast &&
         isFloatingIslandProject &&
@@ -417,8 +441,7 @@ export function loadInitialProjects(): GameProject[] {
             env === 'openWorld' &&
             nextLvl.terrain &&
             !nextLvl.terrain.freeformWorld &&
-            (nextLvl.name.includes('Floating Island') ||
-              nextLvl.entities.some((e) => e.name === 'Skipper the Islander'))
+            isFloatingIslandLevel(nextLvl)
           ) {
             const existingPieces = nextLvl.promotedVillagePieces ?? [];
             const hasRiverhavenPieces = existingPieces.some((p) => p.id.startsWith('rhv_'));
@@ -455,8 +478,7 @@ export function loadInitialProjects(): GameProject[] {
           if (
             shouldFloatingIslandHumanoidCast &&
             env === 'openWorld' &&
-            (nextLvl.name.toLowerCase().includes('floating island') ||
-              nextLvl.entities.some((e) => e.name === 'Skipper the Islander'))
+            isFloatingIslandLevel(nextLvl)
           ) {
             let nextEntities = nextLvl.entities.map((e) =>
               e.kind === 'baddie' && e.name === 'Reef Crab'

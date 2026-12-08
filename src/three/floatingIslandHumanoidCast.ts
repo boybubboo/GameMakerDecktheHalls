@@ -212,9 +212,10 @@ export function isFloatingIslandTemplateLevel(
   if (
     level.entities?.some(
       (e) =>
-        e.name === 'Skipper the Islander' ||
         e.name === 'Tavern Hitching Horses' ||
-        e.name === 'Garrick the Lumberjack'
+        e.name === 'Garrick the Lumberjack' ||
+        e.name === 'Lantern Signpost' ||
+        e.name === 'Corvus the Shrine Raider'
     )
   ) {
     return true;
@@ -259,23 +260,6 @@ export function shouldUseFloatingIslandHumanoidForEntity(
  */
 export const FLOATING_ISLAND_HUMANOID_PROFILES: Record<string, HumanoidCastProfile> = {
   // ---- Main Floating Island Named NPCs ----
-  'skipper the islander': {
-    key: 'npc_skipper',
-    gender: 'male',
-    hairStyle: 'surferCurtains',
-    hairColor: '#5C3A21',
-    skinColor: '#EBB990',
-    shirtColor: '#0F766E',
-    bellyColor: '#115E59',
-    pantsColor: '#D6C7A9',
-    bootColor: '#4A3222',
-    eyeColor: '#0EA5E9',
-    heightScale: 1.0,
-    facialHair: { mustache: 'none', beard: 'none', sideburns: 'none', stubble: 'none' },
-    bodyGear: 'scarf',
-    bodyGearColor: '#F59E0B',
-    bodyGearAccentColor: '#FEF3C7',
-  },
   'garrick the lumberjack': {
     key: 'npc_garrick',
     gender: 'male',

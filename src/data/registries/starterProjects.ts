@@ -95,7 +95,7 @@ export function createBlankLevel(
     biome,
     sky: environmentType === 'openWorld' ? 'golden' : 'sunny',
     sunAngle: environmentType === 'openWorld' ? 32 : 45,
-    fog: environmentType === 'openWorld' ? 0.24 : 0.15,
+    fog: 0,
     hasStart: true,
     hasPortal: true,
     completeCondition: 'reachPortal',
@@ -111,6 +111,7 @@ export function createBlankLevel(
     canopyEngine: buildCanopyConfigFromUserDefaults(undefined),
     wind: 0.3,
     canSwim: true,
+    volumetricFogEnabled: false,
     notes: '',
   };
 }
@@ -452,8 +453,8 @@ function buildFloatingIslandProject(name: string): GameProject {
     { id: uid(), text: "Optional: Descend into Shadowrock Cavern's Abyssal Vault & Beast Tomb", isOptional: true },
   ];
 
-  const skipperPt = toBoard(-106, 84);
   const entrySignPt = toBoard(-90, 75);
+  const pugglewugglePt = toBoard(-104.2, 85.4);
   const caveSign = toBoard(...fromMountainCaveLocal(-3.6, 5.2));
   const shrineCenter = toBoard(0, 0);
   const lakeIslandChest = toBoard(272, -195);
@@ -510,16 +511,12 @@ function buildFloatingIslandProject(name: string): GameProject {
   const swampWaterAbs = IslandTerrain.waterLevel + 0.14; // -1.51m
 
   skyIsland.entities = [
-    createEntity('npc', 'Skipper the Islander', skipperPt.x, skipperPt.y, {
-      dialogue:
-        'Welcome to Floating Island Sanctuary! Follow the lane into Hanklin Village, cross the Stone Arch Bridge toward Azure Pine Lake and Whispering Lilypond, or wander west into Mirehollow Swamp!',
-      cards: [
-        makeCard(
-          'playerTalks',
-          ['say', 'playAnimation'],
-          'Each corner of our island holds its own wonder—wildflower cottages, a tranquil lilypond, colossal snow peaks, and Witch Morgana’s misty swamp!'
-        ),
-      ],
+    createEntity('prop', 'Pugglewuggle', pugglewugglePt.x, pugglewugglePt.y, {
+      notes: 'RPG Prop: villageDog pomeranian followHeroToVillage',
+      scale: 0.84,
+      rotation: 145,
+      styleTint: '#DC8B38',
+      dialogue: 'Arf! *happy fluffy tail wag*',
     }),
     createEntity('prop', 'Lantern Signpost', entrySignPt.x, entrySignPt.y, {
       propPreset: 'signpost',

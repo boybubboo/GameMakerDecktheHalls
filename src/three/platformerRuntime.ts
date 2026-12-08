@@ -68,6 +68,7 @@ export interface PlatformerStepResult {
   hasOverrideVel: boolean;
   overrideVX: number;
   overrideVY: number;
+  cannonLaunched?: boolean;
   timeDilation: number;
   refillAirMoves: boolean;
   bounceHeroVY: number;
@@ -261,7 +262,7 @@ export class PlatformerWorldController {
         tiltAngVel: 0,
         channelOpen: false,
         timerRemaining: 0,
-        cannonAngleRad: THREE.MathUtils.degToRad(cfg.cannonAngleDeg ?? 45),
+        cannonAngleRad: Math.PI * 0.5 - THREE.MathUtils.degToRad(cfg.cannonAngleDeg ?? 45),
         swingAngle: 0,
         swingAngVel: 0,
         thwompState: 'idle',
@@ -541,6 +542,7 @@ export class PlatformerWorldController {
     out.hasOverrideVel = false;
     out.overrideVX = 0;
     out.overrideVY = 0;
+    out.cannonLaunched = false;
     out.timeDilation = 1;
     out.refillAirMoves = false;
     out.bounceHeroVY = 0;
@@ -792,12 +794,12 @@ export class PlatformerWorldController {
         }
       } else if (n.mod === 'barrelCannon') {
         if (cfg.cannonAutoRotate) {
-          n.cannonAngleRad = Math.PI * 0.5 + Math.sin(inp.timeElapsed * (cfg.cannonRotateSpeed ?? 1.6)) * 0.85;
+          n.cannonAngleRad = Math.PI * 0.5 - Math.sin(inp.timeElapsed * (cfg.cannonRotateSpeed ?? 1.6)) * 0.85;
         } else {
-          n.cannonAngleRad = THREE.MathUtils.degToRad(cfg.cannonAngleDeg ?? 45);
+          n.cannonAngleRad = Math.PI * 0.5 - THREE.MathUtils.degToRad(cfg.cannonAngleDeg ?? 45);
         }
         const piv = n.mesh.userData.barrelPivot as THREE.Object3D | undefined;
-        if (piv) piv.rotation.z = Math.PI * 0.5 - n.cannonAngleRad;
+        if (piv) piv.rotation.z = n.cannonAngleRad - Math.PI * 0.5;
       } else if (n.mod === 'swingVine') {
         const freq = Math.sqrt(18 / Math.max(2, cfg.ropeLength ?? 4.8));
         if (this.lockMode === 'vine' && this.lockNode === n) {
@@ -1112,18 +1114,27 @@ export class PlatformerWorldController {
           0.15,
           Math.PI - 0.15
         );
-        c.cfg.cannonAngleDeg = Math.round(THREE.MathUtils.radToDeg(c.cannonAngleRad));
+        c.cfg.cannonAngleDeg = Math.round(
+          THREE.MathUtils.radToDeg(Math.PI * 0.5 - c.cannonAngleRad)
+        );
       }
-      const pwr = c.cfg.cannonPower ?? 20;
+      const piv = c.mesh.userData.barrelPivot as THREE.Object3D | undefined;
+      if (piv) piv.rotation.z = c.cannonAngleRad - Math.PI * 0.5;
+
+      const pwr = c.cfg.cannonPower ?? 22;
       const vx = Math.cos(c.cannonAngleRad) * pwr;
       const vy = Math.sin(c.cannonAngleRad) * pwr;
+      const muzzleDist = 1.05;
+      const muzzleX = c.curX + Math.cos(c.cannonAngleRad) * muzzleDist;
+      const muzzleY = c.curY + 1.25 + Math.sin(c.cannonAngleRad) * muzzleDist;
+
       for (let d = 0; d < this.cannonArcDots.length; d++) {
         const st = (d + 1) * 0.085;
         const dot = this.cannonArcDots[d];
         dot.visible = true;
         dot.position.set(
-          c.curX + vx * st,
-          c.curY + 0.9 + vy * st - 0.5 * 19.5 * st * st,
+          muzzleX + vx * st,
+          muzzleY + vy * st - 0.5 * 19.5 * st * st,
           c.curZ
         );
       }
@@ -1131,9 +1142,14 @@ export class PlatformerWorldController {
         this.lockMode = 'none';
         this.lockNode = null;
         this.lockReleaseCooldown = 0.28;
+        out.hasOverridePos = true;
+        out.overrideX = muzzleX;
+        out.overrideY = muzzleY;
+        out.overrideZ = c.curZ;
         out.hasOverrideVel = true;
         out.overrideVX = vx;
         out.overrideVY = vy;
+        out.cannonLaunched = true;
         out.refillAirMoves = true;
         out.soundEvent = 'whoosh';
       }

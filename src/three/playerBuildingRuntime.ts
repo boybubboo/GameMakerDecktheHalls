@@ -2184,6 +2184,21 @@ export class PlayerBuildingRuntime {
     );
   }
 
+  public getInteriorClusterKeyAt(x: number, y: number, z: number): string | null {
+    for (let i = 0; i < this.clusters.length; i++) {
+      const cluster = this.clusters[i];
+      if (this.isPointInsideCluster(x, y, z, cluster, 0.05)) {
+        return `cluster:${cluster.id}`;
+      }
+    }
+    for (const rec of this.externalBuildings.values()) {
+      if (this.isPointInsideWalkInBuilding(x, y, z, rec, 0.05)) {
+        return `ext:${rec.id}`;
+      }
+    }
+    return null;
+  }
+
   private isExteriorShellPiece(piece: PlayerBuiltPiece): boolean {
     const def = COTTAGE_PIECE_BY_ID[piece.pieceId];
     if (!def) return true;

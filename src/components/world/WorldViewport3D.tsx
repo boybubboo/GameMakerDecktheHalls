@@ -1168,15 +1168,23 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         getEnvironmentType(curState.level) === 'openWorld';
 
       if (getEnvironmentType(curState.level) === 'sideScroller') {
+        const sideCfg = curState.level.sideScrollerConfig;
+        const targetLayer = sideCfg?.activeBuildLayer ?? 'hero';
+        const buildZ = targetLayer === 'foreground' ? 3.8 : targetLayer === 'background' ? -6.5 : 0;
+        _sideScrollerPlane.constant = -buildZ;
         const hits =
           refs.groundMeshes.length > 0
             ? raycaster.intersectObjects(refs.groundMeshes, false)
             : [];
-        if (hits[0]?.point) return hits[0].point;
+        if (hits[0]?.point) {
+          const pt = hits[0].point.clone();
+          pt.z = buildZ;
+          return pt;
+        }
         if (raycaster.ray.intersectPlane(_sideScrollerPlane, _planeHit)) {
           _planeHit.x = Math.max(-54, Math.min(54, _planeHit.x));
-          _planeHit.y = Math.max(-3, Math.min(22, _planeHit.y));
-          _planeHit.z = 0;
+          _planeHit.y = Math.max(-12, Math.min(22, _planeHit.y));
+          _planeHit.z = buildZ;
           return _planeHit;
         }
         return null;
@@ -1385,16 +1393,20 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         }
       }
 
-      // 2.5D Side-Scroller: place/move anywhere in the Hero Lane vertical plane (Z = 0)
+      // 2.5D Side-Scroller: place/move anywhere in the active layer vertical plane
       if (isSideScroller) {
+        const sideCfg = curLevel.sideScrollerConfig;
+        const targetLayer = sideCfg?.activeBuildLayer ?? 'hero';
+        const buildZ = targetLayer === 'foreground' ? 3.8 : targetLayer === 'background' ? -6.5 : 0;
+        _sideScrollerPlane.constant = -buildZ;
         if (raycaster.ray.intersectPlane(_sideScrollerPlane, _planeHit)) {
           const clampedX = Math.max(-54, Math.min(54, _planeHit.x));
-          const clampedY = Math.max(-3, Math.min(22, _planeHit.y));
+          const clampedY = Math.max(-12, Math.min(22, _planeHit.y));
           const x = snap > 0 ? Math.round(clampedX / snap) * snap : clampedX;
           const y = snap > 0 ? Math.round(clampedY / snap) * snap : clampedY;
-          const groundY = sampleLevelHeight(curLevel, x, 0);
+          const groundY = sampleLevelHeight(curLevel, x, buildZ);
           const elevationY = Number((y - groundY).toFixed(3));
-          return { x, y, z: 0, elevationY };
+          return { x, y, z: buildZ, elevationY };
         }
         return null;
       }

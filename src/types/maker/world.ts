@@ -1208,9 +1208,15 @@ export interface SideScrollerLayersConfig {
   liquidColor: string;
 }
 
+export type PlatformerStyle = 'flat' | 'organic';
+export type PlatformerLayerTarget = 'foreground' | 'hero' | 'background';
+
 export interface SideScrollerConfig {
   layoutStyle: SideScrollerLayoutStyle;
   theme: SideScrollerThemeId;
+  platformerStyle?: PlatformerStyle;
+  heroLaneWidth?: number; // default 3.6m (12 feet wide)
+  activeBuildLayer?: PlatformerLayerTarget;
   segments: SidePlatformSegment[];
   vines: SideScrollerVineOrLadder[];
   secretRooms: SideScrollerSecretRoom[];

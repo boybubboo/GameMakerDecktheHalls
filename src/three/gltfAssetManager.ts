@@ -1128,6 +1128,13 @@ function instantiateFromCached(
       'iceSkate',
       'throwSnowball',
       'pickFruit',
+      'hurt',
+      'stagger',
+      'knockdown',
+      'getUp',
+      'dying',
+      'die',
+      'grumpy',
     ];
     for (const slot of slots) {
       const targetName = effectiveClipMap[slot];
@@ -1143,7 +1150,13 @@ function instantiateFromCached(
           slot === 'kick' ||
           slot === 'stab' ||
           slot === 'fishingCast' ||
-          slot === 'fishingReel'
+          slot === 'fishingReel' ||
+          slot === 'hurt' ||
+          slot === 'stagger' ||
+          slot === 'knockdown' ||
+          slot === 'getUp' ||
+          slot === 'dying' ||
+          slot === 'die'
         ) {
           act.setLoop(THREE.LoopOnce, 1);
           act.clampWhenFinished = true;

@@ -296,7 +296,7 @@ export function resolvePostProcessingConfig(
     merged.godRaysIntensity = 0.52;
   }
   if (cfg.volumetricFogEnabled === undefined) {
-    merged.volumetricFogEnabled = true;
+    merged.volumetricFogEnabled = false;
   }
   if (cfg.volumetricFogDensity === undefined) {
     merged.volumetricFogDensity = 1.0;

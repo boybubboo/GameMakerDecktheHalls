@@ -1325,14 +1325,47 @@ export function buildRpgCustomPropOrBuildingMesh(entity: LevelEntity): THREE.Gro
   }
 
   // 3c. Roaming Friendly Village Dog (Organic SDF Marching Cubes SkinnedMesh + Wagging Tail, Collar & Expressive Face)
-  if (lowerNotes.includes('villagedog') || lowerName.includes('dog')) {
+  if (
+    lowerNotes.includes('villagedog') ||
+    lowerName.includes('dog') ||
+    lowerName.includes('pugglewuggle') ||
+    lowerName.includes('pomeranian')
+  ) {
     const tintLow = (entity.styleTint ?? '').toLowerCase();
-    const isCollie = tintLow.includes('1f2937') || lowerName.includes('collie') || lowerName.includes('pip');
-    const isTerrier = tintLow.includes('9a6338') || lowerName.includes('terrier') || lowerName.includes('scruffy');
-    const coatHex = isCollie ? '#1F2937' : isTerrier ? '#9A6338' : entity.styleTint || '#D99B4E';
-    const patchHex = isCollie ? '#F8FAFC' : isTerrier ? '#E2B478' : '#F6E3BA';
-    const collarHex = isCollie ? '#3B82F6' : isTerrier ? '#10B981' : '#EF4444';
-    const breed: SdfDogBreed = isCollie ? 'collie' : isTerrier ? 'terrier' : 'golden';
+    const isPomeranian =
+      lowerNotes.includes('pomeranian') ||
+      lowerName.includes('pugglewuggle') ||
+      lowerName.includes('pomeranian');
+    const isCollie = !isPomeranian && (tintLow.includes('1f2937') || lowerName.includes('collie') || lowerName.includes('pip'));
+    const isTerrier = !isPomeranian && (tintLow.includes('9a6338') || lowerName.includes('terrier') || lowerName.includes('scruffy'));
+    const coatHex = isPomeranian
+      ? entity.styleTint || '#DC8B38'
+      : isCollie
+      ? '#1F2937'
+      : isTerrier
+      ? '#9A6338'
+      : entity.styleTint || '#D99B4E';
+    const patchHex = isPomeranian
+      ? '#FFF3DC'
+      : isCollie
+      ? '#F8FAFC'
+      : isTerrier
+      ? '#E2B478'
+      : '#F6E3BA';
+    const collarHex = isPomeranian
+      ? '#F59E0B'
+      : isCollie
+      ? '#3B82F6'
+      : isTerrier
+      ? '#10B981'
+      : '#EF4444';
+    const breed: SdfDogBreed = isPomeranian
+      ? 'pomeranian'
+      : isCollie
+      ? 'collie'
+      : isTerrier
+      ? 'terrier'
+      : 'golden';
     const seedPhase = ((entity.id?.charCodeAt(0) ?? 5) % 11) * 0.62;
     return populateOrganicSdfVillageDog(root, {
       coatHex,
@@ -3973,13 +4006,14 @@ function populateOrganicSdfHorse(
 }
 
 // ------------------------------------------------------------------------------------------------
-// ORGANIC SDF VILLAGE DOG (7-bone Marching Cubes SkinnedMesh for Collie, Terrier & Golden)
+// ORGANIC SDF VILLAGE DOG (7-bone Marching Cubes SkinnedMesh for Collie, Terrier, Golden & Pomeranian)
 // ------------------------------------------------------------------------------------------------
-type SdfDogBreed = 'collie' | 'terrier' | 'golden';
+type SdfDogBreed = 'collie' | 'terrier' | 'golden' | 'pomeranian';
 const sdfDogGeometryCache = new Map<string, THREE.BufferGeometry>();
 let sharedSdfDogMat: THREE.MeshStandardMaterial | null = null;
 let sharedSdfDogEyeMat: THREE.MeshStandardMaterial | null = null;
 let sharedSdfDogSpecMat: THREE.MeshBasicMaterial | null = null;
+let sharedSdfDogTongueMat: THREE.MeshStandardMaterial | null = null;
 
 function getOrBuildOrganicSdfDogGeometry(
   coatHex: string,
@@ -3997,9 +4031,337 @@ function getOrBuildOrganicSdfDogGeometry(
 
   const coat = hexToRgb(coatHex);
   const patch = hexToRgb(patchHex);
+  const ruffGold = hexToRgb('#F2BE72');
   const noseDark = hexToRgb('#111827');
-  const innerEar = hexToRgb('#D99A9E');
+  const innerEar = hexToRgb('#E7A4A6');
   const mouthDark = hexToRgb('#2A1215');
+
+  // Bones: 0=Body, 1=Head, 2=Tail, 3=LegFL, 4=LegFR, 5=LegBL, 6=LegBR
+  if (breed === 'pomeranian') {
+    const pomPrims: SdfPrimitive[] = [
+      // 1. Compact, plump fluffy torso + hindquarters fur fringes (DogBody = 0)
+      {
+        kind: 'capsule',
+        a: [0, 0.34, -0.13],
+        b: [0, 0.345, 0.135],
+        oval: [1.06, 1.02],
+        startRadius: 0.142,
+        midRadius: 0.156,
+        endRadius: 0.152,
+        curvature: 0.008,
+        blendScale: 0.72,
+        color: coat,
+        boneA: 0,
+      },
+      // Billowing creamy-white chest ruff / mane cascading down chest & neck
+      {
+        kind: 'ellipsoid',
+        a: [0, 0.345, 0.17],
+        b: [0.155, 0.155, 0.135],
+        startRadius: 0.155,
+        midRadius: 0.155,
+        endRadius: 0.155,
+        curvature: 0,
+        blendScale: 0.65,
+        color: patch,
+        boneA: 0,
+      },
+      {
+        kind: 'ellipsoid',
+        a: [0, 0.255, 0.175],
+        b: [0.115, 0.095, 0.095],
+        startRadius: 0.1,
+        midRadius: 0.1,
+        endRadius: 0.1,
+        curvature: 0,
+        blendScale: 0.55,
+        color: patch,
+        boneA: 0,
+      },
+      // Neck bridge DogBody (0) -> DogHead (1)
+      {
+        kind: 'capsule',
+        a: [0, 0.38, 0.15],
+        b: [0, 0.48, 0.225],
+        startRadius: 0.135,
+        midRadius: 0.128,
+        endRadius: 0.12,
+        curvature: 0.015,
+        blendScale: 0.6,
+        color: patch,
+        boneA: 0,
+        boneB: 1,
+        boneLerp: 0.65,
+      },
+      // 2. Round fluffy Pomeranian skull, crown tuft, short dainty cream muzzle, nose & smile (DogHead = 1)
+      {
+        kind: 'ellipsoid',
+        a: [0, 0.508, 0.235],
+        b: [0.148, 0.142, 0.138],
+        startRadius: 0.144,
+        midRadius: 0.144,
+        endRadius: 0.144,
+        curvature: 0,
+        blendScale: 0.58,
+        color: coat,
+        boneA: 1,
+      },
+      {
+        kind: 'ellipsoid',
+        a: [0, 0.568, 0.225],
+        b: [0.112, 0.085, 0.105],
+        startRadius: 0.095,
+        midRadius: 0.095,
+        endRadius: 0.095,
+        curvature: 0,
+        blendScale: 0.45,
+        color: coat,
+        boneA: 1,
+      },
+      {
+        kind: 'capsule',
+        a: [0, 0.472, 0.305],
+        b: [0, 0.468, 0.388],
+        oval: [1.08, 0.88],
+        startRadius: 0.062,
+        midRadius: 0.052,
+        endRadius: 0.042,
+        curvature: 0,
+        blendScale: 0.35,
+        color: patch,
+        boneA: 1,
+      },
+      {
+        kind: 'ellipsoid',
+        a: [0, 0.486, 0.402],
+        b: [0.025, 0.021, 0.021],
+        startRadius: 0.022,
+        midRadius: 0.022,
+        endRadius: 0.022,
+        curvature: 0,
+        blendScale: 0.16,
+        color: noseDark,
+        boneA: 1,
+      },
+      {
+        kind: 'capsule',
+        op: 'sub',
+        a: [-0.032, 0.445, 0.365],
+        b: [0.032, 0.445, 0.365],
+        startRadius: 0.013,
+        midRadius: 0.016,
+        endRadius: 0.013,
+        curvature: -0.022,
+        blendScale: 0.14,
+        color: mouthDark,
+        boneA: 1,
+      },
+    ];
+
+    // Symmetrical Pomeranian cheek puffs, shoulder ruff puffs, eye dimples & small upright triangle ears
+    for (const side of [-1, 1] as const) {
+      pomPrims.push(
+        {
+          kind: 'ellipsoid',
+          a: [side * 0.075, 0.32, -0.11],
+          b: [0.115, 0.125, 0.115],
+          startRadius: 0.115,
+          midRadius: 0.115,
+          endRadius: 0.115,
+          curvature: 0,
+          blendScale: 0.55,
+          color: ruffGold,
+          boneA: 0,
+        },
+        {
+          kind: 'ellipsoid',
+          a: [side * 0.095, 0.38, 0.16],
+          b: [0.095, 0.105, 0.095],
+          startRadius: 0.095,
+          midRadius: 0.095,
+          endRadius: 0.095,
+          curvature: 0,
+          blendScale: 0.5,
+          color: patch,
+          boneA: 0,
+          boneB: 1,
+          boneLerp: 0.45,
+        },
+        {
+          kind: 'ellipsoid',
+          a: [side * 0.102, 0.495, 0.245],
+          b: [0.082, 0.082, 0.082],
+          startRadius: 0.08,
+          midRadius: 0.08,
+          endRadius: 0.08,
+          curvature: 0,
+          blendScale: 0.45,
+          color: ruffGold,
+          boneA: 1,
+        },
+        {
+          kind: 'ellipsoid',
+          a: [side * 0.056, 0.456, 0.302],
+          b: [0.062, 0.055, 0.062],
+          startRadius: 0.058,
+          midRadius: 0.058,
+          endRadius: 0.058,
+          curvature: 0,
+          blendScale: 0.4,
+          color: patch,
+          boneA: 1,
+        },
+        {
+          kind: 'ellipsoid',
+          op: 'sub',
+          a: [side * 0.058, 0.532, 0.348],
+          b: [0.02, 0.02, 0.018],
+          startRadius: 0.018,
+          midRadius: 0.018,
+          endRadius: 0.018,
+          curvature: 0,
+          blendScale: 0.12,
+          color: coat,
+          boneA: 1,
+        },
+        // Small upright fuzzy triangular Pomeranian ears
+        {
+          kind: 'capsule',
+          a: [side * 0.082, 0.59, 0.21],
+          b: [side * 0.098, 0.695, 0.228],
+          oval: [0.95, 0.72],
+          startRadius: 0.044,
+          midRadius: 0.033,
+          endRadius: 0.015,
+          curvature: 0.02,
+          blendScale: 0.22,
+          color: coat,
+          boneA: 1,
+        },
+        {
+          kind: 'ellipsoid',
+          a: [side * 0.086, 0.635, 0.236],
+          b: [0.018, 0.032, 0.014],
+          startRadius: 0.018,
+          midRadius: 0.018,
+          endRadius: 0.018,
+          curvature: 0,
+          color: innerEar,
+          boneA: 1,
+          colorOnly: true,
+        }
+      );
+    }
+
+    // 3. Four short fluffy toy legs + cream paws (bones 3..6)
+    const pomLegs: { boneIdx: number; lx: number; lz: number; isBack: boolean }[] = [
+      { boneIdx: 3, lx: -0.088, lz: 0.13, isBack: false },
+      { boneIdx: 4, lx: 0.088, lz: 0.13, isBack: false },
+      { boneIdx: 5, lx: -0.088, lz: -0.13, isBack: true },
+      { boneIdx: 6, lx: 0.088, lz: -0.13, isBack: true },
+    ];
+    for (const leg of pomLegs) {
+      pomPrims.push(
+        {
+          kind: 'capsule',
+          a: [leg.lx, 0.30, leg.lz],
+          b: [leg.lx, 0.068, leg.lz],
+          startRadius: leg.isBack ? 0.052 : 0.045,
+          midRadius: 0.04,
+          endRadius: 0.034,
+          curvature: leg.isBack ? -0.018 : 0.008,
+          blendScale: 0.34,
+          color: coat,
+          boneA: leg.boneIdx,
+          boneB: 0,
+          boneLerp: 0.18,
+        },
+        {
+          kind: 'ellipsoid',
+          a: [leg.lx, 0.046, leg.lz + 0.02],
+          b: [0.044, 0.031, 0.052],
+          startRadius: 0.04,
+          midRadius: 0.04,
+          endRadius: 0.04,
+          curvature: 0,
+          blendScale: 0.22,
+          color: patch,
+          boneA: leg.boneIdx,
+        }
+      );
+    }
+
+    // 4. Big fluffy cream-gold curled-over-the-back Pomeranian plume tail (DogTail = 2)
+    pomPrims.push(
+      {
+        kind: 'capsule',
+        a: [0, 0.41, -0.155],
+        b: [0, 0.615, -0.125],
+        startRadius: 0.058,
+        midRadius: 0.085,
+        endRadius: 0.095,
+        curvature: -0.05,
+        blendScale: 0.35,
+        color: ruffGold,
+        boneA: 2,
+        boneB: 0,
+        boneLerp: 0.12,
+      },
+      {
+        kind: 'capsule',
+        a: [0, 0.605, -0.12],
+        b: [0, 0.575, -0.005],
+        startRadius: 0.098,
+        midRadius: 0.112,
+        endRadius: 0.088,
+        curvature: 0.04,
+        blendScale: 0.35,
+        color: patch,
+        boneA: 2,
+      },
+      {
+        kind: 'ellipsoid',
+        a: [0, 0.65, -0.095],
+        b: [0.105, 0.078, 0.092],
+        startRadius: 0.092,
+        midRadius: 0.092,
+        endRadius: 0.092,
+        curvature: 0,
+        blendScale: 0.32,
+        color: patch,
+        boneA: 2,
+      },
+      {
+        kind: 'ellipsoid',
+        a: [-0.048, 0.59, -0.075],
+        b: [0.085, 0.095, 0.095],
+        startRadius: 0.088,
+        midRadius: 0.088,
+        endRadius: 0.088,
+        curvature: 0,
+        blendScale: 0.32,
+        color: patch,
+        boneA: 2,
+      },
+      {
+        kind: 'ellipsoid',
+        a: [0.048, 0.59, -0.075],
+        b: [0.085, 0.095, 0.095],
+        startRadius: 0.088,
+        midRadius: 0.088,
+        endRadius: 0.088,
+        curvature: 0,
+        blendScale: 0.32,
+        color: patch,
+        boneA: 2,
+      }
+    );
+
+    const evaluator = new SdfFieldEvaluator(pomPrims, 0.052);
+    const sdfResult = polygonizeSdfToGeometry(evaluator, 7, 46, false);
+    sdfDogGeometryCache.set(key, sdfResult.geometry);
+    return sdfResult.geometry;
+  }
 
   // Bones: 0=Body, 1=Head, 2=Tail, 3=LegFL, 4=LegFR, 5=LegBL, 6=LegBR
   const prims: SdfPrimitive[] = [
@@ -4276,7 +4638,11 @@ function populateOrganicSdfVillageDog(
   if (!sharedSdfDogSpecMat) {
     sharedSdfDogSpecMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
   }
+  if (!sharedSdfDogTongueMat) {
+    sharedSdfDogTongueMat = new THREE.MeshStandardMaterial({ color: '#F472B6', roughness: 0.38 });
+  }
 
+  const isPom = opts.breed === 'pomeranian';
   const dogGeo = getOrBuildOrganicSdfDogGeometry(opts.coatHex, opts.patchHex, opts.breed);
 
   // 7-bone canine skeleton matching world rest poses
@@ -4286,51 +4652,65 @@ function populateOrganicSdfVillageDog(
 
   const headBone = new THREE.Bone();
   headBone.name = 'DogHead';
-  headBone.position.set(0, 0.15, 0.28);
+  headBone.position.set(0, isPom ? 0.145 : 0.15, isPom ? 0.235 : 0.28);
 
   const tailBone = new THREE.Bone();
   tailBone.name = 'DogTail';
-  tailBone.position.set(0, 0.08, -0.25);
+  tailBone.position.set(0, isPom ? 0.06 : 0.08, isPom ? -0.15 : -0.25);
+
+  const legX = isPom ? 0.088 : 0.095;
+  const legZ = isPom ? 0.13 : 0.18;
 
   const legFL = new THREE.Bone();
   legFL.name = 'DogLegFL';
-  legFL.position.set(-0.095, -0.04, 0.18);
+  legFL.position.set(-legX, -0.04, legZ);
 
   const legFR = new THREE.Bone();
   legFR.name = 'DogLegFR';
-  legFR.position.set(0.095, -0.04, 0.18);
+  legFR.position.set(legX, -0.04, legZ);
 
   const legBL = new THREE.Bone();
   legBL.name = 'DogLegBL';
-  legBL.position.set(-0.095, -0.04, -0.18);
+  legBL.position.set(-legX, -0.04, -legZ);
 
   const legBR = new THREE.Bone();
   legBR.name = 'DogLegBR';
-  legBR.position.set(0.095, -0.04, -0.18);
+  legBR.position.set(legX, -0.04, -legZ);
 
   bodyBone.add(headBone, tailBone, legFL, legFR, legBL, legBR);
   root.add(bodyBone);
 
-  // Leather collar + shiny brass tag parented to DogBody
-  const collarMat = new THREE.MeshStandardMaterial({ color: opts.collarHex, roughness: 0.45 });
-  const tagMat = new THREE.MeshStandardMaterial({ color: '#FACC15', metalness: 0.8, roughness: 0.25 });
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.122, 0.022, 6, 14), collarMat);
-  collar.rotation.x = Math.PI * 0.38;
-  collar.position.set(0, 0.08, 0.25);
-  const tag = new THREE.Mesh(getOrBuildSdfAnimalOrbGeo(0.024, 9), tagMat);
-  tag.position.set(0, -0.02, 0.33);
-  bodyBone.add(collar, tag);
+  // Leather collar + shiny brass tag parented to DogBody (omit on Pomeranian so the fluffy cream mane shines)
+  if (!isPom) {
+    const collarMat = new THREE.MeshStandardMaterial({ color: opts.collarHex, roughness: 0.45 });
+    const tagMat = new THREE.MeshStandardMaterial({ color: '#FACC15', metalness: 0.8, roughness: 0.25 });
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.122, 0.022, 6, 14), collarMat);
+    collar.rotation.x = Math.PI * 0.38;
+    collar.position.set(0, 0.08, 0.25);
+    const tag = new THREE.Mesh(getOrBuildSdfAnimalOrbGeo(0.024, 9), tagMat);
+    tag.position.set(0, -0.02, 0.33);
+    bodyBone.add(collar, tag);
+  }
 
-  // Glossy dark eyes + specular catchlights parented to DogHead (rest world [0, 0.51, 0.28])
-  const eyeGeo = getOrBuildSdfAnimalOrbGeo(0.023, 10);
+  // Glossy dark eyes + specular catchlights parented to DogHead
+  const eyeGeo = getOrBuildSdfAnimalOrbGeo(isPom ? 0.024 : 0.023, 10);
   const specGeo = getOrBuildSdfAnimalOrbGeo(0.008, 8);
   for (const side of [-1, 1] as const) {
     const eye = new THREE.Mesh(eyeGeo, sharedSdfDogEyeMat);
-    eye.position.set(side * 0.068, 0.035, 0.105);
+    eye.position.set(side * (isPom ? 0.058 : 0.068), isPom ? 0.026 : 0.035, isPom ? 0.118 : 0.105);
     const spec = new THREE.Mesh(specGeo, sharedSdfDogSpecMat);
     spec.position.set(side * 0.006, 0.007, 0.018);
     eye.add(spec);
     headBone.add(eye);
+  }
+
+  // Smiling happy pink Pomeranian tongue peeking from beneath the cream muzzle
+  if (isPom) {
+    const tongue = new THREE.Mesh(getOrBuildSdfAnimalOrbGeo(0.02, 9), sharedSdfDogTongueMat);
+    tongue.scale.set(1.05, 0.55, 1.25);
+    tongue.rotation.x = 0.28;
+    tongue.position.set(0, -0.064, 0.138);
+    headBone.add(tongue);
   }
 
   const skinnedMesh = new THREE.SkinnedMesh(dogGeo, sharedSdfDogMat);

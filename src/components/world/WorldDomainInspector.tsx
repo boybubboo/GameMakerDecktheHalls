@@ -119,6 +119,7 @@ import {
 import {
   PlatformerModuleInspector,
   PlatformerMovementInspector,
+  SideScrollerStyleInspector,
 } from './PlatformerInspectorSection';
 import {
   LAND_REGION_PALETTE,
@@ -5163,7 +5164,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           );
         })()
       ) : domain === 'platformerKit' ? (
-        <PlatformerMovementInspector store={store} level={currentLevel} />
+        <div className="space-y-3">
+          <SideScrollerStyleInspector store={store} level={currentLevel} />
+          <PlatformerMovementInspector store={store} level={currentLevel} />
+        </div>
       ) : domain === 'particleFx' ? (
         (() => {
           const customCount = allFxTemplates.filter((t) => t.isCustom).length;
