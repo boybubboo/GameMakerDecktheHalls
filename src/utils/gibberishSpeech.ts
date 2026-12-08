@@ -21,6 +21,8 @@ export interface SpeechVisemeFrame {
   pursed?: number;
   upperTeeth?: number;
   lowerTeeth?: number;
+  upperTeethDepth?: number;
+  lowerTeethDepth?: number;
   tongueWidth?: number;
   tongueOut?: number;
   tongueLift?: number;

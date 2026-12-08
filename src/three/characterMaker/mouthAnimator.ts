@@ -48,6 +48,8 @@ export interface MouthAnimTargets {
   curPursed: number;
   curUpperTeeth: number;
   curLowerTeeth: number;
+  curUpperTeethDepth: number;
+  curLowerTeethDepth: number;
   curTongueWidth: number;
   curTongueOut: number;
   curTongueLift: number;
@@ -266,6 +268,8 @@ export function collectMouthAnimTargets(root: THREE.Object3D): MouthAnimTargets 
     curPursed: 0,
     curUpperTeeth: 0,
     curLowerTeeth: 0,
+    curUpperTeethDepth: 0,
+    curLowerTeethDepth: 0,
     curTongueWidth: 0,
     curTongueOut: 0,
     curTongueLift: 0,
@@ -303,6 +307,8 @@ export function applySpeechVisemeToMouth(
   const tgtTeeth = frame.isSpeaking ? THREE.MathUtils.clamp(frame.teeth ?? 0, 0, 1.4) * openFade : 0;
   const tgtUpperTeeth = frame.isSpeaking ? THREE.MathUtils.clamp(frame.upperTeeth ?? 0, -1, 1) : 0;
   const tgtLowerTeeth = frame.isSpeaking ? THREE.MathUtils.clamp(frame.lowerTeeth ?? 0, -1, 1) : 0;
+  const tgtUpperDepth = frame.isSpeaking ? THREE.MathUtils.clamp(frame.upperTeethDepth ?? 0, -1, 1) : 0;
+  const tgtLowerDepth = frame.isSpeaking ? THREE.MathUtils.clamp(frame.lowerTeethDepth ?? 0, -1, 1) : 0;
   const tgtTongueWidth = frame.isSpeaking ? THREE.MathUtils.clamp(frame.tongueWidth ?? 0, -1, 1) : 0;
   const tgtTongueOut = frame.isSpeaking ? THREE.MathUtils.clamp(frame.tongueOut ?? 0, -1, 1) : 0;
   const tgtTongueLift = frame.isSpeaking ? THREE.MathUtils.clamp(frame.tongueLift ?? 0, -1, 1) : 0;
@@ -322,6 +328,8 @@ export function applySpeechVisemeToMouth(
   targets.curPursed = THREE.MathUtils.damp(targets.curPursed, pursedIn, 24, safeDt);
   targets.curUpperTeeth = THREE.MathUtils.damp(targets.curUpperTeeth, tgtUpperTeeth, 24, safeDt);
   targets.curLowerTeeth = THREE.MathUtils.damp(targets.curLowerTeeth, tgtLowerTeeth, 24, safeDt);
+  targets.curUpperTeethDepth = THREE.MathUtils.damp(targets.curUpperTeethDepth, tgtUpperDepth, 24, safeDt);
+  targets.curLowerTeethDepth = THREE.MathUtils.damp(targets.curLowerTeethDepth, tgtLowerDepth, 24, safeDt);
   targets.curTongueWidth = THREE.MathUtils.damp(targets.curTongueWidth, tgtTongueWidth, 24, safeDt);
   targets.curTongueOut = THREE.MathUtils.damp(targets.curTongueOut, tgtTongueOut, 24, safeDt);
   targets.curTongueLift = THREE.MathUtils.damp(targets.curTongueLift, tgtTongueLift, 24, safeDt);
@@ -336,7 +344,7 @@ export function applySpeechVisemeToMouth(
     if (targets.curWideEe < 1e-4) targets.curWideEe = 0;
     if (targets.curSmile < 1e-4) targets.curSmile = 0;
     if (Math.abs(targets.curSnarl) < 1e-4) targets.curSnarl = 0;
-    for (const k of ['curPursed', 'curUpperTeeth', 'curLowerTeeth', 'curTongueWidth', 'curTongueOut', 'curTongueLift', 'curTongueTip'] as const) {
+    for (const k of ['curPursed', 'curUpperTeeth', 'curLowerTeeth', 'curUpperTeethDepth', 'curLowerTeethDepth', 'curTongueWidth', 'curTongueOut', 'curTongueLift', 'curTongueTip'] as const) {
       if (Math.abs(targets[k]) < 1e-4) targets[k] = 0;
     }
   }
@@ -392,7 +400,7 @@ export function applySpeechVisemeToMouth(
     targets.upperTeeth.position.set(
       targets.upperTeethRestPos.x,
       targets.upperTeethRestPos.y + upperLiftY + targets.curUpperTeeth * -dropHeight * 0.9,
-      targets.upperTeethRestPos.z + upperFwdZ
+      targets.upperTeethRestPos.z + upperFwdZ + targets.curUpperTeethDepth * dropHeight * 0.9
     );
     targets.upperTeeth.rotation.x =
       targets.upperTeethRestRotX - targets.curOpenAh * 0.04 + targets.curClose * 0.03;
@@ -415,7 +423,8 @@ export function applySpeechVisemeToMouth(
       targets.lowerTeethRestPos.z -
         targets.curOpenAh * (openTravel * 0.04) +
         targets.curRoundOo * 0.001 -
-        targets.curClose * 0.0012
+        targets.curClose * 0.0012 +
+        targets.curLowerTeethDepth * dropHeight * 0.9
     );
     targets.lowerTeeth.rotation.x =
       targets.lowerTeethRestRotX + targets.curOpenAh * 0.1 - targets.curClose * 0.04;

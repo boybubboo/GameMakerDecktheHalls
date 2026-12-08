@@ -16,6 +16,10 @@ export interface MouthShape {
   upperTeeth?: number;
   /** Lower teeth slide: -1 lowered out of sight, +1 raised */
   lowerTeeth?: number;
+  /** Upper teeth depth: -1 tucked back, +1 pushed forward */
+  upperTeethDepth?: number;
+  /** Lower teeth depth: -1 tucked back, +1 pushed forward */
+  lowerTeethDepth?: number;
   /** Tongue: -1 thin, +1 thick */
   tongueWidth?: number;
   /** Tongue: -1 pulled in, +1 poking out */
@@ -48,6 +52,8 @@ export const MOUTH_SHAPE_KEYS: MouthSliderDef[] = [
   { key: 'teeth', label: 'Part the teeth', hint: 'Opens the teeth only. The lips stay put', group: 'Teeth', min: 0, max: 1.4 },
   { key: 'upperTeeth', label: 'Upper teeth', hint: 'Slide the top teeth up to hide them, or down to show them', group: 'Teeth', min: -1, max: 1, lo: 'Hidden', hi: 'Dropped' },
   { key: 'lowerTeeth', label: 'Lower teeth', hint: 'Slide the bottom teeth down to hide them, or up to show them', group: 'Teeth', min: -1, max: 1, lo: 'Hidden', hi: 'Raised' },
+  { key: 'upperTeethDepth', label: 'Upper teeth depth', hint: 'Push the top teeth back inside the mouth or forward past the lip', group: 'Teeth', min: -1, max: 1, lo: 'Back', hi: 'Forward' },
+  { key: 'lowerTeethDepth', label: 'Lower teeth depth', hint: 'Push the bottom teeth back inside the mouth or forward past the lip', group: 'Teeth', min: -1, max: 1, lo: 'Back', hi: 'Forward' },
   { key: 'tongueWidth', label: 'Tongue thickness', hint: 'Thin to thick', group: 'Tongue', min: -1, max: 1, lo: 'Thin', hi: 'Thick' },
   { key: 'tongueOut', label: 'Tongue in or out', hint: 'Pull the tongue back or poke it out', group: 'Tongue', min: -1, max: 1, lo: 'In', hi: 'Out' },
   { key: 'tongueLift', label: 'Tongue up or down', hint: 'Raise or lower the whole tongue', group: 'Tongue', min: -1, max: 1, lo: 'Down', hi: 'Up' },
@@ -56,7 +62,7 @@ export const MOUTH_SHAPE_KEYS: MouthSliderDef[] = [
 
 export const NEUTRAL_MOUTH: MouthShape = {
   openAh: 0, roundOo: 0, wideEe: 0, close: 0, smile: 0, snarl: 0, teeth: 0,
-  pursed: 0, upperTeeth: 0, lowerTeeth: 0, tongueWidth: 0, tongueOut: 0, tongueLift: 0, tongueTip: 0,
+  pursed: 0, upperTeeth: 0, lowerTeeth: 0, upperTeethDepth: 0, lowerTeethDepth: 0, tongueWidth: 0, tongueOut: 0, tongueLift: 0, tongueTip: 0,
 };
 
 export interface Phoneme {
