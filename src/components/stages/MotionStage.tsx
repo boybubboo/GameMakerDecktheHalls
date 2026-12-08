@@ -1109,6 +1109,82 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const setAllBlocksCollapsed = (collapsed: boolean) =>
     setDraft((prev) => ({ ...prev, blocks: prev.blocks?.map((b) => ({ ...b, collapsed })) }));
 
+  const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+  const [draggingBlockId, setDraggingBlockId] = useState<string | null>(null);
+  const blockDragRef = useRef<{
+    id: string;
+    startX: number;
+    moved: boolean;
+    origTimes: Map<string, number>;
+    origStart: number;
+    minT: number;
+    maxT: number;
+    snap: ReturnType<typeof buildDisplayMap>;
+  } | null>(null);
+
+  const selectedBlock = blockSpans.find((s) => s.block.id === selectedBlockId)?.block ?? null;
+
+  const setBlockCollapsed = (blockId: string, collapsed: boolean) =>
+    setDraft((prev) => ({
+      ...prev,
+      blocks: prev.blocks?.map((b) => (b.id === blockId ? { ...b, collapsed } : b)),
+    }));
+
+  const startBlockDrag = (e: React.PointerEvent<HTMLElement>, span: (typeof blockSpans)[number]) => {
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setSelectedBlockId(span.block.id);
+    const origTimes = new Map<string, number>();
+    for (const k of draft.keyframes) if (span.block.keyIds.includes(k.id)) origTimes.set(k.id, k.time);
+    for (const tr of draft.propTracks ?? []) {
+      for (const k of tr.keys) if (span.block.keyIds.includes(k.id)) origTimes.set(k.id, k.time);
+    }
+    blockDragRef.current = {
+      id: span.block.id,
+      startX: e.clientX,
+      moved: false,
+      origTimes,
+      origStart: span.start,
+      minT: span.start,
+      maxT: span.end,
+      snap: displayMap,
+    };
+  };
+
+  const moveBlockDrag = (e: React.PointerEvent<HTMLElement>) => {
+    const st = blockDragRef.current;
+    if (!st || e.buttons !== 1) return;
+    if (!st.moved && Math.abs(e.clientX - st.startX) < 4) return;
+    if (!st.moved) {
+      st.moved = true;
+      setDraggingBlockId(st.id);
+    }
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return;
+    const dx = (e.clientX - st.startX) / rect.width;
+    const newStart = st.snap.fromDisplay(st.snap.toDisplay(st.origStart) + dx);
+    const delta = Math.max(-st.minT, Math.min(1 - st.maxT, newStart - st.origStart));
+    setDraft((prev) => ({
+      ...prev,
+      keyframes: prev.keyframes.map((k) =>
+        st.origTimes.has(k.id) ? { ...k, time: (st.origTimes.get(k.id) as number) + delta } : k
+      ),
+      propTracks: prev.propTracks?.map((tr) => ({
+        ...tr,
+        keys: tr.keys.map((k) =>
+          st.origTimes.has(k.id) ? { ...k, time: (st.origTimes.get(k.id) as number) + delta } : k
+        ),
+      })),
+    }));
+  };
+
+  const endBlockDrag = (e: React.PointerEvent<HTMLElement>) => {
+    e.stopPropagation();
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    blockDragRef.current = null;
+    setDraggingBlockId(null);
+  };
+
   const activeKeyframe = useMemo(
     () => sortedKeyframes.find((kf) => Math.abs(kf.time - playhead) < 0.018) ?? null,
     [sortedKeyframes, playhead]
@@ -6216,12 +6292,37 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 >
                   Expand all
                 </button>
+                <span className="h-3 w-px bg-slate-300 dark:bg-white/[0.12]" />
+                <button
+                  type="button"
+                  disabled={!selectedBlock || selectedBlock.collapsed}
+                  onClick={() => selectedBlock && setBlockCollapsed(selectedBlock.id, true)}
+                  title="Shrink only the selected motion"
+                  className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Collapse selected
+                </button>
+                <button
+                  type="button"
+                  disabled={!selectedBlock || !selectedBlock.collapsed}
+                  onClick={() => selectedBlock && setBlockCollapsed(selectedBlock.id, false)}
+                  title="Open only the selected motion"
+                  className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#1E3A31] hover:bg-slate-200 dark:hover:bg-[#2F4A40] disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Expand selected
+                </button>
+                {selectedBlock && (
+                  <span className="truncate text-[#D97706] dark:text-[#FBBF24]">
+                    Selected: {selectedBlock.name}
+                  </span>
+                )}
               </div>
             )}
             <div
               ref={trackRef}
               onPointerDown={(e) => {
                 e.currentTarget.setPointerCapture(e.pointerId);
+                setSelectedBlockId(null);
                 scrubFromClientX(e.clientX);
               }}
               onPointerMove={(e) => {
@@ -6293,17 +6394,26 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 .map((s) => {
                   const left = displayMap.toDisplay(s.start) * 100;
                   const right = displayMap.toDisplay(s.end) * 100;
+                  const isSel = selectedBlockId === s.block.id;
+                  const isDrag = draggingBlockId === s.block.id;
                   return (
                     <div
                       key={s.block.id}
+                      onPointerDown={(e) => startBlockDrag(e, s)}
+                      onPointerMove={moveBlockDrag}
+                      onPointerUp={endBlockDrag}
+                      onPointerCancel={endBlockDrag}
+                      title={`${s.block.name}: drag to move it along the timeline`}
                       style={{
                         left: `${left}%`,
                         width: `${Math.max(0, right - left)}%`,
                         minWidth: 72,
-                        backgroundColor: `${s.color}33`,
+                        backgroundColor: `${s.color}${isSel ? '66' : '33'}`,
                         borderColor: s.color,
                       }}
-                      className="absolute bottom-0 h-4 border-t-2 flex items-center gap-0.5 overflow-hidden pointer-events-none z-[5]"
+                      className={`absolute bottom-0 h-4 border-t-2 flex items-center gap-0.5 overflow-hidden z-[5] ${
+                        isDrag ? 'cursor-grabbing' : 'cursor-grab'
+                      } ${isSel ? 'ring-1 ring-inset ring-white/80' : ''}`}
                     >
                       <button
                         type="button"
@@ -6326,41 +6436,52 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 })}
 
               {/* Collapsed motions: one chip per group, click to open it again */}
-              {displayMap.regions.map((r) => {
-                const left = displayMap.toDisplay(r.start) * 100;
-                const right = displayMap.toDisplay(r.end) * 100;
-                const color = blockSpans.find((s) => s.block.id === r.blocks[0].id)?.color ?? '#46A074';
-                const label = r.blocks.map((b) => b.name).join(' + ');
-                return (
-                  <button
-                    key={r.blocks.map((b) => b.id).join('-')}
-                    type="button"
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={() =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        blocks: prev.blocks?.map((b) =>
-                          r.blocks.some((x) => x.id === b.id) ? { ...b, collapsed: false } : b
-                        ),
-                      }))
-                    }
-                    title={`${label} (collapsed). Click to open and edit its keyframes.`}
-                    style={{
-                      left: `${left}%`,
-                      width: `${Math.max(0, right - left)}%`,
-                      minWidth: 64,
-                      backgroundColor: `${color}55`,
-                      borderColor: color,
-                    }}
-                    className="absolute top-1 bottom-1 rounded-md border-2 flex items-center gap-1 px-1 overflow-hidden z-[12] cursor-pointer"
-                  >
-                    <ChevronRight size={11} className="shrink-0 text-slate-700 dark:text-[#E4D9BD]" />
-                    <span className="text-[10px] font-extrabold truncate text-slate-800 dark:text-[#F4EBD0]">
-                      {label}
-                    </span>
-                  </button>
-                );
-              })}
+              {blockSpans
+                .filter((s) => s.block.collapsed)
+                .map((s) => {
+                  const region = displayMap.regions.find((r) => r.blocks.some((b) => b.id === s.block.id));
+                  const n = region?.blocks.length ?? 1;
+                  const idx = Math.max(0, region?.blocks.findIndex((b) => b.id === s.block.id) ?? 0);
+                  const left = displayMap.toDisplay(s.start) * 100;
+                  const right = displayMap.toDisplay(s.end) * 100;
+                  const isSel = selectedBlockId === s.block.id;
+                  const isDrag = draggingBlockId === s.block.id;
+                  return (
+                    <div
+                      key={s.block.id}
+                      onPointerDown={(e) => startBlockDrag(e, s)}
+                      onPointerMove={moveBlockDrag}
+                      onPointerUp={endBlockDrag}
+                      onPointerCancel={endBlockDrag}
+                      title={`${s.block.name}${s.block.target ? ` · ${s.block.target}` : ''} (collapsed). Drag to move it. Click the arrow on its right end to open it.`}
+                      style={{
+                        left: `${left}%`,
+                        width: `${Math.max(0, right - left)}%`,
+                        minWidth: 64,
+                        top: `calc(4px + ${idx} * (100% - 8px) / ${n})`,
+                        height: `calc((100% - 8px) / ${n} - 1px)`,
+                        backgroundColor: `${s.color}${isSel ? '99' : '55'}`,
+                        borderColor: isSel ? '#FFFFFF' : s.color,
+                      }}
+                      className={`absolute rounded-md border-2 flex items-center overflow-hidden z-[12] select-none ${
+                        isDrag ? 'cursor-grabbing shadow-lg' : 'cursor-grab'
+                      } ${isSel ? 'ring-2 ring-[#F59E0B]' : ''}`}
+                    >
+                      <span className="flex-1 min-w-0 truncate px-1.5 text-[10px] font-extrabold text-slate-800 dark:text-[#F4EBD0]">
+                        {s.block.name}
+                      </span>
+                      <button
+                        type="button"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={() => setBlockCollapsed(s.block.id, false)}
+                        title={`Open "${s.block.name}" to edit its keyframes`}
+                        className="shrink-0 self-stretch w-5 flex items-center justify-center bg-black/25 hover:bg-black/45 text-slate-900 dark:text-[#F4EBD0] cursor-pointer"
+                      >
+                        <ChevronRight size={12} />
+                      </button>
+                    </div>
+                  );
+                })}
 
               {/* Keyframe diamonds (drag horizontally to move in time, click to jump playhead) */}
               {sortedKeyframes.map((kf, idx) => {
