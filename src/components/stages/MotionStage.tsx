@@ -759,6 +759,15 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     })
   );
   const [savedPresetId, setSavedPresetId] = useState<string | null>(null);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const savedPresetIdRef = useRef(savedPresetId);
+  savedPresetIdRef.current = savedPresetId;
+  // Each character keeps its own working timeline while you switch between them.
+  const actorDraftsRef = useRef<
+    Record<string, { draft: CustomMotionPreset; savedPresetId: string | null }>
+  >({});
+  const prevActorKeyRef = useRef<string | null>(null);
   const [playhead, setPlayhead] = useState<number>(0);
   const [cameraTrackActive, setCameraTrackActive] = useState<boolean>(false);
   const [inspectorTab, setInspectorTab] = useState<'body' | 'scene' | 'poses'>('body');
@@ -872,6 +881,27 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     setIsDirtyPose(false);
     setActiveSavedPoseId(null);
     setUnlockedJoints({});
+
+    const prevKey = prevActorKeyRef.current;
+    if (prevKey && prevKey !== activeActorKey) {
+      actorDraftsRef.current[prevKey] = {
+        draft: draftRef.current,
+        savedPresetId: savedPresetIdRef.current,
+      };
+    }
+    prevActorKeyRef.current = activeActorKey;
+
+    const stashed = actorDraftsRef.current[activeActorKey];
+    if (stashed) {
+      setDraft(stashed.draft);
+      setSavedPresetId(stashed.savedPresetId);
+      const stashedSample = sampleMotionPresetToPose(stashed.draft, 0);
+      setWorkingBones(stashedSample.bones);
+      setWorkingHipsY(stashedSample.hipsOffsetY);
+      setWorkingHandPoses(stashedSample.handPoses ? { ...stashedSample.handPoses } : {});
+      setIsPlaying(false);
+      return;
+    }
 
     const requestedSlot = store.motionRequestedSlot;
     const savedForActor = resolvedActorLibrary.customAnimations;
@@ -6271,6 +6301,12 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
           {/* Row 2: Wide Scrubber Track */}
           <div className="space-y-1">
+            <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-[#A9AE9A]">
+              <span className="px-1.5 py-0.5 rounded-md bg-[#F2B84B]/15 text-[#D97706] dark:text-[#FBBF24] font-black">
+                Timeline: {selectedActor?.label ?? 'Character'}
+              </span>
+              <span className="truncate">Only this character&apos;s motions and props show here</span>
+            </div>
             {blockSpans.length > 0 && (
               <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-[#A9AE9A]">
                 <span>
