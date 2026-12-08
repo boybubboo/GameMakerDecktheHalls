@@ -272,7 +272,8 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
   // Waveform drawing
   const waveRef = useRef<HTMLCanvasElement | null>(null);
-  const totalW = Math.max(600, Math.ceil(duration * zoom));
+  const lastWordEnd = words.reduce((m, w) => Math.max(m, w.end), 0);
+  const totalW = Math.max(600, Math.ceil(Math.max(duration, lastWordEnd + 0.5) * zoom));
   useEffect(() => {
     const c = waveRef.current;
     if (!c) return;
@@ -734,6 +735,7 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 tabIndex={0}
                 aria-label={`Word ${w.text}`}
                 onPointerDown={(e) => {
+                  if (marqueeMode) return;
                   e.stopPropagation();
                   setSelWordId(w.id);
                   setSelChipId(null);

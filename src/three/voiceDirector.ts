@@ -344,7 +344,8 @@ export function findVoicedSpans(env: Float32Array): [number, number][] {
 export function autoTimeWords(script: string, spans: [number, number][], duration: number): DialogueWord[] {
   const tokens = script.split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return [];
-  const usable: [number, number][] = spans.length ? spans : [[0, Math.max(duration, 0.5)]];
+  const fallbackLen = duration > 0.5 ? duration : tokens.length * 0.45;
+  const usable: [number, number][] = spans.length ? spans : [[0, fallbackLen]];
   const total = usable.reduce((s, [a, b]) => s + (b - a), 0);
   const weights = tokens.map((t) => t.replace(/[^a-z0-9]/gi, '').length + 2);
   const weightSum = weights.reduce((a, b) => a + b, 0);
