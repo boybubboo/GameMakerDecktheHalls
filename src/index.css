@@ -609,3 +609,18 @@ html.dark .maker-scroll::-webkit-scrollbar-thumb:hover {
 @media (prefers-reduced-motion: reduce) {
   [class*="dz-anim-"], .dz-wave-char { animation: none !important }
 }
+
+@keyframes studioPageFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.studio-page-fade {
+  animation: studioPageFade 280ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-page-fade {
+    animation: none;
+  }
+}

@@ -289,7 +289,7 @@ export function StudioShell({
         </aside>
 
         <section aria-label="World view" className="relative flex min-w-0 flex-1 flex-col gap-2">
-          <div className={`flex shrink-0 items-center justify-center gap-1.5 ${inLife || inLook || showStarter ? 'hidden' : ''}`} role="group" aria-label="Screen format">
+          <div className={`flex shrink-0 items-center justify-center gap-1.5 ${showStarter ? 'hidden' : inLife || inLook ? 'invisible' : ''}`} role="group" aria-label="Screen format" aria-hidden={inLife || inLook}>
             {!showStarter && formatButtons}
             {hasProject && (
               <button
@@ -306,7 +306,8 @@ export function StudioShell({
             )}
           </div>
 
-          <div className="relative min-h-0 flex-1">
+          <div className="relative min-h-0 flex-1 overflow-hidden rounded-3xl bg-[#0e1d18]/60">
+            <div key={`${area}-${embedMaker ? 'maker' : 'page'}`} className="studio-page-fade relative size-full">
             {embedMaker ? (
               store.characterMakerOpen ? (
                 <CharacterMakerModal
@@ -372,6 +373,7 @@ export function StudioShell({
                 </div>
               </div>
             )}
+            </div>
           </div>
         </section>
 
