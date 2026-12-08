@@ -27,6 +27,7 @@ import {
 } from '../../three/proceduralRigAnimator';
 import type { VoiceOverrideFrame } from '../../three/voiceDirector';
 import { PropTrackRig, sampleCameraTrack } from '../../three/propTracks';
+import { buildIslandMesh } from '../../three/islandScene';
 import type { CameraTrackKey, MotionEasing, PropTrack } from '../../types/motion';
 import { createWarmDrinkCupMesh } from '../../three/procedural/warmDrinkCup';
 import {
@@ -2119,6 +2120,69 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
       cancelled = true;
     };
   }, [actorTargetKey, asset?.id, asset?.category, clipMapSignature]);
+
+  // Show the world built in the World page behind the character
+  useEffect(() => {
+    if (!currentLevel) return;
+    let disposed = false;
+    let built: { group: THREE.Object3D } | null = null;
+    let sceneRef: THREE.Scene | null = null;
+    let floorWas = true;
+    let gridWas = true;
+    let ringWas = true;
+
+    const mount = (): boolean => {
+      const refs = stageRef.current;
+      if (!refs) return false;
+      try {
+        const handles = buildIslandMesh(currentLevel, customAssets, true, {
+          deferFoliage: false,
+          terrainQuality: 'balanced',
+        });
+        if (disposed) {
+          disposeObject3D(handles.group);
+          return true;
+        }
+        built = handles;
+        sceneRef = refs.scene;
+        refs.scene.add(handles.group);
+        floorWas = refs.floorMesh.visible;
+        gridWas = refs.gridHelper.visible;
+        ringWas = refs.groundRingMesh.visible;
+        refs.floorMesh.visible = false;
+        refs.gridHelper.visible = false;
+        refs.groundRingMesh.visible = false;
+      } catch (err) {
+        console.warn('[RigPreviewStage] Could not build world backdrop', err);
+      }
+      return true;
+    };
+
+    let timer: ReturnType<typeof setInterval> | null = null;
+    if (!mount()) {
+      timer = setInterval(() => {
+        if (mount() && timer) {
+          clearInterval(timer);
+          timer = null;
+        }
+      }, 250);
+    }
+
+    return () => {
+      disposed = true;
+      if (timer) clearInterval(timer);
+      if (built && sceneRef) {
+        sceneRef.remove(built.group);
+        disposeObject3D(built.group);
+      }
+      const refs = stageRef.current;
+      if (built && refs) {
+        refs.floorMesh.visible = floorWas;
+        refs.gridHelper.visible = gridWas;
+        refs.groundRingMesh.visible = ringWas;
+      }
+    };
+  }, [currentLevel, customAssets]);
 
   // 3. Zero-flicker live updates
   useEffect(() => {
