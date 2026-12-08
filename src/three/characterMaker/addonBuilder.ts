@@ -377,6 +377,45 @@ export function buildLayeredAddons(
       cone.rotation.x = -0.15;
       cone.castShadow = true;
       hg.add(brim, band, cone);
+    } else if (addons.headGear === 'witchHat') {
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.92, r * 2.02, 0.02, 24), primMat);
+      brim.position.y = -r * 0.2;
+      brim.rotation.x = -0.06;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.08, 0.048, 20), accMat);
+      band.position.y = -r * 0.15;
+      const buckleMat = new THREE.MeshStandardMaterial({ color: '#D4AF37', roughness: 0.28, metalness: 0.85 });
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.046, 0.018), buckleMat);
+      buckle.position.set(0, -r * 0.15, r * 1.06);
+      const lowerCone = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.54, r * 1.04, 0.2, 18), primMat);
+      lowerCone.position.set(0, r * 0.28, -0.015);
+      lowerCone.rotation.x = -0.12;
+      lowerCone.castShadow = true;
+      const upperTip = new THREE.Mesh(new THREE.ConeGeometry(r * 0.54, 0.22, 16), primMat);
+      upperTip.position.set(0.025, r * 0.94, -0.08);
+      upperTip.rotation.set(-0.42, 0, -0.22);
+      upperTip.castShadow = true;
+      hg.add(brim, band, buckle, lowerCone, upperTip);
+    } else if (addons.headGear === 'strawHat') {
+      const strawMat = new THREE.MeshStandardMaterial({ color: addons.headGearColor || '#DFC27D', roughness: 0.84 });
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.88, r * 1.96, 0.022, 24), strawMat);
+      brim.position.y = -r * 0.22;
+      brim.rotation.x = -0.05;
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.94, r * 1.04, 0.13, 20), strawMat);
+      crown.position.y = r * 0.05;
+      crown.castShadow = true;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.03, r * 1.05, 0.036, 20), accMat);
+      band.position.y = -r * 0.12;
+      hg.add(brim, crown, band);
+    } else if (addons.headGear === 'beret') {
+      const crown = new THREE.Mesh(new THREE.SphereGeometry(r * 1.12, 18, 12), primMat);
+      crown.scale.set(1.16, 0.42, 1.12);
+      crown.position.set(r * 0.08, -r * 0.08, -0.01);
+      crown.rotation.z = -0.22;
+      crown.castShadow = true;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.035, 6), accMat);
+      stem.position.set(r * 0.14, r * 0.12, -0.01);
+      stem.rotation.z = -0.22;
+      hg.add(crown, stem);
     } else if (addons.headGear === 'crown') {
       const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.78, r * 0.72, 0.06, 16, 1, true), accMat);
       band.material.side = THREE.DoubleSide;

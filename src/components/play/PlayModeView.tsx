@@ -709,7 +709,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
       | 'gardenPatch'
       | 'leafPile'
       | 'hugNpc'
-      | 'bowDraw';
+      | 'bowDraw'
+      | 'mountHorse'
+      | 'ridingHorse';
     label: string;
     detail?: string;
     hint?: string;
@@ -1388,6 +1390,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
   const itemByIdRef = useRef(itemById);
   itemByIdRef.current = itemById;
   const pendingConsumeRef = useRef<{ heal: number; stamina: number; magic: number }[]>([]);
+  const nearOrMountedHorseRef = useRef(false);
+  const pendingHorseAppleFeedRef = useRef(false);
 
   const chatSettings = useMemo(
     () => resolveChatDisplaySettings(currentProject?.chatSettings),
@@ -1419,6 +1423,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
   }, []);
 
   const advanceOrDismissSpeechRef = useRef<(key: string) => void>(() => {});
+  const onSpeechCompleteRef = useRef<(entityId: string) => void>(() => {});
   const entityVoiceCtxMapRef = useRef<Map<string, VoiceInferenceContext>>(new Map());
 
   const playSpeechVoiceForLine = useCallback(
@@ -1560,6 +1565,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
       } else {
         AudioEngine.stopVoice(key);
         setActiveSpeeches((prev) => prev.filter((s) => s.key !== key));
+        if (current.entityId && current.entityId !== 'hero') {
+          onSpeechCompleteRef.current(current.entityId);
+        }
       }
     },
     [appendHistory, playSpeechVoiceForLine]
@@ -1839,6 +1847,11 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
     (item: InventoryItemDef) => {
       const has = inventoryStacksRef.current.find((s) => s.itemId === item.id && s.qty > 0);
       if (!has) return;
+      if (item.id === 'orchard_apple' && nearOrMountedHorseRef.current) {
+        removeItemFromBag(item.id, 1);
+        pendingHorseAppleFeedRef.current = true;
+        return;
+      }
       removeItemFromBag(item.id, 1);
       pendingConsumeRef.current.push({
         heal: item.healAmount ?? 1,
@@ -2131,7 +2144,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
     vultureExitQueued: false,
     carResetQueued: false,
     dashQueued: false,
-    emoteType: '' as '' | 'wave' | 'dance' | 'pickFruit',
+    emoteType: '' as '' | 'wave' | 'dance' | 'pickFruit' | 'interact',
     emoteTimer: 0,
     cameraYaw:
       resolvedCamMode === 'front' || resolvedCamMode === 'heroFront' || resolvedCamMode === 'sideScroll'
@@ -4081,6 +4094,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
       let interiorCamBlend = 0;
       let canopyOcclusionBlend = 0;
       let heroInsideWalkInBuilding = false;
+      let heroInsideBuildingId: string | null = null;
       let insideBuildingCeilingY = 999;
       let insideBuildingBounds: {
         minX: number;
@@ -4456,8 +4470,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
         }
 
         const resolvedMonster = ent.monsterConfig ? resolveMonsterBlueprint(ent.monsterConfig) : null;
-        const baddieAI = ent.kind === 'baddie' ? resolveBaddieAIConfig(ent) : undefined;
-        const canFly = Boolean(quadrupedRig?.canFly || baddieRig?.isFlyer);
+        const talkBeforeFight = Boolean(
+          ent.notes?.includes('angryTalkToFight') || ent.notes?.includes('twoFacedWitch')
+        );
+        const baddieAI =
+          ent.kind === 'baddie' || talkBeforeFight ? resolveBaddieAIConfig(ent) : undefined;
+        const canFly = false;
         const keyColors = resolveBaddieHealthBarColors(
           resolvedMonster ?? undefined,
           ent.isBoss,
@@ -4470,9 +4488,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             : baseHp;
         let hpBar: EnemyHealthBar | null = null;
         if (ent.kind === 'baddie') {
-          let barHeight = ent.isBoss ? 2.68 : baddieRig?.isFlyer ? 2.15 : 1.92;
+          let barHeight = ent.isBoss ? 2.68 : 1.92;
           if (quadrupedRig) {
-            barHeight = Math.max(1.85, quadrupedRig.topHeight + (quadrupedRig.canFly ? 1.4 : 0.45));
+            barHeight = Math.max(1.85, quadrupedRig.topHeight + 0.45);
           } else if (!baddieRig) {
             _scratchBox3.setFromObject(mesh);
             const modelH = _scratchBox3.max.y - wy;
@@ -4488,11 +4506,10 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             keyColors.borderHex
           );
           redrawEnemyHealthBar(hpBar, maxHp, maxHp, 1);
-          const initFlyY = canFly && baddieAI ? baddieAI.flightAltitude : 0;
-          if (initFlyY > 0) {
-            mesh.position.y += initFlyY;
+          hpBar.group.position.set(wx, Math.max(-1, wy) + barHeight, wz);
+          if (talkBeforeFight) {
+            hpBar.group.visible = false;
           }
-          hpBar.group.position.set(wx, Math.max(-1, wy) + initFlyY + barHeight, wz);
           scene.add(hpBar.group);
         }
 
@@ -4737,6 +4754,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           postAirHoverTimer: 0,
           groundedHoldTimer: 0,
           mustLandBeforeAttack: false,
+          talkBeforeFight,
+          hostileTriggered: false,
           logicAnimName: null,
           logicAnimTimer: 0,
           logicAnimDuration: 1,
@@ -4747,6 +4766,46 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
       }
 
       activeRuntimeEntities = runtimeEntities;
+
+      onSpeechCompleteRef.current = (entityId: string) => {
+        const targetRt = runtimeEntities.find((r) => r.id === entityId);
+        if (!targetRt || !targetRt.alive || !targetRt.talkBeforeFight || targetRt.hostileTriggered) {
+          return;
+        }
+        targetRt.hostileTriggered = true;
+        targetRt.kind = 'baddie';
+        targetRt.aiState = 'chase';
+        targetRt.behaviorChaseOrdered = true;
+        targetRt.attackCooldown = 0.65;
+        targetRt.aggroShouted = true;
+        if (!targetRt.baddieAI) {
+          targetRt.baddieAI = resolveBaddieAIConfig({
+            name: targetRt.name,
+            brain: targetRt.brain || 'Chaser',
+            isBoss: targetRt.isBoss,
+          });
+        }
+        if (!targetRt.hpBar) {
+          const bar = createEnemyHealthBar(
+            targetRt.maxHealth,
+            targetRt.isBoss,
+            Math.max(1.9, targetRt.headHeight + 0.25),
+            targetRt.keyFillColor,
+            targetRt.keyBorderColor
+          );
+          redrawEnemyHealthBar(bar, targetRt.health, targetRt.maxHealth, 1);
+          bar.group.position.set(targetRt.x, targetRt.mesh.position.y + bar.heightOffset, targetRt.z);
+          scene.add(bar.group);
+          targetRt.hpBar = bar;
+        }
+        targetRt.hpBar.group.visible = true;
+        AudioEngine.playSound('hit');
+        showToast(
+          targetRt.name.toLowerCase().includes('witch')
+            ? `${targetRt.name} drops her sweet act and attacks!`
+            : `${targetRt.name} has had enough talking and attacks!`
+        );
+      };
 
       // Collect tactile interactive props (chopping logs, levers, ropes, beds, earth mounds, garden patches, leaf piles)
       type InteractivePropKind =
@@ -7452,6 +7511,15 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
         heroVelY = 0;
         showToast('Refreshed and ready to explore!');
       };
+      let mountedHorseId: string | null = null;
+      let mountedHorseSpeed = 0;
+      let mountedHorseGallop = false;
+      let mountedHorseSteerVis = 0;
+      let horseHopVelY = 0;
+      let horseHopOffsetY = 0;
+      let horseSlopeWarnAt = -10;
+      let horseWaterWarnAt = -10;
+      let lastMountedDoubleTap = false;
       let preRockCamMode: CameraMode | null = null;
       let preRockCamYaw: number | null = null;
       let preRockCamDist: number | null = null;
@@ -8139,7 +8207,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             const curWeathering = sampleTerrainWeathering(activeLevel.terrain, heroX, heroZ);
             const curFloorForEval = sampleLevelHeight(activeLevel, heroX, heroZ);
             const curWaterDepth = env === 'openWorld' ? IslandTerrain.waterLevel - curFloorForEval : 0;
-            const curInCave = isInsideAnyCave(activeLevel.terrain, heroX, heroZ);
+            const curInCave = isInsideAnyCave(activeLevel.terrain, heroX, heroZ, heroY);
             heroEnvEval = evaluateHeroEnvironmentModifiers(
               heroProfile,
               activeLevel,
@@ -8615,6 +8683,186 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           let isRunning = false;
           let moveX = 0;
           let moveZ = 0;
+          let waterDepth = 0;
+          const waterSurfaceY = IslandTerrain.waterLevel;
+          const useHeld =
+            inp.keys.has('KeyE') ||
+            inp.keys.has('AltLeft') ||
+            inp.keys.has('AltRight') ||
+            inp.interactPointerDown;
+          let moving = false;
+          let actualHorizSpeed = 0;
+          let locoVelocityRatio = 1;
+
+          const mountedHorseRt = mountedHorseId
+            ? runtimeEntities.find(
+                (r) => r.id === mountedHorseId && r.alive && Boolean(r.mesh.userData?.freePastureHorse)
+              ) ?? null
+            : null;
+          if (mountedHorseId && !mountedHorseRt) {
+            mountedHorseId = null;
+            mountedHorseSpeed = 0;
+            mountedHorseGallop = false;
+          }
+
+          const isInsideWalkInFootprint = (wx: number, wz: number): boolean => {
+            for (let i = 0; i < runtimeEntities.length; i++) {
+              const br = runtimeEntities[i];
+              if (!br.alive || !br.mesh.userData?.walkInBuilding || !br.mesh.userData?.walkInSpec) {
+                continue;
+              }
+              const spec = br.mesh.userData.walkInSpec as WalkInBuildingSpec;
+              const yb = br.mesh.rotation.y;
+              const cb = Math.cos(yb);
+              const sb = Math.sin(yb);
+              const dx = wx - br.x;
+              const dz = wz - br.z;
+              const lx = dx * cb - dz * sb;
+              const lz = dx * sb + dz * cb;
+              if (Math.abs(lx) <= spec.halfW + 0.38 && Math.abs(lz) <= spec.halfD + 0.38) {
+                return true;
+              }
+            }
+            return false;
+          };
+
+          const getEntityInteriorKey = (
+            ex: number,
+            ez: number,
+            ey: number
+          ): string | null => {
+            if (env === 'openWorld' && activeLevel.terrain) {
+              const cb = sampleCaveBoundsAt(activeLevel.terrain, ex, ez, ey);
+              if (cb.inside) {
+                return `cave:${cb.caveId || (cb.isMainMountainCave ? 'mainMountainCave' : 'grotto')}`;
+              }
+            }
+            for (let i = 0; i < runtimeEntities.length; i++) {
+              const br = runtimeEntities[i];
+              if (!br.alive || br.kind !== 'building' || !br.mesh.userData?.walkInBuilding || !br.mesh.userData?.walkInSpec) {
+                continue;
+              }
+              const spec = br.mesh.userData.walkInSpec as WalkInBuildingSpec;
+              const yb = br.mesh.rotation.y;
+              const cb = Math.cos(yb);
+              const sb = Math.sin(yb);
+              const dx = ex - br.x;
+              const dz = ez - br.z;
+              const lx = dx * cb - dz * sb;
+              const lz = dx * sb + dz * cb;
+
+              const insideFootprint =
+                Math.abs(lx) <= spec.halfW - 0.05 && Math.abs(lz) <= spec.halfD - 0.05;
+              const inDoor =
+                Boolean(br.opened) &&
+                Math.abs(lx) <= spec.doorHalfW + 0.65 &&
+                lz >= spec.halfD - 0.6 &&
+                lz <= spec.halfD + 1.4;
+
+              if (insideFootprint || inDoor) {
+                const scY = Math.max(0.65, br.mesh.scale.y || 1);
+                const bFloorY = br.mesh.position.y + spec.floorOffset;
+                const bCeilY = bFloorY + (spec.wallHeight / scY) * 0.95 * scY;
+                if (ey >= bFloorY - 0.8 && ey <= bCeilY + 0.6) {
+                  return `building:${br.id}`;
+                }
+              }
+            }
+            return null;
+          };
+
+          const sampleHorseGroundY = (hx: number, hz: number, refY: number): number => {
+            let y = sampleGroundOrFrozenIceY(hx, hz, refY);
+            if (playerBuilder) {
+              const pbY = playerBuilder.sampleSurfaceY(hx, hz, refY);
+              if (pbY !== null && pbY > y) y = pbY;
+            }
+            for (let bi = 0; bi < buildingBlockEntries.length; bi++) {
+              const b = buildingBlockEntries[bi];
+              const surfY = sampleBuildingSurfaceY(
+                b.entData,
+                b.bx,
+                b.bz,
+                b.baseY,
+                hx,
+                hz,
+                refY,
+                openedDoorIds.has(b.entData.id)
+              );
+              if (surfY !== null && surfY > y) y = surfY;
+            }
+            return y;
+          };
+
+          const evaluateHorseStep = (
+            tx: number,
+            tz: number,
+            fromX: number,
+            fromZ: number,
+            fromY: number,
+            dirX: number,
+            dirZ: number,
+            maxShallowWater = 0.72
+          ): {
+            ok: boolean;
+            reason: 'ok' | 'slope' | 'water' | 'obstacle';
+            x: number;
+            z: number;
+            groundY: number;
+            waterDepth: number;
+          } => {
+            const prevActorY = collisionCtx.actorY;
+            collisionCtx.actorY = fromY;
+            const [rx, rz] = resolveHorizontalCollision(
+              activeLevel,
+              tx,
+              tz,
+              0.72,
+              true,
+              collisionCtx
+            );
+            collisionCtx.actorY = prevActorY;
+            if (isInsideWalkInFootprint(rx, rz)) {
+              return { ok: false, reason: 'obstacle', x: fromX, z: fromZ, groundY: fromY, waterDepth: 0 };
+            }
+            const gy = sampleHorseGroundY(rx, rz, fromY);
+            const fromGroundY = sampleHorseGroundY(fromX, fromZ, fromY);
+            const inCave = env === 'openWorld' && isInsideAnyCave(activeLevel.terrain, rx, rz, fromY);
+            const onIce =
+              isWinterIceActive &&
+              sampleFrozenWaterIceSurfaceY(activeLevel, rx, rz, Math.max(0.25, snowAccum.coverage), true) !== null &&
+              gy <= IslandTerrain.waterLevel + 0.25;
+            const wDepth =
+              env === 'openWorld' && !inCave && !onIce ? IslandTerrain.waterLevel - gy : 0;
+            if (wDepth > maxShallowWater) {
+              return { ok: false, reason: 'water', x: rx, z: rz, groundY: gy, waterDepth: wDepth };
+            }
+
+            // Realistic terrain slope check: allow gentle hills, block steep mountains/cliffs
+            const stepLen = Math.hypot(rx - fromX, rz - fromZ);
+            const stepUpSlope = stepLen > 0.025 ? (gy - fromGroundY) / stepLen : 0;
+            const dLen = Math.hypot(dirX, dirZ) || 1;
+            const ndx = dirX / dLen;
+            const ndz = dirZ / dLen;
+            const probeX = rx + ndx * 0.85;
+            const probeZ = rz + ndz * 0.85;
+            const probeY = sampleHorseGroundY(probeX, probeZ, gy);
+            const aheadUpSlope = (probeY - gy) / 0.85;
+            const aheadDownSlope = (gy - probeY) / 0.85;
+            const gx = (sampleHorseGroundY(rx + 0.65, rz, gy) - sampleHorseGroundY(rx - 0.65, rz, gy)) / 1.3;
+            const gz = (sampleHorseGroundY(rx, rz + 0.65, gy) - sampleHorseGroundY(rx, rz - 0.65, gy)) / 1.3;
+            const gradSlope = Math.hypot(gx, gz);
+            if (
+              stepUpSlope > 0.56 ||
+              aheadUpSlope > 0.54 ||
+              aheadDownSlope > 0.74 ||
+              (gradSlope > 0.66 && gy > fromGroundY + 0.025)
+            ) {
+              return { ok: false, reason: 'slope', x: rx, z: rz, groundY: gy, waterDepth: wDepth };
+            }
+
+            return { ok: true, reason: 'ok', x: rx, z: rz, groundY: gy, waterDepth: wDepth };
+          };
 
           if (isDriving && carRig) {
             const cfgNow = drivingCfgRef.current;
@@ -8934,6 +9182,349 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             isSwimming = false;
             heroRoot.position.set(heroX, heroY, heroZ);
             heroRoot.rotation.y = heroYaw;
+          } else if (mountedHorseRt) {
+            isSitting = false;
+            isWarmingHearth = false;
+            isSleeping = false;
+            isClimbing = false;
+            isGliding = false;
+            isSwimming = false;
+            isClimbingStairs = false;
+            airJumpPresses = 0;
+            secondJumpHoldTime = 0;
+
+            moveX = inp.joyX;
+            moveZ = inp.joyY;
+            if (env !== 'sideScroller') {
+              if (inp.keys.has('KeyW') || inp.keys.has('ArrowUp')) moveZ -= 1;
+            }
+            if (inp.keys.has('KeyS') || inp.keys.has('ArrowDown')) moveZ += 1;
+            if (inp.keys.has('KeyA') || inp.keys.has('ArrowLeft')) moveX -= 1;
+            if (inp.keys.has('KeyD') || inp.keys.has('ArrowRight')) moveX += 1;
+            mag = Math.hypot(moveX, moveZ);
+
+            const horseLockMove =
+              Boolean(playerBuilder?.isActive()) ||
+              Boolean(worldBuilder?.isActive() && !worldBuilder.isWalkMode()) ||
+              cutawayHeroLockRef.current ||
+              heroKnockdownPhase !== 'none';
+
+            let steerInput = -inp.joyX;
+            if (inp.keys.has('KeyA') || inp.keys.has('ArrowLeft')) steerInput += 1;
+            if (inp.keys.has('KeyD') || inp.keys.has('ArrowRight')) steerInput -= 1;
+            steerInput = horseLockMove ? 0 : THREE.MathUtils.clamp(steerInput, -1, 1);
+
+            const forwardHeld =
+              !horseLockMove &&
+              (inp.keys.has('KeyW') || inp.keys.has('ArrowUp') || -inp.joyY > 0.2);
+            const backHeld =
+              !horseLockMove &&
+              (inp.keys.has('KeyS') || inp.keys.has('ArrowDown') || inp.joyY > 0.25);
+            const doubleTapFwdNow =
+              forwardHeld &&
+              inp.doubleTapRunActive &&
+              (inp.keys.has('KeyW') || inp.keys.has('ArrowUp'));
+
+            if (!forwardHeld) {
+              mountedHorseGallop = false;
+              lastMountedDoubleTap = false;
+            } else {
+              const wantsGallopStart =
+                (doubleTapFwdNow && !lastMountedDoubleTap) || (-inp.joyY > 0.88 && !mountedHorseGallop);
+              if (wantsGallopStart) {
+                mountedHorseGallop = true;
+                AudioEngine.playSound('hoof');
+                spawnCombatSparks(
+                  mountedHorseRt.x,
+                  heroY - 0.55,
+                  mountedHorseRt.z,
+                  '#D6B37C',
+                  6,
+                  4.5
+                );
+              } else if (doubleTapFwdNow) {
+                mountedHorseGallop = true;
+              }
+              lastMountedDoubleTap = doubleTapFwdNow;
+            }
+
+            mountedHorseRt.horseMode = 'ridden';
+            let hYaw = mountedHorseRt.horseYaw ?? mountedHorseRt.mesh.rotation.y ?? heroYaw;
+            const turnRate = mountedHorseGallop
+              ? 1.85
+              : Math.abs(mountedHorseSpeed) > 0.8
+              ? 2.45
+              : 2.75;
+            hYaw += steerInput * turnRate * dt;
+            while (hYaw > Math.PI) hYaw -= Math.PI * 2;
+            while (hYaw < -Math.PI) hYaw += Math.PI * 2;
+            mountedHorseRt.horseYaw = hYaw;
+            mountedHorseSteerVis = THREE.MathUtils.damp(mountedHorseSteerVis, steerInput, 10, dt);
+
+            if (camModeNow === 'firstPerson') {
+              inp.cameraYaw = Math.atan2(-Math.sin(hYaw), -Math.cos(hYaw));
+            } else if ((camModeNow === 'front' || camModeNow === 'heroFront') && !draggingCam && forwardHeld) {
+              const wrappedOffset = Math.atan2(
+                Math.sin(inp.lookYawOffset),
+                Math.cos(inp.lookYawOffset)
+              );
+              inp.lookYawOffset = THREE.MathUtils.damp(wrappedOffset, 0, 7.0, dt);
+            }
+
+            const pepMult = (mountedHorseRt.horsePepTimer ?? 0) > 0 ? 1.13 : 1.0;
+            const targetSpd = forwardHeld
+              ? (mountedHorseGallop ? 11.8 : 5.4) * pepMult * heroSpeedMult
+              : backHeld
+              ? -2.4 * heroSpeedMult
+              : 0;
+            const spdAccel = forwardHeld ? (mountedHorseGallop ? 6.8 : 8.5) : 10.5;
+            mountedHorseSpeed = THREE.MathUtils.damp(mountedHorseSpeed, targetSpd, spdAccel, dt);
+            mountedHorseRt.horseSpeed = mountedHorseSpeed;
+            mountedHorseRt.horseGallopBlend = THREE.MathUtils.damp(
+              mountedHorseRt.horseGallopBlend ?? 0,
+              mountedHorseGallop && Math.abs(mountedHorseSpeed) > 6.2 ? 1 : 0,
+              8,
+              dt
+            );
+
+            // Fence / obstacle hop on Spacebar while riding
+            if (inp.jumpQueued) {
+              inp.jumpQueued = false;
+              inp.jumpPressQueuedCount = 0;
+              if (!horseLockMove && horseHopOffsetY <= 0.025) {
+                horseHopVelY = 7.3;
+                AudioEngine.playSound('hoof');
+                AudioEngine.playSound('whoosh');
+              }
+            }
+            if (horseHopVelY !== 0 || horseHopOffsetY > 0) {
+              horseHopOffsetY += horseHopVelY * dt;
+              horseHopVelY -= 21.5 * dt;
+              if (horseHopOffsetY <= 0) {
+                horseHopOffsetY = 0;
+                horseHopVelY = 0;
+                AudioEngine.playSound('hoof');
+              }
+            }
+
+            const hFwdX = Math.sin(hYaw);
+            const hFwdZ = Math.cos(hYaw);
+            const curGroundY = sampleHorseGroundY(
+              mountedHorseRt.x,
+              mountedHorseRt.z,
+              mountedHorseRt.mesh.position.y
+            );
+            let horseWaterDepthNow = 0;
+            if (Math.abs(mountedHorseSpeed) > 0.04) {
+              const stepDist = mountedHorseSpeed * dt;
+              const stepDirX = hFwdX * (stepDist >= 0 ? 1 : -1);
+              const stepDirZ = hFwdZ * (stepDist >= 0 ? 1 : -1);
+              const candX = mountedHorseRt.x + hFwdX * stepDist;
+              const candZ = mountedHorseRt.z + hFwdZ * stepDist;
+              const resPrimary = evaluateHorseStep(
+                candX,
+                candZ,
+                mountedHorseRt.x,
+                mountedHorseRt.z,
+                curGroundY,
+                stepDirX,
+                stepDirZ,
+                0.72
+              );
+              if (resPrimary.ok) {
+                mountedHorseRt.x = resPrimary.x;
+                mountedHorseRt.z = resPrimary.z;
+                horseWaterDepthNow = resPrimary.waterDepth;
+              } else {
+                // Attempt clean slide along terrain contour (X-only, Z-only, or tangent along hillside/shore)
+                const gxS =
+                  (sampleHorseGroundY(mountedHorseRt.x + 0.65, mountedHorseRt.z, curGroundY) -
+                    sampleHorseGroundY(mountedHorseRt.x - 0.65, mountedHorseRt.z, curGroundY)) /
+                  1.3;
+                const gzS =
+                  (sampleHorseGroundY(mountedHorseRt.x, mountedHorseRt.z + 0.65, curGroundY) -
+                    sampleHorseGroundY(mountedHorseRt.x, mountedHorseRt.z - 0.65, curGroundY)) /
+                  1.3;
+                const tanSign = hFwdX * -gzS + hFwdZ * gxS >= 0 ? 1 : -1;
+                const tanLen = Math.hypot(gxS, gzS) || 1;
+                const tanX = (-gzS / tanLen) * tanSign;
+                const tanZ = (gxS / tanLen) * tanSign;
+                const resSlideA = evaluateHorseStep(
+                  candX,
+                  mountedHorseRt.z,
+                  mountedHorseRt.x,
+                  mountedHorseRt.z,
+                  curGroundY,
+                  Math.sign(candX - mountedHorseRt.x) || stepDirX,
+                  0,
+                  0.72
+                );
+                const resSlideB = evaluateHorseStep(
+                  mountedHorseRt.x,
+                  candZ,
+                  mountedHorseRt.x,
+                  mountedHorseRt.z,
+                  curGroundY,
+                  0,
+                  Math.sign(candZ - mountedHorseRt.z) || stepDirZ,
+                  0.72
+                );
+                const resTan = evaluateHorseStep(
+                  mountedHorseRt.x + tanX * Math.abs(stepDist) * 0.72,
+                  mountedHorseRt.z + tanZ * Math.abs(stepDist) * 0.72,
+                  mountedHorseRt.x,
+                  mountedHorseRt.z,
+                  curGroundY,
+                  tanX,
+                  tanZ,
+                  0.72
+                );
+                const chosen = resSlideA.ok
+                  ? resSlideA
+                  : resSlideB.ok
+                  ? resSlideB
+                  : resTan.ok
+                  ? resTan
+                  : null;
+                if (chosen) {
+                  mountedHorseRt.x = chosen.x;
+                  mountedHorseRt.z = chosen.z;
+                  horseWaterDepthNow = chosen.waterDepth;
+                  mountedHorseSpeed *= 0.92;
+                } else {
+                  mountedHorseSpeed = 0;
+                  mountedHorseRt.horseSpeed = 0;
+                  mountedHorseGallop = false;
+                  if (resPrimary.reason === 'slope' && gameElapsed - horseSlopeWarnAt > 3.5) {
+                    horseSlopeWarnAt = gameElapsed;
+                    showToast('Too steep for your horse to climb!');
+                  } else if (resPrimary.reason === 'water' && gameElapsed - horseWaterWarnAt > 3.5) {
+                    horseWaterWarnAt = gameElapsed;
+                    showToast('Water is too deep for your horse here — shallow streams are fine!');
+                  }
+                }
+              }
+            } else {
+              const stayCheck = evaluateHorseStep(
+                mountedHorseRt.x,
+                mountedHorseRt.z,
+                mountedHorseRt.x,
+                mountedHorseRt.z,
+                curGroundY,
+                hFwdX,
+                hFwdZ,
+                0.72
+              );
+              horseWaterDepthNow = stayCheck.waterDepth;
+            }
+
+            floorY = sampleHorseGroundY(mountedHorseRt.x, mountedHorseRt.z, curGroundY);
+            if (horseWaterDepthNow > 0.12 && mountedHorseSpeed > 0.4) {
+              mountedHorseSpeed = Math.min(mountedHorseSpeed, (mountedHorseGallop ? 8.6 : 4.5));
+            }
+
+            // Sample front/back/left/right ground for smooth hill pitch & roll
+            const hF = sampleHorseGroundY(
+              mountedHorseRt.x + hFwdX * 0.68,
+              mountedHorseRt.z + hFwdZ * 0.68,
+              floorY
+            );
+            const hB = sampleHorseGroundY(
+              mountedHorseRt.x - hFwdX * 0.68,
+              mountedHorseRt.z - hFwdZ * 0.68,
+              floorY
+            );
+            const hL = sampleHorseGroundY(
+              mountedHorseRt.x + hFwdZ * 0.36,
+              mountedHorseRt.z - hFwdX * 0.36,
+              floorY
+            );
+            const hR = sampleHorseGroundY(
+              mountedHorseRt.x - hFwdZ * 0.36,
+              mountedHorseRt.z + hFwdX * 0.36,
+              floorY
+            );
+            const targetHorsePitch = THREE.MathUtils.clamp(Math.atan2(hB - hF, 1.36), -0.44, 0.44);
+            const targetHorseRoll =
+              THREE.MathUtils.clamp(Math.atan2(hL - hR, 0.72), -0.22, 0.22) -
+              mountedHorseSteerVis * (mountedHorseGallop ? 0.14 : 0.05);
+            mountedHorseRt.horsePitch = THREE.MathUtils.damp(
+              mountedHorseRt.horsePitch ?? 0,
+              targetHorsePitch,
+              10,
+              dt
+            );
+            mountedHorseRt.horseRoll = THREE.MathUtils.damp(
+              mountedHorseRt.horseRoll ?? 0,
+              targetHorseRoll,
+              10,
+              dt
+            );
+
+            const absSpd = Math.abs(mountedHorseSpeed);
+            if (absSpd > 0.25) {
+              const rate = mountedHorseGallop ? 11.4 : 6.4;
+              const spdFactor = THREE.MathUtils.clamp(absSpd / (mountedHorseGallop ? 10.5 : 5.0), 0.45, 1.35);
+              mountedHorseRt.walkPhase += dt * rate * spdFactor;
+              mountedHorseRt.horseHoofAccum = (mountedHorseRt.horseHoofAccum ?? 0) + dt * rate * spdFactor;
+              const beatInterval = mountedHorseGallop ? Math.PI * 0.72 : Math.PI;
+              if (mountedHorseRt.horseHoofAccum >= beatInterval && horseHopOffsetY <= 0.05) {
+                mountedHorseRt.horseHoofAccum -= beatInterval;
+                if (horseWaterDepthNow > 0.14) {
+                  AudioEngine.playSound('splash');
+                  spawnCombatSparks(
+                    mountedHorseRt.x - hFwdX * 0.35,
+                    IslandTerrain.waterLevel + 0.08,
+                    mountedHorseRt.z - hFwdZ * 0.35,
+                    '#BAE6FD',
+                    4,
+                    3.2
+                  );
+                } else {
+                  AudioEngine.playSound('hoof');
+                  if (mountedHorseGallop) {
+                    spawnCombatSparks(
+                      mountedHorseRt.x - hFwdX * 0.45,
+                      floorY + 0.12,
+                      mountedHorseRt.z - hFwdZ * 0.45,
+                      '#D6B37C',
+                      2,
+                      2.4
+                    );
+                  }
+                }
+              }
+            }
+
+            const saddleBob =
+              absSpd > 0.35
+                ? Math.sin(mountedHorseRt.walkPhase * (mountedHorseGallop ? 1 : 2)) *
+                  (mountedHorseGallop ? 0.082 : 0.032)
+                : 0;
+            heroX = mountedHorseRt.x;
+            heroZ = mountedHorseRt.z;
+            heroYaw = hYaw;
+            heroY = floorY + horseHopOffsetY + 0.79 + saddleBob;
+            heroVelY = 0;
+            airborneTimer = 0;
+            jumpsUsed = 0;
+            isRunning = mountedHorseGallop && absSpd > 6.2;
+            moving = absSpd > 0.25;
+            isHeroMovingNow = moving;
+            actualHorizSpeed = absSpd;
+            locoVelocityRatio = THREE.MathUtils.clamp(absSpd / 5.4, 0.35, 1.85);
+            stamina = Math.min(
+              maxStamina,
+              stamina + dt * ((mountedHorseRt.horsePepTimer ?? 0) > 0 ? 30 : 20) * staminaRegenMult
+            );
+            mountedHorseRt.mesh.position.set(
+              mountedHorseRt.x,
+              floorY + horseHopOffsetY + Math.max(0, saddleBob * 0.45),
+              mountedHorseRt.z
+            );
+            mountedHorseRt.mesh.rotation.y = hYaw;
+            heroRoot.position.set(heroX, heroY, heroZ);
+            heroRoot.rotation.y = heroYaw;
           } else {
           // Movement input (or Bird's-Eye camera pan while laying out village)
           moveX = inp.joyX;
@@ -9065,11 +9656,6 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             }
           }
 
-          const useHeld =
-            inp.keys.has('KeyE') ||
-            inp.keys.has('AltLeft') ||
-            inp.keys.has('AltRight') ||
-            inp.interactPointerDown;
           if (!useHeld && !inp.interactQueued) {
             interactConsumedLock = false;
           }
@@ -9077,6 +9663,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           const holdingGrappleEquipped =
             heldDefNow?.toolKind === 'grapplingHook' &&
             !isDriving &&
+            !mountedHorseRt &&
             !isSitting &&
             !isSleeping &&
             !isWarmingHearth &&
@@ -9136,6 +9723,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
 
           const canRaiseShieldNow =
             !isDriving &&
+            !mountedHorseRt &&
             !isGliding &&
             !isSwimming &&
             !isSitting &&
@@ -9340,7 +9928,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               climbingTree.hasFruit &&
               (climbingTree.fruitCount ?? 0) > 0
           );
-          const climbPromptKey = isClimbing
+          const climbPromptKey = mountedHorseRt
+            ? ''
+            : isClimbing
             ? `active:${climbingFruitTreeNow ? 'fruitTree' : climbKind}`
             : climbCandidate
             ? `near:${climbCandidate.label}`
@@ -9422,10 +10012,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             climbLatchHoldTimer = 0;
           }
 
-          const waterSurfaceY = IslandTerrain.waterLevel;
           const heroInAnyCave =
             env === 'openWorld' && isInsideAnyCave(activeLevel.terrain, heroX, heroZ, heroY);
-          let waterDepth = env === 'openWorld' && !heroInAnyCave ? waterSurfaceY - floorY : 0;
+          waterDepth = env === 'openWorld' && !heroInAnyCave ? waterSurfaceY - floorY : 0;
           if (isSleeping) {
             heroX = sleepBedX;
             heroY = sleepBedY;
@@ -10449,22 +11038,23 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             isGliding = false;
           }
 
-          const moving =
+          moving =
             !isSitting &&
             !isWarmingHearth &&
             !isSleeping &&
             !isClimbing &&
             !isGliding &&
-            (camModeNow === 'firstPerson' || camModeNow === 'front'
-              ? Math.abs(moveZ) > 0.08
-              : mag > 0.08) &&
-            canWalk;
+            (mountedHorseRt
+              ? Math.abs(mountedHorseSpeed) > 0.25
+              : (camModeNow === 'firstPerson' || camModeNow === 'front'
+                  ? Math.abs(moveZ) > 0.08
+                  : mag > 0.08) && canWalk);
           isHeroMovingNow = moving;
-          const actualHorizSpeed =
+          actualHorizSpeed =
             simDt > 0.0001 ? Math.hypot(heroX - prevHeroX, heroZ - prevHeroZ) / simDt : 0;
           const heroTotalScale = Math.max(0.45, activeProject.heroModelScale ?? 1);
           const nominalRefSpeed = (isRunning ? 7.4 : 3.6) * heroTotalScale;
-          const locoVelocityRatio = moving
+          locoVelocityRatio = moving
             ? THREE.MathUtils.clamp(actualHorizSpeed / Math.max(0.5, nominalRefSpeed), 0.35, 1.85)
             : 1;
 
@@ -10476,7 +11066,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             walkPhase += dt * (isRunning ? 8.8 : 5.4) * locoVelocityRatio;
           }
 
-          if (!isSitting && !isWarmingHearth && !isSleeping && !isClimbing) {
+          if (!isSitting && !isWarmingHearth && !isSleeping && !isClimbing && !mountedHorseRt) {
           if (isSwimming) {
             const waveBob =
               Math.sin(bobPhase) * 0.032 +
@@ -10681,16 +11271,22 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           }
           }
 
+          } // end on-foot movement branch
+
+          if (!isDriving) {
           // Water ripple ring when wading or swimming in openWorld water (never below solid cavern roofs)
           waterDepth = env === 'openWorld' && !isInsideAnyCave(activeLevel.terrain, heroX, heroZ, heroY) ? waterSurfaceY - floorY : 0;
-          const inAnyWater = env === 'openWorld' && waterDepth > 0.14 && heroY <= waterSurfaceY + 0.15;
+          const horseInShallowWater = Boolean(mountedHorseRt && env === 'openWorld' && waterDepth > 0.14);
+          const inAnyWater =
+            horseInShallowWater ||
+            (env === 'openWorld' && waterDepth > 0.14 && heroY <= waterSurfaceY + 0.15);
           if (inAnyWater) {
             waterRipple.visible = true;
             swimRipplePhase = (swimRipplePhase + dt * (isSwimming && moving ? 1.45 : 0.85)) % 1;
-            const rScale = 0.75 + swimRipplePhase * (isSwimming ? 1.55 : 0.9);
+            const rScale = (horseInShallowWater ? 1.05 : 0.75) + swimRipplePhase * (isSwimming || mountedHorseGallop ? 1.55 : 0.9);
             waterRipple.position.set(heroX, waterSurfaceY + 0.04, heroZ);
             waterRipple.scale.setScalar(rScale);
-            waterRippleMat.opacity = (1 - swimRipplePhase) * (isSwimming ? 0.62 : 0.36);
+            waterRippleMat.opacity = (1 - swimRipplePhase) * (isSwimming || mountedHorseGallop ? 0.62 : 0.36);
             rippleStepTimer += dt;
             if (rippleStepTimer >= (moving ? 0.095 : 0.28)) {
               rippleStepTimer = 0;
@@ -10765,6 +11361,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
 
           // Real-time 2-bone Foot-Planting IK, slope alignment, turn banking & breathing layer
           const ikGroundedNow =
+            !mountedHorseRt &&
             !isSwimming &&
             !isSitting &&
             !isWarmingHearth &&
@@ -10852,8 +11449,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           const activeHeroEquipment: HeroEquipmentHandles | null = heroRig ?? heroCustomEquipment;
           if (activeHeroEquipment) {
             syncHeroEquipmentVisuals(activeHeroEquipment, {
-              heldDef: heldDefNow,
-              offhandDef: activeOffhandDefNow,
+              heldDef: mountedHorseRt ? null : heldDefNow,
+              offhandDef: mountedHorseRt ? null : activeOffhandDefNow,
               headDef: headDefNow,
               bodyDef: bodyDefNow,
               accDef: accDefNow,
@@ -10862,6 +11459,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               isFishingActive: fishingState.phase !== 'idle',
               isGliding,
               isBlocking: isShieldBlockingNow,
+              isRiding: Boolean(mountedHorseRt),
               customAssets: activeAssets,
               visualStyle: activeLevel.visualStyle ?? 'painterlyPBR',
             });
@@ -11529,6 +12127,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
 
           if (heroCustom) {
             const isTrulyAirborne =
+              !mountedHorseRt &&
               !isSwimming &&
               !isSitting &&
               !isWarmingHearth &&
@@ -11570,14 +12169,15 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               worldInteract?.carriedRock?.kind === 'boulder' ||
               Boolean(worldInteract?.isPushingStone) ||
               Boolean(heroLogicResolved && BOTH_HANDS_HELD_SLOTS.has(heroLogicResolved.slot));
-            const heroHeldHand: HeldHandKind =
-              heroRightBusy && heroLeftBusy
-                ? 'both'
-                : heroRightBusy
-                ? 'right'
-                : heroLeftBusy
-                ? 'left'
-                : 'none';
+            const heroHeldHand: HeldHandKind = mountedHorseRt
+              ? 'none'
+              : heroRightBusy && heroLeftBusy
+              ? 'both'
+              : heroRightBusy
+              ? 'right'
+              : heroLeftBusy
+              ? 'left'
+              : 'none';
             heroCustom.setHeldHand(heroHeldHand);
             if (heroLogicResolved?.slot === 'drink') {
               heroCustom.setDrinkEpisodeDuration(Math.max(12.0, heroLogicAnimDuration));
@@ -11592,7 +12192,17 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               wasBlockingCustom = false;
             } else {
               heroCustom.setRuntimeLogicPreset(null);
-              if (isWarmingHearth) {
+              if (mountedHorseRt) {
+                heroCustom.setTestOverride({
+                  kind: 'rideHorse',
+                  speedNorm: THREE.MathUtils.clamp(Math.abs(mountedHorseSpeed) / 9.5, 0, 1.35),
+                  gallop: mountedHorseGallop && Math.abs(mountedHorseSpeed) > 6.0,
+                  steer: mountedHorseSteerVis,
+                  pitch: mountedHorseRt.horsePitch ?? 0,
+                });
+                wasGlidingCustom = false;
+                wasBlockingCustom = false;
+              } else if (isWarmingHearth) {
                 heroCustom.setTestOverride({
                   kind: 'warmHearth',
                   elapsed: warmHearthTimer,
@@ -11910,6 +12520,27 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               targetForearmLX = -0.15;
               targetForearmRX = -0.15;
               targetHeadX = 0.12;
+            } else if (mountedHorseRt) {
+              const spdR = Math.min(1.2, Math.abs(mountedHorseSpeed) / 10);
+              const gal = mountedHorseGallop && Math.abs(mountedHorseSpeed) > 6.0;
+              const bounceR = spdR > 0.06 ? Math.sin(mountedHorseRt.walkPhase) * (gal ? 0.04 : 0.018) : 0;
+              targetBodyY = -0.10 - (gal ? 0.03 : 0);
+              targetBodyPitch = (gal ? 0.22 : 0.14 + spdR * 0.08) + bounceR;
+              targetBodyRoll = mountedHorseSteerVis * (gal ? 0.12 : 0.05);
+              targetHeadX = 0.02;
+              targetLegLX = -0.78;
+              targetLegRX = -0.78;
+              targetArmLX = -0.75 + bounceR * 0.8;
+              targetArmRX = -0.75 + bounceR * 0.8;
+              targetArmLY = -0.42;
+              targetArmRY = 0.42;
+              targetArmLZ = 0.58;
+              targetArmRZ = -0.58;
+              targetForearmLX = -1.15;
+              targetForearmRX = -1.15;
+              targetForearmLY = 0.58;
+              targetForearmRY = -0.58;
+              targetForearmRZ = 0.18;
             } else if (isSitting) {
               targetBodyY = -0.43;
               targetLegLX = -1.26;
@@ -12464,10 +13095,25 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             const ikLegRFlex = ikGroundedNow ? heroIKTargets.rightHipFlexRad : 0;
             heroRig.legL.rotation.x = dampJoint(heroRig.legL.rotation.x, targetLegLX - ikLegLFlex, 13);
             heroRig.legR.rotation.x = dampJoint(heroRig.legR.rotation.x, targetLegRX - ikLegRFlex, 13);
+            // Spread thighs cleanly around either side of the horse's barrel (abduction):
+            heroRig.legL.rotation.z = dampJoint(heroRig.legL.rotation.z, mountedHorseRt ? 0.58 : 0, 14);
+            heroRig.legR.rotation.z = dampJoint(heroRig.legR.rotation.z, mountedHorseRt ? -0.58 : 0, 14);
+            // External rotation so inner thigh lies flat against saddle/barrel:
+            heroRig.legL.rotation.y = dampJoint(heroRig.legL.rotation.y, mountedHorseRt ? -0.22 : 0, 14);
+            heroRig.legR.rotation.y = dampJoint(heroRig.legR.rotation.y, mountedHorseRt ? 0.22 : 0, 14);
+            // Spread hip sockets outward so legs start outside the horse's 0.64m barrel:
+            heroRig.legL.position.x = dampJoint(heroRig.legL.position.x, mountedHorseRt ? 0.26 : 0.15, 14);
+            heroRig.legR.position.x = dampJoint(heroRig.legR.position.x, mountedHorseRt ? -0.26 : -0.15, 14);
+            heroRig.legL.position.z = dampJoint(heroRig.legL.position.z, mountedHorseRt ? 0.05 : 0, 14);
+            heroRig.legR.position.z = dampJoint(heroRig.legR.position.z, mountedHorseRt ? 0.05 : 0, 14);
+            // Forward spine bend to hold the reins near the horse's neck:
+            const mountedSpinePitch = mountedHorseRt
+              ? 0.38 + (mountedHorseGallop ? 0.18 : 0.08) + Math.sin(mountedHorseRt.walkPhase) * (mountedHorseGallop ? 0.05 : 0.018)
+              : 0;
             if (heroRig.spinePivot) {
               heroRig.spinePivot.rotation.x = dampJoint(
                 heroRig.spinePivot.rotation.x,
-                ikSpinePitch,
+                mountedHorseRt ? mountedSpinePitch : ikSpinePitch,
                 14
               );
               heroRig.spinePivot.rotation.y = dampJoint(heroRig.spinePivot.rotation.y, 0, 14);
@@ -12482,6 +13128,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
 
             // Universal Motion Studio preset overlay for Built-in Hero
             const isHeroAirborne =
+              !mountedHorseRt &&
               !isSwimming &&
               !isSitting &&
               !isWarmingHearth &&
@@ -12538,6 +13185,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               ? 'dance'
               : inp.emoteTimer > 0 && inp.emoteType === 'pickFruit'
               ? 'pickFruit'
+              : inp.emoteTimer > 0 && inp.emoteType === 'interact'
+              ? 'interact'
               : isSwimming
               ? 'swim'
               : isHeroAirborne
@@ -12695,7 +13344,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             parachuteRig.group.visible = false;
           }
 
-          // Close the on-foot else block & record breadcrumb trail for companions
+          // Close the !isDriving block & record breadcrumb trail for companions
           }
           if (isDriving) {
             parachuteRig.group.visible = false;
@@ -12982,6 +13631,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           // Hold-to-draw Bow & Release-to-fire (equipped Hunting Bow OR RPG quick-arrow hold)
           const holdingBowEquipped =
             !isDriving &&
+            !mountedHorseRt &&
             !isSitting &&
             !isSleeping &&
             !isClimbing &&
@@ -13011,10 +13661,77 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             bowDrawCharge = 0;
           }
 
-          // Quick-hug friendly NPC or recruited Buddy on KeyG
+          // Detect closest free pasture horse & define apple feeding action
+          let nearestRideableHorse: RuntimeEntity | null = null;
+          let nearestRideableHorseDist = 3.15;
+          if (!mountedHorseRt && !isDriving && !isSitting && !isSleeping && !isClimbing && !isGliding && !worldInteract?.carriedRock) {
+            for (const rt of runtimeEntities) {
+              if (!rt.alive || !rt.mesh.userData?.freePastureHorse) continue;
+              const hd = Math.hypot(rt.x - heroX, rt.z - heroZ);
+              const hy = sampleHorseGroundY(rt.x, rt.z, heroY);
+              if (hd <= nearestRideableHorseDist && Math.abs(hy - heroY) < 2.2) {
+                nearestRideableHorseDist = hd;
+                nearestRideableHorse = rt;
+              }
+            }
+          }
+          const feedTargetHorse = mountedHorseRt ?? nearestRideableHorse;
+          nearOrMountedHorseRef.current = Boolean(feedTargetHorse);
+          const bagAppleCount =
+            inventoryStacksRef.current.find((s) => s.itemId === 'orchard_apple')?.qty ?? 0;
+
+          const feedAppleToHorse = (horseRt: RuntimeEntity, consumeFromBag: boolean) => {
+            if (consumeFromBag) {
+              const curQty =
+                inventoryStacksRef.current.find((s) => s.itemId === 'orchard_apple')?.qty ?? 0;
+              if (curQty <= 0) return false;
+              removeItemFromBag('orchard_apple', 1);
+            }
+            horseRt.horseFeedTimer = 1.65;
+            horseRt.horsePepTimer = 22.0;
+            horseRt.horseApplesFed = (horseRt.horseApplesFed ?? 0) + 1;
+            if (!mountedHorseRt) {
+              horseRt.horseMode = 'idle';
+              horseRt.horseTimer = 2.2;
+              horseRt.horseYaw = Math.atan2(heroX - horseRt.x, heroZ - horseRt.z);
+              heroYaw = Math.atan2(horseRt.x - heroX, horseRt.z - heroZ);
+              inp.emoteType = 'interact';
+              inp.emoteTimer = 0.55;
+            } else {
+              stamina = Math.min(maxStamina, stamina + 10);
+            }
+            const hYawF = horseRt.horseYaw ?? horseRt.mesh.rotation.y;
+            const headFX = horseRt.x + Math.sin(hYawF) * 1.05;
+            const headFZ = horseRt.z + Math.cos(hYawF) * 1.05;
+            const headFY = sampleHorseGroundY(horseRt.x, horseRt.z, heroY) + 1.48;
+            spawnCombatSparks(headFX, headFY, headFZ, '#EF4444', 7, 3.6);
+            spawnCombatSparks(headFX, headFY + 0.15, headFZ, '#F472B6', 6, 3.2);
+            AudioEngine.playSound('crunch');
+            window.setTimeout(() => AudioEngine.playSound('whinny'), 260);
+            const leftQty = Math.max(0, bagAppleCount - (consumeFromBag ? 1 : 0));
+            showToast(
+              `Fed ${horseRt.name} a crisp Oak Apple! (${leftQty} left · Gallop pep boosted!)`
+            );
+            return true;
+          };
+
+          if (pendingHorseAppleFeedRef.current) {
+            pendingHorseAppleFeedRef.current = false;
+            if (feedTargetHorse) {
+              feedAppleToHorse(feedTargetHorse, false);
+            }
+          }
+
+          // Quick-hug friendly NPC/Buddy OR feed picked apple to nearby/mounted Horse on KeyG
           if (inp.hugQueued) {
             inp.hugQueued = false;
-            if (!isDriving && !isSitting && !isSleeping && !isClimbing && !isGliding && hugAnimTimer <= 0) {
+            if (feedTargetHorse) {
+              if (bagAppleCount > 0) {
+                feedAppleToHorse(feedTargetHorse, true);
+              } else {
+                showToast('Pick an Oak Apple from the orchard baskets or trees to feed your horse!');
+              }
+            } else if (!isDriving && !isSitting && !isSleeping && !isClimbing && !isGliding && !mountedHorseRt && !worldInteract?.carriedRock && hugAnimTimer <= 0) {
               let bestFriend: RuntimeEntity | null = null;
               let bestDist = 2.75;
               for (const rt of runtimeEntities) {
@@ -13063,7 +13780,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           if (inp.attackQueued) {
             inp.attackQueued = false;
             shieldGuardTimer = 0;
-            if (worldInteract?.carriedRock) {
+            if (mountedHorseRt) {
+              showToast('Holding the horse’s reins · Dismount with [E] to fight!');
+            } else if (worldInteract?.carriedRock) {
               const thrownKind = worldInteract.throwCarriedRock();
               if (thrownKind) {
                 AudioEngine.playSound('whoosh');
@@ -13567,9 +14286,13 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             if (p >= 0.26 && p <= 0.70) {
               const weaponProf = resolveHeroWeaponCombatProfile(heldDefNow);
               const rangeExtra = heldDefNow?.weaponRange ? Math.max(0, heldDefNow.weaponRange - 2.4) : 0;
+              const heroIntKey = getEntityInteriorKey(heroX, heroZ, heroY);
               for (const rt of runtimeEntities) {
                 if (!rt.alive || rt.kind !== 'baddie' || rt.aiState === 'dying') continue;
                 if (attackHitEnemies.has(rt.id)) continue;
+                const baddieIntKey = getEntityInteriorKey(rt.x, rt.z, rt.mesh.position.y);
+                if (baddieIntKey !== heroIntKey) continue;
+                if (Math.abs(heroY - rt.mesh.position.y) > 2.8) continue;
                 const dx = rt.x - heroX;
                 const dz = rt.z - heroZ;
                 const d = Math.hypot(dx, dz);
@@ -14180,7 +14903,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           if (inp.misfitPowerQueued) {
             inp.misfitPowerQueued = false;
             const abilityId = activePowerRef.current;
-            if (abilityId && !cutawayHeroLockRef.current && !isDriving) {
+            if (mountedHorseRt) {
+              showToast('Holding the horse’s reins · Dismount with [E] to use powers!');
+            } else if (abilityId && !cutawayHeroLockRef.current && !isDriving) {
               const meta = MisfitAbilityById[abilityId];
               if (gameElapsed < powerCooldownUntil[abilityId]) {
                 const rem = (powerCooldownUntil[abilityId] - gameElapsed).toFixed(1);
@@ -14528,7 +15253,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           if (inp.magicQueued) {
             inp.magicQueued = false;
             const magicCost = activeLevel.gameplayMode === 'rpg' ? 15 : 20;
-            if ((enabledSet.has('magicBolt') || activeLevel.gameplayMode === 'rpg') && magic >= magicCost) {
+            if (mountedHorseRt) {
+              showToast('Holding the horse’s reins · Dismount with [E] to cast spells!');
+            } else if ((enabledSet.has('magicBolt') || activeLevel.gameplayMode === 'rpg') && magic >= magicCost) {
               magic -= magicCost;
               AudioEngine.playSound('sparkle');
 
@@ -14805,6 +15532,109 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             heldDefNow?.toolKind === 'grapplingHook' || grappleAimActive || grapplingHook.isBusy()
           );
 
+          // Horseback Mount / Dismount on Use [E]
+          if (didInteract && !interactConsumed) {
+            if (mountedHorseRt) {
+              interactConsumed = true;
+              const fph = mountedHorseRt.mesh.userData.freePastureHorse as {
+                saddleGrp?: THREE.Group;
+                bridleGrp?: THREE.Group;
+              };
+              if (fph?.saddleGrp) fph.saddleGrp.visible = false;
+              if (fph?.bridleGrp) fph.bridleGrp.visible = false;
+              const hYaw = mountedHorseRt.horseYaw ?? mountedHorseRt.mesh.rotation.y;
+              const candOffsets: [number, number][] = [
+                [Math.cos(hYaw) * 1.32, -Math.sin(hYaw) * 1.32],
+                [-Math.cos(hYaw) * 1.32, Math.sin(hYaw) * 1.32],
+                [-Math.sin(hYaw) * 1.38, -Math.cos(hYaw) * 1.38],
+                [Math.sin(hYaw) * 1.38, Math.cos(hYaw) * 1.38],
+              ];
+              let placedX = mountedHorseRt.x + candOffsets[0][0];
+              let placedZ = mountedHorseRt.z + candOffsets[0][1];
+              for (const [ox, oz] of candOffsets) {
+                const probe = evaluateHorseStep(
+                  mountedHorseRt.x + ox,
+                  mountedHorseRt.z + oz,
+                  mountedHorseRt.x,
+                  mountedHorseRt.z,
+                  heroY,
+                  ox,
+                  oz,
+                  0.65
+                );
+                if (probe.ok) {
+                  placedX = probe.x;
+                  placedZ = probe.z;
+                  break;
+                }
+              }
+              heroX = placedX;
+              heroZ = placedZ;
+              heroY = sampleHorseGroundY(heroX, heroZ, heroY);
+              heroVelY = 0;
+              mountedHorseRt.horseMode = 'idle';
+              mountedHorseRt.horseTimer = 2.5;
+              mountedHorseRt.horseSpeed = 0;
+              mountedHorseRt.horsePitch = 0;
+              mountedHorseRt.horseRoll = 0;
+              mountedHorseId = null;
+              mountedHorseSpeed = 0;
+              mountedHorseGallop = false;
+              horseHopVelY = 0;
+              horseHopOffsetY = 0;
+              heroCustom?.setTestOverride(null);
+              showToast(`Dismounted ${mountedHorseRt.name}.`);
+            } else if (nearestRideableHorse) {
+              // Yield to chest/door only if hero is standing literally closer to a door/chest than the horse
+              let blockedByChestOrDoor = false;
+              for (const rt of runtimeEntities) {
+                if (!rt.alive) continue;
+                if (rt.kind === 'treasure' || rt.kind === 'door' || rt.mesh.userData?.walkInBuilding) {
+                  if (Math.hypot(rt.x - heroX, rt.z - heroZ) < nearestRideableHorseDist - 0.35) {
+                    blockedByChestOrDoor = true;
+                    break;
+                  }
+                }
+              }
+              if (!blockedByChestOrDoor) {
+                interactConsumed = true;
+                isSitting = false;
+                isSleeping = false;
+                isWarmingHearth = false;
+                isClimbing = false;
+                isGliding = false;
+                isSwimming = false;
+                mountedHorseId = nearestRideableHorse.id;
+                mountedHorseSpeed = 0;
+                mountedHorseGallop = false;
+                horseHopVelY = 0;
+                horseHopOffsetY = 0;
+                nearestRideableHorse.horseMode = 'ridden';
+                nearestRideableHorse.horseYaw =
+                  nearestRideableHorse.horseYaw ?? nearestRideableHorse.mesh.rotation.y ?? heroYaw;
+                heroYaw = nearestRideableHorse.horseYaw;
+                const fph = nearestRideableHorse.mesh.userData.freePastureHorse as {
+                  saddleGrp?: THREE.Group;
+                  bridleGrp?: THREE.Group;
+                };
+                if (fph?.saddleGrp) fph.saddleGrp.visible = true;
+                if (fph?.bridleGrp) fph.bridleGrp.visible = true;
+                AudioEngine.playSound('whinny');
+                spawnCombatSparks(
+                  nearestRideableHorse.x,
+                  heroY + 1.15,
+                  nearestRideableHorse.z,
+                  '#FACC15',
+                  8,
+                  4.0
+                );
+                showToast(
+                  `Mounted ${nearestRideableHorse.name}! A/D steer · Double-tap W to gallop · E dismount`
+                );
+              }
+            }
+          }
+
           const _profBeforeBuilder = performance.now();
           hitchProfiler.addSpan(HITCH_SLOTS.HERO_PHYSICS, _profBeforeBuilder - _profHeroStart);
 
@@ -14841,7 +15671,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 exitWarmHearth();
                 interactConsumed = true;
               }
-            } else if (isSitting || isSleeping) {
+            } else if (isSitting || isSleeping || Boolean(mountedHorseRt)) {
               setVillagePrompt((cur) => (cur !== null ? null : cur));
             } else {
               const nearPiece = playerBuilder.findNearestInteractivePiece(heroX, heroY, heroZ);
@@ -15388,7 +16218,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               rt.kind === 'baddie' ||
               rt.kind === 'collectible' ||
               rt.kind === 'powerup' ||
-              rt.mesh.userData?.wanderingChicken
+              rt.mesh.userData?.wanderingChicken ||
+              rt.mesh.userData?.wanderingDog ||
+              rt.mesh.userData?.freePastureHorse
             ) {
               const sdx = rt.x - heroX;
               const sdz = rt.z - heroZ;
@@ -15598,6 +16430,350 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               rt.mesh.rotation.y += yawDiffC * Math.min(1, dt * 6.5);
               if (!rt.propShakeTimer || rt.propShakeTimer <= 0) {
                 rt.mesh.rotation.x = THREE.MathUtils.damp(rt.mesh.rotation.x, peckPitch, 12, dt);
+              }
+            }
+            if (rt.mesh.userData?.wanderingDog) {
+              rt.mesh.userData.playModeControlled = true;
+              const wd = rt.mesh.userData.wanderingDog as {
+                headPivot: THREE.Group;
+                tailPivot: THREE.Group;
+                legFL: THREE.Group;
+                legFR: THREE.Group;
+                legBL: THREE.Group;
+                legBR: THREE.Group;
+                phase: number;
+              };
+              if (rt.dogTimer === undefined || rt.dogYaw === undefined || rt.dogMode === undefined) {
+                let hash = 2166136261;
+                for (let ci = 0; ci < rt.id.length; ci++) {
+                  hash = Math.imul(hash ^ rt.id.charCodeAt(ci), 16777619);
+                }
+                const s1 = ((hash >>> 0) % 1000) / 1000;
+                const s2 = (((hash * 17) >>> 0) % 1000) / 1000;
+                rt.dogMode = s1 < 0.65 ? 'walk' : 'idle';
+                rt.dogTimer = 1.2 + s2 * 2.2;
+                rt.dogYaw = s1 * Math.PI * 2;
+                rt.dogBarkCooldown = 3.5 + s2 * 5.0;
+              }
+              rt.dogBarkCooldown = Math.max(0, (rt.dogBarkCooldown ?? 4) - dt);
+              rt.dogTimer -= dt;
+
+              // Check nearby friendlies or hero to playfully greet
+              let greetTargetX = heroX;
+              let greetTargetZ = heroZ;
+              let greetDist = Math.hypot(heroX - rt.x, heroZ - rt.z);
+              for (let pi = 0; pi < runtimeEntities.length; pi++) {
+                const other = runtimeEntities[pi];
+                if (!other.alive || other.kind !== 'npc' || other.talkBeforeFight) continue;
+                const dO = Math.hypot(other.x - rt.x, other.z - rt.z);
+                if (dO < greetDist) {
+                  greetDist = dO;
+                  greetTargetX = other.x;
+                  greetTargetZ = other.z;
+                }
+              }
+
+              if (rt.dogTimer <= 0) {
+                const homeDist = Math.hypot(rt.startX - rt.x, rt.startZ - rt.z);
+                const r = Math.random();
+                if (homeDist > 11.5) {
+                  rt.dogMode = 'walk';
+                  rt.dogYaw = Math.atan2(rt.startX - rt.x, rt.startZ - rt.z) + (Math.random() - 0.5) * 0.7;
+                  rt.dogTimer = 1.8 + Math.random() * 1.4;
+                } else if (greetDist < 9.5 && greetDist > 1.8 && r < 0.52) {
+                  rt.dogMode = 'greet';
+                  rt.dogYaw = Math.atan2(greetTargetX - rt.x, greetTargetZ - rt.z);
+                  rt.dogTimer = 1.4 + Math.random() * 1.2;
+                } else if (greetDist < 4.5 && (rt.dogBarkCooldown ?? 0) <= 0 && r < 0.8) {
+                  rt.dogMode = 'bark';
+                  rt.dogTimer = 0.9 + Math.random() * 0.6;
+                  rt.dogYaw = Math.atan2(greetTargetX - rt.x, greetTargetZ - rt.z);
+                  rt.dogBarkCooldown = 6.5 + Math.random() * 6.5;
+                  if (Math.hypot(heroX - rt.x, heroZ - rt.z) < 22) {
+                    AudioEngine.playSound('bark');
+                  }
+                  const barkPhrases = ['Woof! Woof!', 'Arf! *wag*', 'Bow-wow!'];
+                  pushCharacterSpeech(
+                    {
+                      key: rt.id,
+                      entityId: rt.id,
+                      speaker: rt.name,
+                      roleLabel: 'Village Dog',
+                      kind: 'npc',
+                      lines: [barkPhrases[Math.floor(Math.random() * barkPhrases.length)]],
+                      lineIndex: 0,
+                      style: rt.chatStyle,
+                      isProximity: true,
+                      expiresAt: performance.now() + 1800,
+                    },
+                    false,
+                    false
+                  );
+                } else if (r < 0.72) {
+                  rt.dogMode = 'walk';
+                  rt.dogYaw = (rt.dogYaw ?? 0) + (Math.random() - 0.5) * 2.2;
+                  rt.dogTimer = 1.5 + Math.random() * 2.1;
+                } else {
+                  rt.dogMode = 'idle';
+                  rt.dogTimer = 1.0 + Math.random() * 1.6;
+                }
+              }
+
+              const isDogMoving =
+                rt.dogMode === 'walk' || (rt.dogMode === 'greet' && greetDist > 1.75);
+              let dogStride = 0;
+              if (isDogMoving) {
+                if (rt.dogMode === 'greet') {
+                  rt.dogYaw = Math.atan2(greetTargetX - rt.x, greetTargetZ - rt.z);
+                }
+                const dogSpd = rt.dogMode === 'greet' ? 2.45 : 1.75;
+                const candX = rt.x + Math.sin(rt.dogYaw) * dogSpd * dt;
+                const candZ = rt.z + Math.cos(rt.dogYaw) * dogSpd * dt;
+                const [colX, colZ] = resolveHorizontalCollision(
+                  activeLevel,
+                  candX,
+                  candZ,
+                  0.38,
+                  false,
+                  collisionCtx
+                );
+                const candFloorY = sampleLevelHeight(activeLevel, colX, colZ);
+                const dryLand =
+                  getEnvironmentType(activeLevel) !== 'openWorld' ||
+                  candFloorY > IslandTerrain.waterLevel + 0.25;
+                if (
+                  !dryLand ||
+                  Math.hypot(colX - rt.x, colZ - rt.z) < dogSpd * dt * 0.35 ||
+                  Math.hypot(colX - rt.startX, colZ - rt.startZ) > 13.0
+                ) {
+                  rt.dogYaw = Math.atan2(rt.startX - rt.x, rt.startZ - rt.z) + (Math.random() - 0.5) * 1.3;
+                  rt.dogTimer = 0.8 + Math.random() * 0.8;
+                } else {
+                  rt.x = colX;
+                  rt.z = colZ;
+                  rt.walkPhase += dt * (rt.dogMode === 'greet' ? 11.5 : 8.8);
+                  dogStride = Math.sin(rt.walkPhase) * 0.48;
+                }
+              }
+
+              const dogGroundY = sampleLevelHeight(activeLevel, rt.x, rt.z);
+              const dogBounce = isDogMoving ? Math.abs(Math.sin(rt.walkPhase)) * 0.045 : 0;
+              rt.mesh.position.set(rt.x, dogGroundY + dogBounce, rt.z);
+              const dYawDiff = Math.atan2(
+                Math.sin(rt.dogYaw - rt.mesh.rotation.y),
+                Math.cos(rt.dogYaw - rt.mesh.rotation.y)
+              );
+              rt.mesh.rotation.y += dYawDiff * Math.min(1, dt * 7.5);
+              wd.legFL.rotation.x = THREE.MathUtils.damp(wd.legFL.rotation.x, dogStride, 14, dt);
+              wd.legBR.rotation.x = THREE.MathUtils.damp(wd.legBR.rotation.x, dogStride, 14, dt);
+              wd.legFR.rotation.x = THREE.MathUtils.damp(wd.legFR.rotation.x, -dogStride, 14, dt);
+              wd.legBL.rotation.x = THREE.MathUtils.damp(wd.legBL.rotation.x, -dogStride, 14, dt);
+              const wagRate = rt.dogMode === 'greet' || rt.dogMode === 'bark' ? 13 : 6.5;
+              wd.tailPivot.rotation.z = Math.sin(gameElapsed * wagRate + wd.phase) * 0.44;
+              wd.headPivot.rotation.x = THREE.MathUtils.damp(
+                wd.headPivot.rotation.x,
+                rt.dogMode === 'bark' ? -0.22 + Math.abs(Math.sin(gameElapsed * 12)) * 0.16 : 0,
+                12,
+                dt
+              );
+              wd.headPivot.rotation.z = THREE.MathUtils.damp(
+                wd.headPivot.rotation.z,
+                rt.dogMode === 'greet' || rt.dogMode === 'bark' ? 0.18 * Math.sin(gameElapsed * 2.2) : 0,
+                10,
+                dt
+              );
+            }
+            if (rt.mesh.userData?.freePastureHorse) {
+              rt.mesh.userData.playModeControlled = true;
+              const fph = rt.mesh.userData.freePastureHorse as {
+                bodyGrp?: THREE.Group;
+                saddleGrp?: THREE.Group;
+                bridleGrp?: THREE.Group;
+                neckPivot: THREE.Group;
+                headPivot: THREE.Group;
+                tailPivot: THREE.Group;
+                legFL: THREE.Group;
+                legFR: THREE.Group;
+                legBL: THREE.Group;
+                legBR: THREE.Group;
+                phase: number;
+              };
+              if (rt.horseTimer === undefined || rt.horseYaw === undefined || rt.horseMode === undefined) {
+                rt.horseMode = 'walk';
+                rt.horseTimer = 2.4;
+                rt.horseYaw = rt.mesh.rotation.y || 0.8;
+              }
+              if ((rt.horseFeedTimer ?? 0) > 0) {
+                rt.horseFeedTimer = Math.max(0, (rt.horseFeedTimer ?? 0) - dt);
+              }
+              if ((rt.horsePepTimer ?? 0) > 0) {
+                rt.horsePepTimer = Math.max(0, (rt.horsePepTimer ?? 0) - dt);
+              }
+
+              const isBeingRidden = rt.id === mountedHorseId;
+              if (fph.saddleGrp) fph.saddleGrp.visible = isBeingRidden;
+              if (fph.bridleGrp) fph.bridleGrp.visible = isBeingRidden;
+
+              const isEatingApple = (rt.horseFeedTimer ?? 0) > 0;
+              const chewWave = isEatingApple ? Math.sin(gameElapsed * 15.0) : 0;
+
+              if (isBeingRidden) {
+                const spdNow = Math.abs(mountedHorseSpeed);
+                const gallopAmt = rt.horseGallopBlend ?? 0;
+                const phase = rt.walkPhase;
+                const moveAlpha = THREE.MathUtils.clamp(spdNow / 2.2, 0, 1);
+
+                // Smooth transition between diagonal trot and expressive 4-beat gallop stride
+                const trotFL = Math.sin(phase) * 0.48 * moveAlpha;
+                const trotFR = -trotFL;
+                const galFL = Math.sin(phase) * 0.78 * moveAlpha;
+                const galFR = Math.sin(phase - 0.55) * 0.78 * moveAlpha;
+                const galBL = Math.sin(phase + Math.PI - 0.25) * 0.84 * moveAlpha;
+                const galBR = Math.sin(phase + Math.PI - 0.75) * 0.84 * moveAlpha;
+
+                const tFL = THREE.MathUtils.lerp(trotFL, galFL, gallopAmt);
+                const tFR = THREE.MathUtils.lerp(trotFR, galFR, gallopAmt);
+                const tBL = THREE.MathUtils.lerp(trotFR, galBL, gallopAmt);
+                const tBR = THREE.MathUtils.lerp(trotFL, galBR, gallopAmt);
+
+                fph.legFL.rotation.x = THREE.MathUtils.damp(fph.legFL.rotation.x, tFL, 14, dt);
+                fph.legFR.rotation.x = THREE.MathUtils.damp(fph.legFR.rotation.x, tFR, 14, dt);
+                fph.legBL.rotation.x = THREE.MathUtils.damp(fph.legBL.rotation.x, tBL, 14, dt);
+                fph.legBR.rotation.x = THREE.MathUtils.damp(fph.legBR.rotation.x, tBR, 14, dt);
+
+                const hopTilt = horseHopOffsetY > 0.05 ? THREE.MathUtils.clamp(-horseHopVelY * 0.045, -0.28, 0.28) : 0;
+                const gallopRock = moveAlpha * gallopAmt * Math.cos(phase) * 0.08;
+                if (fph.bodyGrp) {
+                  fph.bodyGrp.rotation.x = THREE.MathUtils.damp(
+                    fph.bodyGrp.rotation.x,
+                    (rt.horsePitch ?? 0) + hopTilt + gallopRock,
+                    12,
+                    dt
+                  );
+                  fph.bodyGrp.rotation.z = THREE.MathUtils.damp(
+                    fph.bodyGrp.rotation.z,
+                    rt.horseRoll ?? 0,
+                    12,
+                    dt
+                  );
+                }
+
+                const targetNeckX = isEatingApple
+                  ? 0.28 + Math.sin(gameElapsed * 9.5) * 0.14
+                  : THREE.MathUtils.lerp(0.06, 0.36, gallopAmt * moveAlpha) +
+                    Math.sin(phase) * 0.08 * moveAlpha;
+                const targetHeadX = isEatingApple
+                  ? chewWave * 0.18
+                  : -gallopAmt * moveAlpha * 0.14;
+                fph.neckPivot.rotation.x = THREE.MathUtils.damp(fph.neckPivot.rotation.x, targetNeckX, 10, dt);
+                fph.headPivot.rotation.x = THREE.MathUtils.damp(fph.headPivot.rotation.x, targetHeadX, 12, dt);
+                fph.tailPivot.rotation.x = THREE.MathUtils.damp(
+                  fph.tailPivot.rotation.x,
+                  -gallopAmt * moveAlpha * 0.42,
+                  8,
+                  dt
+                );
+                fph.tailPivot.rotation.z =
+                  Math.sin(gameElapsed * (isEatingApple ? 9.5 : 4.2 + gallopAmt * 3.0) + fph.phase) *
+                  (isEatingApple ? 0.38 : 0.22);
+              } else {
+                if (rt.horseMode === 'ridden') {
+                  rt.horseMode = 'idle';
+                  rt.horseTimer = 2.0;
+                }
+                rt.horseTimer -= dt;
+                if (rt.horseTimer <= 0) {
+                  const homeDist = Math.hypot(rt.startX - rt.x, rt.startZ - rt.z);
+                  const r = Math.random();
+                  if (homeDist > 10.5) {
+                    rt.horseMode = 'walk';
+                    rt.horseYaw = Math.atan2(rt.startX - rt.x, rt.startZ - rt.z) + (Math.random() - 0.5) * 0.65;
+                    rt.horseTimer = 2.6 + Math.random() * 1.8;
+                  } else if (r < 0.54) {
+                    rt.horseMode = 'walk';
+                    rt.horseYaw = (rt.horseYaw ?? 0) + (Math.random() - 0.5) * 1.65;
+                    rt.horseTimer = 2.4 + Math.random() * 2.6;
+                  } else if (r < 0.86) {
+                    rt.horseMode = 'graze';
+                    rt.horseTimer = 2.6 + Math.random() * 2.4;
+                  } else {
+                    rt.horseMode = 'idle';
+                    rt.horseTimer = 1.6 + Math.random() * 1.8;
+                  }
+                }
+
+                const isInsidePasturePen = (px: number, pz: number): boolean =>
+                  (px >= 25.0 && px <= 43.0 && pz >= -9.8 && pz <= 5.8) ||
+                  (px >= 7.8 && px <= 14.2 && pz >= -0.8 && pz <= 4.8);
+
+                let horseStride = 0;
+                if (rt.horseMode === 'walk') {
+                  const hSpd = 1.65;
+                  const fwdX = Math.sin(rt.horseYaw);
+                  const fwdZ = Math.cos(rt.horseYaw);
+                  const candX = rt.x + fwdX * hSpd * dt;
+                  const candZ = rt.z + fwdZ * hSpd * dt;
+                  const stepCheck = evaluateHorseStep(
+                    candX,
+                    candZ,
+                    rt.x,
+                    rt.z,
+                    sampleHorseGroundY(rt.x, rt.z, rt.mesh.position.y),
+                    fwdX,
+                    fwdZ,
+                    0.25
+                  );
+                  if (
+                    !stepCheck.ok ||
+                    isInsidePasturePen(stepCheck.x, stepCheck.z) ||
+                    Math.hypot(stepCheck.x - rt.x, stepCheck.z - rt.z) < hSpd * dt * 0.35 ||
+                    Math.hypot(stepCheck.x - rt.startX, stepCheck.z - rt.startZ) > 12.2
+                  ) {
+                    rt.horseYaw = Math.atan2(rt.startX - rt.x, rt.startZ - rt.z) + (Math.random() - 0.5) * 1.1;
+                    rt.horseTimer = 1.4 + Math.random() * 1.2;
+                  } else {
+                    rt.x = stepCheck.x;
+                    rt.z = stepCheck.z;
+                    rt.walkPhase += dt * 5.2;
+                    horseStride = Math.sin(rt.walkPhase) * 0.38;
+                  }
+                }
+
+                const hGroundY = sampleHorseGroundY(rt.x, rt.z, rt.mesh.position.y);
+                const hBob = rt.horseMode === 'walk' ? Math.abs(Math.sin(rt.walkPhase)) * 0.032 : 0;
+                rt.mesh.position.set(rt.x, hGroundY + hBob, rt.z);
+                const hYawDiff = Math.atan2(
+                  Math.sin(rt.horseYaw - rt.mesh.rotation.y),
+                  Math.cos(rt.horseYaw - rt.mesh.rotation.y)
+                );
+                rt.mesh.rotation.y += hYawDiff * Math.min(1, dt * 4.5);
+                if (fph.bodyGrp) {
+                  fph.bodyGrp.rotation.x = THREE.MathUtils.damp(fph.bodyGrp.rotation.x, 0, 8, dt);
+                  fph.bodyGrp.rotation.z = THREE.MathUtils.damp(fph.bodyGrp.rotation.z, 0, 8, dt);
+                }
+                fph.legFL.rotation.x = THREE.MathUtils.damp(fph.legFL.rotation.x, horseStride, 10, dt);
+                fph.legBR.rotation.x = THREE.MathUtils.damp(fph.legBR.rotation.x, horseStride, 10, dt);
+                fph.legFR.rotation.x = THREE.MathUtils.damp(fph.legFR.rotation.x, -horseStride, 10, dt);
+                fph.legBL.rotation.x = THREE.MathUtils.damp(fph.legBL.rotation.x, -horseStride, 10, dt);
+
+                const targetNeckX = isEatingApple
+                  ? 0.24 + Math.sin(gameElapsed * 9.0) * 0.16
+                  : rt.horseMode === 'graze'
+                  ? 0.68 + Math.sin(gameElapsed * 2.4 + fph.phase) * 0.14
+                  : rt.horseMode === 'walk'
+                  ? 0.06 + Math.sin(rt.walkPhase) * 0.07
+                  : 0.04 + Math.sin(gameElapsed * 1.2 + fph.phase) * 0.04;
+                fph.neckPivot.rotation.x = THREE.MathUtils.damp(fph.neckPivot.rotation.x, targetNeckX, 7.5, dt);
+                fph.headPivot.rotation.x = THREE.MathUtils.damp(
+                  fph.headPivot.rotation.x,
+                  isEatingApple ? chewWave * 0.2 : rt.horseMode === 'graze' ? 0.16 : 0,
+                  9,
+                  dt
+                );
+                fph.tailPivot.rotation.x = THREE.MathUtils.damp(fph.tailPivot.rotation.x, 0, 8, dt);
+                fph.tailPivot.rotation.z =
+                  Math.sin(gameElapsed * (isEatingApple ? 9.5 : 3.1) + fph.phase) *
+                  (isEatingApple ? 0.42 : 0.24);
               }
             }
 
@@ -17705,6 +18881,73 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               collisionCtx.actorY = rt.mesh.position.y;
               rt.attackCooldown = Math.max(0, rt.attackCooldown - simDt);
               rt.hitFlashTimer = Math.max(0, rt.hitFlashTimer - dt);
+
+              if (rt.talkBeforeFight && !rt.hostileTriggered) {
+                if (rt.health < rt.maxHealth) {
+                  rt.hostileTriggered = true;
+                  rt.aiState = 'chase';
+                  rt.behaviorChaseOrdered = true;
+                  if (rt.hpBar) rt.hpBar.group.visible = true;
+                } else {
+                  const baseGY = sampleLevelHeight(activeLevel, rt.x, rt.z, rt.mesh.position.y) + (rt.elevationY ?? 0);
+                  rt.mesh.position.set(rt.x, baseGY, rt.z);
+                  if (dist < 6.0 && dist > 0.1) {
+                    const fYaw = Math.atan2(heroX - rt.x, heroZ - rt.z);
+                    const yD = Math.atan2(Math.sin(fYaw - rt.mesh.rotation.y), Math.cos(fYaw - rt.mesh.rotation.y));
+                    rt.mesh.rotation.y += yD * Math.min(1, dt * 6.5);
+                  }
+                  if (rt.customInst) {
+                    rt.customInst.setAction('grumpy', 0.14);
+                    rt.customInst.update(dt, 1);
+                  } else if (rt.quadrupedRig) {
+                    animateQuadrupedMonster(
+                      rt.quadrupedRig,
+                      dt,
+                      gameElapsed + (rt.x + rt.z) * 0.15,
+                      rt.walkPhase,
+                      0,
+                      'idle',
+                      0,
+                      0,
+                      0,
+                      0,
+                      undefined,
+                      'angry',
+                      'angry'
+                    );
+                  }
+                  if (dist < 2.9 && !heroNearPriorityChestOrDoor) {
+                    nearInteractableEntity = true;
+                    if (didInteract && !interactConsumed) {
+                      interactConsumed = true;
+                      const existingSpeech = activeSpeechesRef.current.find((s) => s.key === rt.id);
+                      if (existingSpeech && !existingSpeech.isProximity) {
+                        advanceOrDismissSpeech(rt.id);
+                      } else {
+                        pushCharacterSpeech(
+                          {
+                            key: rt.id,
+                            entityId: rt.id,
+                            speaker: rt.name,
+                            roleLabel: 'Grumpy Foe',
+                            kind: 'npc',
+                            lines: rt.dialogueLines,
+                            lineIndex: 0,
+                            style: rt.chatStyle,
+                            voiceConfig: rt.voiceConfig,
+                            isProximity: false,
+                            expiresAt: null,
+                          },
+                          true,
+                          true
+                        );
+                      }
+                    }
+                  }
+                  continue;
+                }
+              }
+
               if ((rt.knockdownTimer ?? 0) > 0) {
                 rt.knockdownTimer = Math.max(0, (rt.knockdownTimer ?? 0) - simDt);
                 rt.recoilPitch = -1.15;
@@ -17720,7 +18963,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   brain: rt.brain,
                   isBoss: rt.isBoss,
                 });
-              const canFly = Boolean(rt.quadrupedRig?.canFly || rt.baddieRig?.isFlyer);
+              const canFly = false;
 
               // Apply physical knockback/lunge velocity and vertical hop gravity
               if (Math.abs(rt.vx) > 0.03 || Math.abs(rt.vz) > 0.03) {
@@ -17773,7 +19016,11 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 }
               }
 
-              // Spatial + Sight-Cone detection check
+              // Spatial + Sight-Cone detection check with strict interior/cave boundary isolation
+              const heroIntKey = getEntityInteriorKey(heroX, heroZ, heroY);
+              const baddieIntKey = getEntityInteriorKey(rt.x, rt.z, rt.mesh.position.y);
+              const sameInterior = (heroIntKey === baddieIntKey) && (Math.abs(heroY - rt.mesh.position.y) <= 3.2);
+
               const dxToHero = heroX - rt.x;
               const dzToHero = heroZ - rt.z;
               const invDist = dist > 0.01 ? 1 / dist : 0;
@@ -17782,15 +19029,21 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               const sightDot = dist > 0.01 ? (dxToHero * invDist) * faceX + (dzToHero * invDist) * faceZ : 1;
               const sightCos = Math.cos((((aiCfg.sightAngleDeg ?? 120) * 0.5) * Math.PI) / 180);
               const aggroRange = aiCfg.aggroRange;
-              const inSpatial = dist <= aggroRange;
-              const inSight = dist <= aggroRange * 1.22 && sightDot >= sightCos;
-              const damagedAggro = rt.health < rt.maxHealth && dist <= aggroRange * 1.35;
-              const heroDetected =
+              const inSpatial = sameInterior && dist <= aggroRange;
+              const inSight = sameInterior && dist <= aggroRange * 1.22 && sightDot >= sightCos;
+              const damagedAggro = sameInterior && rt.health < rt.maxHealth && dist <= aggroRange * 1.35;
+              const heroDetected = sameInterior && (
                 aiCfg.detectionMode === 'spatial'
                   ? inSpatial || damagedAggro
                   : aiCfg.detectionMode === 'sight'
                   ? inSight || damagedAggro
-                  : inSpatial || inSight || damagedAggro;
+                  : inSpatial || inSight || damagedAggro
+              );
+
+              if (!sameInterior && rt.aiState === 'chase') {
+                rt.aiState = 'patrol';
+                rt.behaviorChaseOrdered = false;
+              }
 
               // Evaluate Baddie Logic BehaviorCards (seesPlayer, playerNear, isFlying, isGrounded, flyPattern, randomAttack, landAndAttack, enrage, attack)
               if (rt.aiState !== 'dying' && rt.cards.length > 0) {
@@ -18176,7 +19429,10 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                       (dot >= actionDef.coneHalfAngleCos || curDist < 1.05);
                   }
 
-                  if (didStrikeConnect && Math.abs(heroY - ryCheck) < verticalLimit) {
+                  const strikeHeroIntKey = getEntityInteriorKey(heroX, heroZ, heroY);
+                  const strikeBaddieIntKey = getEntityInteriorKey(rt.x, rt.z, rt.mesh.position.y);
+                  const strikeSameInterior = (strikeHeroIntKey === strikeBaddieIntKey);
+                  if (didStrikeConnect && strikeSameInterior && Math.abs(heroY - ryCheck) < verticalLimit) {
                     rt.strikeDidHit = true;
                     const rawHitDmg = Math.max(
                       1,
@@ -20120,7 +21376,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
 
           // Detect closest friendly NPC/Buddy for subtle Hug (G) prompt
           let nearestHugNpc: RuntimeEntity | null = null;
-          if (!isDriving && !isSitting && !isWarmingHearth && !isSleeping && !isClimbing && !worldInteract?.carriedRock && hugAnimTimer <= 0) {
+          if (!isDriving && !mountedHorseRt && !isSitting && !isWarmingHearth && !isSleeping && !isClimbing && !worldInteract?.carriedRock && hugAnimTimer <= 0) {
             let bestHugDist = 2.45;
             for (const rt of runtimeEntities) {
               if (!rt.alive || rt.kind !== 'npc') continue;
@@ -20180,12 +21436,20 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               | 'gardenPatch'
               | 'leafPile'
               | 'hugNpc'
-              | 'bowDraw';
+              | 'bowDraw'
+              | 'mountHorse'
+              | 'ridingHorse';
             label: string;
             detail?: string;
             hint?: string;
           } | null = null;
-          if (isSleeping) {
+          if (mountedHorseRt) {
+            nextWorldPrompt = {
+              kind: 'ridingHorse',
+              label: mountedHorseRt.name,
+              detail: bagAppleCount > 0 ? `[G] Feed Apple (${bagAppleCount})` : undefined,
+            };
+          } else if (isSleeping) {
             nextWorldPrompt = {
               kind: 'sleeping',
               label: sleepBedLabel,
@@ -20226,6 +21490,15 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 nearbyFallenAppleCount > 1
                   ? `${nearbyFallenAppleCount} fallen apples nearby`
                   : 'Or walk over to collect',
+            };
+          } else if (nearestRideableHorse && !nearestChestPrompt && !nearestDoorPrompt) {
+            nextWorldPrompt = {
+              kind: 'mountHorse',
+              label: nearestRideableHorse.name,
+              detail:
+                bagAppleCount > 0
+                  ? `Press G to feed Oak Apple (${bagAppleCount})`
+                  : 'Pick apples to feed · Double-tap W to gallop',
             };
           } else if (nearestInteractiveProp) {
             const ip = nearestInteractiveProp;
@@ -20556,7 +21829,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           setDualInteractPrompt((cur) => (cur === nextDualInteractPrompt ? cur : nextDualInteractPrompt));
 
           hasNearbyInteractablePrev = Boolean(
-            isSitting ||
+            mountedHorseRt ||
+              nearestRideableHorse ||
+              isSitting ||
               isWarmingHearth ||
               isSleeping ||
               canShakeCanopyNow ||

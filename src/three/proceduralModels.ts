@@ -59,6 +59,10 @@ import {
   buildRpgRewardCardsShrineMesh,
   buildWalkInBuildingMesh,
 } from './procedural/rpgBuildings';
+import {
+  instantiateFloatingIslandHumanoidEntity,
+  shouldUseFloatingIslandHumanoidForEntity,
+} from './floatingIslandHumanoidCast';
 
 export type {
   BaddieRig,
@@ -141,7 +145,13 @@ export function buildEntityMesh(entity: LevelEntity): THREE.Group {
 
   switch (entity.kind) {
     case 'baddie': {
-      const variant = entity.brain === 'Flyer' ? 'flyer' : entity.isBoss ? 'boss' : 'ground';
+      if (shouldUseFloatingIslandHumanoidForEntity(entity)) {
+        const inst = instantiateFloatingIslandHumanoidEntity(entity, undefined, { resolution: 34 });
+        group.add(inst.group);
+        group.userData.customInst = inst;
+        break;
+      }
+      const variant = entity.isBoss ? 'boss' : 'ground';
       const built = buildProceduralBaddieModel(variant, entity.styleTint);
       group.add(built.group);
       group.userData.baddieRig = built.rig;
@@ -161,7 +171,13 @@ export function buildEntityMesh(entity: LevelEntity): THREE.Group {
         }
         break;
       }
-      const npcRig = buildProceduralNpcRig(entity.styleTint);
+      if (shouldUseFloatingIslandHumanoidForEntity(entity)) {
+        const inst = instantiateFloatingIslandHumanoidEntity(entity, undefined, { resolution: 34 });
+        group.add(inst.group);
+        group.userData.customInst = inst;
+        break;
+      }
+      const npcRig = buildProceduralNpcRig(entity.styleTint, entity.name);
       group.add(npcRig.group);
       group.userData.heroRig = npcRig;
       group.userData.npcRig = npcRig;

@@ -3,6 +3,13 @@ import type {
   CreatureBodyId,
   PropPresetId,
 } from '../../types/maker';
+import { buildCharacterRigAndMesh } from '../characterMakerBuilder';
+import {
+  adaptHumanoidDocForProfile,
+  buildHumanoidHeldPropMesh,
+  resolveCastProfileForEntity,
+  resolveSavedStandardHumanoidDoc,
+} from '../floatingIslandHumanoidCast';
 import { buildGrapplingHookHandProp } from '../grapplingHookSystem';
 
 export interface CreatureAnimRefs {
@@ -1173,62 +1180,26 @@ export function buildHeroModel(
 }
 
 /**
- * Builds an articulated Townsperson NPC rig (classic scarf, brimmed cap, robe/tunic silhouette)
- * with full shoulder, elbow, waist, head, and foot joints so NPCs can wave, talk, emote, and animate cleanly.
+ * Builds an articulated Townsperson NPC rig directly from the user's saved Standard Humanoid
+ * template with natural human hair, varied heights/builds, women & men, hats, beards,
+ * and zero eyewear except explicitly for elder men.
  */
 export function buildProceduralNpcRig(styleTint?: string, entityName?: string): HeroRig {
-  let seed = 1337;
-  const keyStr = (entityName || '') + (styleTint || '');
-  for (let i = 0; i < keyStr.length; i++) {
-    seed = (seed * 31 + keyStr.charCodeAt(i)) >>> 0;
-  }
-
-  const hairOptions = [
-    'messyLayers',
-    'wavyLocks',
-    'braidedCrown',
-    'shortCrop',
-    'surferCurtains',
-    'longStraight',
-    'undercut',
-    'highBun',
-    'ponytail',
-    'wavyShoulder',
-  ] as const;
-  const hairStyle = hairOptions[seed % hairOptions.length];
-  const isOlderMan = seed % 6 === 0;
-  const hasBeard = seed % 4 === 0 && !isOlderMan;
-  const hasHat = seed % 5 === 1;
-
-  const doc = createCharacterPresetDoc('standardHumanoid');
-  doc.hairStyle = hairStyle;
-  doc.hairColor = styleTint || (seed % 2 === 0 ? '#4A3121' : '#B8860B');
-  if (hasBeard) {
-    doc.facialHair = {
-      beardStyle: seed % 2 === 0 ? 'fullBeard' : 'goatee',
-      mustacheStyle: 'classic',
-      stubbleEnabled: false,
-      beardColor: doc.hairColor,
-    };
-  }
-  if (isOlderMan) {
-    doc.addons = {
-      ...(doc.addons || {}),
-      eyewear: 'classicGlasses',
-      eyewearColor: '#1A1A1A',
-      eyewearLensColor: '#335577',
-      headGear: 'beret',
-    };
-  } else if (hasHat) {
-    doc.addons = {
-      ...(doc.addons || {}),
-      headGear: seed % 2 === 0 ? 'cap' : 'wizardHat',
-    };
-  }
-
-  const built = buildCharacterRigAndMesh(doc, 44, false);
+  const safeName = entityName?.trim() || `Villager_${styleTint || 'default'}`;
+  const { doc: baseDoc } = resolveSavedStandardHumanoidDoc();
+  const profile = resolveCastProfileForEntity({
+    id: safeName,
+    name: safeName,
+    kind: 'npc',
+    styleTint,
+  });
+  const adaptedDoc = adaptHumanoidDocForProfile(baseDoc, profile);
+  const built = buildCharacterRigAndMesh(adaptedDoc, 38, false);
   const group = new THREE.Group();
   group.name = 'HumanoidNpcRoot';
+  if (profile.heightScale && Math.abs(profile.heightScale - 1) > 0.005) {
+    built.root.scale.setScalar(profile.heightScale);
+  }
   group.add(built.root);
 
   const shadowDisc = new THREE.Mesh(
@@ -1240,12 +1211,17 @@ export function buildProceduralNpcRig(styleTint?: string, entityName?: string): 
   group.add(shadowDisc);
 
   const bones = built.bonesByName;
+  const rightHandBone = bones.RightHand ?? bones.RightLowerArm ?? bones.RightArm;
+  if (rightHandBone && profile.heldProp) {
+    rightHandBone.add(buildHumanoidHeldPropMesh(profile.heldProp));
+  }
+
   const bodyPivot = bones.Hips ?? group;
   const spinePivot = bones.Spine ?? bodyPivot;
   const head = bones.Head ?? group;
   const torso = built.skinnedMesh;
-  const armL = bones.LeftArm ?? bones.LeftShoulder ?? group;
-  const armR = bones.RightArm ?? bones.RightShoulder ?? group;
+  const armL = bones.LeftUpperArm ?? bones.LeftArm ?? bones.LeftShoulder ?? group;
+  const armR = bones.RightUpperArm ?? bones.RightArm ?? bones.RightShoulder ?? group;
   const legL = bones.LeftUpLeg ?? group;
   const legR = bones.RightUpLeg ?? group;
 

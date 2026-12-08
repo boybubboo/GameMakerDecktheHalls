@@ -797,6 +797,59 @@ class MakerAudioEngine {
           tone(520 + i * 75, 480 + i * 75, 0.035, 'triangle', 0.08, i * 0.045);
         }
         break;
+      case 'bark': {
+        // Playful two-syllable dog "arf! arf!" formant burst
+        const barkSyllable = (delay: number, baseHz: number) => {
+          tone(baseHz, baseHz * 0.56, 0.085, 'sawtooth', 0.14, delay);
+          tone(baseHz * 1.48, baseHz * 0.85, 0.065, 'triangle', 0.1, delay + 0.008);
+        };
+        barkSyllable(0, 395);
+        barkSyllable(0.145, 435);
+        break;
+      }
+      case 'whinny': {
+        // Cheerful multi-syllable horse nicker / whinny formant glide
+        tone(420, 790, 0.16, 'sawtooth', 0.095, 0);
+        tone(610, 940, 0.14, 'triangle', 0.11, 0.02);
+        tone(820, 560, 0.18, 'sawtooth', 0.085, 0.15);
+        tone(560, 410, 0.16, 'triangle', 0.09, 0.28);
+        tone(450, 360, 0.12, 'sine', 0.075, 0.4);
+        break;
+      }
+      case 'crunch': {
+        // Crisp 2-bite juicy apple crunch
+        for (let b = 0; b < 2; b++) {
+          const delay = b * 0.17;
+          const len = Math.floor(ctx.sampleRate * 0.08);
+          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1450 + b * 180, now + delay);
+          filter.frequency.exponentialRampToValueAtTime(620, now + delay + 0.075);
+          filter.Q.value = 1.6;
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.24, now + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.08);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(now + delay);
+          tone(340 + b * 40, 190, 0.055, 'triangle', 0.12, delay);
+        }
+        break;
+      }
+      case 'hoof': {
+        // Soft rhythmic turf/cobble hoofbeat thud
+        tone(165, 62, 0.065, 'triangle', 0.16, 0);
+        tone(290, 120, 0.04, 'sine', 0.07, 0.004);
+        break;
+      }
     }
   }
 

@@ -133,7 +133,8 @@ export type RigTestOverride =
     }
   | { kind: 'glide'; sway?: number; steerBank?: number }
   | { kind: 'block'; speedNorm?: number }
-  | { kind: 'warmHearth'; elapsed: number };
+  | { kind: 'warmHearth'; elapsed: number }
+  | { kind: 'rideHorse'; speedNorm: number; gallop: boolean; steer?: number; pitch?: number };
 
 // Reusable scratch math objects (zero allocations inside per-frame animation update)
 const _qDeltaChar = new THREE.Quaternion();
@@ -4485,6 +4486,73 @@ export class ProceduralRigController {
       this.applyCharSpacePose('rightLowerLeg', 0.1, 0, 0, true);
 
       this.prepareRuntimeTransition('override:warmHearth', 0.22, 0.22);
+      this.applyActivePoseTransition(clampedDt);
+      this.smoothLiveBoneQuaternions(clampedDt, this.transitionDuration > 0 ? 24 : 18);
+      this.hasLivePoseForTransition = true;
+      return;
+    }
+
+    // 2e. Horseback Riding Posture: straddle the horse barrel comfortably with bent knees & hands holding reins
+    if (this.testOverride && this.testOverride.kind === 'rideHorse') {
+      const spdN = THREE.MathUtils.clamp(this.testOverride.speedNorm ?? 0, 0, 1.4);
+      const isGallop = Boolean(this.testOverride.gallop);
+      const steer = THREE.MathUtils.clamp(this.testOverride.steer ?? 0, -1, 1);
+      const terrainPitch = THREE.MathUtils.clamp(this.testOverride.pitch ?? 0, -0.45, 0.45);
+      if (spdN > 0.06) {
+        this.locoPhase =
+          (this.locoPhase + clampedDt * (isGallop ? 10.6 : 6.4) * Math.max(0.35, spdN)) %
+          (Math.PI * 200);
+      }
+      const cycle = spdN > 0.06 ? Math.sin(this.locoPhase) : Math.sin(this.elapsed * 1.9) * 0.25;
+      const bounce = spdN > 0.06 ? Math.cos(this.locoPhase) : 0;
+
+      const hipsCap = this.settings.boneMap.hips ? this.allBones.get(this.settings.boneMap.hips) : undefined;
+      if (hipsCap) {
+        const refLen = Math.max(0.05, Math.abs(hipsCap.restPos.y) || 0.8);
+        hipsCap.node.position.y =
+          hipsCap.restPos.y - (0.05 + (isGallop ? Math.max(0, bounce) * 0.025 : 0)) * refLen;
+      }
+
+      // Spread hip sockets outward across the saddle so thighs wrap around either side of the barrel
+      const lLegName = this.settings.boneMap.leftUpperLeg;
+      const rLegName = this.settings.boneMap.rightUpperLeg;
+      const lLegCap = lLegName ? this.allBones.get(lLegName) : undefined;
+      const rLegCap = rLegName ? this.allBones.get(rLegName) : undefined;
+      if (lLegCap && rLegCap) {
+        const spread = 0.11;
+        lLegCap.node.position.x = lLegCap.restPos.x + spread;
+        rLegCap.node.position.x = rLegCap.restPos.x - spread;
+        lLegCap.node.position.z = lLegCap.restPos.z + 0.05;
+        rLegCap.node.position.z = rLegCap.restPos.z + 0.05;
+      }
+
+      // Rider posture: slight forward bend at waist & spine, head raised looking ahead
+      const leanFwd = (isGallop ? 0.36 : 0.22 + spdN * 0.08) + terrainPitch * 0.35 + bounce * (isGallop ? 0.05 : 0.02);
+      this.applyCharSpacePose('hips', leanFwd * 0.22, 0, steer * 0.14);
+      this.applyCharSpacePose('spine', leanFwd * 0.58 * strength, 0, steer * 0.1);
+      this.applyCharSpacePose('chest', leanFwd * 0.46 * strength, 0, steer * 0.08);
+      this.applyCharSpacePose('head', -leanFwd * 0.65 * headMult + 0.14, -steer * 0.22 * headMult, 0);
+
+      // Thighs angled forward and abducted OUTWARD around either side of the horse barrel
+      const kneeSqueeze = isGallop ? 0.04 * cycle : 0;
+      this.applyCharSpacePose('leftUpperLeg', -0.82 + kneeSqueeze, 0.22, 0.58, false);
+      this.applyCharSpacePose('rightUpperLeg', -0.82 + kneeSqueeze, -0.22, -0.58, true);
+      // Calves wrap inward around lower ribs to rest in stirrups
+      this.applyCharSpacePose('leftLowerLeg', 1.12 - kneeSqueeze * 0.4, -0.14, -0.24, false);
+      this.applyCharSpacePose('rightLowerLeg', 1.12 - kneeSqueeze * 0.4, 0.14, 0.24, true);
+      this.applyCharSpacePose('leftFoot', -0.28, 0.12, 0.08, false);
+      this.applyCharSpacePose('rightFoot', -0.28, -0.12, -0.08, true);
+
+      // Both hands held forward over withers/pommel holding the horse's reins near the neck
+      const reinPump = spdN > 0.06 ? cycle * (isGallop ? 0.09 : 0.04) : 0;
+      this.applyCharSpacePose('leftUpperArm', -0.68 + reinPump, -0.22, leftRelax * 0.25 + 0.15, false);
+      this.applyCharSpacePose('rightUpperArm', -0.68 + reinPump, 0.22, rightRelax * 0.25 - 0.15, true);
+      this.applyCharSpacePoseLiveParent('leftLowerArm', -0.96 - reinPump * 0.5, 0.32, 0, false);
+      this.applyCharSpacePoseLiveParent('rightLowerArm', -0.96 - reinPump * 0.5, -0.32, 0, true);
+      this.applyAnatomicalHandPose('left', { twist: 0.35, extend: -0.28, radial: -0.18 });
+      this.applyAnatomicalHandPose('right', { twist: 0.35, extend: -0.28, radial: -0.18 });
+
+      this.prepareRuntimeTransition('override:rideHorse', 0.18, 0.2);
       this.applyActivePoseTransition(clampedDt);
       this.smoothLiveBoneQuaternions(clampedDt, this.transitionDuration > 0 ? 24 : 18);
       this.hasLivePoseForTransition = true;

@@ -601,6 +601,7 @@ export function sampleCaveBoundsAt(
           floorY: surf.floorY,
           ceilingY: surf.ceilingY,
           isMainMountainCave: true,
+          caveId: 'mainMountainCave',
         };
       }
     }
@@ -627,6 +628,38 @@ export function sampleCaveBoundsAt(
           isMainMountainCave: false,
           caveId: carved.caveId,
         };
+      }
+    }
+  }
+  if (terrain?.caves && terrain.caves.length > 0) {
+    for (let ci = 0; ci < terrain.caves.length; ci++) {
+      const c = terrain.caves[ci];
+      if (c.tunnelNodes && c.tunnelNodes.length > 0) continue;
+      if (Math.hypot(c.x - MountainCave.x, c.z - MountainCave.z) < 6) continue;
+      const s = Math.max(0.35, c.scale || 1);
+      const cw = c.cavityWidth ?? 1;
+      const cd = c.cavityDepth ?? 1;
+      const eh = c.entranceHeight ?? 1;
+      const dx = x - c.x;
+      const dz = z - c.z;
+      const maxReach = Math.max(3.5, 2.5 * Math.max(cw, cd) * s);
+      if (Math.abs(dx) > maxReach || Math.abs(dz) > maxReach) continue;
+      const cos = Math.cos(c.rotation || 0);
+      const sin = Math.sin(c.rotation || 0);
+      const lx = dx * cos - dz * sin;
+      const lz = dx * sin + dz * cos;
+      if (Math.abs(lx) <= 1.45 * cw * s && lz <= 0.25 * s && lz >= -1.75 * cd * s) {
+        const grottoFloorY = c.floorElevation ?? sampleTerrainHeight(terrain, c.x, c.z);
+        const grottoCeilY = grottoFloorY + 2.8 * eh * s;
+        if (actorY === undefined || actorY <= grottoCeilY + 0.35) {
+          return {
+            inside: true,
+            floorY: grottoFloorY,
+            ceilingY: grottoCeilY,
+            isMainMountainCave: false,
+            caveId: c.id,
+          };
+        }
       }
     }
   }

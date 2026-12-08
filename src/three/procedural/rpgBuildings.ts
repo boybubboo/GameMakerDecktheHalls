@@ -659,7 +659,7 @@ export function buildWalkInBuildingMesh(entity: LevelEntity, spec: WalkInBuildin
       root.add(bedFrame, mattress, pillow);
     }
   } else if (spec.buildingType === 'blacksmith') {
-    // A. Roaring Red-Hot Coal Forge with Chimney Hood & Bellows
+    // A. Roaring Red-Hot Coal Forge with Chimney Hood, Rising Flame & Glowing Coals
     const forgeHearth = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.25, 2.2), darkStoneMat);
     forgeHearth.position.set(-2.3, floorY + 0.62, -2.5);
     forgeHearth.castShadow = true;
@@ -667,39 +667,44 @@ export function buildWalkInBuildingMesh(entity: LevelEntity, spec: WalkInBuildin
     forgeHood.position.set(-2.3, floorY + 2.65, -2.5);
     forgeHood.rotation.y = Math.PI / 4;
     const redHotCoals = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.75, 1),
+      new THREE.DodecahedronGeometry(0.78, 1),
       new THREE.MeshStandardMaterial({
         color: '#FF5722',
         emissive: '#FF2A00',
-        emissiveIntensity: 2.4,
+        emissiveIntensity: 2.5,
         roughness: 0.3,
       })
     );
-    redHotCoals.scale.set(1.2, 0.45, 1.1);
-    redHotCoals.position.set(-2.3, floorY + 1.28, -2.45);
-    root.add(forgeHearth, forgeHood, redHotCoals);
+    redHotCoals.scale.set(1.25, 0.48, 1.15);
+    redHotCoals.position.set(-2.3, floorY + 1.28, -2.35);
+    const forgeFlame = new THREE.Mesh(
+      new THREE.ConeGeometry(0.44, 0.85, 7),
+      new THREE.MeshStandardMaterial({
+        color: '#FFAB40',
+        emissive: '#FF5722',
+        emissiveIntensity: 2.2,
+        transparent: true,
+        opacity: 0.86,
+        roughness: 0.2,
+      })
+    );
+    forgeFlame.position.set(-2.3, floorY + 1.66, -2.35);
+    root.add(forgeHearth, forgeHood, redHotCoals, forgeFlame);
 
-    // B. Heavy Iron Anvil on Oak Stump with Glowing Red-Hot Metal Blade
+    // B. Heavy Iron Anvil on Oak Stump beside the Forge
     const anvilStump = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.64, 10), timberMat);
-    anvilStump.position.set(-0.4, floorY + 0.32, -0.8);
+    anvilStump.position.set(-0.2, floorY + 0.32, -0.75);
     const anvilBody = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.38, 0.42), ironMat);
-    anvilBody.position.set(-0.4, floorY + 0.82, -0.8);
+    anvilBody.position.set(-0.2, floorY + 0.82, -0.75);
     anvilBody.castShadow = true;
     const anvilHorn = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.45, 6), ironMat);
     anvilHorn.rotation.z = -Math.PI / 2;
-    anvilHorn.position.set(0.22, floorY + 0.85, -0.8);
+    anvilHorn.position.set(0.42, floorY + 0.85, -0.75);
+    const anvilHammer = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.14), ironMat);
+    anvilHammer.position.set(-0.18, floorY + 1.07, -0.75);
+    root.add(anvilStump, anvilBody, anvilHorn, anvilHammer);
 
-    const hotMetalMat = new THREE.MeshStandardMaterial({
-      color: '#FFAB40',
-      emissive: '#FF3D00',
-      emissiveIntensity: 2.6,
-      roughness: 0.25,
-    });
-    const hotBlade = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.06, 0.14), hotMetalMat);
-    hotBlade.position.set(-0.35, floorY + 1.04, -0.8);
-    root.add(anvilStump, anvilBody, anvilHorn, hotBlade);
-
-    // C. Animated Blacksmith Forging with a Large Hammer & Flying Sparks!
+    // C. Animated Blacksmith Standing at the Roaring Forge Holding Long Tongs with a Glowing Horseshoe in the Fire!
     const smith = buildMiniVillagerFigure({
       profileKeyOrSeed: 'rpg_blacksmith',
       tunicColor: '#44403C',
@@ -707,51 +712,57 @@ export function buildWalkInBuildingMesh(entity: LevelEntity, spec: WalkInBuildin
       skinColor: '#E0AC8B',
       apronColor: '#5C3419',
     });
-    smith.root.position.set(-0.4, floorY, -1.62);
-    smith.root.rotation.y = 0; // faces +Z toward the anvil
+    // Remove auto-attached prop on rightHand if any so our articulated forge tongs align cleanly in the coals
+    const autoProp = smith.rightHandBone?.getObjectByName('HumanoidHeldProp_tongsHorseshoe');
+    if (autoProp) autoProp.parent?.remove(autoProp);
 
-    // Large Two-Pound Forging Hammer attached to smith's right hand
-    const hammerGroup = new THREE.Group();
-    const hShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.025, 0.56, 8), timberMat);
-    hShaft.rotation.x = Math.PI * 0.45;
-    hShaft.position.set(0, 0.04, 0.20);
-    const hHead = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.16), ironMat);
-    hHead.position.set(0, 0.06, 0.46);
-    hammerGroup.add(hShaft, hHead);
+    smith.root.position.set(-1.55, floorY, -1.35);
+    smith.root.rotation.y = Math.atan2(-2.3 - -1.55, -2.35 - -1.35); // faces directly toward the forge coal bed
+
+    const tongsGroup = new THREE.Group();
+    const tShaft1 = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.015, 0.88, 6), ironMat);
+    tShaft1.rotation.x = Math.PI * 0.48;
+    tShaft1.position.set(-0.015, -0.02, 0.42);
+    const tShaft2 = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.015, 0.88, 6), ironMat);
+    tShaft2.rotation.x = Math.PI * 0.48;
+    tShaft2.position.set(0.015, -0.02, 0.42);
+    const hotShoeMat = new THREE.MeshStandardMaterial({
+      color: '#FF9800',
+      emissive: '#FF3D00',
+      emissiveIntensity: 3.1,
+      roughness: 0.22,
+    });
+    const hotHorseshoe = new THREE.Mesh(
+      new THREE.TorusGeometry(0.11, 0.026, 8, 16, Math.PI * 1.45),
+      hotShoeMat
+    );
+    hotHorseshoe.rotation.x = Math.PI * 0.5;
+    hotHorseshoe.rotation.z = -Math.PI * 0.22;
+    hotHorseshoe.position.set(0, -0.04, 0.90);
+    tongsGroup.add(tShaft1, tShaft2, hotHorseshoe);
+
     if (smith.rightHandBone) {
-      hammerGroup.position.set(0, -0.02, 0.02);
-      smith.rightHandBone.add(hammerGroup);
+      tongsGroup.position.set(0, -0.02, 0.02);
+      smith.rightHandBone.add(tongsGroup);
     } else {
-      hammerGroup.position.set(0, -0.4, 0.08);
-      smith.armR.add(hammerGroup);
-    }
-
-    // Tongs in smith's left hand gripping the glowing metal
-    const tongs = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.46, 6), ironMat);
-    tongs.rotation.x = Math.PI * 0.45;
-    if (smith.leftHandBone) {
-      tongs.position.set(0, -0.02, 0.22);
-      smith.leftHandBone.add(tongs);
-    } else {
-      tongs.position.set(0, -0.38, 0.28);
-      smith.armL.rotation.x = -0.95;
-      smith.armL.add(tongs);
+      tongsGroup.position.set(0, -0.4, 0.12);
+      smith.armR.add(tongsGroup);
     }
     root.add(smith.root);
 
-    // Flying Spark Particles bursting from the anvil impact point
+    // Glowing Embers Rising from the Forge Coals around the Horseshoe
     const sparksGroup = new THREE.Group();
-    sparksGroup.position.set(-0.35, floorY + 1.06, -0.8);
+    sparksGroup.position.set(-2.3, floorY + 1.38, -2.35);
     const sparkMat = new THREE.MeshBasicMaterial({ color: '#FDE047' });
     const sparkDirections: [number, number, number][] = [];
     for (let sp = 0; sp < 14; sp++) {
       const ang = (sp / 14) * Math.PI * 2;
-      const spMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.045, 0), sparkMat);
+      const spMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 0), sparkMat);
       sparksGroup.add(spMesh);
       sparkDirections.push([
-        Math.cos(ang) * (0.45 + (sp % 3) * 0.22),
-        0.55 + (sp % 4) * 0.25,
-        Math.sin(ang) * (0.45 + ((sp + 1) % 3) * 0.22),
+        Math.cos(ang) * (0.22 + (sp % 3) * 0.12),
+        0.75 + (sp % 4) * 0.28,
+        Math.sin(ang) * (0.22 + ((sp + 1) % 3) * 0.12),
       ]);
     }
     root.add(sparksGroup);
@@ -761,7 +772,8 @@ export function buildWalkInBuildingMesh(entity: LevelEntity, spec: WalkInBuildin
       torso: smith.torso,
       head: smith.head,
       customInst: smith.customInst,
-      hotBlade,
+      hotBlade: hotHorseshoe,
+      forgeFlame,
       sparksGroup,
       sparkDirections,
     };
@@ -878,7 +890,7 @@ export function updateRpgLivingVillageAnimations(mesh: THREE.Object3D, elapsed: 
   const dt = THREE.MathUtils.clamp(elapsed - prevElapsed, 0.001, 0.05);
   ud._prevRpgElapsed = elapsed;
 
-  // 1. Blacksmith hammering red-hot metal over the forge with flying sparks bursting on impact
+  // 1. Blacksmith tending a glowing red-hot horseshoe in the coal forge with long tongs & rising embers
   if (ud.blacksmithHammerer) {
     const bh = ud.blacksmithHammerer as {
       armR: THREE.Group;
@@ -886,58 +898,48 @@ export function updateRpgLivingVillageAnimations(mesh: THREE.Object3D, elapsed: 
       head: THREE.Group;
       customInst?: CustomModelInstance;
       hotBlade: THREE.Mesh;
+      forgeFlame?: THREE.Mesh;
       sparksGroup: THREE.Group;
       sparkDirections: [number, number, number][];
     };
-    const cyclePeriod = 1.15;
-    const phase = (elapsed % cyclePeriod) / cyclePeriod; // 0 -> 1
+    const cyclePeriod = 2.4;
+    const phase = (elapsed % cyclePeriod) / cyclePeriod;
+    const sway = Math.sin(elapsed * 2.1);
     if (bh.customInst) {
-      bh.customInst.setAction(phase < 0.75 ? 'chopWood' : 'tinker', 0.08);
-      bh.customInst.setHeadLookTarget(0, -0.18, 0.7);
-      bh.customInst.update(dt, 1.35);
+      bh.customInst.setAction('tinker', 0.12);
+      bh.customInst.setHeadLookTarget(sway * 0.14, -0.14, 0.85);
+      bh.customInst.update(dt, 0.9);
     } else {
-      // Wind up from 0..0.55, rapid downward hammer strike 0.55..0.72, rebound 0.72..1.0
-      let armAngle = -0.95;
-      let torsoLean = 0;
-      if (phase < 0.55) {
-        const u = phase / 0.55;
-        armAngle = -0.95 - Math.sin(u * Math.PI * 0.5) * 1.15; // raise hammer high
-        torsoLean = -u * 0.14;
-      } else if (phase < 0.72) {
-        const u = (phase - 0.55) / 0.17;
-        armAngle = -2.1 + u * 1.55; // slam down onto anvil
-        torsoLean = -0.14 + u * 0.34;
-      } else {
-        const u = (phase - 0.72) / 0.28;
-        armAngle = -0.55 - u * 0.4;
-        torsoLean = 0.2 * (1 - u);
-      }
-      bh.armR.rotation.x = armAngle;
-      bh.torso.rotation.x = torsoLean;
+      bh.armR.rotation.x = -0.78 + sway * 0.08;
+      bh.torso.rotation.x = 0.08 + sway * 0.03;
     }
 
-    // Spark burst starts at phase = 0.70 when hammer strikes the glowing blade
-    const sparksVisible = phase >= 0.68 || phase < 0.18;
-    bh.sparksGroup.visible = sparksVisible;
-    if (sparksVisible) {
-      const burstT = phase >= 0.68 ? (phase - 0.68) / 0.32 : 0.6 + phase * 2.0;
-      const children = bh.sparksGroup.children;
-      for (let i = 0; i < children.length; i++) {
-        const sp = children[i];
-        const dir = bh.sparkDirections[i] ?? [0.4, 0.6, 0.4];
-        sp.position.set(
-          dir[0] * burstT * 1.35,
-          dir[1] * burstT * 1.1 - burstT * burstT * 1.45,
-          dir[2] * burstT * 1.35
-        );
-        const sc = Math.max(0.05, 1.25 - burstT * 0.95);
-        sp.scale.setScalar(sc);
-      }
+    if (bh.forgeFlame) {
+      bh.forgeFlame.scale.set(
+        1 + Math.sin(elapsed * 9.5) * 0.12,
+        1 + Math.cos(elapsed * 11.2) * 0.18,
+        1 + Math.sin(elapsed * 8.1) * 0.12
+      );
     }
-    // Pulse red-hot blade emissive glow on strike
+
+    bh.sparksGroup.visible = true;
+    const children = bh.sparksGroup.children;
+    for (let i = 0; i < children.length; i++) {
+      const sp = children[i];
+      const dir = bh.sparkDirections[i] ?? [0.2, 0.8, 0.2];
+      const emberT = ((phase + i / children.length) % 1);
+      sp.position.set(
+        dir[0] * emberT + Math.sin(elapsed * 3.5 + i) * 0.08,
+        dir[1] * emberT * 1.15,
+        dir[2] * emberT + Math.cos(elapsed * 3.2 + i) * 0.08
+      );
+      const sc = Math.max(0.08, 1.15 - emberT * 0.9);
+      sp.scale.setScalar(sc);
+    }
+
     const mat = bh.hotBlade.material as THREE.MeshStandardMaterial;
     if (mat && 'emissiveIntensity' in mat) {
-      mat.emissiveIntensity = phase >= 0.68 && phase <= 0.85 ? 3.8 : 2.3 + Math.sin(elapsed * 8) * 0.3;
+      mat.emissiveIntensity = 2.8 + Math.sin(elapsed * 6.5) * 0.5;
     }
   }
 
@@ -1058,6 +1060,27 @@ export function updateRpgLivingVillageAnimations(mesh: THREE.Object3D, elapsed: 
       chickenMesh.rotation.x = Math.max(0, Math.sin(elapsed * 3.6 + wp)) * 0.22;
     }
   }
+  if (ud.wanderingDog && !ud.playModeControlled) {
+    const wd = ud.wanderingDog as {
+      headPivot: THREE.Group;
+      tailPivot: THREE.Group;
+      phase: number;
+    };
+    wd.tailPivot.rotation.z = Math.sin(elapsed * 7.5 + wd.phase) * 0.36;
+    wd.headPivot.rotation.y = Math.sin(elapsed * 1.4 + wd.phase) * 0.22;
+    wd.headPivot.rotation.z = Math.cos(elapsed * 1.9 + wd.phase) * 0.09;
+  }
+  if (ud.freePastureHorse && !ud.playModeControlled) {
+    const fph = ud.freePastureHorse as {
+      neckPivot: THREE.Group;
+      headPivot: THREE.Group;
+      tailPivot: THREE.Group;
+      phase: number;
+    };
+    fph.neckPivot.rotation.x = 0.14 + Math.sin(elapsed * 0.85 + fph.phase) * 0.18;
+    fph.headPivot.rotation.x = Math.sin(elapsed * 1.3 + fph.phase) * 0.09;
+    fph.tailPivot.rotation.z = Math.sin(elapsed * 3.1 + fph.phase) * 0.22;
+  }
 }
 
 
@@ -1091,6 +1114,9 @@ export function buildRpgCustomPropOrBuildingMesh(entity: LevelEntity): THREE.Gro
     lowerNotes.includes('hanginglamppost') ||
     lowerName.includes('horse') ||
     lowerNotes.includes('tetheredhorses') ||
+    lowerNotes.includes('freepasturehorse') ||
+    lowerName.includes('dog') ||
+    lowerNotes.includes('villagedog') ||
     lowerName.includes('raking') ||
     lowerNotes.includes('rakingvillager') ||
     lowerName.includes('watermill') ||
@@ -1272,6 +1298,363 @@ export function buildRpgCustomPropOrBuildingMesh(entity: LevelEntity): THREE.Gro
     lanternHalo.position.set(0.84, 2.62, 0);
 
     root.add(plinth, post, crossArm, brace, chain, lanternCage, lanternCap, lanternHalo, lightPool);
+    return root;
+  }
+
+  // 3b. Free-Roaming River-Pasture Horse (Sculpted, Un-tethered, Articulated Legs & Flowing Mane)
+  if (
+    lowerNotes.includes('freepasturehorse') ||
+    lowerNotes.includes('pasturehorse') ||
+    lowerName.includes('free pasture horse')
+  ) {
+    const tint = entity.styleTint?.trim();
+    const isDark = tint && tint.toLowerCase().includes('1f');
+    const isLight = tint && tint.toLowerCase().includes('b8');
+    const coatHex = tint || '#7A3E1D';
+    const maneHex = isDark ? '#F3E5AB' : isLight ? '#F8FAFC' : '#24140B';
+    const coatMat = new THREE.MeshStandardMaterial({ color: coatHex, roughness: 0.68 });
+    const maneMat = new THREE.MeshStandardMaterial({ color: maneHex, roughness: 0.85 });
+    const blazeMat = new THREE.MeshStandardMaterial({ color: '#F8FAFC', roughness: 0.72 });
+    const muzzleMat = new THREE.MeshStandardMaterial({ color: '#3F2A22', roughness: 0.65 });
+    const hoofMat = new THREE.MeshStandardMaterial({ color: '#1C1917', roughness: 0.55 });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.14 });
+    const specMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
+
+    const bodyGrp = new THREE.Group();
+    bodyGrp.position.set(0, 1.12, 0);
+
+    // Sculpted ribcage barrel, muscular chest, sloped shoulder & rounded hindquarters
+    const barrel = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.92, 8, 14), coatMat);
+    barrel.rotation.x = Math.PI * 0.5;
+    barrel.scale.set(0.95, 1.0, 1.06);
+    barrel.castShadow = true;
+    barrel.receiveShadow = true;
+
+    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), coatMat);
+    chest.position.set(0, 0.02, 0.44);
+    chest.scale.set(0.92, 1.04, 1.06);
+    chest.castShadow = true;
+
+    const rump = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 10), coatMat);
+    rump.position.set(0, 0.04, -0.46);
+    rump.scale.set(0.96, 1.05, 1.08);
+    rump.castShadow = true;
+
+    bodyGrp.add(barrel, chest, rump);
+
+    // Four articulated leg pivots facing +Z forward (FL, FR, BL, BR)
+    const buildHorseLeg = (lx: number, lz: number, isBack: boolean): THREE.Group => {
+      const legPivot = new THREE.Group();
+      legPivot.position.set(lx, -0.08, lz);
+      const thigh = new THREE.Mesh(
+        new THREE.CapsuleGeometry(isBack ? 0.105 : 0.085, 0.34, 6, 8),
+        coatMat
+      );
+      thigh.position.set(0, -0.22, isBack ? -0.02 : 0.01);
+      thigh.rotation.x = isBack ? -0.14 : 0.06;
+      thigh.castShadow = true;
+
+      const cannon = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.052, 0.044, 0.52, 8),
+        coatMat
+      );
+      cannon.position.set(0, -0.64, isBack ? -0.04 : 0.02);
+      cannon.castShadow = true;
+
+      const sock = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.047, 0.048, 0.16, 8),
+        isBack && lx < 0 ? blazeMat : coatMat
+      );
+      sock.position.set(0, -0.84, isBack ? -0.04 : 0.02);
+
+      const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.062, 0.10, 8), hoofMat);
+      hoof.position.set(0, -0.96, isBack ? -0.04 : 0.02);
+      hoof.castShadow = true;
+
+      legPivot.add(thigh, cannon, sock, hoof);
+      return legPivot;
+    };
+
+    const legFL = buildHorseLeg(-0.18, 0.45, false);
+    const legFR = buildHorseLeg(0.18, 0.45, false);
+    const legBL = buildHorseLeg(-0.20, -0.46, true);
+    const legBR = buildHorseLeg(0.20, -0.46, true);
+    bodyGrp.add(legFL, legFR, legBL, legBR);
+
+    // Graceful arched Neck Pivot (+Z forward)
+    const neckPivot = new THREE.Group();
+    neckPivot.position.set(0, 0.18, 0.52);
+    const neck = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.58, 7, 10), coatMat);
+    neck.position.set(0, 0.32, 0.18);
+    neck.rotation.x = 0.52;
+    neck.scale.set(0.84, 1.0, 1.06);
+    neck.castShadow = true;
+    neckPivot.add(neck);
+
+    // Flowing layered mane tufts down the neck crest
+    for (let mi = 0; mi < 6; mi++) {
+      const f = mi / 5;
+      const tuft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 0.15), maneMat);
+      tuft.position.set(0.03, 0.14 + f * 0.46, 0.02 + f * 0.24);
+      tuft.rotation.set(0.52, 0, -0.22);
+      tuft.castShadow = true;
+      neckPivot.add(tuft);
+    }
+
+    // Articulated Head Pivot with tapered muzzle, nostrils, blaze, eyes & perked ears
+    const headPivot = new THREE.Group();
+    headPivot.position.set(0, 0.62, 0.36);
+
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.165, 10, 9), coatMat);
+    cranium.scale.set(0.88, 0.96, 1.22);
+    cranium.castShadow = true;
+
+    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.13, 0.36, 10), coatMat);
+    snout.rotation.x = Math.PI * 0.64;
+    snout.position.set(0, -0.14, 0.22);
+    snout.castShadow = true;
+
+    const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.088, 9, 8), muzzleMat);
+    noseTip.position.set(0, -0.24, 0.36);
+    noseTip.scale.set(0.95, 0.85, 0.92);
+
+    const foreBlaze = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.032, 0.28), blazeMat);
+    foreBlaze.position.set(0, -0.02, 0.21);
+    foreBlaze.rotation.x = 0.44;
+
+    const forelock = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.2, 6), maneMat);
+    forelock.position.set(0, 0.12, 0.12);
+    forelock.rotation.x = 2.4;
+
+    for (const side of [-1, 1] as const) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.16, 6), coatMat);
+      ear.position.set(side * 0.085, 0.19, -0.02);
+      ear.rotation.set(0.16, 0, -side * 0.14);
+      ear.castShadow = true;
+
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), eyeMat);
+      eye.position.set(side * 0.125, 0.02, 0.09);
+      const spec = new THREE.Mesh(new THREE.SphereGeometry(0.011, 5, 5), specMat);
+      spec.position.set(side * 0.008, 0.01, 0.022);
+      eye.add(spec);
+      headPivot.add(ear, eye);
+    }
+
+    headPivot.add(cranium, snout, noseTip, foreBlaze, forelock);
+    neckPivot.add(headPivot);
+    bodyGrp.add(neckPivot);
+
+    // Full flowing swishing tail (-Z backward)
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(0, 0.16, -0.78);
+    const tailDock = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.28, 6, 8), maneMat);
+    tailDock.position.set(0, -0.14, -0.11);
+    tailDock.rotation.x = -0.58;
+    const tailFlow = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.62, 8), maneMat);
+    tailFlow.position.set(0, -0.44, -0.20);
+    tailFlow.rotation.x = Math.PI - 0.18;
+    tailFlow.castShadow = true;
+    tailPivot.add(tailDock, tailFlow);
+    bodyGrp.add(tailPivot);
+
+    // Optional Fitted Leather Saddle & Reins (shown smoothly whenever rider mounts)
+    const saddleGrp = new THREE.Group();
+    saddleGrp.visible = false;
+    const saddleMat = new THREE.MeshStandardMaterial({ color: '#4B2816', roughness: 0.56 });
+    const saddlePadMat = new THREE.MeshStandardMaterial({ color: '#8C2D19', roughness: 0.78 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: '#D4A843', roughness: 0.35, metalness: 0.6 });
+
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.56), saddlePadMat);
+    pad.position.set(0, 0.305, -0.02);
+    pad.castShadow = true;
+    const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.44), saddleMat);
+    seatBase.position.set(0, 0.335, -0.03);
+    const pommel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.12, 8), saddleMat);
+    pommel.rotation.z = Math.PI * 0.5;
+    pommel.position.set(0, 0.38, 0.16);
+    const cantle = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.11, 0.09), saddleMat);
+    cantle.position.set(0, 0.39, -0.22);
+    cantle.rotation.x = -0.25;
+    for (const side of [-1, 1] as const) {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.42, 0.05), saddleMat);
+      strap.position.set(side * 0.32, 0.09, 0.02);
+      const stirrup = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 10), brassMat);
+      stirrup.position.set(side * 0.32, -0.14, 0.02);
+      stirrup.rotation.y = Math.PI * 0.5;
+      saddleGrp.add(strap, stirrup);
+
+      // Contoured leather reins running from the rider's hands in front of the pommel forward over the withers
+      const reinCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 0.09, 0.46, 0.18),
+        new THREE.Vector3(side * 0.11, 0.45, 0.34),
+        new THREE.Vector3(side * 0.13, 0.54, 0.52),
+      ]);
+      const reinTube = new THREE.Mesh(
+        new THREE.TubeGeometry(reinCurve, 10, 0.015, 6, false),
+        saddleMat
+      );
+      reinTube.castShadow = true;
+      saddleGrp.add(reinTube);
+    }
+    // Reins loop resting in the rider's hands above the saddle pommel
+    const reinLoop = new THREE.Mesh(
+      new THREE.TorusGeometry(0.10, 0.014, 6, 12, Math.PI),
+      saddleMat
+    );
+    reinLoop.rotation.x = -Math.PI * 0.35;
+    reinLoop.position.set(0, 0.46, 0.22);
+    saddleGrp.add(pad, seatBase, pommel, cantle, reinLoop);
+    bodyGrp.add(saddleGrp);
+
+    // Subtle bridle noseband & reins attached cleanly to head & neck
+    const bridleGrp = new THREE.Group();
+    bridleGrp.visible = false;
+    const noseBand = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.015, 6, 12), saddleMat);
+    noseBand.position.set(0, -0.18, 0.27);
+    noseBand.rotation.x = Math.PI * 0.16;
+    const cheekStrapL = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.26, 0.025), saddleMat);
+    cheekStrapL.position.set(-0.125, -0.04, 0.14);
+    cheekStrapL.rotation.x = 0.62;
+    const cheekStrapR = cheekStrapL.clone();
+    cheekStrapR.position.x = 0.125;
+    bridleGrp.add(noseBand, cheekStrapL, cheekStrapR);
+
+    // Bit rings and upper reins running from the horse's mouth toward the neck
+    for (const side of [-1, 1] as const) {
+      const bitRing = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.009, 6, 10), brassMat);
+      bitRing.position.set(side * 0.12, -0.18, 0.26);
+      bitRing.rotation.y = Math.PI * 0.5;
+      const headRein = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.02, 0.32), saddleMat);
+      headRein.position.set(side * 0.125, -0.09, 0.10);
+      headRein.rotation.x = -0.58;
+      bridleGrp.add(bitRing, headRein);
+    }
+    headPivot.add(bridleGrp);
+
+    root.add(bodyGrp);
+    const seedPhase = ((entity.id?.charCodeAt(0) ?? 7) % 13) * 0.51;
+    root.userData.freePastureHorse = {
+      bodyGrp,
+      saddleGrp,
+      bridleGrp,
+      neckPivot,
+      headPivot,
+      tailPivot,
+      legFL,
+      legFR,
+      legBL,
+      legBR,
+      phase: seedPhase,
+    };
+    return root;
+  }
+
+  // 3c. Roaming Friendly Village Dog (Articulated Legs, Wagging Tail, Collar & Expressive Face)
+  if (lowerNotes.includes('villagedog') || lowerName.includes('dog')) {
+    const tintLow = (entity.styleTint ?? '').toLowerCase();
+    const isCollie = tintLow.includes('1f2937') || lowerName.includes('collie') || lowerName.includes('pip');
+    const isTerrier = tintLow.includes('9a6338') || lowerName.includes('terrier') || lowerName.includes('scruffy');
+    const coatHex = isCollie ? '#1F2937' : isTerrier ? '#9A6338' : entity.styleTint || '#D99B4E';
+    const patchHex = isCollie ? '#F8FAFC' : isTerrier ? '#E2B478' : '#F6E3BA';
+    const collarHex = isCollie ? '#3B82F6' : isTerrier ? '#10B981' : '#EF4444';
+
+    const coatMat = new THREE.MeshStandardMaterial({ color: coatHex, roughness: 0.78 });
+    const patchMat = new THREE.MeshStandardMaterial({ color: patchHex, roughness: 0.8 });
+    const collarMat = new THREE.MeshStandardMaterial({ color: collarHex, roughness: 0.45 });
+    const tagMat = new THREE.MeshStandardMaterial({ color: '#FACC15', metalness: 0.8, roughness: 0.25 });
+    const noseMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.22 });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.14 });
+    const specMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
+
+    const dogRoot = new THREE.Group();
+    dogRoot.position.set(0, 0.36, 0);
+
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.42, 7, 10), coatMat);
+    torso.rotation.x = Math.PI * 0.5;
+    torso.castShadow = true;
+    const chestBib = new THREE.Mesh(new THREE.SphereGeometry(0.15, 9, 8), isCollie ? patchMat : coatMat);
+    chestBib.position.set(0, -0.02, 0.19);
+    chestBib.scale.set(0.92, 0.96, 0.9);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.022, 6, 14), collarMat);
+    collar.rotation.x = Math.PI * 0.38;
+    collar.position.set(0, 0.08, 0.25);
+    const tag = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 6), tagMat);
+    tag.position.set(0, -0.02, 0.33);
+    dogRoot.add(torso, chestBib, collar, tag);
+
+    const makeDogLeg = (lx: number, lz: number): THREE.Group => {
+      const piv = new THREE.Group();
+      piv.position.set(lx, -0.04, lz);
+      const limb = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.22, 5, 7), coatMat);
+      limb.position.set(0, -0.15, 0);
+      limb.castShadow = true;
+      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.048, 7, 6), patchMat);
+      paw.scale.set(0.95, 0.65, 1.25);
+      paw.position.set(0, -0.30, 0.02);
+      piv.add(limb, paw);
+      return piv;
+    };
+    const legFL = makeDogLeg(-0.095, 0.18);
+    const legFR = makeDogLeg(0.095, 0.18);
+    const legBL = makeDogLeg(-0.095, -0.18);
+    const legBR = makeDogLeg(0.095, -0.18);
+    dogRoot.add(legFL, legFR, legBL, legBR);
+
+    const headPivot = new THREE.Group();
+    headPivot.position.set(0, 0.15, 0.28);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 9), coatMat);
+    skull.scale.set(0.96, 0.95, 1.04);
+    skull.castShadow = true;
+    const muzzle = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.11, 6, 8), patchMat);
+    muzzle.rotation.x = Math.PI * 0.5;
+    muzzle.position.set(0, -0.035, 0.13);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.03, 7, 6), noseMat);
+    nose.position.set(0, -0.015, 0.205);
+    headPivot.add(skull, muzzle, nose);
+
+    for (const side of [-1, 1] as const) {
+      const ear = new THREE.Mesh(
+        isCollie ? new THREE.ConeGeometry(0.045, 0.12, 5) : new THREE.BoxGeometry(0.045, 0.12, 0.075),
+        coatMat
+      );
+      if (isCollie) {
+        ear.position.set(side * 0.085, 0.135, -0.01);
+        ear.rotation.z = -side * 0.24;
+      } else {
+        ear.position.set(side * 0.115, 0.02, 0.0);
+        ear.rotation.z = side * 0.25;
+      }
+      ear.castShadow = true;
+
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.023, 7, 6), eyeMat);
+      eye.position.set(side * 0.068, 0.035, 0.105);
+      const spec = new THREE.Mesh(new THREE.SphereGeometry(0.008, 5, 5), specMat);
+      spec.position.set(side * 0.006, 0.007, 0.018);
+      eye.add(spec);
+      headPivot.add(ear, eye);
+    }
+    dogRoot.add(headPivot);
+
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(0, 0.08, -0.25);
+    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, 0.22, 5, 7), isCollie ? patchMat : coatMat);
+    tail.position.set(0, 0.12, -0.08);
+    tail.rotation.x = -0.68;
+    tail.castShadow = true;
+    tailPivot.add(tail);
+    dogRoot.add(tailPivot);
+
+    root.add(dogRoot);
+    const seedPhase = ((entity.id?.charCodeAt(0) ?? 5) % 11) * 0.62;
+    root.userData.wanderingDog = {
+      headPivot,
+      tailPivot,
+      legFL,
+      legFR,
+      legBL,
+      legBR,
+      phase: seedPhase,
+    };
     return root;
   }
 

@@ -686,7 +686,7 @@ export const ENEMY_ARCHETYPES: {
   minFloor: number;
 }[] = [
   { name: 'Crypt Skeleton', brain: 'Chaser', baseHp: 3, baseSpeed: 3.0, damage: 1, scale: 1.0, minFloor: 1 },
-  { name: 'Shadow Bat', brain: 'Flyer', baseHp: 2, baseSpeed: 3.8, damage: 1, scale: 0.95, minFloor: 1 },
+  { name: 'Cave Spider', brain: 'Chaser', baseHp: 3, baseSpeed: 3.5, damage: 1, scale: 0.95, minFloor: 1 },
   { name: 'Vault Stalker', brain: 'Charger', baseHp: 4, baseSpeed: 3.4, damage: 1, scale: 1.05, minFloor: 2 },
   { name: 'Iron Sentinel', brain: 'Patroller', baseHp: 5, baseSpeed: 2.7, damage: 1, scale: 1.15, minFloor: 3 },
 ];
@@ -705,48 +705,48 @@ export const SCENARIO_ENEMY_ARCHETYPES: Record<
 > = {
   ancientCrypt: [
     { name: 'Crypt Skeleton', brain: 'Chaser', baseHp: 3, baseSpeed: 3.0, damage: 1, scale: 1.0, minFloor: 1 },
-    { name: 'Shadow Bat', brain: 'Flyer', baseHp: 2, baseSpeed: 3.8, damage: 1, scale: 0.95, minFloor: 1 },
+    { name: 'Cave Spider', brain: 'Chaser', baseHp: 3, baseSpeed: 3.5, damage: 1, scale: 0.95, minFloor: 1 },
     { name: 'Vault Stalker', brain: 'Charger', baseHp: 4, baseSpeed: 3.4, damage: 1, scale: 1.05, minFloor: 2 },
     { name: 'Iron Sentinel', brain: 'Patroller', baseHp: 5, baseSpeed: 2.7, damage: 1, scale: 1.15, minFloor: 3 },
   ],
   cyberpunkLab: [
-    { name: 'Laser Drone', brain: 'Flyer', baseHp: 2, baseSpeed: 4.2, damage: 1, scale: 0.9, minFloor: 1 },
+    { name: 'Security Mech', brain: 'Patroller', baseHp: 3, baseSpeed: 3.4, damage: 1, scale: 0.95, minFloor: 1 },
     { name: 'Cyber Hound', brain: 'Chaser', baseHp: 3, baseSpeed: 3.6, damage: 1, scale: 1.0, minFloor: 1 },
     { name: 'Mech Enforcer', brain: 'Charger', baseHp: 5, baseSpeed: 3.1, damage: 1, scale: 1.2, minFloor: 2 },
     { name: 'Shield Turret', brain: 'Patroller', baseHp: 6, baseSpeed: 2.4, damage: 1, scale: 1.1, minFloor: 3 },
   ],
   overgrownJungle: [
     { name: 'Jungle Viper', brain: 'Chaser', baseHp: 2, baseSpeed: 3.8, damage: 1, scale: 0.9, minFloor: 1 },
-    { name: 'Spore Hornet', brain: 'Flyer', baseHp: 2, baseSpeed: 4.0, damage: 1, scale: 0.85, minFloor: 1 },
+    { name: 'Thorn Crawler', brain: 'Chaser', baseHp: 3, baseSpeed: 3.5, damage: 1, scale: 0.92, minFloor: 1 },
     { name: 'Mayan Guardian', brain: 'Patroller', baseHp: 5, baseSpeed: 2.8, damage: 1, scale: 1.15, minFloor: 2 },
     { name: 'Predator Stalker', brain: 'Charger', baseHp: 4, baseSpeed: 3.5, damage: 1, scale: 1.1, minFloor: 3 },
   ],
   volcanicAbyss: [
     { name: 'Magma Imp', brain: 'Chaser', baseHp: 3, baseSpeed: 3.2, damage: 1, scale: 0.95, minFloor: 1 },
-    { name: 'Cinder Bat', brain: 'Flyer', baseHp: 2, baseSpeed: 3.9, damage: 1, scale: 0.9, minFloor: 1 },
+    { name: 'Cinder Stalker', brain: 'Chaser', baseHp: 3, baseSpeed: 3.6, damage: 1, scale: 0.95, minFloor: 1 },
     { name: 'Obsidian Brute', brain: 'Charger', baseHp: 5, baseSpeed: 3.0, damage: 1, scale: 1.25, minFloor: 2 },
     { name: 'Flame Golem', brain: 'Patroller', baseHp: 6, baseSpeed: 2.5, damage: 1, scale: 1.3, minFloor: 3 },
   ],
   frostCitadel: [
-    { name: 'Frost Wraith', brain: 'Flyer', baseHp: 2, baseSpeed: 3.7, damage: 1, scale: 0.95, minFloor: 1 },
+    { name: 'Frost Prowler', brain: 'Chaser', baseHp: 3, baseSpeed: 3.5, damage: 1, scale: 0.95, minFloor: 1 },
     { name: 'Ice Wight', brain: 'Chaser', baseHp: 3, baseSpeed: 3.1, damage: 1, scale: 1.0, minFloor: 1 },
     { name: 'Glacial Sentry', brain: 'Patroller', baseHp: 5, baseSpeed: 2.6, damage: 1, scale: 1.2, minFloor: 2 },
     { name: 'Blizzard Charger', brain: 'Charger', baseHp: 4, baseSpeed: 3.6, damage: 1, scale: 1.1, minFloor: 3 },
   ],
   sunkenTemple: [
-    { name: 'Abyssal Skimmer', brain: 'Flyer', baseHp: 2, baseSpeed: 3.9, damage: 1, scale: 0.9, minFloor: 1 },
+    { name: 'Reef Crawler', brain: 'Patroller', baseHp: 3, baseSpeed: 3.4, damage: 1, scale: 0.92, minFloor: 1 },
     { name: 'Coral Lurker', brain: 'Chaser', baseHp: 3, baseSpeed: 3.2, damage: 1, scale: 1.0, minFloor: 1 },
     { name: 'Deepsea Crab', brain: 'Patroller', baseHp: 5, baseSpeed: 2.6, damage: 1, scale: 1.15, minFloor: 2 },
     { name: 'Tide Strider', brain: 'Charger', baseHp: 4, baseSpeed: 3.5, damage: 1, scale: 1.1, minFloor: 3 },
   ],
   desertPyramid: [
     { name: 'Scorpion Scout', brain: 'Chaser', baseHp: 2, baseSpeed: 3.7, damage: 1, scale: 0.9, minFloor: 1 },
-    { name: 'Tomb Scarab', brain: 'Flyer', baseHp: 2, baseSpeed: 4.1, damage: 1, scale: 0.85, minFloor: 1 },
+    { name: 'Tomb Scarab', brain: 'Chaser', baseHp: 3, baseSpeed: 3.6, damage: 1, scale: 0.9, minFloor: 1 },
     { name: 'Mummy Guard', brain: 'Patroller', baseHp: 5, baseSpeed: 2.5, damage: 1, scale: 1.1, minFloor: 2 },
     { name: 'Anubis Stalker', brain: 'Charger', baseHp: 4, baseSpeed: 3.6, damage: 1, scale: 1.15, minFloor: 3 },
   ],
   astralVoid: [
-    { name: 'Void Wisp', brain: 'Flyer', baseHp: 2, baseSpeed: 4.2, damage: 1, scale: 0.85, minFloor: 1 },
+    { name: 'Void Hound', brain: 'Chaser', baseHp: 3, baseSpeed: 3.7, damage: 1, scale: 0.95, minFloor: 1 },
     { name: 'Star Phantom', brain: 'Chaser', baseHp: 3, baseSpeed: 3.4, damage: 1, scale: 1.0, minFloor: 1 },
     { name: 'Cosmic Horror', brain: 'Charger', baseHp: 5, baseSpeed: 3.2, damage: 1, scale: 1.2, minFloor: 2 },
     { name: 'Nebula Sentinel', brain: 'Patroller', baseHp: 6, baseSpeed: 2.5, damage: 1, scale: 1.25, minFloor: 3 },

@@ -54,7 +54,9 @@ export interface PlayInteractionPromptsProps {
       | 'gardenPatch'
       | 'leafPile'
       | 'hugNpc'
-      | 'bowDraw';
+      | 'bowDraw'
+      | 'mountHorse'
+      | 'ridingHorse';
     label: string;
     detail?: string;
     hint?: string;
@@ -161,6 +163,8 @@ export const PlayInteractionPrompts: React.FC<PlayInteractionPromptsProps> = ({
             ? 'border-indigo-400/70'
             : worldActionPrompt.kind === 'pullLever' || worldActionPrompt.kind === 'pullRope'
             ? 'border-violet-400/70'
+            : worldActionPrompt.kind === 'mountHorse' || worldActionPrompt.kind === 'ridingHorse'
+            ? 'border-amber-400/75'
             : 'border-sky-400/60',
           <span>
             {worldActionPrompt.kind === 'carryingRock' ||
@@ -215,6 +219,35 @@ export const PlayInteractionPrompts: React.FC<PlayInteractionPromptsProps> = ({
                     · {worldDetail}
                   </span>
                 )}
+              </>
+            ) : worldActionPrompt.kind === 'mountHorse' ? (
+              <>
+                Press {renderKey('E', 'bg-amber-500/25 text-amber-200')} to ride{' '}
+                <span className={chromeBuilt ? '' : 'text-amber-300'} style={accentStyle}>
+                  {worldActionPrompt.label}
+                </span>
+                {worldDetail && (
+                  <span
+                    className={chromeBuilt ? 'font-normal ml-1.5' : 'text-slate-300 font-normal ml-1.5'}
+                    style={detailStyle}
+                  >
+                    · {worldDetail}
+                  </span>
+                )}
+              </>
+            ) : worldActionPrompt.kind === 'ridingHorse' ? (
+              <>
+                Riding{' '}
+                <span className={chromeBuilt ? '' : 'text-amber-300'} style={accentStyle}>
+                  {worldActionPrompt.label}
+                </span>
+                <span
+                  className={chromeBuilt ? 'font-normal ml-1.5' : 'text-slate-300 font-normal ml-1.5'}
+                  style={detailStyle}
+                >
+                  · {renderKey('A/D')} Steer · Double-tap {renderKey('W')} Gallop · {renderKey('E')} Dismount
+                  {worldDetail ? ` · ${worldDetail}` : ''}
+                </span>
               </>
             ) : worldActionPrompt.kind === 'treeFruit' || worldActionPrompt.kind === 'fallenApple' ? (
               <>

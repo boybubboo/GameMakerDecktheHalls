@@ -748,6 +748,16 @@ function buildLevelColliderGrid(level: GameLevel): CachedLevelColliderGrid {
           continue;
         }
 
+        if (
+          lowerNotes.includes('freepasturehorse') ||
+          lowerNotes.includes('pasturehorse') ||
+          lowerName.includes('free pasture horse') ||
+          lowerNotes.includes('villagedog') ||
+          lowerName.includes('village dog')
+        ) {
+          continue; // Dynamic roaming animals handle their own live movement & mounting clearance
+        }
+
         if (lowerName.includes('horse') || lowerNotes.includes('tetheredhorses')) {
           addObbCollider(cells, wx, wz, yaw, 1.45 * s, 0.95 * s, undefined, baseY, baseY + 1.8 * s);
           continue;

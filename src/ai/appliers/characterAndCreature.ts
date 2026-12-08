@@ -293,7 +293,7 @@ export function sanitizeCharacterMakerResult(
     eyewearLensColor: hexColor(rawAddons.eyewearLensColor, baseAddons.eyewearLensColor),
     headGear: oneOf<CharacterHeadGearStyle>(
       rawAddons.headGear,
-      ['none', 'adventurerCap', 'wizardHat', 'crown', 'halo', 'flowerCrown'],
+      ['none', 'adventurerCap', 'wizardHat', 'witchHat', 'strawHat', 'beret', 'crown', 'halo', 'flowerCrown'],
       baseAddons.headGear
     ),
     headGearColor: hexColor(rawAddons.headGearColor, baseAddons.headGearColor),
@@ -1164,14 +1164,18 @@ export function sanitizeMonsterResult(
     !isModify && isLandAnimal ? 'none' : base.wingStyle
   );
 
+  const resolvedRole = oneOf(raw.role, ['baddie', 'buddy', 'npc'] as const, base.role);
+
   const canFly =
-    typeof raw.canFly === 'boolean'
-      ? raw.canFly
-      : wingStyle === 'none'
+    resolvedRole === 'baddie'
       ? false
-      : !isModify && isLandAnimal
-      ? false
-      : Boolean(base.canFly);
+      : typeof raw.canFly === 'boolean'
+        ? raw.canFly
+        : wingStyle === 'none'
+        ? false
+        : !isModify && isLandAnimal
+        ? false
+        : Boolean(base.canFly);
 
   const spineSpikes =
     typeof raw.spineSpikes === 'boolean'
@@ -1248,7 +1252,7 @@ export function sanitizeMonsterResult(
       isLandAnimal && presetId === 'forest_stag' ? 'Forest Moose' : base.name || 'AI Beast'
     ),
     presetId,
-    role: oneOf(raw.role, ['baddie', 'buddy', 'npc'] as const, base.role),
+    role: resolvedRole,
     isBoss: typeof raw.isBoss === 'boolean' ? raw.isBoss : Boolean(base.isBoss),
     health: Math.round(num(raw.health, base.health ?? 5, 1, 35)),
     speed: num(raw.speed, base.speed ?? 4, 1, 10),
@@ -1342,8 +1346,8 @@ export function sanitizeMonsterResult(
         territoryRadius: 18,
         patrolPattern: 'wander',
         flightPattern: 'hover',
-        flightAltitude: 3.2,
-        hoverAttackHeight: 2.2,
+        flightAltitude: resolvedRole === 'baddie' ? 0 : 3.2,
+        hoverAttackHeight: resolvedRole === 'baddie' ? 0 : 2.2,
         varietyFactor: 0.45,
         primaryAction: resolved.primaryAttack,
         secondaryAction: resolved.secondaryAttack,

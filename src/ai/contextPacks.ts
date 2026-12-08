@@ -640,8 +640,9 @@ ARCHETYPE PLAYBOOK:
   Use "presetId": "standardHumanoid" (or "adventurer"), "materialFinish": "toonSatin", "blendSmoothness": 0.028, metallic plate colors ("coatColor": "#94A3B8" steel or "#64748B" iron, "limbsColor": "#475569", "bellyPatchEnabled": true, "bellyColor": "#D97706" gold/tabard accent, "extremityTipColor": "#1E293B" boots/gauntlets). If helmeted/armored face: "headColor": "#94A3B8" + "addons.eyewear": "cyberVisor" (visor slit!) + "addons.eyewearColor": "#334155" + "addons.eyewearLensColor": "#1E293B" + "hairStyle": "none"; if open-faced knight: natural skin "headColor": "#E8B996", "hairStyle": "shortCrop", determined brows, optional beard. ALWAYS include "addons.bodyGear": "pauldrons" (shoulder armor!) or "cape", and optionally "addons.headGear": "crown" for royal knights.
 - WIZARDS / MAGES:
   Use "presetId": "standardHumanoid", robe colors, "addons.headGear": "wizardHat", "addons.bodyGear": "cape", "facialHair": { "beardStyle": "wizardLong", "mustacheStyle": "walrus" }.
-- ADVENTURERS / RANGERS / SCIENTISTS:
-  Use "presetId": "adventurer" or "forestElf", tunic/coat colors, "addons.headGear": "adventurerCap", "addons.bodyGear": "backpack" or "quiver", optional "eyewear": "goggles" or "roundGlasses".
+- ADVENTURERS / RANGERS / WITCHES / VILLAGERS:
+  Use "presetId": "standardHumanoid" (or "adventurer" / "forestElf"), tunic/robe colors, optional "addons.headGear": "adventurerCap" | "witchHat" | "strawHat" | "beret", "addons.bodyGear": "backpack" or "quiver".
+- EYEWEAR RULE: NEVER give glasses ("classicGlasses", "roundGlasses", "monocle") or goggles to women, youth, or general NPCs—only older men (or visored helmets on armored knights) should wear glasses!
 - ANIMALS / CRITTERS / BIRDS / MONSTERS:
   Match species preset ("storyBear", "storyFox", "storyRabbit", "storySquirrel", "storyHorse", "storyGecko", "storyOwl", "storyTweety", "hornedMonster", "pocketCritter"), set matching "muzzlePreset" (or "beakStyle" for birds; "none" for humans), "earStyle", "tailStyle", "handStyle", "footStyle", and "surfaceCoatMode".
 
@@ -701,7 +702,7 @@ ARCHETYPE PLAYBOOK:
     "eyewear": "none" | "classicGlasses" | "roundGlasses" | "goggles" | "cyberVisor" | "monocle",
     "eyewearColor": "#RRGGBB",
     "eyewearLensColor": "#RRGGBB",
-    "headGear": "none" | "adventurerCap" | "wizardHat" | "crown" | "halo" | "flowerCrown",
+    "headGear": "none" | "adventurerCap" | "wizardHat" | "witchHat" | "strawHat" | "beret" | "crown" | "halo" | "flowerCrown",
     "headGearColor": "#RRGGBB",
     "headGearAccentColor": "#RRGGBB",
     "bodyGear": "none" | "backpack" | "quiver" | "cape" | "scarf" | "pauldrons",
@@ -736,7 +737,8 @@ IMPORTANT FOR NATURAL ANIMALS:
 - For bears (grizzly, panda, polar): set "presetId": "grizzly_bear", "headCount": 1, "headStyle": "fluffy", "hornStyle": "none", "pawStyle": "paw", "tailStyle": "shortStub", "wingStyle": "none", "canFly": false, "spineSpikes": false.
 - For wolves / dogs: set "presetId": "timber_wolf", "headCount": 1, "headStyle": "wolf", "wingStyle": "none", "canFly": false.
 - For foxes: set "presetId": "red_fox", "headCount": 1, "wingStyle": "none", "canFly": false.
-- For spiders / insects: set "presetId": "eight_leg_weaver", "legPairs": 4, "headCount": 1, "headStyle": "spider", "wingStyle": "fairyInsect".
+- For spiders / insects: set "presetId": "eight_leg_weaver", "legPairs": 4, "headCount": 1, "headStyle": "spider", "wingStyle": "none", "canFly": false.
+- ALL baddie/enemy monsters MUST stay grounded: set "canFly": false (never give enemies flight).
 - Unless asked for a multi-headed monster (like hydra or twin dragon), ALWAYS set "headCount": 1.
 - All colors must be valid 6-hex strings (#RRGGBB).
 {
@@ -1013,7 +1015,7 @@ The engine supports ANY roguelike scenario (not just classic stone crypts!):
   "enemies": [ (3 to 10 scenario-specific enemies)
     {
       "name": string,
-      "brain": "Chaser" | "Flyer" | "Charger" | "Patroller",
+      "brain": "Chaser" | "Charger" | "Patroller", (grounded monsters only; never flying)
       "health": number (2..12),
       "speed": number (2.2..4.8),
       "damage": number (1..2),
@@ -1064,7 +1066,7 @@ CRITICAL QUALITY-CONTROL RULES FOR ISOMETRIC RPG WORLDS:
      * "watermill" along the riverbank (e.g. x: 23, z: -5.5) and "windmill" on a rise (e.g. x: 28, z: 28)
      * Enclosed distressed split-rail "fence" pens surrounding wandering "chicken" props and "pastureCow" / "pasturePig" livestock
      * "hangingLampPost" props lining the village approach road & river bridge
-     * "rakingVillager" raking leaves in a cottage yard & "roadVillager" friendly villagers strolling along the road
+     * "rakingVillager" raking leaves in a cottage yard, "roadVillager" friendly villagers strolling along the road, "villageDog" friendly dogs trotting and barking in the village, and "freePastureHorse" wandering un-tethered near the pasture/riverbank outside fenced pens
 4. BIOME-ACCURATE FLORA, LUSH UNDERGROWTH & ATMOSPHERE:
    - If the user asks for "jungleRuins" (or tropical/jungle): use "biome": "swamp", "sky": "mist" (or "golden"), "weather": "fireflies" (or "rain"), "fogDensity": 0.045, and populate ONLY "tropicalTree" (with hanging vines), "exoticPlant", "fern", "stonePillar", "ropeBridge", and "weatheredStonePath" — NEVER pine or oak trees on a sunny blue-sky island!
    - If the user asks for "deepWoodedForest": use "biome": "forest", "sky": "mist" or "night", "fogDensity": 0.055, and include "hollowMagicTree", "cottage", "hangingLampPost", "fern", and "weatheredStonePath".
@@ -1106,7 +1108,7 @@ CRITICAL QUALITY-CONTROL RULES FOR ISOMETRIC RPG WORLDS:
   "propsAndFlora": [ (12 to 32 detailed organic props: stone arch river bridge, peak rope bridge with broken slats, watermill, windmill, market stalls, crossroads signpost, distressed wood rail fences enclosing chickens & pasture cows/pigs, tethered tavern horses, hanging lamp posts, villager raking yard, strolling road villagers, village stone well, weathered stone paths, tropical trees with vines, exotic plants, hollow magic trees, volumetric lanterns, rune puzzles)
     {
       "name": string,
-      "kind": "stoneArchBridge" | "ropeBridge" | "watermill" | "windmill" | "marketStall" | "crossroadsSignpost" | "fence" | "well" | "chicken" | "pastureCow" | "pasturePig" | "tetheredHorses" | "hangingLampPost" | "rakingVillager" | "roadVillager" | "tropicalTree" | "exoticPlant" | "fern" | "hollowMagicTree" | "lantern" | "stonePillar" | "weatheredStonePath" | "runePuzzle",
+      "kind": "stoneArchBridge" | "ropeBridge" | "watermill" | "windmill" | "marketStall" | "crossroadsSignpost" | "fence" | "well" | "chicken" | "pastureCow" | "pasturePig" | "freePastureHorse" | "tetheredHorses" | "villageDog" | "hangingLampPost" | "rakingVillager" | "roadVillager" | "tropicalTree" | "exoticPlant" | "fern" | "hollowMagicTree" | "lantern" | "stonePillar" | "weatheredStonePath" | "runePuzzle",
       "x": number (-55..55),
       "z": number (-55..55),
       "rotationDeg": number (-180..180),
@@ -1224,7 +1226,7 @@ If the user asks for an empty ocean / clear land / start over with water only, s
 Normalized board coordinates: x and y are between 0.08 and 0.92.
 Valid BehaviorCard event keys: "levelStarts" | "playerTouches" | "playerNear" | "seesPlayer" | "takesDamage" | "healthLow" | "baddiesGone" | "playerTalks" | "playerUses" | "timer"
 Valid BehaviorCard condition keys: "hasKey" | "playerClose" | "flagSet" | "isBoss" | "healthFull"
-Valid BehaviorCard action keys: "chase" | "patrol" | "flyPattern" | "flee" | "attack" | "randomAttack" | "landAndAttack" | "enrage" | "playAnimation" | "say" | "playSound" | "openDoor" | "giveTreasure" | "giveItem" | "heal" | "setFlag" | "endLevel" | "shakeCamera" | "showMessage" | "unlockPortal"
+Valid BehaviorCard action keys: "chase" | "patrol" | "flee" | "attack" | "randomAttack" | "enrage" | "playAnimation" | "say" | "playSound" | "openDoor" | "giveTreasure" | "giveItem" | "heal" | "setFlag" | "endLevel" | "shakeCamera" | "showMessage" | "unlockPortal"
 {
   "projectTitle": string,
   "heroName": string,

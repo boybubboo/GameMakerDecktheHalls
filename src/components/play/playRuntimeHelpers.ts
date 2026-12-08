@@ -236,6 +236,25 @@ export interface RuntimeEntity {
   chickenTimer?: number;
   chickenYaw?: number;
   chickenSpeedVal?: number;
+  dogMode?: 'walk' | 'greet' | 'bark' | 'idle';
+  dogTimer?: number;
+  dogYaw?: number;
+  dogBarkCooldown?: number;
+  horseMode?: 'walk' | 'graze' | 'idle' | 'ridden';
+  horseTimer?: number;
+  horseYaw?: number;
+  horseSpeed?: number;
+  horseGallopBlend?: number;
+  horsePitch?: number;
+  horseRoll?: number;
+  horseFeedTimer?: number;
+  horsePepTimer?: number;
+  horseApplesFed?: number;
+  horseHoofAccum?: number;
+  talkBeforeFight?: boolean;
+  hostileTriggered?: boolean;
+  homeInteriorKey?: string | null;
+  interiorKey?: string | null;
   propHp?: number;
   propMaxHp?: number;
   propShakeTimer?: number;
@@ -554,6 +573,18 @@ export function syncVillagerHandPropForSlot(
   slot: string,
   drinkPropVisibleOverride?: boolean
 ): void {
+  // Entities with permanent cast-profile hand props (broom, breadBasket, tongsHorseshoe, witchStaff) keep their dedicated prop
+  const hasFixedCastProp = Boolean(
+    rt.mesh.getObjectByName('HumanoidHeldProp_broom') ||
+      rt.mesh.getObjectByName('HumanoidHeldProp_breadBasket') ||
+      rt.mesh.getObjectByName('HumanoidHeldProp_tongsHorseshoe') ||
+      rt.mesh.getObjectByName('HumanoidHeldProp_witchStaff')
+  );
+  if (hasFixedCastProp) {
+    if (rt.villagerPropGroup) rt.villagerPropGroup.visible = false;
+    return;
+  }
+
   const needsProp = VILLAGER_PROP_SLOTS.has(slot);
   if (!needsProp && !rt.villagerPropGroup) return;
 

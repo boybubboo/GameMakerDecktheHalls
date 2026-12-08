@@ -793,7 +793,11 @@ export type SoundEffect =
   | 'splash'
   | 'chop'
   | 'bite'
-  | 'reel';
+  | 'reel'
+  | 'bark'
+  | 'whinny'
+  | 'crunch'
+  | 'hoof';
 
 export type LevelSfxSlot = 'coin' | 'hit' | 'door' | 'portal' | 'jump' | 'step';
 

@@ -15,6 +15,7 @@ import type {
 import {
   createShowcaseTwinFlameDrakeBlueprint,
 } from '../baddieActionLibrary';
+import { createDefaultMonsterBlueprint } from '../../three/quadruped/presetsAndResolve';
 import {
   createPlatformerModuleEntity,
   DEFAULT_PLATFORMER_MOVEMENT,
@@ -157,11 +158,26 @@ function buildCastleProject(name: string): GameProject {
     audio: defaultLevelAudio('tense'),
     objectives: [
       { id: uid(), text: 'Light the two torches', isOptional: false },
-      { id: uid(), text: 'Get past the bats', isOptional: false },
+      { id: uid(), text: 'Get past the dungeon monsters', isOptional: false },
     ],
     entities: [
-      createEntity('baddie', 'Bat', 0.32, 0.3, { health: 2, brain: 'Flyer' }),
-      createEntity('baddie', 'Bat', 0.55, 0.42, { health: 2, brain: 'Flyer' }),
+      createEntity('baddie', 'Cave Skitterer', 0.32, 0.3, {
+        health: 3,
+        brain: 'Chaser',
+        monsterConfig: {
+          ...createDefaultMonsterBlueprint('eight_leg_weaver'),
+          id: 'castle_cave_skitterer',
+          name: 'Cave Skitterer',
+          canFly: false,
+          scale: 0.85,
+        },
+      }),
+      createEntity('baddie', 'Mossfang Goblin', 0.55, 0.42, {
+        health: 3,
+        brain: 'Patroller',
+        notes: 'angryTalkToFight',
+        dialogue: 'Hey! Nobody asked you to barge into our damp stone hall! Draw your blade!',
+      }),
       createEntity('puzzle', 'Torch light', 0.24, 0.66, {
         puzzleType: 'Torch light',
         cards: [makeCard('playerTouches', ['playSound', 'setFlag'], 'torch lit')],
@@ -580,18 +596,271 @@ function buildFloatingIslandProject(name: string): GameProject {
       rotation: -29,
     }),
     createEntity('npc', 'Morgana the Bog Witch', witchPt.x, witchPt.y, {
+      health: 12,
+      speed: 2.5,
       dialogue:
-        'Hehe... few wander this deep into Mirehollow Swamp! Watch the glowing fireflies in the Spanish moss—and mind Mirejaw lurking by the bog pools!',
-      styleTint: '#4C1D95',
+        'Oh, do step closer, sweetling... would you care for a warm mug of moon-lily tea? Wait—why are you eyeing my cauldron?! FOOLISH LITTLE TRESPASSER! Boil their boots in mire!',
+      styleTint: '#2E1065',
       autoHeadFocus: true,
+      notes: 'twoFacedWitch',
       cards: [
         makeCard(
           'playerTalks',
           ['say', 'playAnimation'],
-          'Brewed any moon-lilies lately? Mirejaw guards the sunken pool south of my cottage—strike true and dodge his venom!'
+          'Hehe... so polite! Come just one step closer so Granny Morgana can curse your hide!'
         ),
       ],
     }),
+    createEntity(
+      'npc',
+      'Griselda the Thorn Witch',
+      toBoard(-220, 145).x,
+      toBoard(-220, 145).y,
+      {
+        health: 10,
+        speed: 2.6,
+        dialogue:
+          'What a charming little traveler lost in the briar mist! Let granny read your palm... HAH! Empty pockets?! Then leave me your boots instead, worm!',
+        styleTint: '#1F2937',
+        autoHeadFocus: true,
+        notes: 'twoFacedWitch',
+      }
+    ),
+    // Quirky isolated cottage dwellers living far from Hanklin Village
+    createEntity(
+      'npc',
+      'Barnaby Bumble (Lake Hermit)',
+      toBoard(144, -142).x,
+      toBoard(144, -142).y,
+      {
+        brain: 'wander',
+        speed: 1.0,
+        dialogue:
+          'Shhh! Counted forty-seven pinecones this morning, and forty-eight yesterday—that lake trout stole the odd one, I swear on my crooked hat!',
+        styleTint: '#65A30D',
+        strollSkillEnabled: true,
+        autoHeadFocus: true,
+        notes: 'quirkyHermit',
+      }
+    ),
+    createEntity(
+      'npc',
+      'Zelda Moonspinner (Lilypond Recluse)',
+      toBoard(190, 206).x,
+      toBoard(190, 206).y,
+      {
+        brain: 'wander',
+        speed: 0.95,
+        dialogue:
+          'Do you hear the bullfrogs humming in D-minor? They told me Tuesday smells like turnips, so I planted my shoes in the flowerbed.',
+        styleTint: '#7C3AED',
+        strollSkillEnabled: true,
+        autoHeadFocus: true,
+        notes: 'quirkyHermit',
+      }
+    ),
+    createEntity(
+      'npc',
+      'Wobbles the Bog-Tinker',
+      toBoard(-70, 273).x,
+      toBoard(-70, 273).y,
+      {
+        brain: 'wander',
+        speed: 1.05,
+        dialogue:
+          'Left boot says go south, right boot prefers buttered scones! Don’t touch my shiny pebble collection—every one of them is named Barnaby.',
+        styleTint: '#B45309',
+        strollSkillEnabled: true,
+        autoHeadFocus: true,
+        notes: 'quirkyHermit',
+      }
+    ),
+    createEntity(
+      'npc',
+      'Agatha Storm-Watcher',
+      toBoard(72, 337).x,
+      toBoard(72, 337).y,
+      {
+        brain: 'wander',
+        speed: 0.95,
+        dialogue:
+          'Look at those sea-clouds! Yesterday a cumulus spelled out dumpling soup, so I boiled rain-buckets till midnight!',
+        styleTint: '#0369A1',
+        strollSkillEnabled: true,
+        autoHeadFocus: true,
+        notes: 'quirkyHermit',
+      }
+    ),
+
+    // Shadowrock Cavern Grounded Cave Monsters (inside the subterranean cave network)
+    createEntity(
+      'baddie',
+      'Gloomfang Cave Weaver',
+      toBoard(...fromMountainCaveLocal(1.2, -11.5)).x,
+      toBoard(...fromMountainCaveLocal(1.2, -11.5)).y,
+      {
+        health: 5,
+        speed: 3.1,
+        brain: 'Chaser',
+        spawnInCave: true,
+        dialogue: 'Ksssk! Webs spun fresh down in Shadowrock!',
+        monsterConfig: {
+          ...createDefaultMonsterBlueprint('eight_leg_weaver'),
+          id: 'fi_cave_weaver',
+          name: 'Gloomfang Cave Weaver',
+          canFly: false,
+          scale: 0.96,
+        },
+        cards: [makeCard('seesPlayer', ['chase'])],
+      }
+    ),
+    createEntity(
+      'baddie',
+      'Grumblor the Cave Troll',
+      toBoard(...fromMountainCaveLocal(-2.8, -31.0)).x,
+      toBoard(...fromMountainCaveLocal(-2.8, -31.0)).y,
+      {
+        health: 9,
+        speed: 2.35,
+        brain: 'Patroller',
+        spawnInCave: true,
+        notes: 'angryTalkToFight',
+        dialogue:
+          'OY! WHO TRACKED MUD ON MY FAVORITE STALACTITE?! ... Still standing there gawking at me?! THAT’S IT—CRUSH TIME!',
+        monsterConfig: {
+          ...createDefaultMonsterBlueprint('grizzly_bear'),
+          id: 'fi_cave_troll',
+          name: 'Grumblor the Cave Troll',
+          headStyle: 'demon',
+          hornStyle: 'rhinoHorn',
+          bodyColor: '#4B5563',
+          bellyColor: '#9CA3AF',
+          accentColor: '#EF4444',
+          eyeColor: '#FDE047',
+          canFly: false,
+          scale: 1.18,
+          dialogue: 'GRUMBLOR SMASH NOISY SPELUNKERS!',
+        },
+      }
+    ),
+    createEntity(
+      'baddie',
+      'Umbra Six-Paw',
+      toBoard(...fromMountainCaveLocal(-16.5, -34.0)).x,
+      toBoard(...fromMountainCaveLocal(-16.5, -34.0)).y,
+      {
+        health: 6,
+        speed: 3.4,
+        brain: 'Chaser',
+        spawnInCave: true,
+        monsterConfig: {
+          ...createDefaultMonsterBlueprint('six_leg_hound'),
+          id: 'fi_cave_hound',
+          name: 'Umbra Six-Paw',
+          canFly: false,
+        },
+        cards: [makeCard('seesPlayer', ['chase'])],
+      }
+    ),
+    createEntity(
+      'baddie',
+      'Cinderjaw the Deep Drake',
+      toBoard(...fromMountainCaveLocal(16.5, -68.0)).x,
+      toBoard(...fromMountainCaveLocal(16.5, -68.0)).y,
+      {
+        health: 14,
+        speed: 2.8,
+        isBoss: true,
+        brain: 'Chaser',
+        spawnInCave: true,
+        monsterConfig: {
+          ...createShowcaseTwinFlameDrakeBlueprint(),
+          id: 'fi_cave_drake',
+          name: 'Cinderjaw the Deep Drake',
+          canFly: false,
+          wingStyle: 'dragonBat',
+          scale: 1.18,
+        },
+        cards: [makeCard('seesPlayer', ['chase'])],
+      }
+    ),
+
+    // Grounded Woods Monsters (immediate fighters + angry-talk-to-fight)
+    createEntity(
+      'baddie',
+      'Brambleclaw Forest Bruin',
+      toBoard(-112, -48).x,
+      toBoard(-112, -48).y,
+      {
+        health: 8,
+        speed: 2.6,
+        brain: 'Patroller',
+        notes: 'angryTalkToFight',
+        dialogue:
+          'GRRR! Keep your sticky paws off my wild blackberries! What—you want a piece of my best berry thicket?! HAVE AT YOU!',
+        monsterConfig: {
+          ...createDefaultMonsterBlueprint('grizzly_bear'),
+          id: 'fi_woods_bear',
+          name: 'Brambleclaw Forest Bruin',
+          canFly: false,
+        },
+      }
+    ),
+    createEntity(
+      'baddie',
+      'Thornback Woods Prowler',
+      toBoard(115, -82).x,
+      toBoard(115, -82).y,
+      {
+        health: 6,
+        speed: 3.3,
+        brain: 'Chaser',
+        monsterConfig: {
+          ...createDefaultMonsterBlueprint('six_leg_hound'),
+          id: 'fi_woods_hound',
+          name: 'Thornback Woods Prowler',
+          bodyColor: '#365314',
+          bellyColor: '#BEF264',
+          canFly: false,
+        },
+        cards: [makeCard('seesPlayer', ['chase'])],
+      }
+    ),
+    createEntity(
+      'baddie',
+      'Blightweb Marsh Spider',
+      toBoard(-248, 128).x,
+      toBoard(-248, 128).y,
+      {
+        health: 5,
+        speed: 3.2,
+        brain: 'Chaser',
+        monsterConfig: {
+          ...createDefaultMonsterBlueprint('eight_leg_weaver'),
+          id: 'fi_marsh_spider',
+          name: 'Blightweb Marsh Spider',
+          bodyColor: '#1E293B',
+          bellyColor: '#4D7C0F',
+          canFly: false,
+        },
+        cards: [makeCard('seesPlayer', ['chase'])],
+      }
+    ),
+    createEntity(
+      'baddie',
+      'Snaggletooth Bog-Goblin',
+      toBoard(-14, 185).x,
+      toBoard(-14, 185).y,
+      {
+        health: 5,
+        speed: 2.75,
+        brain: 'Patroller',
+        notes: 'angryTalkToFight',
+        dialogue:
+          'HEY! You just stepped right inside my lucky toadstool ring! Apologize to the mushrooms—NO?! THEN TASTE MY CLUB!',
+      }
+    ),
+
     createEntity('baddie', 'Mirejaw the Swamp Monster', mirejawPt.x, mirejawPt.y, {
       health: 16,
       speed: 2.9,
@@ -694,7 +963,9 @@ function buildFloatingIslandProject(name: string): GameProject {
     createEntity('baddie', 'Corvus the Shrine Raider', shrineGuard.x, shrineGuard.y, {
       health: 4,
       brain: 'Patroller',
-      cards: [makeCard('seesPlayer', ['chase'])],
+      notes: 'angryTalkToFight',
+      dialogue:
+        'Back off from the shrine chest, pilgrim! Think you can just waltz in and claim the relic?! Watch this!',
     }),
     createEntity('baddie', 'Vesper the Bluff Cutthroat', bluffGuard.x, bluffGuard.y, {
       health: 4,
@@ -1519,10 +1790,26 @@ function buildRpgProject(name: string): GameProject {
       styleTint: '#B45309',
       notes: 'RPG Villager: roadWalker',
     }),
+    place('npc', 'Bessie the Market Baker', -4.2, 21.0, {
+      brain: 'wander',
+      speed: 1.05,
+      dialogue: 'Fresh country loaves straight from the hearth! Carry a crisp loaf in your pack before crossing the river!',
+      styleTint: '#B45309',
+      strollSkillEnabled: true,
+      notes: 'RPG Villager: breadBasket',
+    }),
+    place('npc', 'Tamsin the Lane Sweeper', -2.6, 14.5, {
+      brain: 'wander',
+      speed: 1.1,
+      dialogue: 'Sweeping up autumn leaves and wagon dust! Walk up to the blacksmith door and press E to see Master Brom tending the glowing coals!',
+      styleTint: '#4D7C0F',
+      strollSkillEnabled: true,
+      notes: 'RPG Villager: broomSweeper',
+    }),
     place('npc', 'Elspeth (Village Weaver)', 1.8, 8.5, {
       brain: 'wander',
       speed: 1.25,
-      dialogue: 'Hear that ringing? Master Brom is forging a red-hot blade inside the Ironhearth Blacksmith!',
+      dialogue: 'Look inside Ironhearth Blacksmith—Master Brom has his horseshoe glowing bright red in the coals!',
       styleTint: '#15803D',
       notes: 'RPG Villager: roadWalker',
     }),
@@ -1532,6 +1819,29 @@ function buildRpgProject(name: string): GameProject {
       dialogue: 'The Stone Arch Bridge carries wagons over the emerald river, while daredevils still brave the high peak Rope Bridge to the northwest!',
       styleTint: '#475569',
       notes: 'RPG Villager: roadWalker',
+    }),
+    // Friendly Roaming Village Dogs & Free Pasture Horse (strictly outside Oakhollow's pasture fence!)
+    place('prop', 'Barnaby the Golden Village Dog', 1.4, 18.0, {
+      notes: 'RPG Prop: villageDog',
+      scale: 0.96,
+      styleTint: '#D99B4E',
+    }),
+    place('prop', 'Pip the Border Collie Dog', -3.2, 10.2, {
+      notes: 'RPG Prop: villageDog',
+      scale: 0.94,
+      styleTint: '#1F2937',
+    }),
+    place('prop', 'Willow the Free Pasture Horse', 16.2, 2.2, {
+      notes: 'RPG Prop: freePastureHorse',
+      scale: 1.0,
+      rotation: -50,
+      styleTint: '#8C4A1E',
+    }),
+    place('treasure', 'Orchard Apple Basket', 11.4, 5.4, {
+      pickupable: true,
+      pickupItemId: 'orchard_apple',
+      pickupQty: 3,
+      notes: 'Oakhollow Orchard Apple Basket',
     }),
 
     // Full-Sized Walk-In Enterable Buildings (Press E at front door; interior shifts smoothly to Close camera with roof intact!)
@@ -1707,13 +2017,15 @@ function buildRpgProject(name: string): GameProject {
     place('light', 'Courtyard Volumetric Lantern', -4.2, 16.5, { notes: 'RPG Volumetric Lantern', styleTint: '#FFAE34' }),
     place('light', 'Temple Volumetric Lantern', -3.4, -26.8, { notes: 'RPG Volumetric Lantern', styleTint: '#FFAE34' }),
 
-    // Enemies guarding North Temple Ruins across the Stone Arch Bridge
+    // Enemies guarding North Temple Ruins & woods across the Stone Arch Bridge
     place('baddie', 'Bandit Raider', -5.2, -23.5, {
       brain: 'Chaser',
       health: 24,
       speed: 2.7,
       damage: 1,
       styleTint: '#EF4444',
+      notes: 'angryTalkToFight',
+      dialogue: 'Toll road, stranger! Pay up in steel or coins—wait, why are you reaching for your sword?! ATTACK!',
     }),
     place('baddie', 'Dark Forest Cultist', 5.4, -24.0, {
       brain: 'patrol',
@@ -1721,6 +2033,18 @@ function buildRpgProject(name: string): GameProject {
       speed: 2.5,
       damage: 1,
       styleTint: '#8B5CF6',
+    }),
+    place('baddie', 'Briarwood Six-Paw Hound', -18.5, 24.0, {
+      brain: 'Chaser',
+      health: 18,
+      speed: 3.1,
+      damage: 1,
+      monsterConfig: {
+        ...createDefaultMonsterBlueprint('six_leg_hound'),
+        id: 'oak_woods_hound',
+        name: 'Briarwood Six-Paw Hound',
+        canFly: false,
+      },
     }),
     place('baddie', 'Ogre Brute Warlord', 0, -24.2, {
       brain: 'Chaser',
@@ -1734,21 +2058,34 @@ function buildRpgProject(name: string): GameProject {
     }),
 
     // Encounters & Treasure INSIDE the multi-level subterranean MountainCave ("The Cursed Caves")
-    place('baddie', 'Cave Tunnel Sentry', caveGuardX, caveGuardZ, {
-      brain: 'patrol',
+    place('baddie', 'Cave Tunnel Weaver', caveGuardX, caveGuardZ, {
+      brain: 'Chaser',
       health: 20,
-      speed: 2.3,
+      speed: 2.6,
       damage: 1,
-      styleTint: '#6366F1',
       spawnInCave: true,
+      monsterConfig: {
+        ...createDefaultMonsterBlueprint('eight_leg_weaver'),
+        id: 'oak_cave_weaver',
+        name: 'Cave Tunnel Weaver',
+        canFly: false,
+        scale: 0.92,
+      },
     }),
     place('baddie', 'Crystal Cavern Stalker', caveHubX, caveHubZ, {
       brain: 'Chaser',
       health: 28,
-      speed: 2.6,
+      speed: 2.7,
       damage: 1,
-      styleTint: '#0EA5E9',
       spawnInCave: true,
+      notes: 'angryTalkToFight',
+      dialogue: 'WHO DARES SHINE A LANTERN IN MY CRYSTAL HALL?! Begone—NO?! THEN FACE MY CLAWS!',
+      monsterConfig: {
+        ...createDefaultMonsterBlueprint('six_leg_hound'),
+        id: 'oak_cave_hound',
+        name: 'Crystal Cavern Stalker',
+        canFly: false,
+      },
     }),
     place('baddie', 'Deep Sanctum Cave Troll', caveBossX, caveBossZ, {
       brain: 'Chaser',

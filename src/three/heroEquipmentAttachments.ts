@@ -1465,6 +1465,7 @@ export function syncHeroEquipmentVisuals(
     isFishingActive: boolean;
     isGliding?: boolean;
     isBlocking?: boolean;
+    isRiding?: boolean;
     customAssets?: CustomAssetMeta[];
     visualStyle?: VisualStyleId;
     motionPropPlacement?: PropGripTransform | null;
@@ -1481,12 +1482,13 @@ export function syncHeroEquipmentVisuals(
     isFishingActive,
     isGliding,
     isBlocking,
+    isRiding,
     customAssets,
     visualStyle = 'painterlyPBR',
     motionPropPlacement,
   } = opts;
   const heldTool = heldDef?.toolKind ?? null;
-  const showHandProp = !isGliding && (!isSwimming || isAttacking);
+  const showHandProp = !isGliding && !isRiding && (!isSwimming || isAttacking);
   const twoHandedHeld =
     heldDef?.handedness === 'twoHand' ||
     heldTool === 'axe' ||
@@ -1572,34 +1574,34 @@ export function syncHeroEquipmentVisuals(
   }
   if (handles.fishingPole) {
     handles.fishingPole.visible =
-      !isGliding && (showNativeHeld || isFishingActive) && heldTool === 'fishingPole';
+      !isGliding && !isRiding && (showNativeHeld || isFishingActive) && heldTool === 'fishingPole';
     if (handles.fishingPole.visible) {
       applySavedGripOffsetToNativeHandle(handles.fishingPole, activeHeldGrip);
     }
   }
   if (handles.torch) {
-    const torchOn = showNativeHeld && heldTool === 'torch';
+    const torchOn = showNativeHeld && !isRiding && heldTool === 'torch';
     handles.torch.visible = torchOn;
     if (torchOn) applySavedGripOffsetToNativeHandle(handles.torch, activeHeldGrip);
     const torchLight = handles.torch.userData.torchLight as THREE.PointLight | undefined;
     if (torchLight) torchLight.intensity = torchOn ? 5.2 : 0;
   }
   if (handles.grapplingHook) {
-    handles.grapplingHook.visible = showNativeHeld && heldTool === 'grapplingHook';
+    handles.grapplingHook.visible = showNativeHeld && !isRiding && heldTool === 'grapplingHook';
     if (handles.grapplingHook.visible) {
       applySavedGripOffsetToNativeHandle(handles.grapplingHook, activeHeldGrip);
     }
   }
   if (handles.heldGeneric) {
     const isGenericHeld = Boolean(heldDef && !heldTool && !hasCustomGlbHeld);
-    handles.heldGeneric.visible = showNativeHeld && isGenericHeld;
+    handles.heldGeneric.visible = showNativeHeld && !isRiding && isGenericHeld;
     if (isGenericHeld && heldDef) {
       (handles.heldGeneric.material as THREE.MeshStandardMaterial).color.set(heldDef.colorHex);
       applySavedGripOffsetToNativeHandle(handles.heldGeneric, activeHeldGrip);
     }
   }
   if (handles.shield) {
-    const showShield = Boolean(offhandDef) && !isGliding && !isSwimming && !twoHandedHeld;
+    const showShield = Boolean(offhandDef) && !isGliding && !isSwimming && !isRiding && !twoHandedHeld;
     handles.shield.visible = showShield;
     if (showShield && offhandDef) {
       applyTintToHandle(handles.shield, offhandDef.wearColorHex ?? offhandDef.colorHex);

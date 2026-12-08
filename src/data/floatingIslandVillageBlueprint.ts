@@ -1229,6 +1229,24 @@ export function createFloatingIslandVillageEntities(worldRadius = IslandTerrain.
       notes: 'Hanklin Orchard Basket',
     }),
 
+    // Blacksmith tending his glowing red-hot horseshoe directly in Ironhearth Forge's coals (-14.27, 44.02)
+    place('npc', 'Master Brom (Ironhearth Smith)', -14.27, 44.02, {
+      rotation: -144,
+      dialogue:
+        'Steady heat in the coals! Keep your distance from the embers—this horseshoe needs just a minute more in the fire before the anvil.',
+      styleTint: '#44403C',
+      strollSkillEnabled: false,
+      autoHeadFocus: false,
+      notes: 'Hanklin Blacksmith Forge Smith: tongsHorseshoe',
+      cards: [
+        makeCard(
+          'playerTalks',
+          ['say', 'playAnimation'],
+          'Best tempered iron in Hanklin Valley! Grab a pair of tongs if you ever want to learn the trade.'
+        ),
+      ],
+    }),
+
     // Strolling Village Townsfolk & Square Greeters (placed cleanly on open boulevard/plaza)
     place('npc', 'Alder the Town Crier', -18.0, 60.4, {
       brain: 'wander',
@@ -1240,6 +1258,53 @@ export function createFloatingIslandVillageEntities(worldRadius = IslandTerrain.
       autoHeadFocus: true,
       notes: 'RPG Villager: roadWalker',
     }),
+    place('npc', 'Bessie the Honeycrust Baker', -20.2, 68.5, {
+      brain: 'wander',
+      speed: 1.05,
+      dialogue:
+        'Warm sourdough and sweet brioche straight from the brick oven! Get a fresh loaf from my basket while they’re still steaming!',
+      styleTint: '#B45309',
+      strollSkillEnabled: true,
+      autoHeadFocus: true,
+      notes: 'RPG Villager: breadBasket',
+      cards: [
+        makeCard(
+          'playerTalks',
+          ['say', 'playAnimation'],
+          'Fresh honey loaves, crisp crust! Two copper coins apiece—or help yourself to a taste on the breeze!'
+        ),
+      ],
+    }),
+    place('npc', 'Tamsin the Lane Sweeper', -13.2, 57.6, {
+      brain: 'wander',
+      speed: 1.1,
+      dialogue:
+        'Sweep, sweep, sweep! Somebody has to keep the cobbles tidy after market carts roll through all morning.',
+      styleTint: '#4D7C0F',
+      strollSkillEnabled: true,
+      autoHeadFocus: true,
+      notes: 'RPG Villager: broomSweeper',
+    }),
+    place('npc', 'Pipkin the Young Messenger', -4.2, 62.5, {
+      brain: 'wander',
+      speed: 1.38,
+      dialogue:
+        'Just ran three dispatches across the East Stone Arch Bridge! Don’t wander into Shadowrock Cavern without a torch!',
+      styleTint: '#2563EB',
+      strollSkillEnabled: true,
+      autoHeadFocus: true,
+      notes: 'RPG Villager: roadWalker',
+    }),
+    place('npc', 'Grandma Maeve', -25.5, 56.8, {
+      brain: 'wander',
+      speed: 0.92,
+      dialogue:
+        'Oh, what a lovely breeze off the river! If you head past Azure Pine Lake or down to Whispering Lilypond, say hello to those peculiar cottage folk for me.',
+      styleTint: '#9D174D',
+      strollSkillEnabled: true,
+      autoHeadFocus: true,
+      notes: 'RPG Villager: elderVillager',
+    }),
     place('npc', 'Maren the Ferrywoman', -16.5, 22.2, {
       dialogue:
         'Our clinker rowboats rest snug in the Boathouse and moored along the dock. Follow the covered bridge east to reach the Orchard and Livestock Pastures!',
@@ -1250,11 +1315,36 @@ export function createFloatingIslandVillageEntities(worldRadius = IslandTerrain.
     }),
     place('npc', 'Rowan the Shepherd', 29.2, 4.2, {
       dialogue:
-        'Mind the rustic pasture gates! Our dairy cows, spotted pigs, and hens love the sunlit clover here north of the river.',
+        'Mind the rustic pasture gates! Our dairy cows, spotted pigs, and hens love the sunlit clover—and our chestnut mare roams free right outside the fence!',
       styleTint: '#4D7C0F',
       strollSkillEnabled: true,
       autoHeadFocus: true,
       notes: 'Hanklin Pasture NPC',
+    }),
+
+    // Friendly Roaming Village Dogs trotting through Hanklin lanes, wagging tails & greeting folks
+    place('prop', 'Barnaby the Golden Village Dog', -15.5, 62.8, {
+      notes: 'RPG Prop: villageDog',
+      scale: 1.0,
+      styleTint: '#D99B4E',
+    }),
+    place('prop', 'Pip the Border Collie Dog', -24.0, 62.0, {
+      notes: 'RPG Prop: villageDog',
+      scale: 0.96,
+      styleTint: '#1F2937',
+    }),
+    place('prop', 'Scruffy the Terrier Dog', -3.0, 56.4, {
+      notes: 'RPG Prop: villageDog',
+      scale: 0.92,
+      styleTint: '#9A6338',
+    }),
+
+    // Free-Roaming River-Pasture Horse (across the covered bridge near the livestock, strictly outside the fenced pen!)
+    place('prop', 'Clover the Free Pasture Horse', 22.6, 4.8, {
+      notes: 'RPG Prop: freePastureHorse',
+      scale: 1.04,
+      rotation: 65,
+      styleTint: '#7A3E1D',
     }),
 
     // Livestock Pasture Yards (34, -2): Dairy Cows, Farm Pigs & Wandering Chickens

@@ -1297,7 +1297,8 @@ export function applyRoguelikeAiToStore(
         const e = eRaw as Record<string, unknown>;
         const fallbackArch = scenarioEnemyPool[idx % scenarioEnemyPool.length];
         const eName = typeof e.name === 'string' && e.name.trim() ? e.name.trim() : fallbackArch.name;
-        const brain = oneOf<string>(e.brain, ['Chaser', 'Flyer', 'Charger', 'Patroller'], fallbackArch.brain);
+        const safeFallbackBrain = fallbackArch.brain === 'Flyer' ? 'Chaser' : fallbackArch.brain;
+        const brain = oneOf<string>(e.brain, ['Chaser', 'Charger', 'Patroller'], safeFallbackBrain);
         const hp = Math.round(num(e.health, fallbackArch.baseHp, 1, 30));
         const spd = num(e.speed, fallbackArch.baseSpeed, 1.5, 6.0);
         const dmg = Math.round(num(e.damage, fallbackArch.damage, 1, 4));
@@ -1689,6 +1690,8 @@ export function applyRpgAiToStore(
     let hasRiverBridge = false;
     let hasPeakRopeBridge = false;
     let hasTetheredHorses = false;
+    let hasFreePastureHorse = false;
+    let hasVillageDog = false;
     let hasRakingVillager = false;
     let hasHangingLamps = false;
     let hasWatermill = false;
@@ -1718,6 +1721,10 @@ export function applyRpgAiToStore(
           ? 'Pasture Dairy Cow'
           : kind === 'pasturePig'
           ? 'Pasture Pig'
+          : kind === 'freePastureHorse'
+          ? 'Clover the Free Pasture Horse'
+          : kind === 'villageDog'
+          ? 'Barnaby the Village Dog'
           : `Prop ${idx + 1}`;
       const pName = typeof p.name === 'string' && p.name.trim() ? p.name.trim() : defaultPropLabel;
       let px = num(p.x, (idx % 5 - 2) * 10, -55, 55);
@@ -1743,6 +1750,8 @@ export function applyRpgAiToStore(
       if (kind === 'marketStall') hasMarketStall = true;
       if (kind === 'crossroadsSignpost') hasCrossroadsSignpost = true;
       if (kind === 'tetheredHorses') hasTetheredHorses = true;
+      if (kind === 'freePastureHorse') hasFreePastureHorse = true;
+      if (kind === 'villageDog') hasVillageDog = true;
       if (kind === 'rakingVillager') hasRakingVillager = true;
       if (kind === 'hangingLampPost') hasHangingLamps = true;
       if (kind === 'fence') fenceCount++;
@@ -1944,6 +1953,26 @@ export function applyRpgAiToStore(
             speed: 1.3,
             dialogue: vLine,
             notes: 'RPG Villager: roadWalker',
+          })
+        );
+      }
+      if (!hasVillageDog) {
+        const dPt = atWorld(2.2, 16.5);
+        newEntities.push(
+          createEntity('prop', 'Barnaby the Village Dog', dPt.x, dPt.y, {
+            notes: 'RPG Prop: villageDog',
+            scale: 1.0,
+            rotation: -35,
+          })
+        );
+      }
+      if (!hasFreePastureHorse) {
+        const fhPt = atWorld(16.2, 2.2);
+        newEntities.push(
+          createEntity('prop', 'Willow the Free Pasture Horse', fhPt.x, fhPt.y, {
+            notes: 'RPG Prop: freePastureHorse',
+            scale: 1.0,
+            rotation: -40,
           })
         );
       }

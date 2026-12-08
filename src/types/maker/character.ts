@@ -439,6 +439,9 @@ export type CharacterHeadGearStyle =
   | 'none'
   | 'adventurerCap'
   | 'wizardHat'
+  | 'witchHat'
+  | 'strawHat'
+  | 'beret'
   | 'crown'
   | 'halo'
   | 'flowerCrown';

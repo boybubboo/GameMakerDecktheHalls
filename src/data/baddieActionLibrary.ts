@@ -414,16 +414,16 @@ export function inferArchetypeDefaultActions(entity: Pick<LevelEntity, 'name' | 
   if (bp) {
     return {
       primaryAction: bp.primaryAttack ?? 'clawSlash',
-      secondaryAction: bp.secondaryAttack ?? (bp.canFly ? 'fireBreath' : 'groundPound'),
-      canFly: Boolean(bp.canFly),
+      secondaryAction: bp.secondaryAttack ?? 'groundPound',
+      canFly: false,
     };
   }
   const n = `${entity.name} ${entity.brain} ${entity.creatureType ?? ''}`.toLowerCase();
   if (n.includes('dragon') || n.includes('drake') || n.includes('wyvern')) {
-    return { primaryAction: 'fireBreath', secondaryAction: 'groundPound', canFly: true };
+    return { primaryAction: 'fireBreath', secondaryAction: 'groundPound', canFly: false };
   }
   if (n.includes('bat') || entity.brain === 'Flyer') {
-    return { primaryAction: 'sonicRoar', secondaryAction: 'clawSlash', canFly: true };
+    return { primaryAction: 'sonicRoar', secondaryAction: 'clawSlash', canFly: false };
   }
   if (n.includes('wizard') || n.includes('mage') || entity.brain === 'Shooter') {
     return { primaryAction: 'electricShock', secondaryAction: 'shadowBeam', canFly: false };
@@ -460,18 +460,16 @@ export function resolveBaddieAIConfig(
   const secondaryAction =
     merged.secondaryAction ?? entity.monsterConfig?.secondaryAttack ?? inferred.secondaryAction;
 
-  const isFlyer = Boolean(entity.monsterConfig?.canFly || entity.brain === 'Flyer' || inferred.canFly);
-
   return {
     detectionMode: merged.detectionMode ?? (entity.brain === 'Patroller' ? 'sight' : 'both'),
     aggroRange: merged.aggroRange ?? (entity.isBoss ? 28 : 20),
     sightAngleDeg: merged.sightAngleDeg ?? (entity.isBoss ? 145 : 115),
     territoryRadius: merged.territoryRadius ?? (entity.isBoss ? 22 : 13),
-    patrolPattern: merged.patrolPattern ?? (isFlyer ? 'orbit' : entity.isBoss ? 'wander' : 'pace'),
+    patrolPattern: merged.patrolPattern ?? (entity.isBoss ? 'wander' : 'pace'),
     flightPattern: merged.flightPattern ?? 'figure8',
-    flightAltitude: merged.flightAltitude ?? (isFlyer ? 3.8 : 0),
-    hoverAttackHeight: merged.hoverAttackHeight ?? (isFlyer ? 2.5 : 0),
-    landAfterAirAttack: merged.landAfterAirAttack ?? isFlyer,
+    flightAltitude: 0,
+    hoverAttackHeight: 0,
+    landAfterAirAttack: false,
     windupClueStyle: merged.windupClueStyle ?? 'auto',
     varietyFactor: merged.varietyFactor ?? 0.65,
     primaryAction,
@@ -544,7 +542,7 @@ export function createShowcaseTwinFlameDrakeBlueprint(): MonsterBlueprint {
     headStyle: 'dragon',
     hornStyle: 'twinHorns',
     wingStyle: 'dragonBat',
-    canFly: true,
+    canFly: false,
     tailStyle: 'dragonSpiked',
     spineSpikes: true,
     bodyLength: 1.24,
@@ -579,11 +577,11 @@ export function createShowcaseTwinFlameDrakeBlueprint(): MonsterBlueprint {
       aggroRange: 28,
       sightAngleDeg: 145,
       territoryRadius: 24,
-      patrolPattern: 'orbit',
+      patrolPattern: 'wander',
       flightPattern: 'figure8',
-      flightAltitude: 4.1,
-      hoverAttackHeight: 2.6,
-      landAfterAirAttack: true,
+      flightAltitude: 0,
+      hoverAttackHeight: 0,
+      landAfterAirAttack: false,
       windupClueStyle: 'headSway3',
       varietyFactor: 0.72,
       primaryAction: 'fireBreath',

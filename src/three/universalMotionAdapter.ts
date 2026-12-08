@@ -22,6 +22,9 @@ import {
   createShowcaseTwinFlameDrakeBlueprint,
 } from '../data/baddieActionLibrary';
 import {
+  shouldUseFloatingIslandHumanoidForEntity,
+} from './floatingIslandHumanoidCast';
+import {
   instantiateCustomModel,
   type CustomModelInstance,
 } from './gltfAssetManager';
@@ -824,13 +827,26 @@ export function instantiateStudioActor(
     modelNode = cGroup;
     shadowDisc = heroRig?.shadowDisc;
   } else if (target.kind === 'proceduralBaddie') {
-    const built = buildProceduralBaddieModel(target.variant, resolved.entity?.styleTint);
-    baddieRig = built.rig;
-    rootGroup = built.group;
-    modelNode = built.group;
-    telegraphGroup = buildTelegraphGuideGroup(target.variant === 'boss' ? 2.4 : 1.7, '#FF5E3A');
-    telegraphGroup.visible = Boolean(contextProps?.showTelegraph);
-    rootGroup.add(telegraphGroup);
+    if (resolved.entity && shouldUseFloatingIslandHumanoidForEntity(resolved.entity)) {
+      heroRig = buildProceduralNpcRig(resolved.entity.styleTint, resolved.entity.name);
+      rootGroup = heroRig.group;
+      modelNode = heroRig.group;
+      shadowDisc = heroRig.shadowDisc;
+      telegraphGroup = buildTelegraphGuideGroup(1.7, '#FF5E3A');
+      telegraphGroup.visible = Boolean(contextProps?.showTelegraph);
+      rootGroup.add(telegraphGroup);
+    } else {
+      const built = buildProceduralBaddieModel(
+        target.variant === 'boss' ? 'boss' : 'ground',
+        resolved.entity?.styleTint
+      );
+      baddieRig = built.rig;
+      rootGroup = built.group;
+      modelNode = built.group;
+      telegraphGroup = buildTelegraphGuideGroup(target.variant === 'boss' ? 2.4 : 1.7, '#FF5E3A');
+      telegraphGroup.visible = Boolean(contextProps?.showTelegraph);
+      rootGroup.add(telegraphGroup);
+    }
   } else {
     // monsterBlueprint
     const bp = resolved.monsterBlueprint ?? createShowcaseTwinFlameDrakeBlueprint();

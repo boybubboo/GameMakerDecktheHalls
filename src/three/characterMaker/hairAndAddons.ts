@@ -545,16 +545,18 @@ export function buildLayeredHairGroup(
       }
     } else {
       // 2. PARTED LOCKS / SPIKY LOCKS BASE (anchored directly onto the SDF head surface)
-      // A) Crown & Side Drape Locks (7 overlapping ribbon locks fanning from temple past ear)
-      const sideLockCount = 7;
+      // A) Crown & Side Drape Locks (9 feathered, staggered ribbon locks fanning organically from temple -> ear)
+      const sideLockCount = 9;
       for (let i = 0; i < sideLockCount; i++) {
         const f = i / (sideLockCount - 1);
-        const az = THREE.MathUtils.lerp(0.56, Math.PI * 0.64, f);
-        const hSeed = hashInt01(i * 41 + 11);
-        const backMix = THREE.MathUtils.smoothstep(az, Math.PI * 0.54, Math.PI * 0.64) * 0.35;
+        const az = THREE.MathUtils.lerp(0.54, Math.PI * 0.65, f);
+        const hSeed = hashInt01(i * 41 + (sideSign > 0 ? 11 : 29));
+        const hSeed2 = hashInt01(i * 67 + 17);
+        const backMix = THREE.MathUtils.smoothstep(az, Math.PI * 0.54, Math.PI * 0.65) * 0.35;
         const effLen = THREE.MathUtils.lerp(len, backLen, backMix);
         const effDrapeDrop = THREE.MathUtils.lerp(drapeDrop, backDrapeDrop, backMix);
         const isLocalShort = effLen < 0.65;
+        const templeTaper = f < 0.28 ? THREE.MathUtils.lerp(0.76, 1.0, f / 0.28) : 1.0;
 
         const zFrac = Math.cos(az) * 0.72;
         const pRoot = samplePartLineSurface(
@@ -566,12 +568,12 @@ export function buildLayeredHairGroup(
         pRoot.y += backOffY * backMix * 0.22;
         pRoot.z += backOffZ * backMix * 0.22;
 
-        const pUpper = sampleHeadSurface(sideSign, 0.4, az, surfaceOffset + 0.006, flat).point;
+        const pUpper = sampleHeadSurface(sideSign, 0.38, az, surfaceOffset + 0.005 + hSeed * 0.004, flat).point;
         pUpper.x = sideSign > 0 ? Math.max(partRootX + 0.01, pUpper.x) : Math.min(partRootX - 0.01, pUpper.x);
         pUpper.y += backOffY * backMix * 0.50;
         pUpper.z += backOffZ * backMix * 0.50;
 
-        const pCrownSide = sampleHeadSurface(sideSign, 0.78, az, surfaceOffset + 0.005 + spike * 0.008, flat).point;
+        const pCrownSide = sampleHeadSurface(sideSign, 0.76, az, surfaceOffset + 0.004 + spike * 0.008 + hSeed2 * 0.004, flat).point;
         pCrownSide.y += backOffY * backMix * 0.75;
         pCrownSide.z += backOffZ * backMix * 0.75;
 
@@ -579,41 +581,50 @@ export function buildLayeredHairGroup(
         let pTip: THREE.Vector3;
 
         if (isLocalShort) {
-          // Short haircuts hug the real skull down to the temple/ear/nape hairline
-          const tipPhi = THREE.MathUtils.lerp(0.98, 1.44, (effLen - 0.18) / 0.47) + f * 0.1;
-          const pMidLow = sampleHeadSurface(sideSign, (0.78 + tipPhi) * 0.5, az, surfaceOffset + 0.004, flat).point;
+          // Layered human taper: shorter wispy temple edges blending toward fuller crown & ear tuck instead of a bowl-cut shelf
+          const baseTipPhi = THREE.MathUtils.lerp(0.94, 1.46, (effLen - 0.18) / 0.47);
+          const layerWave = (hSeed - 0.5) * 0.22 + (hSeed2 - 0.5) * 0.12;
+          const tipPhi = THREE.MathUtils.clamp(
+            baseTipPhi * THREE.MathUtils.lerp(0.84, 1.04, templeTaper) + f * 0.14 + layerWave,
+            0.78,
+            1.68
+          );
+          const pMidLow = sampleHeadSurface(sideSign, (0.76 + tipPhi) * 0.5, az, surfaceOffset + 0.003, flat).point;
           pMidLow.y += backOffY * backMix * 0.88;
           pMidLow.z += backOffZ * backMix * 0.88;
           const tipHit = sampleHeadSurface(
             sideSign,
             tipPhi,
             az,
-            surfaceOffset + Math.max(0, flare) * 0.025 + spike * 0.032 * (0.4 + hSeed * 0.6),
+            surfaceOffset * 0.82 + Math.max(0, flare) * 0.02 + spike * 0.03 * (0.4 + hSeed * 0.6),
             flat
           );
           pTip = tipHit.point;
-          pTip.addScaledVector(tipHit.normal, flare * 0.018);
+          pTip.addScaledVector(tipHit.normal, flare * 0.014 - (1 - templeTaper) * 0.006);
+          pTip.z += (hSeed2 - 0.5) * 0.014;
           pTip.y += backOffY * backMix;
           pTip.z += backOffZ * backMix;
           lockPts = [pRoot, pUpper, pCrownSide, pMidLow, pTip];
         } else {
-          // Medium / Long styles hug down past temples, then drape downward with controlled flare
-          const templeHit = sampleHeadSurface(sideSign, 1.18, az, surfaceOffset + 0.008 + spike * 0.012, flat);
+          // Medium / Long styles hug temples gently and cascade in staggered S-curves past shoulders
+          const templeHit = sampleHeadSurface(sideSign, 1.18, az, surfaceOffset + 0.006 + spike * 0.011, flat);
           const pTemple = templeHit.point;
           pTemple.y += backOffY * backMix * 0.85;
           pTemple.z += backOffZ * backMix * 0.85;
-          const extraDrop = Math.max(0.03, effDrapeDrop - r * 0.35) * (0.82 + Math.sin(f * Math.PI) * 0.18 + (hSeed - 0.5) * 0.1);
-          const flareDist = flare * 0.048 + spike * 0.042 * (0.4 + hSeed * 0.6);
+          const featherBias = f < 0.22 ? 0.72 + f : 0.9 + Math.sin(f * Math.PI) * 0.18;
+          const extraDrop = Math.max(0.03, effDrapeDrop - r * 0.34) * (featherBias + (hSeed - 0.5) * 0.18);
+          const flareDist = flare * 0.044 + spike * 0.04 * (0.4 + hSeed * 0.6);
           const horizOut = new THREE.Vector3(templeHit.normal.x, 0, templeHit.normal.z);
           if (horizOut.lengthSq() > 1e-4) horizOut.normalize();
+          const waveZ = (hSeed2 - 0.5) * 0.026;
 
           const pMidDrop = pTemple
             .clone()
-            .add(new THREE.Vector3(0, -extraDrop * 0.5, 0))
-            .addScaledVector(horizOut, flareDist * 0.45);
+            .add(new THREE.Vector3(sideSign * 0.006 * (hSeed - 0.4), -extraDrop * 0.5, waveZ * 0.7))
+            .addScaledVector(horizOut, flareDist * 0.42);
           pTip = pTemple
             .clone()
-            .add(new THREE.Vector3(0, -extraDrop, 0))
+            .add(new THREE.Vector3(sideSign * -0.004 * (hSeed2 - 0.3), -extraDrop, -waveZ * 0.5))
             .addScaledVector(horizOut, flareDist);
           pMidDrop.y += backOffY * backMix * 0.10;
           pMidDrop.z += backOffZ * backMix * 0.10;
@@ -622,13 +633,14 @@ export function buildLayeredHairGroup(
           lockPts = [pRoot, pUpper, pCrownSide, pTemple, pMidDrop, pTip];
         }
 
+        const strandWidthJitter = 0.82 + hSeed * 0.28;
         addLockMesh(
           inner,
           lockPts,
-          lockR * 0.88,
-          lockR * 1.08,
-          lockR * (0.46 - spike * 0.24),
-          THREE.MathUtils.clamp(0.46 + full * 0.06, 0.38, 0.72),
+          lockR * 0.78 * strandWidthJitter,
+          lockR * 0.98 * strandWidthJitter,
+          lockR * Math.max(0.16, 0.28 - spike * 0.14),
+          THREE.MathUtils.clamp(0.42 + full * 0.05, 0.36, 0.66),
           spike
         );
 
@@ -660,34 +672,40 @@ export function buildLayeredHairGroup(
         }
       }
 
-      // B) Front Hairline / Bangs Locks (5 arched locks from high hairline at 0 down just over brow/upper eyes at 1)
-      const bangCount = 5;
+      // B) Front Hairline / Feathered Curtain & Side-Swept Bangs (7 tapered strands avoiding blunt horizontal bowl shelves)
+      const bangCount = 7;
       const bangFloorY = THREE.MathUtils.lerp(
-        eyeCenterY + eyeRadius * 1.55,
-        eyeCenterY + eyeRadius * 0.2,
+        eyeCenterY + eyeRadius * 1.62,
+        eyeCenterY + eyeRadius * 0.22,
         bangs
       );
-      const browForwardLift = surfaceOffset + 0.007 + bangs * 0.011;
+      const browForwardLift = surfaceOffset + 0.005 + bangs * 0.009;
       for (let b = 0; b < bangCount; b++) {
         const bf = b / (bangCount - 1);
-        const bSeed = hashInt01(b * 23 + 5);
+        const bSeed = hashInt01(b * 23 + (sideSign > 0 ? 5 : 19));
+        const bSeed2 = hashInt01(b * 37 + 13);
         const pStart = samplePartLineSurface(
           partRootX + sideSign * (0.003 + bf * 0.008),
-          THREE.MathUtils.lerp(0.62, 0.22, bf),
-          surfaceOffset + 0.004,
+          THREE.MathUtils.lerp(0.64, 0.20, bf),
+          surfaceOffset + 0.003,
           flat
         ).point;
 
-        const sweepAz = THREE.MathUtils.lerp(0.14 + halfPartGap * 1.2, 0.68, bf);
-        const midPhi = THREE.MathUtils.lerp(0.28, 0.72, bangs);
-        let dropPhi =
-          THREE.MathUtils.lerp(0.36, 1.18 + Math.min(0.18, len * 0.08), bangs) + bf * 0.08;
+        const sweepAz = THREE.MathUtils.lerp(0.14 + halfPartGap * 1.25, 0.72, bf);
+        const midPhi = THREE.MathUtils.lerp(0.26, 0.70, bangs);
+        // Staggered wispy bangs: shorter feathered center strands, gracefully sweeping longer framing strands near temples
+        const curtainArc = THREE.MathUtils.lerp(-0.12, 0.18, bf) + (bSeed - 0.5) * 0.16;
+        let dropPhi = THREE.MathUtils.clamp(
+          THREE.MathUtils.lerp(0.32, 1.14 + Math.min(0.16, len * 0.07), bangs) + curtainArc,
+          0.24,
+          1.36
+        );
 
         const pArch = sampleHeadSurface(
           sideSign,
-          midPhi * 0.62,
+          midPhi * 0.6,
           sweepAz * 0.72,
-          surfaceOffset + 0.007,
+          surfaceOffset + 0.006,
           flat
         ).point;
         pArch.x =
@@ -697,18 +715,18 @@ export function buildLayeredHairGroup(
           sideSign,
           dropPhi,
           sweepAz,
-          browForwardLift + Math.max(0, flare) * 0.015 + spike * 0.016,
+          browForwardLift + Math.max(0, flare) * 0.012 + spike * 0.014,
           flat
         );
         // Gently stop bangs just over the brow / upper eye rim at max drop instead of slicing over pupils
-        if (Math.abs(tipHit.point.x) < eyeSpacing + eyeRadius * 1.15 && tipHit.point.y < bangFloorY) {
+        if (Math.abs(tipHit.point.x) < eyeSpacing + eyeRadius * 1.18 && tipHit.point.y < bangFloorY) {
           for (let step = 0; step < 4; step++) {
             dropPhi *= 0.84;
             tipHit = sampleHeadSurface(
               sideSign,
               dropPhi,
               sweepAz,
-              browForwardLift + Math.max(0, flare) * 0.015 + spike * 0.016,
+              browForwardLift + Math.max(0, flare) * 0.012 + spike * 0.014,
               flat
             );
             if (tipHit.point.y >= bangFloorY) break;
@@ -716,30 +734,32 @@ export function buildLayeredHairGroup(
         }
         const pMid = sampleHeadSurface(
           sideSign,
-          (midPhi * 0.62 + dropPhi) * 0.55,
-          sweepAz * 0.9,
+          (midPhi * 0.6 + dropPhi) * 0.55,
+          sweepAz * 0.92,
           browForwardLift,
           flat
         ).point;
         const pTip = tipHit.point;
-        pTip.x += sideSign * ((1 - bangs) * 0.014 + bf * 0.012);
-        pTip.z += 0.006 + bangs * 0.008 + spike * 0.012 * bSeed;
+        pTip.x += sideSign * ((1 - bangs) * 0.016 + bf * 0.016 + (bSeed2 - 0.3) * 0.008);
+        pTip.z += 0.004 + bangs * 0.006 + spike * 0.011 * bSeed;
 
+        const wScale = 0.66 + bSeed * 0.28;
         addLockMesh(
           inner,
           [pStart, pArch, pMid, pTip],
-          lockR * 0.78,
-          lockR * 0.94,
-          lockR * (0.38 - spike * 0.18),
-          0.46,
-          Math.max(0.06, spike * 0.8)
+          lockR * 0.68 * wScale,
+          lockR * 0.84 * wScale,
+          lockR * Math.max(0.14, 0.24 - spike * 0.1),
+          0.42,
+          Math.max(0.06, spike * 0.72)
         );
       }
 
-      // C) Back Nape Locks (6 overlapping ribbon locks across occiput & nape with independent back length & placement)
+      // C) Back Nape Locks (6 overlapping ribbon locks across occiput & tapered nape with independent back length & placement)
       const backCount = 6;
       for (let k = 0; k < backCount; k++) {
         const kf = k / (backCount - 1);
+        const kSeed = hashInt01(k * 59 + 23);
         const baseAz = THREE.MathUtils.lerp(Math.PI * 0.62, Math.PI * 0.995, kf);
         const az = THREE.MathUtils.clamp(
           Math.PI - (Math.PI - baseAz) * backWidth,
@@ -771,12 +791,13 @@ export function buildLayeredHairGroup(
         let pTip: THREE.Vector3;
 
         if (isBackShortStyle) {
-          const napePhi = THREE.MathUtils.lerp(1.30, 1.72, (backLen - 0.18) / 0.47);
+          const napeVShape = THREE.MathUtils.lerp(0.92, 1.05, kf);
+          const napePhi = THREE.MathUtils.lerp(1.28, 1.72, (backLen - 0.18) / 0.47) * napeVShape + (kSeed - 0.5) * 0.08;
           const napeHit = sampleHeadSurface(
             sideSign,
             napePhi,
             az,
-            surfaceOffset + Math.max(0, flare) * 0.018,
+            surfaceOffset * 0.88 + Math.max(0, flare) * 0.015,
             flat
           );
           pTip = napeHit.point;
@@ -784,7 +805,7 @@ export function buildLayeredHairGroup(
           pTip.z += backOffZ;
           lockPts = [pRoot, pUpperBack, pBackMid, pTip];
         } else {
-          const extraDrop = Math.max(0.03, backDrapeDrop - r * 0.32) * (0.88 + (1 - kf) * 0.1);
+          const extraDrop = Math.max(0.03, backDrapeDrop - r * 0.32) * (0.86 + (1 - kf) * 0.1 + (kSeed - 0.5) * 0.08);
           const backLateralScale = Math.pow(backWidth, 0.72);
           const pBackLow = new THREE.Vector3(
             pBackMid.x * (0.3 + 0.7 * backLateralScale),
@@ -802,10 +823,10 @@ export function buildLayeredHairGroup(
         addLockMesh(
           inner,
           lockPts,
-          lockR * 0.9,
-          lockR * 1.08,
-          lockR * (0.48 - spike * 0.24),
-          0.5,
+          lockR * 0.82,
+          lockR * 1.0,
+          lockR * Math.max(0.18, 0.34 - spike * 0.18),
+          0.46,
           spike
         );
 
@@ -1322,6 +1343,45 @@ export function buildLayeredAddons(
       cone.rotation.x = -0.15;
       cone.castShadow = true;
       hg.add(brim, band, cone);
+    } else if (addons.headGear === 'witchHat') {
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.92, r * 2.02, 0.02, 24), primMat);
+      brim.position.y = -r * 0.2;
+      brim.rotation.x = -0.06;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.08, 0.048, 20), accMat);
+      band.position.y = -r * 0.15;
+      const buckleMat = new THREE.MeshStandardMaterial({ color: '#D4AF37', roughness: 0.28, metalness: 0.85 });
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.046, 0.018), buckleMat);
+      buckle.position.set(0, -r * 0.15, r * 1.06);
+      const lowerCone = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.54, r * 1.04, 0.2, 18), primMat);
+      lowerCone.position.set(0, r * 0.28, -0.015);
+      lowerCone.rotation.x = -0.12;
+      lowerCone.castShadow = true;
+      const upperTip = new THREE.Mesh(new THREE.ConeGeometry(r * 0.54, 0.22, 16), primMat);
+      upperTip.position.set(0.025, r * 0.94, -0.08);
+      upperTip.rotation.set(-0.42, 0, -0.22);
+      upperTip.castShadow = true;
+      hg.add(brim, band, buckle, lowerCone, upperTip);
+    } else if (addons.headGear === 'strawHat') {
+      const strawMat = new THREE.MeshStandardMaterial({ color: addons.headGearColor || '#DFC27D', roughness: 0.84 });
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.88, r * 1.96, 0.022, 24), strawMat);
+      brim.position.y = -r * 0.22;
+      brim.rotation.x = -0.05;
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.94, r * 1.04, 0.13, 20), strawMat);
+      crown.position.y = r * 0.05;
+      crown.castShadow = true;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.03, r * 1.05, 0.036, 20), accMat);
+      band.position.y = -r * 0.12;
+      hg.add(brim, crown, band);
+    } else if (addons.headGear === 'beret') {
+      const crown = new THREE.Mesh(new THREE.SphereGeometry(r * 1.12, 18, 12), primMat);
+      crown.scale.set(1.16, 0.42, 1.12);
+      crown.position.set(r * 0.08, -r * 0.08, -0.01);
+      crown.rotation.z = -0.22;
+      crown.castShadow = true;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.035, 6), accMat);
+      stem.position.set(r * 0.14, r * 0.12, -0.01);
+      stem.rotation.z = -0.22;
+      hg.add(crown, stem);
     } else if (addons.headGear === 'crown') {
       const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.78, r * 0.72, 0.06, 16, 1, true), accMat);
       band.material.side = THREE.DoubleSide;

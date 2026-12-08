@@ -3122,7 +3122,7 @@ export function useMakerStore() {
       const entity = createEntity(kind, bp.name, pos.x, pos.y, {
         isBuddy: bp.role === 'buddy',
         isBoss: Boolean(bp.isBoss),
-        brain: bp.canFly ? 'Flyer' : bp.role === 'baddie' ? 'Chaser' : 'Walker',
+        brain: bp.role === 'baddie' ? 'Chaser' : 'Walker',
         speed: bp.speed ?? 4,
         health: bp.health ?? (bp.role === 'baddie' ? 5 : 4),
         dialogue:

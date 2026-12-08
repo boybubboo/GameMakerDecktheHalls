@@ -71,6 +71,8 @@ export interface HumanoidCastProfile {
   waistMult?: number;
   hipMult?: number;
   limbMult?: number;
+  isElder?: boolean;
+  heldProp?: 'broom' | 'breadBasket' | 'tongsHorseshoe' | 'witchStaff';
   facialHair?: HumanoidFacialHairPresetSpec;
   skirtStyle?: HumanoidSkirtStyle;
   skirtColor?: string;
@@ -449,7 +451,7 @@ export const FLOATING_ISLAND_HUMANOID_PROFILES: Record<string, HumanoidCastProfi
     bootColor: '#1E1B18',
     eyeColor: '#38BDF8',
     heightScale: 1.03,
-    // Chevron mustache + light 5 o'clock stubble, no beard
+    // Chevron mustache + light 5 o'clock stubble, no beard, no glasses on young corsair
     facialHair: {
       mustache: 'chevron',
       beard: 'none',
@@ -457,7 +459,10 @@ export const FLOATING_ISLAND_HUMANOID_PROFILES: Record<string, HumanoidCastProfi
       stubble: 'fiveOClock',
       stubbleOpacity: 0.36,
     },
-    eyewear: 'goggles',
+    eyewear: 'none',
+    headGear: 'adventurerCap',
+    headGearColor: '#1E293B',
+    headGearAccentColor: '#FBBF24',
     bodyGear: 'cape',
     bodyGearColor: '#991B1B',
     bodyGearAccentColor: '#FBBF24',
@@ -776,26 +781,218 @@ export const FLOATING_ISLAND_HUMANOID_PROFILES: Record<string, HumanoidCastProfi
     heightScale: 0.94,
     skirtStyle: 'none',
   },
-  // ---- Cross-Template Named Characters (Castle, RPG, Quest, Dungeon, Dojo, Platformer, Bog Witch) ----
+  // ---- Cross-Template Named Characters, Witches, Artisans & Quirky Hermits ----
   'morgana the bog witch': {
     key: 'npc_morgana',
     gender: 'female',
     hairStyle: 'longStraight',
-    hairColor: '#1E1B2E',
-    skinColor: '#EBD0BD',
-    shirtColor: '#4C1D95',
-    bellyColor: '#3B0764',
-    pantsColor: '#1E1B2E',
-    bootColor: '#18181B',
-    eyeColor: '#A855F7',
-    lipColor: '#881337',
-    heightScale: 0.96,
+    hairColor: '#18181B',
+    skinColor: '#D6D0C4',
+    shirtColor: '#1F1629',
+    bellyColor: '#140F1C',
+    pantsColor: '#0F0D14',
+    bootColor: '#09090B',
+    eyeColor: '#84CC16',
+    lipColor: '#3B0764',
+    heightScale: 1.03,
+    waistMult: 0.78,
+    limbMult: 0.82,
     skirtStyle: 'midiPleated',
-    skirtColor: '#3B0764',
-    skirtTrimColor: '#C084FC',
+    skirtColor: '#1C1326',
+    skirtTrimColor: '#4C1D95',
+    headGear: 'witchHat',
+    headGearColor: '#18131E',
+    headGearAccentColor: '#581C87',
     bodyGear: 'cape',
-    bodyGearColor: '#311042',
-    bodyGearAccentColor: '#A855F7',
+    bodyGearColor: '#140F1A',
+    bodyGearAccentColor: '#6B21A8',
+    heldProp: 'witchStaff',
+  },
+  'griselda the thorn witch': {
+    key: 'npc_griselda_witch',
+    gender: 'female',
+    hairStyle: 'wavyShoulder',
+    hairColor: '#27272A',
+    skinColor: '#C9C4B8',
+    shirtColor: '#27131D',
+    bellyColor: '#1A0C14',
+    pantsColor: '#111015',
+    bootColor: '#09090B',
+    eyeColor: '#DC2626',
+    lipColor: '#4C0519',
+    heightScale: 0.91,
+    waistMult: 1.18,
+    skirtStyle: 'aLineDress',
+    skirtColor: '#22101A',
+    skirtTrimColor: '#7F1D1D',
+    headGear: 'witchHat',
+    headGearColor: '#141118',
+    headGearAccentColor: '#7F1D1D',
+    bodyGear: 'cape',
+    bodyGearColor: '#1B1117',
+    bodyGearAccentColor: '#991B1B',
+    heldProp: 'witchStaff',
+  },
+  'master brom (ironhearth smith)': {
+    key: 'npc_hanklin_blacksmith',
+    gender: 'male',
+    hairStyle: 'buzzFade',
+    hairColor: '#292524',
+    skinColor: '#DDA481',
+    shirtColor: '#44403C',
+    bellyColor: '#292524',
+    pantsColor: '#1C1917',
+    bootColor: '#111827',
+    eyeColor: '#57534E',
+    heightScale: 1.09,
+    shoulderMult: 1.18,
+    waistMult: 1.12,
+    limbMult: 1.12,
+    facialHair: { mustache: 'walrus', beard: 'shortBoxed', sideburns: 'connectedFull', stubble: 'none' },
+    apronColor: '#5C3419',
+    heldProp: 'tongsHorseshoe',
+  },
+  'bessie the honeycrust baker': {
+    key: 'npc_bessie_baker',
+    gender: 'female',
+    hairStyle: 'highBun',
+    hairColor: '#7C3E24',
+    skinColor: '#F3C5A2',
+    shirtColor: '#D97706',
+    bellyColor: '#B45309',
+    pantsColor: '#44352B',
+    bootColor: '#3E2723',
+    eyeColor: '#15803D',
+    lipColor: '#C55B73',
+    heightScale: 0.92,
+    waistMult: 1.24,
+    hipMult: 1.18,
+    skirtStyle: 'peasantSkirt',
+    skirtColor: '#92400E',
+    skirtTrimColor: '#FEF3C7',
+    apronColor: '#FAF5EC',
+    headGear: 'beret',
+    headGearColor: '#F5EFE2',
+    headGearAccentColor: '#D97706',
+    heldProp: 'breadBasket',
+  },
+  'tamsin the lane sweeper': {
+    key: 'npc_tamsin_sweeper',
+    gender: 'female',
+    hairStyle: 'braidedCrown',
+    hairColor: '#6B4226',
+    skinColor: '#E5B08B',
+    shirtColor: '#4D7C0F',
+    bellyColor: '#3F6212',
+    pantsColor: '#374151',
+    bootColor: '#29201B',
+    eyeColor: '#0284C7',
+    lipColor: '#B85D6E',
+    heightScale: 0.89,
+    waistMult: 0.84,
+    skirtStyle: 'midiPleated',
+    skirtColor: '#3F6212',
+    skirtTrimColor: '#FEF08A',
+    apronColor: '#E7DCC8',
+    headGear: 'strawHat',
+    headGearColor: '#DEC178',
+    headGearAccentColor: '#3F6212',
+    heldProp: 'broom',
+  },
+  'barnaby bumble (lake hermit)': {
+    key: 'npc_hermit_barnaby',
+    gender: 'male',
+    isElder: true,
+    hairStyle: 'messySpiky',
+    hairColor: '#E5E7EB',
+    skinColor: '#E6B796',
+    shirtColor: '#CA8A04',
+    bellyColor: '#854D0E',
+    pantsColor: '#365314',
+    bootColor: '#451A03',
+    eyeColor: '#14B8A6',
+    heightScale: 0.85,
+    shoulderMult: 0.88,
+    waistMult: 1.22,
+    limbMult: 0.88,
+    facialHair: { mustache: 'handlebar', beard: 'wizardLong', sideburns: 'connectedFull', stubble: 'none' },
+    eyewear: 'roundGlasses',
+    headGear: 'strawHat',
+    headGearColor: '#BFA054',
+    headGearAccentColor: '#0D9488',
+    bodyGear: 'backpack',
+    bodyGearColor: '#78350F',
+  },
+  'zelda moonspinner (lilypond recluse)': {
+    key: 'npc_hermit_zelda',
+    gender: 'female',
+    isElder: true,
+    hairStyle: 'curlyAfro',
+    hairColor: '#C4B5FD',
+    skinColor: '#ECC3A8',
+    shirtColor: '#6D28D9',
+    bellyColor: '#0F766E',
+    pantsColor: '#4C1D95',
+    bootColor: '#7C2D12',
+    eyeColor: '#F59E0B',
+    lipColor: '#9D174D',
+    heightScale: 1.08,
+    waistMult: 0.74,
+    limbMult: 0.8,
+    skirtStyle: 'peasantSkirt',
+    skirtColor: '#0F766E',
+    skirtTrimColor: '#FDE047',
+    headGear: 'flowerCrown',
+    headGearColor: '#10B981',
+    headGearAccentColor: '#E879F9',
+    bodyGear: 'scarf',
+    bodyGearColor: '#F59E0B',
+  },
+  'wobbles the bog-tinker': {
+    key: 'npc_hermit_wobbles',
+    gender: 'male',
+    hairStyle: 'surferCurtains',
+    hairColor: '#C2410C',
+    skinColor: '#F0C09B',
+    shirtColor: '#9333EA',
+    bellyColor: '#F59E0B',
+    pantsColor: '#1E3A8A',
+    bootColor: '#3F2312',
+    eyeColor: '#22C55E',
+    heightScale: 0.87,
+    shoulderMult: 0.92,
+    waistMult: 1.34,
+    limbMult: 0.9,
+    facialHair: { mustache: 'dali', beard: 'none', sideburns: 'muttonChops', stubble: 'none' },
+    headGear: 'beret',
+    headGearColor: '#7E22CE',
+    headGearAccentColor: '#FACC15',
+    apronColor: '#FDE68A',
+  },
+  'agatha storm-watcher': {
+    key: 'npc_hermit_agatha',
+    gender: 'female',
+    isElder: true,
+    hairStyle: 'longEndCurls',
+    hairColor: '#D1D5DB',
+    skinColor: '#D9AD8B',
+    shirtColor: '#0369A1',
+    bellyColor: '#1E3A8A',
+    pantsColor: '#1F2937',
+    bootColor: '#18181B',
+    eyeColor: '#38BDF8',
+    lipColor: '#881337',
+    heightScale: 1.07,
+    waistMult: 0.82,
+    skirtStyle: 'midiPleated',
+    skirtColor: '#1E3A8A',
+    skirtTrimColor: '#38BDF8',
+    headGear: 'adventurerCap',
+    headGearColor: '#0E7490',
+    headGearAccentColor: '#FDE68A',
+    bodyGear: 'cape',
+    bodyGearColor: '#0F172A',
+    bodyGearAccentColor: '#38BDF8',
   },
   'mira the merchant': {
     key: 'tpl_mira_merchant',
@@ -818,8 +1015,9 @@ export const FLOATING_ISLAND_HUMANOID_PROFILES: Record<string, HumanoidCastProfi
   'mayor elm': {
     key: 'tpl_mayor_elm',
     gender: 'female',
+    isElder: true,
     hairStyle: 'bobCut',
-    hairColor: '#6B4C3B',
+    hairColor: '#9CA3AF',
     skinColor: '#F2C7A8',
     shirtColor: '#15803D',
     bellyColor: '#166534',
@@ -827,15 +1025,16 @@ export const FLOATING_ISLAND_HUMANOID_PROFILES: Record<string, HumanoidCastProfi
     bootColor: '#292524',
     eyeColor: '#2563EB',
     lipColor: '#BE5D6E',
-    heightScale: 0.96,
+    heightScale: 0.95,
     skirtStyle: 'midiPleated',
     skirtColor: '#166534',
     skirtTrimColor: '#FEF3C7',
-    eyewear: 'roundGlasses',
+    eyewear: 'none',
   },
   scholar: {
     key: 'tpl_scholar',
     gender: 'male',
+    isElder: true,
     hairStyle: 'sidePart',
     hairColor: '#9CA3AF',
     skinColor: '#ECC1A0',
@@ -854,6 +1053,7 @@ export const FLOATING_ISLAND_HUMANOID_PROFILES: Record<string, HumanoidCastProfi
   master: {
     key: 'tpl_dojo_master',
     gender: 'male',
+    isElder: true,
     hairStyle: 'highBun',
     hairColor: '#D1D5DB',
     skinColor: '#EBC09D',
@@ -1129,10 +1329,15 @@ const FALLBACK_FEMALE_POOL: Omit<HumanoidCastProfile, 'key'>[] = [
     bootColor: '#292524',
     eyeColor: '#0D9488',
     lipColor: '#CA6676',
-    heightScale: 0.94,
+    heightScale: 0.87,
+    waistMult: 0.72,
+    limbMult: 0.76,
     skirtStyle: 'midiPleated',
     skirtColor: '#115E59',
     skirtTrimColor: '#CCFBF1',
+    headGear: 'strawHat',
+    headGearColor: '#E2C67C',
+    headGearAccentColor: '#0F766E',
   },
   {
     gender: 'female',
@@ -1144,7 +1349,9 @@ const FALLBACK_FEMALE_POOL: Omit<HumanoidCastProfile, 'key'>[] = [
     bootColor: '#1C1917',
     eyeColor: '#7C3AED',
     lipColor: '#A8445E',
-    heightScale: 0.96,
+    heightScale: 1.07,
+    waistMult: 0.75,
+    limbMult: 0.78,
     skirtStyle: 'peasantSkirt',
     skirtColor: '#581C87',
     skirtTrimColor: '#F3E8FF',
@@ -1159,10 +1366,13 @@ const FALLBACK_FEMALE_POOL: Omit<HumanoidCastProfile, 'key'>[] = [
     bootColor: '#3B2F2F',
     eyeColor: '#15803D',
     lipColor: '#C86472',
-    heightScale: 0.95,
+    heightScale: 0.92,
+    waistMult: 1.16,
+    hipMult: 1.2,
     skirtStyle: 'aLineDress',
     skirtColor: '#92400E',
     skirtTrimColor: '#FEF3C7',
+    apronColor: '#FAF4E8',
   },
   {
     gender: 'female',
@@ -1174,10 +1384,47 @@ const FALLBACK_FEMALE_POOL: Omit<HumanoidCastProfile, 'key'>[] = [
     bootColor: '#29201B',
     eyeColor: '#0EA5E9',
     lipColor: '#9E3E56',
-    heightScale: 0.95,
+    heightScale: 0.96,
     skirtStyle: 'midiPleated',
     skirtColor: '#075985',
     skirtTrimColor: '#FEF08A',
+  },
+  {
+    gender: 'female',
+    isElder: true,
+    hairStyle: 'braidedCrown',
+    hairColor: '#D1D5DB',
+    skinColor: '#ECC2A5',
+    shirtColor: '#4D7C0F',
+    pantsColor: '#365314',
+    bootColor: '#3B2F2F',
+    eyeColor: '#65A30D',
+    lipColor: '#B55D6D',
+    heightScale: 0.89,
+    waistMult: 1.12,
+    skirtStyle: 'peasantSkirt',
+    skirtColor: '#3F6212',
+    skirtTrimColor: '#FEF3C7',
+    bodyGear: 'scarf',
+    bodyGearColor: '#D97706',
+  },
+  {
+    gender: 'female',
+    hairStyle: 'ponytail',
+    hairColor: '#9A3412',
+    skinColor: '#F2C6A5',
+    shirtColor: '#15803D',
+    pantsColor: '#334155',
+    bootColor: '#292524',
+    eyeColor: '#16A34A',
+    lipColor: '#C25F6E',
+    heightScale: 1.04,
+    waistMult: 0.72,
+    limbMult: 0.78,
+    skirtStyle: 'none',
+    headGear: 'beret',
+    headGearColor: '#166534',
+    headGearAccentColor: '#FEF08A',
   },
 ];
 
@@ -1203,8 +1450,13 @@ const FALLBACK_MALE_POOL: Omit<HumanoidCastProfile, 'key'>[] = [
     pantsColor: '#374151',
     bootColor: '#29201B',
     eyeColor: '#047857',
-    heightScale: 1.02,
-    facialHair: { mustache: 'pencil', beard: 'none', sideburns: 'shortNeat', stubble: 'none' },
+    heightScale: 0.88,
+    waistMult: 1.24,
+    shoulderMult: 1.06,
+    facialHair: { mustache: 'walrus', beard: 'shortBoxed', sideburns: 'shortNeat', stubble: 'none' },
+    headGear: 'strawHat',
+    headGearColor: '#DFC37E',
+    headGearAccentColor: '#166534',
   },
   {
     gender: 'male',
@@ -1215,20 +1467,28 @@ const FALLBACK_MALE_POOL: Omit<HumanoidCastProfile, 'key'>[] = [
     pantsColor: '#3E3227',
     bootColor: '#3B2F2F',
     eyeColor: '#0284C7',
-    heightScale: 0.99,
+    heightScale: 1.12,
+    waistMult: 0.8,
+    limbMult: 0.84,
+    shoulderMult: 0.92,
     facialHair: { mustache: 'classicStraight', beard: 'none', sideburns: 'none', stubble: 'none' },
   },
   {
     gender: 'male',
+    isElder: true,
     hairStyle: 'pompadour',
-    hairColor: '#57534E',
-    skinColor: '#BA7A50',
-    shirtColor: '#991B1B',
+    hairColor: '#D1D5DB',
+    skinColor: '#E5B28B',
+    shirtColor: '#7C2D12',
     pantsColor: '#1F2937',
     bootColor: '#1C1917',
     eyeColor: '#475569',
-    heightScale: 1.03,
-    facialHair: { mustache: 'handlebar', beard: 'vanDyke', sideburns: 'pointed', stubble: 'none' },
+    heightScale: 0.96,
+    waistMult: 1.18,
+    facialHair: { mustache: 'handlebar', beard: 'fullTrimmed', sideburns: 'connectedFull', stubble: 'none' },
+    eyewear: 'classicGlasses',
+    bodyGear: 'scarf',
+    bodyGearColor: '#F59E0B',
   },
   {
     gender: 'male',
@@ -1239,8 +1499,46 @@ const FALLBACK_MALE_POOL: Omit<HumanoidCastProfile, 'key'>[] = [
     pantsColor: '#1E293B',
     bootColor: '#111827',
     eyeColor: '#38BDF8',
-    heightScale: 1.01,
+    heightScale: 1.06,
+    shoulderMult: 1.12,
+    limbMult: 1.08,
     facialHair: { mustache: 'none', beard: 'none', sideburns: 'none', stubble: 'fiveOClock', stubbleOpacity: 0.32 },
+    headGear: 'adventurerCap',
+    headGearColor: '#0F766E',
+    headGearAccentColor: '#FDE68A',
+  },
+  {
+    gender: 'male',
+    isElder: true,
+    hairStyle: 'sidePart',
+    hairColor: '#E5E7EB',
+    skinColor: '#F0C09B',
+    shirtColor: '#475569',
+    pantsColor: '#1E293B',
+    bootColor: '#292524',
+    eyeColor: '#3B82F6',
+    heightScale: 1.04,
+    waistMult: 0.84,
+    limbMult: 0.86,
+    facialHair: { mustache: 'chevron', beard: 'vanDyke', sideburns: 'shortNeat', stubble: 'none' },
+    eyewear: 'roundGlasses',
+    headGear: 'beret',
+    headGearColor: '#334155',
+    headGearAccentColor: '#F59E0B',
+  },
+  {
+    gender: 'male',
+    hairStyle: 'shortCrop',
+    hairColor: '#B45309',
+    skinColor: '#F6CEB2',
+    shirtColor: '#B45309',
+    pantsColor: '#292524',
+    bootColor: '#1C1917',
+    eyeColor: '#15803D',
+    heightScale: 0.86,
+    waistMult: 0.82,
+    limbMult: 0.85,
+    facialHair: { mustache: 'none', beard: 'none', sideburns: 'none', stubble: 'none' },
   },
 ];
 
@@ -1259,7 +1557,7 @@ export function resolveCastProfileForEntity(entity: Pick<LevelEntity, 'id' | 'na
   }
 
   const h = hashString32(entity.name || entity.id);
-  const femaleHint = /\b(woman|girl|lady|queen|princess|maiden|witch|sister|daughter|shepherdess|ferrywoman|barmaid|waitress|herbalist|seamstress|vesper|maren|clover|marta|astrid|hazel|tansy|rowan|elena|aria|lyra|sera)\b/i.test(
+  const femaleHint = /\b(woman|girl|lady|queen|princess|maiden|witch|sister|daughter|shepherdess|ferrywoman|barmaid|waitress|herbalist|seamstress|vesper|maren|clover|marta|astrid|hazel|tansy|rowan|elena|aria|lyra|sera|bessie|tamsin|zelda|agatha|griselda|morgana|greta|nora|elsa|gertie|piper|clara|baker|sweeper)\b/i.test(
     entity.name
   );
   const isFemale = femaleHint || h % 2 === 1;
@@ -1267,7 +1565,7 @@ export function resolveCastProfileForEntity(entity: Pick<LevelEntity, 'id' | 'na
   const picked = pool[h % pool.length];
   const shirtColor = entity.styleTint && entity.styleTint !== '#FFFFFF' ? entity.styleTint : picked.shirtColor;
   const weapon: HumanoidWeaponStyle | undefined =
-    entity.kind === 'baddie' ? (isFemale ? 'dagger' : h % 3 === 0 ? 'axe' : 'sword') : undefined;
+    entity.kind === 'baddie' && !picked.heldProp ? (isFemale ? 'dagger' : h % 3 === 0 ? 'axe' : 'sword') : undefined;
   return {
     ...picked,
     key: `auto_${entity.kind}_${h.toString(36)}`,
@@ -1389,16 +1687,16 @@ export function adaptHumanoidDocForProfile(
 
     doc.belly.startRadius *= waistMult;
     doc.belly.midRadius *= waistMult * 0.96;
-    doc.belly.endRadius *= 0.86;
-    doc.belly.squashX = (doc.belly.squashX ?? 1.15) * 0.86;
-    doc.belly.squashZ = (doc.belly.squashZ ?? 0.88) * 0.90;
+    doc.belly.endRadius *= Math.max(0.84, waistMult * 1.04);
+    doc.belly.squashX = (doc.belly.squashX ?? 1.15) * (waistMult > 1.05 ? 1.04 : 0.86);
+    doc.belly.squashZ = (doc.belly.squashZ ?? 0.88) * (waistMult > 1.05 ? 1.16 : 0.90);
 
     doc.hips.startRadius *= 0.94;
     doc.hips.midRadius *= hipMult;
     doc.hips.endRadius *= 1.02;
     doc.hips.squashX = (doc.hips.squashX ?? 1.18) * 1.06;
 
-    // Slender delicate limbs preserving Hero leg taper down into dainty boots
+    // Slender or fuller limbs preserving Hero leg taper
     doc.upperArm.startRadius *= limbMult;
     doc.upperArm.midRadius *= limbMult;
     doc.upperArm.endRadius *= limbMult;
@@ -1409,14 +1707,15 @@ export function adaptHumanoidDocForProfile(
     doc.lowerArm.endRadius *= limbMult * 0.92;
     doc.lowerArm.length *= 0.94;
 
-    doc.upperLeg.startRadius *= 0.90;
-    doc.upperLeg.midRadius *= 0.87;
-    doc.upperLeg.endRadius *= 0.85;
+    const femaleLegLimbMult = Math.max(0.84, limbMult * 1.08);
+    doc.upperLeg.startRadius *= femaleLegLimbMult;
+    doc.upperLeg.midRadius *= femaleLegLimbMult * 0.97;
+    doc.upperLeg.endRadius *= femaleLegLimbMult * 0.95;
     doc.upperLeg.length *= 0.98;
 
-    doc.lowerLeg.startRadius *= 0.85;
-    doc.lowerLeg.midRadius *= 0.82;
-    doc.lowerLeg.endRadius *= 0.84;
+    doc.lowerLeg.startRadius *= femaleLegLimbMult * 0.95;
+    doc.lowerLeg.midRadius *= femaleLegLimbMult * 0.92;
+    doc.lowerLeg.endRadius *= femaleLegLimbMult * 0.94;
     doc.lowerLeg.length *= 0.98;
 
     doc.handScale = (doc.handScale ?? 1.3) * 0.78;
@@ -1483,6 +1782,11 @@ export function adaptHumanoidDocForProfile(
       doc.belly.startRadius *= waistMult;
       doc.belly.midRadius *= waistMult;
       doc.belly.endRadius *= waistMult;
+      doc.belly.squashZ = (doc.belly.squashZ ?? 0.9) * (waistMult > 1 ? 1 + (waistMult - 1) * 0.72 : 0.94);
+      doc.hips.midRadius *= 1 + (waistMult - 1) * 0.55;
+      if (waistMult > 1.15 && doc.headJaw) {
+        doc.headJaw.midRadius *= 1.06;
+      }
     }
     if (limbMult !== 1.0) {
       doc.upperArm.startRadius *= limbMult;
@@ -1493,6 +1797,8 @@ export function adaptHumanoidDocForProfile(
       doc.lowerArm.endRadius *= limbMult;
       doc.upperLeg.startRadius *= limbMult;
       doc.upperLeg.midRadius *= limbMult;
+      doc.lowerLeg.startRadius *= limbMult;
+      doc.lowerLeg.midRadius *= limbMult;
     }
 
     // Apply explicit clean-shaven / mustache-only / beard combo
@@ -1513,12 +1819,17 @@ export function adaptHumanoidDocForProfile(
     doc.facialHair = fh;
   }
 
-  // Configure built-in character addons (eyewear / hats / capes / scarves / packs / pauldrons)
+  // Configure built-in character addons (strictly zero glasses/goggles except explicitly on older men)
   const addons: CharacterAddonConfig = {
     ...createDefaultAddonConfig(),
     ...(doc.addons ?? {}),
+    eyewear: 'none',
   };
-  if (profile.eyewear) addons.eyewear = profile.eyewear;
+  const allowEyewearForElderMan =
+    profile.gender === 'male' && Boolean(profile.isElder || /old\s+toma|scholar|sterling/i.test(profile.key));
+  if (allowEyewearForElderMan && profile.eyewear && profile.eyewear !== 'none') {
+    addons.eyewear = profile.eyewear;
+  }
   if (profile.headGear) {
     addons.headGear = profile.headGear;
     if (profile.headGearColor) addons.headGearColor = profile.headGearColor;
@@ -1760,10 +2071,125 @@ export function decorateHumanoidCustomInstance(
     hipsBone.add(apronGroup);
   }
 
-  if (rightHandBone && profile.weapon && profile.weapon !== 'none') {
+  if (rightHandBone && profile.heldProp) {
+    const propMesh = buildHumanoidHeldPropMesh(profile.heldProp);
+    rightHandBone.add(propMesh);
+  } else if (rightHandBone && profile.weapon && profile.weapon !== 'none') {
     const weaponMesh = buildEnemyMeleeWeaponMesh(profile.weapon);
     rightHandBone.add(weaponMesh);
   }
+}
+
+export function buildHumanoidHeldPropMesh(
+  prop: 'broom' | 'breadBasket' | 'tongsHorseshoe' | 'witchStaff'
+): THREE.Group {
+  const grp = new THREE.Group();
+  grp.name = `HumanoidHeldProp_${prop}`;
+  const woodMat = new THREE.MeshStandardMaterial({ color: '#784A24', roughness: 0.82 });
+  const strawMat = new THREE.MeshStandardMaterial({ color: '#E2BA64', roughness: 0.88 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: '#2E3238', roughness: 0.38, metalness: 0.82 });
+
+  if (prop === 'broom') {
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 1.04, 8), woodMat);
+    handle.position.set(0, -0.22, 0.04);
+    handle.castShadow = true;
+    const headBand = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.05, 8), ironMat);
+    headBand.position.set(0, -0.68, 0.04);
+    const bristles = new THREE.Mesh(new THREE.ConeGeometry(0.145, 0.28, 11), strawMat);
+    bristles.position.set(0, -0.82, 0.04);
+    bristles.castShadow = true;
+    grp.add(handle, headBand, bristles);
+    grp.rotation.x = 0.56;
+    grp.position.set(0, -0.02, 0.02);
+  } else if (prop === 'breadBasket') {
+    const wickerMat = new THREE.MeshStandardMaterial({ color: '#A16E3B', roughness: 0.88 });
+    const wickerRimMat = new THREE.MeshStandardMaterial({ color: '#835428', roughness: 0.86 });
+    const crustMat = new THREE.MeshStandardMaterial({ color: '#D98A3A', roughness: 0.72 });
+    const paleScoreMat = new THREE.MeshStandardMaterial({ color: '#F6DF9F', roughness: 0.78 });
+
+    const basket = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.125, 0.13, 12), wickerMat);
+    base.castShadow = true;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.018, 6, 16), wickerRimMat);
+    rim.rotation.x = Math.PI * 0.5;
+    rim.position.y = 0.065;
+    const archHandle = new THREE.Mesh(
+      new THREE.TorusGeometry(0.155, 0.014, 6, 16, Math.PI),
+      wickerRimMat
+    );
+    archHandle.position.y = 0.065;
+    basket.add(base, rim, archHandle);
+
+    // Three golden crusty loaves nestled inside the basket
+    const boule = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), crustMat);
+    boule.scale.set(1.15, 0.78, 1.0);
+    boule.position.set(-0.04, 0.075, 0.02);
+    boule.castShadow = true;
+    const boule2 = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 8), paleScoreMat);
+    boule2.scale.set(1.08, 0.75, 0.95);
+    boule2.position.set(0.055, 0.072, -0.03);
+    const baguette = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.16, 4, 8), crustMat);
+    baguette.rotation.set(0.18, 0.45, Math.PI * 0.42);
+    baguette.position.set(0.04, 0.105, 0.045);
+    baguette.castShadow = true;
+    basket.add(boule, boule2, baguette);
+
+    basket.position.set(0.02, -0.09, 0.13);
+    grp.add(basket);
+  } else if (prop === 'tongsHorseshoe') {
+    // Long iron blacksmith tongs holding a glowing orange-hot U-shaped horseshoe out in front
+    const gripLen = 0.76;
+    for (const side of [-0.018, 0.018]) {
+      const tongArm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, gripLen, 6), ironMat);
+      tongArm.position.set(side * 0.8, 0, gripLen * 0.42);
+      tongArm.rotation.x = Math.PI * 0.5;
+      tongArm.rotation.z = side > 0 ? -0.03 : 0.03;
+      tongArm.castShadow = true;
+      grp.add(tongArm);
+    }
+    const hingePin = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.045, 8), ironMat);
+    hingePin.position.set(0, 0, 0.52);
+    const hotShoeMat = new THREE.MeshStandardMaterial({
+      color: '#FF8A2B',
+      emissive: '#FF3D00',
+      emissiveIntensity: 2.8,
+      roughness: 0.25,
+    });
+    // U-shaped glowing horseshoe held squarely at the tip of the tongs
+    const horseshoe = new THREE.Mesh(
+      new THREE.TorusGeometry(0.095, 0.022, 8, 14, Math.PI * 1.45),
+      hotShoeMat
+    );
+    horseshoe.rotation.x = Math.PI * 0.5;
+    horseshoe.rotation.z = -Math.PI * 0.22;
+    horseshoe.position.set(0, 0.005, 0.80);
+    grp.add(hingePin, horseshoe);
+    grp.position.set(0, -0.02, 0.03);
+  } else if (prop === 'witchStaff') {
+    const darkWoodMat = new THREE.MeshStandardMaterial({ color: '#1F1426', roughness: 0.9 });
+    const orbMat = new THREE.MeshStandardMaterial({
+      color: '#A3E635',
+      emissive: '#65A30D',
+      emissiveIntensity: 1.45,
+      roughness: 0.2,
+    });
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 1.32, 7), darkWoodMat);
+    shaft.position.set(0, 0.36, 0.02);
+    shaft.castShadow = true;
+    const forkL = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.015, 0.16, 6), darkWoodMat);
+    forkL.position.set(-0.04, 1.05, 0.02);
+    forkL.rotation.z = 0.45;
+    const forkR = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.015, 0.16, 6), darkWoodMat);
+    forkR.position.set(0.04, 1.05, 0.02);
+    forkR.rotation.z = -0.45;
+    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.068, 1), orbMat);
+    orb.position.set(0, 1.12, 0.02);
+    grp.add(shaft, forkL, forkR, orb);
+    grp.rotation.x = 0.18;
+    grp.position.set(0, -0.04, 0.03);
+  }
+
+  return grp;
 }
 
 /**
