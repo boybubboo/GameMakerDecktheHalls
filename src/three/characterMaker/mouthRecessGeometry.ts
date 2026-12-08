@@ -1450,12 +1450,19 @@ export function applyMouthRecessToGeometry(params: MouthRecessBuildParams): Mout
     // centre least but still down, so it never rides up into the nose.
     // Uses frontMask rather than lipDepthWeight so the recessed centre moves with the sides
     // instead of staying put and kinking
-    const upperFull = upperSide * upperVertFade * uMaskLip * frontMask;
-    const archEdge = 1 - archCenter;
+    // One even parabola across the whole upper lip: the centre barely moves while the sides drop
+    // together, so it reads as a single smooth arch (like an O). The weight ignores the lip-line
+    // split (which collapses at the corners) so the sides follow the same curve as the middle.
+    const upperArchW =
+      THREE.MathUtils.smoothstep(v, vMid - 0.004, vMid + 0.004) *
+      upperVertFade *
+      (1 - THREE.MathUtils.smoothstep(absU, lipSpanU * 1.15, lipSpanU * 1.7)) *
+      frontMask;
+    const archParabola = 1.2 * archNorm * archNorm - 0.2;
     const snarlDv =
       -cornerMask * snarlDrop * 0.5 +
       snarlFlareW * (openTravel * 0.2) +
-      upperFull * openTravel * (0.6 * archEdge + 0.4 * archCenter) -
+      upperArchW * openTravel * archParabola * 1.4 -
       lowerSide * lowerVertFade * archCenter * uMaskLip * lipDepthWeight * (openTravel * 0.04);
     const snarlDn = snarlFlareW * 0.0065;
     const snarlDu = signU * cornerMask * lipSpanU * 0.08;
