@@ -49,7 +49,7 @@ export default function App() {
 
   if (!classic) {
     return (
-      <>
+      <AppPasswordGate>
         <HudSvgFilters />
         <StudioShell
           store={store}
@@ -67,7 +67,7 @@ export default function App() {
             });
           }}
         />
-      </>
+      </AppPasswordGate>
     );
   }
 
