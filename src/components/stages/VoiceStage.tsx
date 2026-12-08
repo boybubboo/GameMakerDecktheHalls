@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BoxSelect, ClipboardPaste, Copy, Mic, Pause, Play, Plus, Square, Trash2, Upload, Wand2, ZoomIn, ZoomOut } from 'lucide-react';
 import type { MakerStore } from '../../store/useMakerStore';
 import { RigPreviewStage } from '../shared/RigPreviewStage';
-import type { CustomAssetMeta, CustomRigSettings } from '../../types/maker';
+import type { CustomAssetMeta, CustomRigSettings, VoiceClipMeta } from '../../types/maker';
+import { deleteVoiceRecord, getVoiceBlobRecord, listVoiceMetas, saveVoiceRecord } from '../../utils/voiceVault';
 import { describeTargetKey, listStudioActors } from '../../three/universalMotionAdapter';
 import {
   DEFAULT_FACE,
@@ -183,6 +184,76 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       setEnv(null);
     }
   }, []);
+
+  // Saved dialogue library: audio plus the whole phoneme timeline, reusable from the website
+  const [savedClips, setSavedClips] = useState<VoiceClipMeta[]>([]);
+  const [savedId, setSavedId] = useState('');
+  const [saveName, setSaveName] = useState('');
+  const [saveMsg, setSaveMsg] = useState('');
+  const refreshSaved = useCallback(() => {
+    void listVoiceMetas().then((rows) => setSavedClips(rows.filter((r) => r.performance)));
+  }, []);
+  useEffect(() => refreshSaved(), [refreshSaved]);
+
+  const saveToLibrary = async () => {
+    if (!audioUrl) {
+      setSaveMsg('Load or record audio first.');
+      return;
+    }
+    try {
+      const blob = await (await fetch(audioUrl)).blob();
+      const name = saveName.trim() || audioName.replace(/\.[^.]+$/, '') || 'Dialogue';
+      const existing = savedClips.find((c) => c.id === savedId);
+      const meta: VoiceClipMeta = {
+        id: existing && existing.name === name ? existing.id : makeId('vo'),
+        name,
+        mimeType: blob.type || 'audio/webm',
+        byteSize: blob.size,
+        durationSec: duration,
+        createdAt: new Date().toISOString(),
+        performance: { script, words, keys, face, head, mood },
+      };
+      await saveVoiceRecord(meta, await blob.arrayBuffer());
+      setSavedId(meta.id);
+      setSaveMsg(`Saved "${name}".`);
+      refreshSaved();
+    } catch {
+      setSaveMsg('Could not save. Browser storage may be full.');
+    }
+  };
+
+  const loadFromLibrary = async (id: string) => {
+    const meta = savedClips.find((c) => c.id === id);
+    const rec = await getVoiceBlobRecord(id);
+    if (!meta || !rec) {
+      setSaveMsg('That clip could not be found.');
+      return;
+    }
+    await loadAudio(new File([rec.buffer], meta.name, { type: rec.mimeType }));
+    const p = meta.performance as
+      | { script?: string; words?: DialogueWord[]; keys?: DirectorKey[]; face?: FaceParams; head?: HeadParams; mood?: string }
+      | undefined;
+    setScript(p?.script ?? '');
+    setWords(p?.words ?? []);
+    setKeys(p?.keys ?? []);
+    setFace({ ...DEFAULT_FACE, ...(p?.face ?? {}) });
+    setHead({ ...DEFAULT_HEAD, ...(p?.head ?? {}) });
+    setMood(p?.mood ?? 'neutral');
+    setSelWordId(null);
+    setSelChipId(null);
+    setMultiSel([]);
+    setSavedId(id);
+    setSaveName(meta.name);
+    setSaveMsg(`Loaded "${meta.name}".`);
+  };
+
+  const removeFromLibrary = async () => {
+    if (!savedId) return;
+    await deleteVoiceRecord(savedId);
+    setSavedId('');
+    setSaveMsg('Deleted from library.');
+    refreshSaved();
+  };
 
   const [recording, setRecording] = useState(false);
   const [recError, setRecError] = useState('');
@@ -644,6 +715,40 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             onChange={(e) => e.target.files?.[0] && void loadAudio(e.target.files[0])}
           />
         </label>
+        <input
+          aria-label="Dialogue name"
+          value={saveName}
+          onChange={(e) => setSaveName(e.target.value)}
+          placeholder="Dialogue name"
+          className="w-40 rounded-xl bg-[#16302a] px-3 py-2 text-sm font-bold placeholder:text-[#f3ead3]/50"
+        />
+        <button type="button" className={btn} onClick={() => void saveToLibrary()}>
+          Save to library
+        </button>
+        <select
+          aria-label="Saved dialogue"
+          value={savedId}
+          onChange={(e) => e.target.value && void loadFromLibrary(e.target.value)}
+          className="rounded-xl bg-[#16302a] px-3 py-2 text-sm font-bold"
+        >
+          <option value="">{savedClips.length ? 'Open saved dialogue' : 'No saved dialogue yet'}</option>
+          {savedClips.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        {savedId && (
+          <button type="button" className={btn} onClick={() => void removeFromLibrary()}>
+            <Trash2 className="size-4" aria-hidden="true" />
+            Delete saved
+          </button>
+        )}
+        {saveMsg && (
+          <span role="status" className="text-sm text-[#f2b84b]">
+            {saveMsg}
+          </span>
+        )}
         {audioUrl && (
           <audio
             ref={audioRef}

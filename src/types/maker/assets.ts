@@ -555,6 +555,8 @@ export interface VoiceClipMeta {
   byteSize: number;
   durationSec: number;
   createdAt: string;
+  /** Saved dialogue timeline (script, words with phonemes, face and head keys) from the Voice stage. */
+  performance?: Record<string, unknown>;
 }
 
 export interface ExportedVoiceBundle {
