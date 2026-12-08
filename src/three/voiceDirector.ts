@@ -8,6 +8,8 @@ export interface MouthShape {
   close: number;
   smile: number;
   snarl: number;
+  /** Teeth reveal only; moves teeth without bending the lips */
+  teeth: number;
 }
 
 export const MOUTH_SHAPE_KEYS: { key: keyof MouthShape; label: string; hint: string }[] = [
@@ -16,10 +18,11 @@ export const MOUTH_SHAPE_KEYS: { key: keyof MouthShape; label: string; hint: str
   { key: 'wideEe', label: 'Wide lips', hint: 'Stretch sideways, like ee' },
   { key: 'close', label: 'Lips pressed', hint: 'Pressed shut, like m, b, p' },
   { key: 'smile', label: 'Smile corners', hint: 'Pull the corners up' },
-  { key: 'snarl', label: 'Teeth show', hint: 'Lift the lip, like f and v' },
+  { key: 'teeth', label: 'Teeth show', hint: 'Part the teeth only, lips stay put' },
+  { key: 'snarl', label: 'Lip curl', hint: 'Lift the upper lip, like f and v' },
 ];
 
-export const NEUTRAL_MOUTH: MouthShape = { openAh: 0, roundOo: 0, wideEe: 0, close: 0, smile: 0, snarl: 0 };
+export const NEUTRAL_MOUTH: MouthShape = { openAh: 0, roundOo: 0, wideEe: 0, close: 0, smile: 0, snarl: 0, teeth: 0 };
 
 export interface Phoneme {
   id: string;
@@ -32,17 +35,17 @@ export interface Phoneme {
 /** The classic Preston Blair / Hanna-Barbera mouth chart, with the extra shapes most lip-sync tools add. */
 export const PHONEME_LIBRARY: Phoneme[] = [
   { id: 'rest', label: 'Rest', sounds: 'silence', shape: { ...NEUTRAL_MOUTH } },
-  { id: 'mbp', label: 'M B P', sounds: 'mom, bop, pup', shape: { openAh: 0, roundOo: 0.05, wideEe: 0, close: 1, smile: 0, snarl: 0 } },
-  { id: 'ai', label: 'A I', sounds: 'cat, bike, ah', shape: { openAh: 0.95, roundOo: 0, wideEe: 0.15, close: 0, smile: 0, snarl: 0 } },
-  { id: 'e', label: 'E', sounds: 'bed, yes, eh', shape: { openAh: 0.5, roundOo: 0, wideEe: 0.55, close: 0, smile: 0.1, snarl: 0 } },
-  { id: 'ee', label: 'EE', sounds: 'feet, me, see', shape: { openAh: 0.2, roundOo: 0, wideEe: 0.95, close: 0, smile: 0.35, snarl: 0 } },
-  { id: 'o', label: 'O', sounds: 'go, hot, saw', shape: { openAh: 0.6, roundOo: 0.8, wideEe: 0, close: 0, smile: 0, snarl: 0 } },
-  { id: 'u', label: 'U / OO', sounds: 'you, boot, moon', shape: { openAh: 0.2, roundOo: 1, wideEe: 0, close: 0, smile: 0, snarl: 0 } },
-  { id: 'wq', label: 'W Q', sounds: 'we, queen, wow', shape: { openAh: 0.15, roundOo: 0.9, wideEe: 0, close: 0.1, smile: 0, snarl: 0 } },
-  { id: 'fv', label: 'F V', sounds: 'fish, very', shape: { openAh: 0.12, roundOo: 0, wideEe: 0.1, close: 0.3, smile: 0, snarl: 0.7 } },
-  { id: 'lth', label: 'L TH', sounds: 'lull, think, the', shape: { openAh: 0.4, roundOo: 0, wideEe: 0.25, close: 0, smile: 0, snarl: 0.2 } },
-  { id: 'sh', label: 'SH CH J', sounds: 'ship, chop, jam', shape: { openAh: 0.28, roundOo: 0.55, wideEe: 0, close: 0, smile: 0, snarl: 0.15 } },
-  { id: 'cdg', label: 'C D G K N R S T', sounds: 'dog, sit, run', shape: { openAh: 0.28, roundOo: 0, wideEe: 0.45, close: 0, smile: 0.05, snarl: 0.1 } },
+  { id: 'mbp', label: 'M B P', sounds: 'mom, bop, pup', shape: { openAh: 0, roundOo: 0.05, wideEe: 0, close: 1, smile: 0, snarl: 0, teeth: 0 } },
+  { id: 'ai', label: 'A I', sounds: 'cat, bike, ah', shape: { openAh: 0.95, roundOo: 0, wideEe: 0.15, close: 0, smile: 0, snarl: 0, teeth: 0 } },
+  { id: 'e', label: 'E', sounds: 'bed, yes, eh', shape: { openAh: 0.5, roundOo: 0, wideEe: 0.55, close: 0, smile: 0.1, snarl: 0, teeth: 0 } },
+  { id: 'ee', label: 'EE', sounds: 'feet, me, see', shape: { openAh: 0.2, roundOo: 0, wideEe: 0.95, close: 0, smile: 0.35, snarl: 0, teeth: 0 } },
+  { id: 'o', label: 'O', sounds: 'go, hot, saw', shape: { openAh: 0.6, roundOo: 0.8, wideEe: 0, close: 0, smile: 0, snarl: 0, teeth: 0 } },
+  { id: 'u', label: 'U / OO', sounds: 'you, boot, moon', shape: { openAh: 0.2, roundOo: 1, wideEe: 0, close: 0, smile: 0, snarl: 0, teeth: 0 } },
+  { id: 'wq', label: 'W Q', sounds: 'we, queen, wow', shape: { openAh: 0.15, roundOo: 0.9, wideEe: 0, close: 0.1, smile: 0, snarl: 0, teeth: 0 } },
+  { id: 'fv', label: 'F V', sounds: 'fish, very', shape: { openAh: 0.12, roundOo: 0, wideEe: 0.1, close: 0.3, smile: 0, snarl: 0, teeth: 0.7 } },
+  { id: 'lth', label: 'L TH', sounds: 'lull, think, the', shape: { openAh: 0.4, roundOo: 0, wideEe: 0.25, close: 0, smile: 0, snarl: 0, teeth: 0.2 } },
+  { id: 'sh', label: 'SH CH J', sounds: 'ship, chop, jam', shape: { openAh: 0.28, roundOo: 0.55, wideEe: 0, close: 0, smile: 0, snarl: 0, teeth: 0.15 } },
+  { id: 'cdg', label: 'C D G K N R S T', sounds: 'dog, sit, run', shape: { openAh: 0.28, roundOo: 0, wideEe: 0.45, close: 0, smile: 0.05, snarl: 0, teeth: 0.1 } },
 ];
 
 export function getPhoneme(id: string): Phoneme {

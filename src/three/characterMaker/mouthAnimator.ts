@@ -44,6 +44,7 @@ export interface MouthAnimTargets {
   curWideEe: number;
   curSmile: number;
   curSnarl: number;
+  curTeeth: number;
   hasActiveTarget: boolean;
 }
 
@@ -254,6 +255,7 @@ export function collectMouthAnimTargets(root: THREE.Object3D): MouthAnimTargets 
     curWideEe: 0,
     curSmile: 0,
     curSnarl: 0,
+    curTeeth: 0,
     hasActiveTarget,
   };
 }
@@ -273,11 +275,14 @@ export function applySpeechVisemeToMouth(
   const safeDt = Math.min(Math.max(dt, 0.001), 0.1);
 
   const tgtClose = frame.isSpeaking ? THREE.MathUtils.clamp(frame.close, 0, 1) : 0;
-  const tgtOpenAh = frame.isSpeaking ? THREE.MathUtils.clamp(frame.openAh, 0, 1) : 0;
-  const tgtRoundOo = frame.isSpeaking ? THREE.MathUtils.clamp(frame.roundOo, 0, 1) : 0;
-  const tgtWideEe = frame.isSpeaking ? THREE.MathUtils.clamp(frame.wideEe, 0, 1) : 0;
+  // Pressed lips win: as the close value rises, every opening shape fades out so the mouth shuts completely
+  const openFade = 1 - tgtClose;
+  const tgtOpenAh = frame.isSpeaking ? THREE.MathUtils.clamp(frame.openAh, 0, 1) * openFade : 0;
+  const tgtRoundOo = frame.isSpeaking ? THREE.MathUtils.clamp(frame.roundOo, 0, 1) * openFade : 0;
+  const tgtWideEe = frame.isSpeaking ? THREE.MathUtils.clamp(frame.wideEe, 0, 1) * openFade : 0;
   const tgtSmile = frame.isSpeaking ? THREE.MathUtils.clamp(frame.smile, 0, 1) : 0;
-  const tgtSnarl = frame.isSpeaking ? THREE.MathUtils.clamp(frame.snarl, 0, 1) : 0;
+  const tgtSnarl = frame.isSpeaking ? THREE.MathUtils.clamp(frame.snarl, 0, 1) * openFade : 0;
+  const tgtTeeth = frame.isSpeaking ? THREE.MathUtils.clamp(frame.teeth ?? 0, 0, 1) * openFade : 0;
 
   // Snappy attack so consonant/vowel transitions read crisply; smooth release back to neutral
   const dampRate = (cur: number, tgt: number) => (tgt > cur ? 24 : 15);
@@ -289,8 +294,11 @@ export function applySpeechVisemeToMouth(
   targets.curSmile = THREE.MathUtils.damp(targets.curSmile, tgtSmile, dampRate(targets.curSmile, tgtSmile), safeDt);
   targets.curSnarl = THREE.MathUtils.damp(targets.curSnarl, tgtSnarl, dampRate(targets.curSnarl, tgtSnarl), safeDt);
 
+  targets.curTeeth = THREE.MathUtils.damp(targets.curTeeth, tgtTeeth, dampRate(targets.curTeeth, tgtTeeth), safeDt);
+
   // Snap tiny residuals cleanly to exact 0 when silent so resting pose stays pristine
   if (!frame.isSpeaking) {
+    if (targets.curTeeth < 1e-4) targets.curTeeth = 0;
     if (targets.curClose < 1e-4) targets.curClose = 0;
     if (targets.curOpenAh < 1e-4) targets.curOpenAh = 0;
     if (targets.curRoundOo < 1e-4) targets.curRoundOo = 0;
@@ -340,7 +348,8 @@ export function applySpeechVisemeToMouth(
       targets.curOpenAh * (openTravel * 0.06) +
       targets.curRoundOo * (openTravel * 0.04) +
       targets.curWideEe * (dropHeight * 0.04) +
-      targets.curSnarl * (openTravel * 0.05) -
+      targets.curSnarl * (openTravel * 0.05) +
+      targets.curTeeth * (openTravel * 0.12) -
       targets.curClose * (dropHeight * 0.05);
     const upperFwdZ =
       targets.curRoundOo * 0.0012 +
@@ -359,7 +368,8 @@ export function applySpeechVisemeToMouth(
   const lowerRigidDropY =
     targets.curOpenAh * (openTravel * 0.22) +
     targets.curRoundOo * (openTravel * 0.1) +
-    targets.curSnarl * (openTravel * 0.06) -
+    targets.curSnarl * (openTravel * 0.06) +
+    targets.curTeeth * (openTravel * 0.12) -
     targets.curWideEe * (dropHeight * 0.03);
   const lowerRigidRiseClose = targets.curClose * Math.min(closeTravel * 0.2, dropHeight * 0.2);
   const netLowerRigidY = lowerRigidRiseClose - lowerRigidDropY;

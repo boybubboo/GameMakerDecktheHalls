@@ -17,6 +17,7 @@ export interface SpeechVisemeFrame {
   close: number;
   smile: number;
   snarl: number;
+  teeth?: number;
   energy: number;
   headBob: number;
   headTilt: number;

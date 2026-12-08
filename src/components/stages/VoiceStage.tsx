@@ -60,7 +60,7 @@ const MouthIcon: React.FC<{ shape: MouthShape }> = ({ shape }) => {
         stroke="#f3ead3"
         strokeWidth="1.4"
       />
-      {shape.snarl > 0.3 && <rect x={-w * 0.55} y={-1.5} width={w * 1.1} height={2.2} fill="#f3ead3" />}
+      {shape.teeth > 0.3 && <rect x={-w * 0.55} y={-1.5} width={w * 1.1} height={2.2} fill="#f3ead3" />}
     </svg>
   );
 };
