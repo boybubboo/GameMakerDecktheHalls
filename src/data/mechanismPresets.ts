@@ -3,7 +3,7 @@ import {
   getDefaultMechanismsForTemplate,
   type ObjectPartNode,
   type PivotSnapPreset,
-} from '../three/mechanismController';
+} from '../three/gameplay/mechanismController';
 import type {
   BuiltinMechanismTemplate,
   EntityKind,

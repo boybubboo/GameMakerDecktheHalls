@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { SpeechVisemeFrame } from '../../utils/gibberishSpeech';
+import type { SpeechVisemeFrame } from '../../utils/audio/gibberishSpeech';
 import {
   attachTeethSpeechMorphTargets,
   attachTongueSpeechMorphTargets,

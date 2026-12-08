@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   type BatchEntryRef,
-} from '../batchedScatterBuilder';
+} from '../foliage/batchedScatterBuilder';
 import type {
   CustomAssetMeta,
   DirtAndRoadConfig,
@@ -16,13 +16,13 @@ import type {
 } from '../../types/maker';
 import {
   ChunkedTerrainSystem,
-} from '../chunkedTerrainSystem';
+} from '../world/chunkedTerrainSystem';
 import {
   StylizedGrassSystem,
-} from '../stylizedGrassSystem';
+} from '../world/stylizedGrassSystem';
 import {
   VolumetricAtmosphereSystem,
-} from '../volumetricAtmosphereSystem';
+} from '../world/volumetricAtmosphereSystem';
 
 export interface TorchLightHandle {
   light: THREE.PointLight;

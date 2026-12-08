@@ -9,7 +9,7 @@ import {
   ProceduralRigController,
   createDefaultRigSettings,
   inspectModelSkeleton,
-} from '../proceduralRigAnimator';
+} from '../animation/proceduralRigAnimator';
 import {
   computeCharacterMakerArmSpreadAngles,
   computeCharacterMakerRigSettings,

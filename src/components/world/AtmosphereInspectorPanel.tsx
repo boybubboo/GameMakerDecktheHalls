@@ -38,13 +38,13 @@ import type {
 import {
   type AtmosphereSectionId,
   publishGuidanceHint,
-} from '../../utils/editorPrefs';
-import { useDefaultTreeStyles } from '../../utils/defaultTreeStyles';
+} from '../../utils/storage/editorPrefs';
+import { useDefaultTreeStyles } from '../../utils/vaults/defaultTreeStyles';
 import { getEnvironmentType, uid } from '../../utils/terrain';
-import { MakerIcon } from '../shared/IconMap';
-import { FieldLabel } from '../shared/MakerUI';
+import { MakerIcon } from '../ui/IconMap';
+import { FieldLabel } from '../ui/MakerUI';
 import { PostProcessingPanel } from './PostProcessingPanel';
-import { dispatchResetSnowAccumulation } from '../../three/snowWeatherSystem';
+import { dispatchResetSnowAccumulation } from '../../three/world/snowWeatherSystem';
 import {
   EMBOSSED_TAB_BASE,
   EMBOSSED_TAB_DARKER,

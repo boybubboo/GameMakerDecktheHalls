@@ -11,12 +11,12 @@ import {
   getProcessedSurfaceTextures,
   SCENERY_TEXTURE_SLOTS,
   subscribeCustomTextureCache,
-} from '../../three/customTextureManager';
+} from '../../three/rendering/customTextureManager';
 import {
   createMaterialVariantInstance,
   getSharedWeatheringBaseMaterial,
   updateMaterialVariantInstance,
-} from '../../three/nodeMaterialUtils';
+} from '../../three/rendering/nodeMaterialUtils';
 import {
   createMakerRenderer,
   detectSoftwareGl,
@@ -24,12 +24,12 @@ import {
   initMakerRenderer,
   setupSceneEnvironment,
 } from '../../three/islandScene';
-import { getTerrainTextureAtlas } from '../../three/proceduralTextures';
+import { getTerrainTextureAtlas } from '../../three/rendering/proceduralTextures';
 import {
   createCurvedGrassTuftGeometries,
   createOrganicTrunkGeometry,
   createSculptedCanopyLobeGeometry,
-} from '../../three/treeGeometry';
+} from '../../three/foliage/treeGeometry';
 import type { SceneryTextureSlot, SurfaceTextureSettings } from '../../types/maker';
 import { SurfaceTextureControls } from './SurfaceTextureControls';
 

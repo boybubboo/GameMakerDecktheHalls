@@ -40,7 +40,7 @@ import {
   useContextualAiPanelState,
   useRegisterStudioAiBridge,
 } from '../../ai/studioBridge';
-import { ContextualAiPanel } from '../shared/ContextualAiModal';
+import { ContextualAiPanel } from '../ai/ContextualAiModal';
 import {
   EntityKindMeta,
   MusicMoodOptions,
@@ -59,7 +59,7 @@ import type {
   LevelSfxSlot,
   MusicMood,
 } from '../../types/maker';
-import { AudioEngine } from '../../utils/audio';
+import { AudioEngine } from '../../utils/audio/audio';
 import {
   audioBufferToWavArrayBuffer,
   detectBpmAndBeats,
@@ -69,18 +69,18 @@ import {
   generateDownbeatGrid,
   quantizeLoopToMeasures,
   renderEditedAudioToWav,
-} from '../../utils/audioDsp';
-import { SYNTH_SFX_STARTER_PROMPTS } from '../../utils/audioSynthPatch';
+} from '../../utils/audio/audioDsp';
+import { SYNTH_SFX_STARTER_PROMPTS } from '../../utils/audio/audioSynthPatch';
 import {
   analyzeUploadedAudio,
   deleteAudioRecord,
   formatAudioDuration,
   saveAudioMetaOnly,
   saveAudioRecord,
-} from '../../utils/audioVault';
+} from '../../utils/audio/audioVault';
 import { getTerrainRadius, uid } from '../../utils/terrain';
-import { useAudioLibrary } from '../../utils/useAudioLibrary';
-import { FieldLabel } from '../shared/MakerUI';
+import { useAudioLibrary } from '../../utils/audio/useAudioLibrary';
+import { FieldLabel } from '../ui/MakerUI';
 import {
   DrawnAudioIcon,
   EMBOSSED_PANEL_CLASS,

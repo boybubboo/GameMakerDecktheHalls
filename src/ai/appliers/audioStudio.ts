@@ -8,12 +8,12 @@ import type {
   MusicMood,
   SoundEffect,
 } from '../../types/maker';
-import { AudioEngine } from '../../utils/audio';
+import { AudioEngine } from '../../utils/audio/audio';
 import {
   renderSynthPatchToBuffer,
   sanitizeSynthPatchSpec,
-} from '../../utils/audioSynthPatch';
-import { listAudioMetas, saveAudioRecord } from '../../utils/audioVault';
+} from '../../utils/audio/audioSynthPatch';
+import { listAudioMetas, saveAudioRecord } from '../../utils/audio/audioVault';
 import { levelWorldToBoard, uid } from '../../utils/terrain';
 import type { AiApplyOptions } from '../studioBridge';
 import { num, oneOf, str } from './shared';

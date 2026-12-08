@@ -4,7 +4,7 @@ import type { EnvironmentType, GameplayMode, WorldDomainId } from '../../types/m
 import {
   type AtmosphereSectionId,
   useActiveGuidanceHint,
-} from '../../utils/editorPrefs';
+} from '../../utils/storage/editorPrefs';
 import type { LeftCreationTab } from './WorldLeftCreationPanel';
 import {
   DrawnLightbulbIcon,

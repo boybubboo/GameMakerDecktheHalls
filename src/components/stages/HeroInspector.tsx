@@ -35,8 +35,8 @@ import type {
   HeroStatsConfig,
   HeroTerrainAffinities,
 } from '../../types/maker';
-import { AssetThumbnail } from '../shared/AssetThumbnail';
-import { FieldLabel } from '../shared/MakerUI';
+import { AssetThumbnail } from '../ui/AssetThumbnail';
+import { FieldLabel } from '../ui/MakerUI';
 import {
   EMBOSSED_TAB_BASE,
   EMBOSSED_TAB_DARK,

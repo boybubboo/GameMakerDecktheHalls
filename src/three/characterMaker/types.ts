@@ -23,7 +23,7 @@ import type {
   CharacterSurfaceCoatConfig,
   CharacterTeethStyle,
 } from '../../types/maker';
-import type { SdfFieldEvaluator } from '../sdfMarchingCubes';
+import type { SdfFieldEvaluator } from '../world/sdfMarchingCubes';
 
 export type CharacterPresetCategory = 'humans' | 'animals' | 'creatures';
 

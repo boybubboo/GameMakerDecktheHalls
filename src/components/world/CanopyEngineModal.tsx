@@ -66,22 +66,22 @@ import {
   clearDefaultTreeStyle,
   saveDefaultTreeStyle,
   useDefaultTreeStyles,
-} from '../../utils/defaultTreeStyles';
+} from '../../utils/vaults/defaultTreeStyles';
 import {
   buildSingleCanopyTreeGroup,
   computeWeatherWindFactor,
-} from '../../three/canopyClusterBuilder';
+} from '../../three/foliage/canopyClusterBuilder';
 import {
   collectReferencedTextureIds,
   loadCustomTextureToCache,
   subscribeCustomTextureCache,
-} from '../../three/customTextureManager';
+} from '../../three/rendering/customTextureManager';
 import {
   getCachedAssetSync,
   loadCustomAssetToCache,
   renderObject3DThumbnail,
   subscribeAssetCache,
-} from '../../three/gltfAssetManager';
+} from '../../three/rendering/gltfAssetManager';
 import {
   createMakerRenderer,
   detectSoftwareGl,
@@ -89,16 +89,16 @@ import {
   initMakerRenderer,
   setupSceneEnvironment,
 } from '../../three/islandScene';
-import { exportObjectGroupToGlbBuffer } from '../../three/objectMakerBuilder';
+import { exportObjectGroupToGlbBuffer } from '../../three/rendering/objectMakerBuilder';
 import {
   applyVertexPaintStrokesToObject,
   generateOrganicDappleStroke,
   prepareObjectForVertexPainting,
   resetObjectVertexPaint,
   type VertexPaintBrushSettings,
-} from '../../three/vertexPainter';
-import { MakerVertexPaintSession } from '../../three/vertexPaintViewportHelper';
-import { isWebGPUFallbackAdapter } from '../../three/webglUtils';
+} from '../../three/rendering/vertexPainter';
+import { MakerVertexPaintSession } from '../../three/rendering/vertexPaintViewportHelper';
+import { isWebGPUFallbackAdapter } from '../../three/rendering/webglUtils';
 import { SurfaceTextureControls } from './SurfaceTextureControls';
 import { VertexPaintInspector } from './VertexPaintInspector';
 import type {

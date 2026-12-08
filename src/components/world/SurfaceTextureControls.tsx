@@ -10,8 +10,8 @@ import {
   Upload,
 } from 'lucide-react';
 import type { MakerStore } from '../../store/useMakerStore';
-import { createDefaultSurfaceTextureSettings } from '../../three/customTextureManager';
-import { WEATHERING_PRESETS } from '../../three/nodeMaterialUtils';
+import { createDefaultSurfaceTextureSettings } from '../../three/rendering/customTextureManager';
+import { WEATHERING_PRESETS } from '../../three/rendering/nodeMaterialUtils';
 import type {
   CustomTextureResolution,
   SceneryTextureSlot,

@@ -13,7 +13,7 @@ import type {
 } from '../../types/maker';
 import {
   applyProceduralTerrainStamp,
-} from '../proceduralTerrain';
+} from '../world/proceduralTerrain';
 import {
   createDefaultDirtAndRoadConfig,
   createDefaultWaterBodies,

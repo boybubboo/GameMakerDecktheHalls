@@ -40,7 +40,7 @@ import {
 } from '../../utils/terrain';
 import {
   buildCanopyConfigFromUserDefaults,
-} from '../../utils/defaultTreeStyles';
+} from '../../utils/vaults/defaultTreeStyles';
 import { createDefaultFxEmitterConfig } from '../fxEmitterPresets';
 import { StarterActions, defaultHUDProfile, defaultLevelAudio, createEntity } from './catalogs';
 import { createStarterOpenWorldPickups } from './inventoryDefaults';

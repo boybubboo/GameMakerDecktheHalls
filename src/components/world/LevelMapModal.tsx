@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { EntityKindMeta, getBiome } from '../../data/registries';
 import { HERO_START_ENTITY_ID, type GameLevel } from '../../types/maker';
 import { getEnvironmentType } from '../../utils/terrain';
-import { MakerIcon } from '../shared/IconMap';
+import { MakerIcon } from '../ui/IconMap';
 
 export const LevelMapModal: React.FC<{
   level: GameLevel;

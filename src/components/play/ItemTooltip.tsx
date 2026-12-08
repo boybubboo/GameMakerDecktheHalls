@@ -8,7 +8,7 @@ import type {
   InventoryStack,
   InventoryStatProfile,
 } from '../../types/maker';
-import { ItemThumbnailArt } from '../shared/ItemThumbnailArt';
+import { ItemThumbnailArt } from '../ui/ItemThumbnailArt';
 
 export const RARITY_COLORS: Record<string, string> = {
   common: '#94A3B8',

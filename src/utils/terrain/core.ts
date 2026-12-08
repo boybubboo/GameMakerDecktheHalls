@@ -21,7 +21,7 @@ import type {
 import {
   createDefaultProceduralConfig,
   normalizeProceduralConfig,
-} from '../proceduralTerrain';
+} from '../world/proceduralTerrain';
 
 export function createDefaultMountainConfig(): MountainProfileConfig {
   return {

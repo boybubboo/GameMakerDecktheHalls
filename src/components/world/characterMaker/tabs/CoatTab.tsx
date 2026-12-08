@@ -1,5 +1,5 @@
 import type { CharacterFurDensityStamp, CharacterMuzzleConfig } from '../../../../types/maker';
-import type { FurDensityBrushSettings } from '../../../../three/furDensityPainter';
+import type { FurDensityBrushSettings } from '../../../../three/rendering/furDensityPainter';
 import React from 'react';
 import {
   Layers,
@@ -27,11 +27,11 @@ import {
   MUSTACHE_STYLE_OPTIONS,
   SIDEBURNS_STYLE_OPTIONS,
   STUBBLE_STYLE_OPTIONS,
-} from '../../../../three/facialHairBuilder';
+} from '../../../../three/characters/facialHairBuilder';
 import {
   deleteCustomHairPreset,
   saveCustomHairPreset,
-} from '../../../../utils/customHairPresets';
+} from '../../../../utils/vaults/customHairPresets';
 import type {
   CharacterAddonConfig,
   CharacterBeardConfig,
@@ -53,7 +53,7 @@ import type {
   CharacterSurfaceCoatConfig,
 } from '../../../../types/maker';
 import type { ResolvedCharacterExtras } from '../../../../three/characterMakerBuilder';
-import type { CustomHairPresetEntry } from '../../../../utils/customHairPresets';
+import type { CustomHairPresetEntry } from '../../../../utils/vaults/customHairPresets';
 import { HAIR_OPTIONS, SURFACE_COAT_OPTIONS, FUR_ARCHETYPE_OPTIONS, SPIKES_STYLE_OPTIONS, SPIKES_ZONE_OPTIONS, EYEWEAR_OPTIONS, HEADGEAR_OPTIONS, BODYGEAR_OPTIONS } from '../constants';
 import type { ColorRowRenderer, DocUpdater, SliderRowRenderer } from '../uiControls';
 

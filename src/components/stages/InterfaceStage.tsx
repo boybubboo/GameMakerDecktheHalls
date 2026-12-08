@@ -31,7 +31,7 @@ import {
   importCustomFontFile,
   removeCustomFont,
   useCustomFonts,
-} from '../../utils/customFontVault';
+} from '../../utils/vaults/customFontVault';
 import {
   applyHudThemeToWidgets,
   HUD_THEME_PRESETS,
@@ -59,7 +59,7 @@ import type {
 import {
   buildChromeElementStyles,
   resolveHudChrome,
-} from '../../utils/hudChromeStyle';
+} from '../../utils/hud/hudChromeStyle';
 import {
   HUD_BAR_STYLES,
   HUD_BORDER_STYLES,
@@ -67,18 +67,18 @@ import {
   HUD_JOYSTICK_STYLES,
   HUD_SURFACE_TEXTURES,
   HUD_WIDGET_SHAPES,
-} from '../../utils/hudMaterials';
-import { BottomChatPanelView, ChatBubbleView } from '../shared/ChatBubbleRenderer';
-import { ChatBubbleStudioModal } from '../shared/ChatBubbleStudioModal';
-import { DefaultPreviewHUDState, HUDWidgetView } from '../shared/HUDWidgetPreview';
-import { MakerIcon } from '../shared/IconMap';
-import { InventoryStudioModal } from '../shared/InventoryStudioModal';
-import { FieldLabel } from '../shared/MakerUI';
+} from '../../utils/hud/hudMaterials';
+import { BottomChatPanelView, ChatBubbleView } from '../character/ChatBubbleRenderer';
+import { ChatBubbleStudioModal } from '../character/ChatBubbleStudioModal';
+import { DefaultPreviewHUDState, HUDWidgetView } from '../interface/HUDWidgetPreview';
+import { MakerIcon } from '../ui/IconMap';
+import { InventoryStudioModal } from '../interface/InventoryStudioModal';
+import { FieldLabel } from '../ui/MakerUI';
 import {
   setContextualAiPanelOpen,
   useContextualAiPanelState,
 } from '../../ai/studioBridge';
-import { ContextualAiPanel } from '../shared/ContextualAiModal';
+import { ContextualAiPanel } from '../ai/ContextualAiModal';
 import { HudChromeInspector, type ChromeSectionId } from './HudChromeInspector';
 import {
   DrawnInterfaceIcon,

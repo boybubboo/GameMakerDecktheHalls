@@ -26,7 +26,7 @@ import type {
   CharacterSpikesConfig,
   CharacterSurfaceCoatConfig,
 } from '../../types/maker';
-import { resolveFacialHairConfig } from '../facialHairBuilder';
+import { resolveFacialHairConfig } from '../characters/facialHairBuilder';
 import type { CharacterFurArchetypeId, ResolvedCharacterExtras } from './types';
 
 export const MUZZLE_PRESET_OPTIONS: { id: CharacterMuzzlePresetId; label: string }[] = [

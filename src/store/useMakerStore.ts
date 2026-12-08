@@ -22,19 +22,19 @@ import {
   evictCachedAsset,
   parseUploadedGlbFile,
   registerGeneratedGlbAsset,
-} from '../three/gltfAssetManager';
-import { buildAndExportObjectDocToGlb } from '../three/objectMakerBuilder';
+} from '../three/rendering/gltfAssetManager';
+import { buildAndExportObjectDocToGlb } from '../three/rendering/objectMakerBuilder';
 import {
   createFallenLogObjectDoc,
   FALLBACK_FALLEN_LOG_ASSET_ID,
-} from '../three/fallenLogAsset';
-import { setCustomAssetThumbnailCache } from '../three/assetThumbnailer';
+} from '../three/foliage/fallenLogAsset';
+import { setCustomAssetThumbnailCache } from '../three/rendering/assetThumbnailer';
 import {
   collectReferencedTextureIds,
   evictCustomTexture,
   primeCustomTextureCanvas,
-} from '../three/customTextureManager';
-import { measurePersistence, measureStateUpdate } from '../utils/resourceMonitor';
+} from '../three/rendering/customTextureManager';
+import { measurePersistence, measureStateUpdate } from '../utils/runtime/resourceMonitor';
 import {
   isStorybookAnimalMeta,
   isStorybookBearMeta,
@@ -142,12 +142,12 @@ import {
   pickNextRegionColor,
   syncLevelTerrainWithWorldMap,
   type WorldMapBrushMode,
-} from '../utils/worldMap';
+} from '../utils/world/worldMap';
 import {
   BUILDING_SHAPES,
   DEFAULT_DOOR_CONFIG,
   inferRoofStyleFromMaterial,
-} from '../three/buildingBlocks';
+} from '../three/architecture/buildingBlocks';
 
 import { publishLivePlayerTelemetry } from './liveTelemetry';
 export {
@@ -170,12 +170,12 @@ import {
   migrateProject,
   upgradeBotwDefaultCanopyInProject,
 } from './makerStorage';
-import { decategorizeMixamoPreset } from '../three/mixamoMotionImporter';
+import { decategorizeMixamoPreset } from '../three/animation/mixamoMotionImporter';
 import { createDefaultCanopyConfig } from '../data/canopyEnginePresets';
 import {
   buildCanopyConfigFromUserDefaults,
   hasCustomDefaultTreeStyles,
-} from '../utils/defaultTreeStyles';
+} from '../utils/vaults/defaultTreeStyles';
 import {
   arrayBufferToBase64,
   base64ToArrayBuffer,
@@ -184,7 +184,7 @@ import {
   listAssetMetas,
   saveAssetRecord,
   updateAssetMetaRecord,
-} from '../utils/assetVault';
+} from '../utils/vaults/assetVault';
 import {
   deleteTextureRecord,
   downsizeStoredTexture,
@@ -192,20 +192,20 @@ import {
   listTextureMetas,
   processUploadedTextureFile,
   saveTextureRecord,
-} from '../utils/textureVault';
+} from '../utils/vaults/textureVault';
 import {
   collectReferencedVoiceIds,
   collectVoiceIdsFromConfig,
   getVoiceBlobRecord,
   getVoiceMeta,
   saveVoiceRecord,
-} from '../utils/voiceVault';
+} from '../utils/audio/voiceVault';
 import {
   collectReferencedAudioIds,
   getAudioBlobRecord,
   getAudioMeta,
   saveAudioRecord,
-} from '../utils/audioVault';
+} from '../utils/audio/audioVault';
 import {
   deletePresetRecord,
   downloadSavePresetsFile,
@@ -213,7 +213,7 @@ import {
   parseSavePresetsFile,
   replaceAllPresetRecords,
   savePresetRecord,
-} from '../utils/presetVault';
+} from '../utils/vaults/presetVault';
 import {
   buildProjectZipArchive,
   compressMakerBundle,
@@ -227,7 +227,7 @@ import {
   type ZipProjectExportResult,
   type ZipTextureEntry,
   type ZipVoiceEntry,
-} from '../utils/makerArchive';
+} from '../utils/storage/makerArchive';
 import {
   apply2DOverviewBrushStroke,
   applyLushGroundFloraToTerrain,
@@ -250,12 +250,12 @@ import {
   smoothOrganicMossLayers,
   uid,
 } from '../utils/terrain';
-import { runTerrainErosion } from '../three/terrainErosion';
+import { runTerrainErosion } from '../three/world/terrainErosion';
 
 import {
   loadProjectsSnapshotFromIDB,
   saveProjectsSnapshotToIDB,
-} from '../utils/projectStorage';
+} from '../utils/storage/projectStorage';
 import {
   clearSlotInMotionVault,
   loadMotionVault,
@@ -266,7 +266,7 @@ import {
   removeSequenceFromMotionVault,
   syncMotionVaultFromProject,
   upsertContextualBindingInVault,
-} from '../utils/motionVault';
+} from '../utils/vaults/motionVault';
 
 interface HistorySnapshot {
   label: string;

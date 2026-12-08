@@ -23,12 +23,12 @@ import type {
   PropPresetId,
   SkitBeatEmote,
 } from '../../types/maker';
-import type { CustomModelInstance } from '../../three/gltfAssetManager';
-import type { StrollRuntimeState } from '../../three/strollSkillEngine';
+import type { CustomModelInstance } from '../../three/rendering/gltfAssetManager';
+import type { StrollRuntimeState } from '../../three/gameplay/strollSkillEngine';
 import type { BaddieRig, CreatureAnimRefs, HeroRig } from '../../three/proceduralModels';
 import type { QuadrupedMonsterRig } from '../../three/quadrupedMonsterBuilder';
-import type { MechanismRuntimeController, TreasureChestAnimRig } from '../../three/mechanismController';
-import type { FxEmitterRuntime } from '../../three/fxEmitterRuntime';
+import type { MechanismRuntimeController, TreasureChestAnimRig } from '../../three/gameplay/mechanismController';
+import type { FxEmitterRuntime } from '../../three/rendering/fxEmitterRuntime';
 import type { EnemyHealthBar } from '../../features/play/systems/enemyHealthBar';
 import type { ChestLootEntry } from './ChestLootModal';
 
@@ -643,5 +643,139 @@ export function syncVillagerHandPropForSlot(
     child.visible = child.name === targetPropName;
   }
 }
+
+export const RIGHT_HAND_HELD_SLOTS = new Set<string>([
+  'drink',
+  'eat',
+  'pickFruit',
+  'chopWood',
+  'gatherWood',
+  'waterGarden',
+  'sweep',
+  'rake',
+  'hoe',
+  'throwSnowball',
+  'attack',
+  'swing',
+  'throw',
+  'fishing',
+  'stab',
+  'punch',
+]);
+
+export const BOTH_HANDS_HELD_SLOTS = new Set<string>([
+  'push',
+  'pull',
+  'lift',
+  'dig',
+  'bowPull',
+  'climbVertical',
+]);
+
+export function evalSimpleDrinkPose(
+  elapsedSec: number,
+  episodeDur: number
+): {
+  armRX: number;
+  armRY: number;
+  armRZ: number;
+  foreRX: number;
+  headX: number;
+  headY: number;
+  cupVisible: boolean;
+} {
+  const smooth01 = (v: number) => {
+    const c = Math.max(0, Math.min(1, v));
+    return c * c * (3 - 2 * c);
+  };
+  const dur = Math.max(6.0, episodeDur);
+  const t = Math.max(0, Math.min(dur, elapsedSec));
+  const reachEnd = 0.85;
+  const retrieveEnd = 1.62;
+  const stowStart = Math.max(retrieveEnd + 0.8, dur - 1.62);
+  const holdDur = Math.max(0.8, stowStart - retrieveEnd);
+
+  const holdArmX = -0.26;
+  const holdArmY = 0.2;
+  const holdArmZ = -0.09;
+  const holdForeX = -1.3;
+
+  const backArmX = -2.52;
+  const backArmY = -0.18;
+  const backArmZ = -0.36;
+  const backForeX = -1.96;
+
+  if (t < reachEnd) {
+    const up = smooth01(t / 0.46);
+    const back = smooth01((t - 0.36) / (reachEnd - 0.36));
+    return {
+      armRX: THREE.MathUtils.lerp(0, backArmX, up),
+      armRY: THREE.MathUtils.lerp(0, backArmY, up),
+      armRZ: THREE.MathUtils.lerp(-0.1, backArmZ, up),
+      foreRX: THREE.MathUtils.lerp(-0.15, -0.58, up) + (-1.96 + 0.58) * back,
+      headX: 0.06 * up,
+      headY: -0.14 * up,
+      cupVisible: t >= 0.68,
+    };
+  }
+  if (t < retrieveEnd) {
+    const p = smooth01((t - reachEnd) / (retrieveEnd - reachEnd));
+    return {
+      armRX: THREE.MathUtils.lerp(backArmX, holdArmX, p),
+      armRY: THREE.MathUtils.lerp(backArmY, holdArmY, p),
+      armRZ: THREE.MathUtils.lerp(backArmZ, holdArmZ, p),
+      foreRX: THREE.MathUtils.lerp(backForeX, holdForeX, p),
+      headX: 0,
+      headY: THREE.MathUtils.lerp(-0.14, 0.06, p),
+      cupVisible: true,
+    };
+  }
+  if (t < stowStart) {
+    const h = t - retrieveEnd;
+    let sip = 0;
+    const evalSip = (center: number) => {
+      const d = Math.abs(h - center);
+      return d < 0.78 ? smooth01((1 - d / 0.78) * 1.15) : 0;
+    };
+    if (holdDur >= 2.2) sip = Math.max(sip, evalSip(holdDur * 0.42));
+    if (holdDur >= 7.8) sip = Math.max(sip, evalSip(holdDur * 0.82));
+    const lookFade = 1 - 0.78 * sip;
+    return {
+      armRX: THREE.MathUtils.lerp(holdArmX, -0.82, sip),
+      armRY: THREE.MathUtils.lerp(holdArmY, 0.24, sip),
+      armRZ: holdArmZ,
+      foreRX: THREE.MathUtils.lerp(holdForeX, -1.52, sip),
+      headX: -0.16 * sip + Math.sin(h * 0.55) * 0.06 * lookFade,
+      headY: Math.sin(h * 0.72) * 0.32 * lookFade,
+      cupVisible: true,
+    };
+  }
+  const stowDur = Math.max(0.9, dur - stowStart);
+  const sp = Math.max(0, Math.min(1, (t - stowStart) / stowDur));
+  if (sp < 0.44) {
+    const up = smooth01(sp / 0.28);
+    const back = smooth01((sp - 0.16) / 0.28);
+    return {
+      armRX: THREE.MathUtils.lerp(holdArmX, backArmX, up),
+      armRY: THREE.MathUtils.lerp(holdArmY, backArmY, up),
+      armRZ: THREE.MathUtils.lerp(holdArmZ, backArmZ, up),
+      foreRX: THREE.MathUtils.lerp(holdForeX, backForeX, back),
+      headX: 0,
+      headY: -0.12 * up,
+      cupVisible: true,
+    };
+  }
+  const lower = smooth01((sp - 0.44) / 0.56);
+  return {
+    armRX: THREE.MathUtils.lerp(backArmX, 0, lower),
+    armRY: THREE.MathUtils.lerp(backArmY, 0, lower),
+    armRZ: THREE.MathUtils.lerp(backArmZ, -0.1, lower),
+    foreRX: THREE.MathUtils.lerp(backForeX, -0.15, lower),
+    headX: 0,
+    headY: THREE.MathUtils.lerp(-0.12, 0, lower),
+    cupVisible: false,
+  };
+}
+
 
 

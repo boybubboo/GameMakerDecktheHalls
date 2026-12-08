@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BookOpen, ChevronRight, Play, RotateCcw, Sparkles, Square, Volume2 } from 'lucide-react';
 import type { GameLevel, GameProject, StorybookConfig, StorybookThemeId } from '../../types/maker';
-import { AudioEngine } from '../../utils/audio';
+import { AudioEngine } from '../../utils/audio/audio';
 
 interface StorybookPaletteClasses {
   pageBg: string;

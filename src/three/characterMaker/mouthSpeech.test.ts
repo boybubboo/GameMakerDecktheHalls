@@ -16,12 +16,12 @@ import {
   inferLineMood,
   planGibberishUtterance,
   SpeechVisemeBus,
-} from '../../utils/gibberishSpeech';
+} from '../../utils/audio/gibberishSpeech';
 import {
   ProceduralRigController,
   createDefaultRigSettings,
   inspectModelSkeleton,
-} from '../proceduralRigAnimator';
+} from '../animation/proceduralRigAnimator';
 import { computeCharacterMakerRigSettings } from './rigSettings';
 
 test('inferVoiceArchetype maps character roles, presets, and names to expected archetypes', () => {

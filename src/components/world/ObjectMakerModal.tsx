@@ -53,8 +53,8 @@ import { sanitizeObjectMakerResult } from '../../ai/aiAppliers';
 import type { MakerStore } from '../../store/useMakerStore';
 import {
   BUILDING_MATERIALS,
-} from '../../three/buildingBlocks';
-import { WEATHERING_PRESETS } from '../../three/nodeMaterialUtils';
+} from '../../three/architecture/buildingBlocks';
+import { WEATHERING_PRESETS } from '../../three/rendering/nodeMaterialUtils';
 import {
   applySplineSymmetryFromIndex,
   buildCurveInstance,
@@ -64,14 +64,14 @@ import {
   createCurvePresetPoints,
   createDefaultCurveGuide,
   sampleCurveTransforms,
-} from '../../three/curveGuide';
+} from '../../three/rendering/curveGuide';
 import {
   combineGeometriesWorldSpace,
   performBooleanCsg,
   serializeBufferGeometry,
   type BooleanOperation,
-} from '../../three/meshCsg';
-import { enhanceTransformControlsGizmo } from '../../three/gizmoEnhancer';
+} from '../../three/rendering/meshCsg';
+import { enhanceTransformControlsGizmo } from '../../three/rendering/gizmoEnhancer';
 import {
   OBJECT_PRIMITIVE_CATALOG,
   buildAndExportObjectDocToGlb,
@@ -85,7 +85,7 @@ import {
   createSavePlinthObjectDoc,
   createStarterObjectDoc,
   sanitizeObjectNodeName,
-} from '../../three/objectMakerBuilder';
+} from '../../three/rendering/objectMakerBuilder';
 import {
   BUILTIN_MECHANISM_TEMPLATES,
   MechanismRuntimeController,
@@ -97,7 +97,7 @@ import {
   resolveTargetNode,
   type ObjectPartNode,
   type PivotSnapPreset,
-} from '../../three/mechanismController';
+} from '../../three/gameplay/mechanismController';
 import {
   BUILTIN_MECHANISM_PRESETS,
   createPresetFromMechanism,
@@ -111,7 +111,7 @@ import {
   getCachedAssetSync,
   loadCustomAssetToCache,
   regenerateCustomAssetThumbnail,
-} from '../../three/gltfAssetManager';
+} from '../../three/rendering/gltfAssetManager';
 import {
   createMakerRenderer,
   detectSoftwareGl,
@@ -119,18 +119,18 @@ import {
   initMakerRenderer,
   setupSceneEnvironment,
 } from '../../three/islandScene';
-import { isWebGPUFallbackAdapter } from '../../three/webglUtils';
+import { isWebGPUFallbackAdapter } from '../../three/rendering/webglUtils';
 import {
   applyVertexPaintStrokesToObject,
   generateOrganicDappleStroke,
   prepareObjectForVertexPainting,
   resetObjectVertexPaint,
   type VertexPaintBrushSettings,
-} from '../../three/vertexPainter';
+} from '../../three/rendering/vertexPainter';
 import {
   MakerVertexPaintSession,
   shiftVertexPaintStrokes,
-} from '../../three/vertexPaintViewportHelper';
+} from '../../three/rendering/vertexPaintViewportHelper';
 import {
   EMBOSSED_PANEL_CLASS,
   EMBOSSED_TAB_BASE,
@@ -173,11 +173,11 @@ import { getProjectInventoryItems } from '../../data/registries';
 import {
   OBJECT_BODY_PART_OPTIONS,
   resolveItemAttachBodyPart,
-} from '../../three/heroEquipmentAttachments';
+} from '../../three/characters/heroEquipmentAttachments';
 import { uid } from '../../utils/terrain';
-import { AssetThumbnail } from '../shared/AssetThumbnail';
-import { EASING_OPTIONS, EasingCurveIcon } from '../shared/MotionEditorPanel';
-import { ObjectInteractionTestModal } from '../shared/ObjectInteractionTestModal';
+import { AssetThumbnail } from '../ui/AssetThumbnail';
+import { EASING_OPTIONS, EasingCurveIcon } from '../motion/MotionEditorPanel';
+import { ObjectInteractionTestModal } from '../logic/ObjectInteractionTestModal';
 
 export interface ObjectMakerModalProps {
   store: MakerStore;

@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
 import { ClusteredLighting } from 'three/addons/lighting/ClusteredLighting.js';
-import { attachSunCSM, type CsmShadowHandle } from '../../three/csmShadowSetup';
-import { CharacterFootIKController } from '../../three/characterFootIK';
-import { PlayNavMeshEngine } from '../../three/navMeshEngine';
-import { HybridRapierPhysicsWorld } from '../../three/rapierPhysicsWorld';
-import { WildlifeFlockingSystem } from '../../three/wildlifeFlockingSystem';
+import { attachSunCSM, type CsmShadowHandle } from '../../three/rendering/csmShadowSetup';
+import { CharacterFootIKController } from '../../three/animation/characterFootIK';
+import { PlayNavMeshEngine } from '../../three/gameplay/navMeshEngine';
+import { HybridRapierPhysicsWorld } from '../../three/gameplay/rapierPhysicsWorld';
+import { WildlifeFlockingSystem } from '../../three/world/wildlifeFlockingSystem';
 import {
   FallLeafDriftSystem,
   SnowAccumulationController,
@@ -16,11 +15,11 @@ import {
   syncWorldFallFoliage,
   syncWorldRainWetness,
   syncWorldSnowCoverage,
-} from '../../three/snowWeatherSystem';
+} from '../../three/world/snowWeatherSystem';
 import {
   GpuComputeWeatherSystem,
   GpuWaterRippleComputeSystem,
-} from '../../three/webgpuComputeSystems';
+} from '../../three/rendering/webgpuComputeSystems';
 import { sampleWaterWaveHeightAt } from '../../three/island/waterAndMaterials';
 import {
   WorldInteractivitySystem,
@@ -28,18 +27,18 @@ import {
   type PushableStoneBlock,
   type RockImpactEnemyTarget,
   type WorldInteractivityCallbacks,
-} from '../../three/worldInteractivitySystem';
+} from '../../three/world/worldInteractivitySystem';
 import {
   PlatformerWorldController,
   type PlatformerStepInput,
   type PlatformerStepResult,
-} from '../../three/platformerRuntime';
-import { PlayerBuildingRuntime } from '../../three/playerBuildingRuntime';
+} from '../../three/gameplay/platformerRuntime';
+import { PlayerBuildingRuntime } from '../../three/architecture/playerBuildingRuntime';
 import { PlayerBuilderDock } from './PlayerBuilderDock';
 import {
   InGameWorldBuilderRuntime,
   type InGameWorldBuilderHudState,
-} from '../../three/inGameWorldBuilderRuntime';
+} from '../../three/world/inGameWorldBuilderRuntime';
 import { WorldBuilderLauncherBar } from './WorldBuilderLauncherBar';
 import { InGameWorldBuilderStudio } from './InGameWorldBuilderStudio';
 import {
@@ -48,7 +47,7 @@ import {
   type WorldBuilderCategory,
   type WorldBuilderDragPayload,
   type WorldBuilderPhase,
-} from '../../utils/inGameWorldBuilder';
+} from '../../utils/world/inGameWorldBuilder';
 import {
   RESOURCE_DISPLAY_NAMES,
   STARTER_BUILDER_POUCH,
@@ -60,41 +59,12 @@ import {
   type SeasonId,
   DEFAULT_SURFACE_TREATMENT,
 } from '../../types/maker';
-import type { VoiceInferenceContext } from '../../utils/gibberishSpeech';
+import type { VoiceInferenceContext } from '../../utils/audio/gibberishSpeech';
 import {
-  Anvil,
-  Backpack,
-  Camera,
-  Car,
-  ChevronRight,
-  Clapperboard,
-  Clock,
-  Crosshair,
-  Eye,
-  Fish,
   Flame,
-  Gamepad2,
-  Gauge,
-  Hammer,
-  Map as MapIcon,
-  MessageCircle,
-  Moon,
-  PackageOpen,
-  PanelBottom,
-  Pause,
   Play,
-  RotateCcw,
-  SkipForward,
-  Skull,
-  Snowflake,
   Sparkles,
-  Sun,
-  Trees,
-  Undo2,
   Users,
-  Volume2,
-  VolumeX,
-  X,
 } from 'lucide-react';
 import {
   GamepadButtonIndex,
@@ -104,7 +74,7 @@ import {
   pulseGamepadRumble,
   saveGamepadSettings,
   type GamepadSettings,
-} from '../../utils/gamepadController';
+} from '../../utils/runtime/gamepadController';
 import {
   resolveChatBubbleStyle,
   resolveChatDisplaySettings,
@@ -197,9 +167,9 @@ import type {
   StorySkit,
   WeatherKind,
 } from '../../types/maker';
-import { AudioEngine } from '../../utils/audio';
-import { collectReferencedAudioIds } from '../../utils/audioVault';
-import { collectReferencedVoiceIds } from '../../utils/voiceVault';
+import { AudioEngine } from '../../utils/audio/audio';
+import { collectReferencedAudioIds } from '../../utils/audio/audioVault';
+import { collectReferencedVoiceIds } from '../../utils/audio/voiceVault';
 import {
   getEnvironmentType,
   getSideScrollerConfig,
@@ -224,13 +194,13 @@ import {
   type CollisionFilterContext,
   type WalkInBuildingSpec,
 } from '../../utils/terrain';
-import { readJsHeapUsageMB } from '../../utils/resourceMonitor';
+import { readJsHeapUsageMB } from '../../utils/runtime/resourceMonitor';
 import {
   DEFAULT_PLAY_DIAG_TOGGLES,
   HITCH_SLOTS,
   PlayHitchProfiler,
   type PlayDiagToggles,
-} from '../../utils/playHitchProfiler';
+} from '../../utils/runtime/playHitchProfiler';
 import { PlayHitchDebugPanel } from './PlayHitchDebugPanel';
 import {
   clearDiscoveredPlinths,
@@ -254,19 +224,19 @@ import {
   subscribeOpenInGameWorldMap,
   type SavePlinthTarget,
   type SavedPlayProgress,
-} from '../../utils/worldMapFog';
+} from '../../utils/world/worldMapFog';
 import {
   applyVisualStyleToObject,
   instantiateCustomModel,
   loadCustomAssetToCache,
   type CustomModelInstance,
-} from '../../three/gltfAssetManager';
+} from '../../three/rendering/gltfAssetManager';
 import {
   instantiateFloatingIslandHumanoidEntity,
   instantiateSavedStandardHumanoidHero,
   shouldUseFloatingIslandHumanoidForEntity,
-} from '../../three/floatingIslandHumanoidCast';
-import { useDefaultCharacterPresetsVersion } from '../../utils/defaultCharacterPresets';
+} from '../../three/characters/floatingIslandHumanoidCast';
+import { useDefaultCharacterPresetsVersion } from '../../utils/vaults/defaultCharacterPresets';
 import {
   isStorybookBluebirdHero,
   resolveEffectiveAutoHeadFocus,
@@ -282,21 +252,21 @@ import {
   type StrollStepResult,
   type StrollWorldIndex,
   type VillagerHomeArchetype,
-} from '../../three/strollSkillEngine';
+} from '../../three/gameplay/strollSkillEngine';
 import {
   buildSingleCanopyTreeGroup,
   computeWeatherWindFactor,
-} from '../../three/canopyClusterBuilder';
+} from '../../three/foliage/canopyClusterBuilder';
 import {
   collectReferencedTextureIds,
   loadCustomTextureToCache,
-} from '../../three/customTextureManager';
-import { FxEmitterRuntime } from '../../three/fxEmitterRuntime';
-import { PostProcessingPipeline } from '../../three/postProcessingPipeline';
-import { applyVertexPaintStrokesToObject } from '../../three/vertexPainter';
-import { createOptInMeshletPipeline, prepareObjectForMeshletCulling } from '../../three/meshletPipeline';
-import { applyEntityMaterialVariant } from '../../three/nodeMaterialUtils';
-import { applyDoorOpenAnimation, sampleBuildingSurfaceY } from '../../three/buildingBlocks';
+} from '../../three/rendering/customTextureManager';
+import { FxEmitterRuntime } from '../../three/rendering/fxEmitterRuntime';
+import { PostProcessingPipeline } from '../../three/rendering/postProcessingPipeline';
+import { applyVertexPaintStrokesToObject } from '../../three/rendering/vertexPainter';
+import { createOptInMeshletPipeline, prepareObjectForMeshletCulling } from '../../three/rendering/meshletPipeline';
+import { applyEntityMaterialVariant } from '../../three/rendering/nodeMaterialUtils';
+import { applyDoorOpenAnimation, sampleBuildingSurfaceY } from '../../three/architecture/buildingBlocks';
 import {
   applyAtmosphere,
   applyAtmosphereQualityToScene,
@@ -317,7 +287,7 @@ import {
   type ComputedAtmosphere,
   type IslandSceneHandles,
 } from '../../three/islandScene';
-import { hideBatchEntry, setBatchEntryMatrix } from '../../three/batchedScatterBuilder';
+import { hideBatchEntry, setBatchEntryMatrix } from '../../three/foliage/batchedScatterBuilder';
 import {
   ensureObjectGeometriesHaveUV,
   forceReleaseRendererContext,
@@ -325,145 +295,12 @@ import {
   isIOSDevice,
   isWebGPUFallbackAdapter,
   sanitizeObjectMorphTargets,
-} from '../../three/webglUtils';
+} from '../../three/rendering/webglUtils';
 import {
   MechanismRuntimeController,
   updateTreasureChestRig,
   type TreasureChestAnimRig,
-} from '../../three/mechanismController';
-
-const RIGHT_HAND_HELD_SLOTS = new Set<CustomClipSlot>([
-  'drink',
-  'eat',
-  'pickFruit',
-  'chopWood',
-  'gatherWood',
-  'waterGarden',
-  'sweep',
-  'rake',
-  'hoe',
-  'throwSnowball',
-  'attack',
-  'swing',
-  'throw',
-  'fishing',
-  'stab',
-  'punch',
-]);
-
-const BOTH_HANDS_HELD_SLOTS = new Set<CustomClipSlot>([
-  'push',
-  'pull',
-  'lift',
-  'dig',
-  'bowPull',
-  'climbVertical',
-]);
-
-function evalSimpleDrinkPose(
-  elapsedSec: number,
-  episodeDur: number
-): {
-  armRX: number;
-  armRY: number;
-  armRZ: number;
-  foreRX: number;
-  headX: number;
-  headY: number;
-  cupVisible: boolean;
-} {
-  const smooth01 = (v: number) => {
-    const c = Math.max(0, Math.min(1, v));
-    return c * c * (3 - 2 * c);
-  };
-  const dur = Math.max(6.0, episodeDur);
-  const t = Math.max(0, Math.min(dur, elapsedSec));
-  const reachEnd = 0.85;
-  const retrieveEnd = 1.62;
-  const stowStart = Math.max(retrieveEnd + 0.8, dur - 1.62);
-  const holdDur = Math.max(0.8, stowStart - retrieveEnd);
-
-  const holdArmX = -0.26;
-  const holdArmY = 0.2;
-  const holdArmZ = -0.09;
-  const holdForeX = -1.3;
-
-  const backArmX = -2.52;
-  const backArmY = -0.18;
-  const backArmZ = -0.36;
-  const backForeX = -1.96;
-
-  if (t < reachEnd) {
-    const up = smooth01(t / 0.46);
-    const back = smooth01((t - 0.36) / (reachEnd - 0.36));
-    return {
-      armRX: THREE.MathUtils.lerp(0, backArmX, up),
-      armRY: THREE.MathUtils.lerp(0, backArmY, up),
-      armRZ: THREE.MathUtils.lerp(-0.1, backArmZ, up),
-      foreRX: THREE.MathUtils.lerp(-0.15, -0.58, up) + (-1.96 + 0.58) * back,
-      headX: 0.06 * up,
-      headY: -0.14 * up,
-      cupVisible: t >= 0.68,
-    };
-  }
-  if (t < retrieveEnd) {
-    const p = smooth01((t - reachEnd) / (retrieveEnd - reachEnd));
-    return {
-      armRX: THREE.MathUtils.lerp(backArmX, holdArmX, p),
-      armRY: THREE.MathUtils.lerp(backArmY, holdArmY, p),
-      armRZ: THREE.MathUtils.lerp(backArmZ, holdArmZ, p),
-      foreRX: THREE.MathUtils.lerp(backForeX, holdForeX, p),
-      headX: 0,
-      headY: THREE.MathUtils.lerp(-0.14, 0.06, p),
-      cupVisible: true,
-    };
-  }
-  if (t < stowStart) {
-    const h = t - retrieveEnd;
-    let sip = 0;
-    const evalSip = (center: number) => {
-      const d = Math.abs(h - center);
-      return d < 0.78 ? smooth01((1 - d / 0.78) * 1.15) : 0;
-    };
-    if (holdDur >= 2.2) sip = Math.max(sip, evalSip(holdDur * 0.42));
-    if (holdDur >= 7.8) sip = Math.max(sip, evalSip(holdDur * 0.82));
-    const lookFade = 1 - 0.78 * sip;
-    return {
-      armRX: THREE.MathUtils.lerp(holdArmX, -0.82, sip),
-      armRY: THREE.MathUtils.lerp(holdArmY, 0.24, sip),
-      armRZ: holdArmZ,
-      foreRX: THREE.MathUtils.lerp(holdForeX, -1.52, sip),
-      headX: -0.16 * sip + Math.sin(h * 0.55) * 0.06 * lookFade,
-      headY: Math.sin(h * 0.72) * 0.32 * lookFade,
-      cupVisible: true,
-    };
-  }
-  const stowDur = Math.max(0.9, dur - stowStart);
-  const sp = Math.max(0, Math.min(1, (t - stowStart) / stowDur));
-  if (sp < 0.44) {
-    const up = smooth01(sp / 0.28);
-    const back = smooth01((sp - 0.16) / 0.28);
-    return {
-      armRX: THREE.MathUtils.lerp(holdArmX, backArmX, up),
-      armRY: THREE.MathUtils.lerp(holdArmY, backArmY, up),
-      armRZ: THREE.MathUtils.lerp(holdArmZ, backArmZ, up),
-      foreRX: THREE.MathUtils.lerp(holdForeX, backForeX, back),
-      headX: 0,
-      headY: -0.12 * up,
-      cupVisible: true,
-    };
-  }
-  const lower = smooth01((sp - 0.44) / 0.56);
-  return {
-    armRX: THREE.MathUtils.lerp(backArmX, 0, lower),
-    armRY: THREE.MathUtils.lerp(backArmY, 0, lower),
-    armRZ: THREE.MathUtils.lerp(backArmZ, -0.1, lower),
-    foreRX: THREE.MathUtils.lerp(backForeX, -0.15, lower),
-    headX: 0,
-    headY: THREE.MathUtils.lerp(-0.12, 0, lower),
-    cupVisible: false,
-  };
-}
+} from '../../three/gameplay/mechanismController';
 import {
   buildDucklingCompanionMesh,
   buildEntityMesh,
@@ -489,13 +326,13 @@ import {
 } from '../../three/quadrupedMonsterBuilder';
 import {
   MonsterAttackVfxController,
-} from '../../three/monsterAttackVfx';
+} from '../../three/rendering/monsterAttackVfx';
 import {
   attachCombatHitRimTsl,
   HeroCombatEffectsController,
   type ActiveHeroEffectTimers,
   type CombatHitRimController,
-} from '../../three/heroCombatEffects';
+} from '../../three/rendering/heroCombatEffects';
 import {
   attachEquipmentToCustomModel,
   getHeroGrappleMuzzleWorldPos,
@@ -503,7 +340,7 @@ import {
   setHeroGrappleClawLoaded,
   syncHeroEquipmentVisuals,
   type HeroEquipmentHandles,
-} from '../../three/heroEquipmentAttachments';
+} from '../../three/characters/heroEquipmentAttachments';
 import {
   GrapplingHookController,
   type GrappleAimTarget,
@@ -513,7 +350,7 @@ import {
   type GrappleCandidateTree,
   type GrappleHudSnapshot,
   type GrappleStepCallbacks,
-} from '../../three/grapplingHookSystem';
+} from '../../three/gameplay/grapplingHookSystem';
 import {
   applyMotionPresetToBaddieRigRuntime,
   applyMotionPresetToHeroRigRuntime,
@@ -521,7 +358,7 @@ import {
   presetHasLegTracks,
   resolveLogicPlayAnimationTarget,
   resolveMotionPresetForRuntime,
-} from '../../three/universalMotionAdapter';
+} from '../../three/animation/universalMotionAdapter';
 import {
   buildCarModel,
   CAR_PRESETS,
@@ -533,16 +370,15 @@ import {
   getDrivingCameraView,
   getDrivingPhysics,
   type CarRig,
-} from '../../three/vehicleModels';
+} from '../../three/gameplay/vehicleModels';
 import {
   BottomChatPanelView,
   ChatBubbleView,
   type ChatHistoryEntry,
-} from '../shared/ChatBubbleRenderer';
-import { HUDWidgetView } from '../shared/HUDWidgetPreview';
-import { MakerIcon } from '../shared/IconMap';
-import { InventoryItemIcon } from '../shared/InventoryItemIcon';
-import { IconBadge, Pill } from '../shared/MakerUI';
+} from '../character/ChatBubbleRenderer';
+import { HUDWidgetView } from '../interface/HUDWidgetPreview';
+import { MakerIcon } from '../ui/IconMap';
+import { IconBadge, Pill } from '../ui/MakerUI';
 import { computeWidgetPosition } from '../stages/InterfaceStage';
 import { ChestLootModal, type ChestLootEntry } from './ChestLootModal';
 import { InventoryModal } from './InventoryModal';
@@ -583,14 +419,21 @@ import { PlayGameOverModal } from '../../features/play/components/PlayGameOverMo
 import { PlayLevelCompleteModal } from '../../features/play/components/PlayLevelCompleteModal';
 import { PlayInteractionPrompts } from '../../features/play/components/PlayInteractionPrompts';
 import { PlayCutawayOverlay } from '../../features/play/components/PlayCutawayOverlay';
-import { useCustomFontsVersion } from '../../utils/customFontVault';
+import { PlayTopBarChrome } from '../../features/play/components/PlayTopBarChrome';
+import { PlayClockAndPerfHud } from '../../features/play/components/PlayClockAndPerfHud';
+import { PlayDrivingHudDeck } from '../../features/play/components/PlayDrivingHudDeck';
+import { PlayBottomActionBar } from '../../features/play/components/PlayBottomActionBar';
+import { useCustomFontsVersion } from '../../utils/vaults/customFontVault';
 import {
   buildChromeElementStyles,
   resolveHudChrome,
-} from '../../utils/hudChromeStyle';
+} from '../../utils/hud/hudChromeStyle';
 
 import {
+  BOTH_HANDS_HELD_SLOTS,
+  RIGHT_HAND_HELD_SLOTS,
   animateCreatureRig,
+  evalSimpleDrinkPose,
   resolveEnemyWeaponCombatProfile,
   resolveHeroWeaponCombatProfile,
   splitDialogueLines,
@@ -599,7 +442,7 @@ import {
   type BaddieAIState,
   type RuntimeEntity,
 } from './playRuntimeHelpers';
-import { SpeechVisemeBus } from '../../utils/gibberishSpeech';
+import { SpeechVisemeBus } from '../../utils/audio/gibberishSpeech';
 import {
   resolveDualInteractionMeta,
   type DualInteractionKind,
@@ -711,7 +554,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
       | 'hugNpc'
       | 'bowDraw'
       | 'mountHorse'
-      | 'ridingHorse';
+      | 'ridingHorse'
+      | 'holdDog'
+      | 'holdingDog';
     label: string;
     detail?: string;
     hint?: string;
@@ -6434,6 +6279,23 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
       let unarmedComboNext: 'punch' | 'kick' = 'punch';
       let pullAnimTimer = 0;
       let hugAnimTimer = 0;
+      let heldDogState: {
+        rt: RuntimeEntity;
+        phase: 'jumping' | 'held' | 'dropping';
+        timer: number;
+        duration: number;
+        lickElapsed: number;
+        lastLickFxAt: number;
+        startX: number;
+        startY: number;
+        startZ: number;
+        startYaw: number;
+        targetX: number;
+        targetY: number;
+        targetZ: number;
+      } | null = null;
+      let nearestHoldableDog: RuntimeEntity | null = null;
+      let nearestHoldableDogDist = 2.45;
       let activeDualInteraction: {
         npcId: string;
         kind: DualInteractionKind;
@@ -12226,6 +12088,18 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 });
                 wasGlidingCustom = false;
                 wasBlockingCustom = false;
+              } else if (heldDogState) {
+                heroCustom.setTestOverride({
+                  kind: 'holdDog',
+                  elapsed: heldDogState.lickElapsed,
+                  phase: heldDogState.phase,
+                  progress:
+                    heldDogState.phase === 'held'
+                      ? 1
+                      : Math.min(1, heldDogState.timer / Math.max(0.05, heldDogState.duration)),
+                });
+                wasGlidingCustom = false;
+                wasBlockingCustom = false;
               } else if (isWarmingHearth) {
                 heroCustom.setTestOverride({
                   kind: 'warmHearth',
@@ -12468,6 +12342,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             let targetBodyYaw = 0;
             let targetBodyRoll = 0;
             let targetHeadX = isSwimming ? -swimTiltX * 0.7 : 0;
+            let targetHeadY = 0;
+            let targetHeadZ = 0;
             let targetArmLX = 0;
             let targetArmLY = 0;
             let targetArmLZ = 0;
@@ -12741,6 +12617,40 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 targetForearmRX = -0.78 * envW;
                 targetBodyRoll = sway;
                 targetHeadX = 0.12 * envW;
+              } else if (heldDogState) {
+                const pHold = Math.min(1, heldDogState.timer / Math.max(0.05, heldDogState.duration));
+                const armW =
+                  heldDogState.phase === 'jumping'
+                    ? THREE.MathUtils.smoothstep(pHold, 0.0, 0.72)
+                    : heldDogState.phase === 'dropping'
+                    ? 1 - THREE.MathUtils.smoothstep(pHold, 0.15, 1.0)
+                    : 1;
+                const headW =
+                  heldDogState.phase === 'jumping'
+                    ? THREE.MathUtils.smoothstep(pHold, 0.48, 1.0)
+                    : heldDogState.phase === 'dropping'
+                    ? 1 - THREE.MathUtils.smoothstep(pHold, 0.0, 0.55)
+                    : 1;
+                const lickT = heldDogState.lickElapsed;
+                const lickWave = Math.sin(lickT * 7.2);
+                const cradleBob = Math.sin(lickT * 3.6) * 0.025 * armW;
+                // Hero wraps both arms closely in front to hug & hold the pup
+                targetArmLX = (-1.12 + cradleBob) * armW;
+                targetArmRX = (-1.12 + cradleBob) * armW;
+                targetArmLY = 0.56 * armW;
+                targetArmRY = -0.56 * armW;
+                targetArmLZ = -0.36 * armW;
+                targetArmRZ = 0.36 * armW;
+                targetForearmLX = -0.88 * armW;
+                targetForearmRX = -0.88 * armW;
+                targetForearmLY = 0.56 * armW;
+                targetForearmRY = -0.56 * armW;
+                // Hero lifts head up and turns/tilts it to the side to let Pugglewuggle lick his head
+                targetBodyPitch = -0.05 * headW;
+                targetBodyRoll = Math.sin(lickT * 2.4) * 0.025 * armW;
+                targetHeadX = (-0.42 + lickWave * 0.04) * headW;
+                targetHeadY = (-0.34 + Math.sin(lickT * 3.6) * 0.03) * headW;
+                targetHeadZ = (0.26 + lickWave * 0.03) * headW;
               } else if (dualMetaForHero && activeDualInteraction) {
                 const p = 1 - activeDualInteraction.timer / Math.max(0.1, activeDualInteraction.duration);
                 const envW = p < 0.18 ? p / 0.18 : p > 0.8 ? (1 - p) / 0.2 : 1;
@@ -13099,6 +13009,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               10
             );
             heroRig.head.rotation.x = dampJoint(heroRig.head.rotation.x, targetHeadX, 10);
+            heroRig.head.rotation.y = dampJoint(heroRig.head.rotation.y, targetHeadY, 10);
+            heroRig.head.rotation.z = dampJoint(heroRig.head.rotation.z, targetHeadZ, 10);
             const armLambda = attackAnimTimer > 0 ? 30 : isBowDrawing || isShieldBlockingNow ? 22 : 13;
             heroRig.armL.rotation.x = dampJoint(heroRig.armL.rotation.x, targetArmLX, armLambda);
             heroRig.armL.rotation.y = dampJoint(heroRig.armL.rotation.y, targetArmLY, armLambda);
@@ -13804,7 +13716,41 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           if (inp.attackQueued) {
             inp.attackQueued = false;
             shieldGuardTimer = 0;
-            if (mountedHorseRt) {
+            if (heldDogState && heldDogState.phase !== 'dropping') {
+              const dropCandX = heroX + Math.sin(heroYaw) * 0.85;
+              const dropCandZ = heroZ + Math.cos(heroYaw) * 0.85;
+              const [safeDropX, safeDropZ] = resolveHorizontalCollision(
+                activeLevel,
+                dropCandX,
+                dropCandZ,
+                0.34,
+                false,
+                collisionCtx
+              );
+              const candFloorY = sampleLevelHeight(activeLevel, safeDropX, safeDropZ, heroY);
+              const useHeroFeet =
+                getEnvironmentType(activeLevel) === 'openWorld' &&
+                candFloorY <= IslandTerrain.waterLevel + 0.15 &&
+                heroY > IslandTerrain.waterLevel + 0.25;
+              const finalDropX = useHeroFeet ? heroX : safeDropX;
+              const finalDropZ = useHeroFeet ? heroZ : safeDropZ;
+              const finalDropY = useHeroFeet
+                ? sampleLevelHeight(activeLevel, heroX, heroZ, heroY)
+                : candFloorY;
+              heldDogState = {
+                ...heldDogState,
+                phase: 'dropping',
+                timer: 0,
+                duration: 0.34,
+                startX: heldDogState.rt.mesh.position.x,
+                startY: heldDogState.rt.mesh.position.y,
+                startZ: heldDogState.rt.mesh.position.z,
+                targetX: finalDropX,
+                targetY: finalDropY,
+                targetZ: finalDropZ,
+              };
+              AudioEngine.playSound('step');
+            } else if (mountedHorseRt) {
               showToast('Holding the horse’s reins · Dismount with [E] to fight!');
             } else if (worldInteract?.carriedRock) {
               const thrownKind = worldInteract.throwCarriedRock();
@@ -15706,6 +15652,134 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             }
           }
 
+          // Hold / Lick / Put-Down Interaction for Pugglewuggle (hero empty-handed & facing the dog)
+          const startDropHeldDog = () => {
+            if (!heldDogState || heldDogState.phase === 'dropping') return;
+            const dropCandX = heroX + Math.sin(heroYaw) * 0.85;
+            const dropCandZ = heroZ + Math.cos(heroYaw) * 0.85;
+            const [safeDropX, safeDropZ] = resolveHorizontalCollision(
+              activeLevel,
+              dropCandX,
+              dropCandZ,
+              0.34,
+              false,
+              collisionCtx
+            );
+            const candFloorY = sampleLevelHeight(activeLevel, safeDropX, safeDropZ, heroY);
+            const useHeroFeet =
+              getEnvironmentType(activeLevel) === 'openWorld' &&
+              candFloorY <= IslandTerrain.waterLevel + 0.15 &&
+              heroY > IslandTerrain.waterLevel + 0.25;
+            const finalDropX = useHeroFeet ? heroX : safeDropX;
+            const finalDropZ = useHeroFeet ? heroZ : safeDropZ;
+            const finalDropY = useHeroFeet
+              ? sampleLevelHeight(activeLevel, heroX, heroZ, heroY)
+              : candFloorY;
+            heldDogState = {
+              ...heldDogState,
+              phase: 'dropping',
+              timer: 0,
+              duration: 0.34,
+              startX: heldDogState.rt.mesh.position.x,
+              startY: heldDogState.rt.mesh.position.y,
+              startZ: heldDogState.rt.mesh.position.z,
+              targetX: finalDropX,
+              targetY: finalDropY,
+              targetZ: finalDropZ,
+            };
+            AudioEngine.playSound('step');
+          };
+
+          const heroEmptyHandedForDog =
+            !eqNow.heldItemId &&
+            !eqNow.offhandItemId &&
+            !worldInteract?.carriedRock &&
+            !worldInteract?.isPushingStone &&
+            !isBowDrawing &&
+            fishingState.phase === 'idle' &&
+            !grappleAimActive &&
+            !grapplingHook.isBusy();
+          const heroFreeGroundedForDog =
+            !isDriving &&
+            !mountedHorseRt &&
+            !isSitting &&
+            !isWarmingHearth &&
+            !isSleeping &&
+            !isClimbing &&
+            !isGliding &&
+            !isSwimming &&
+            heroKnockdownPhase === 'none' &&
+            hugAnimTimer <= 0 &&
+            !activeDualInteraction;
+
+          if (heldDogState && heldDogState.phase !== 'dropping') {
+            if (!heroEmptyHandedForDog || !heroFreeGroundedForDog || !heldDogState.rt.alive) {
+              startDropHeldDog();
+            }
+          }
+
+          nearestHoldableDog = null;
+          nearestHoldableDogDist = 2.45;
+          if (!heldDogState && heroEmptyHandedForDog && heroFreeGroundedForDog) {
+            const hFwdX = Math.sin(heroYaw);
+            const hFwdZ = Math.cos(heroYaw);
+            for (const dRt of runtimeEntities) {
+              if (!dRt.alive || !dRt.mesh.userData?.wanderingDog) continue;
+              const toDx = dRt.x - heroX;
+              const toDz = dRt.z - heroZ;
+              const d = Math.hypot(toDx, toDz);
+              if (d <= nearestHoldableDogDist && Math.abs(dRt.mesh.position.y - heroY) < 1.8) {
+                const facingDot =
+                  d < 0.3 ? 1 : (toDx / d) * hFwdX + (toDz / d) * hFwdZ;
+                if (facingDot > 0.35) {
+                  nearestHoldableDogDist = d;
+                  nearestHoldableDog = dRt;
+                }
+              }
+            }
+          }
+
+          if (didInteract && !interactConsumed) {
+            if (heldDogState && heldDogState.phase !== 'dropping') {
+              interactConsumed = true;
+              startDropHeldDog();
+            } else if (nearestHoldableDog) {
+              let closerPriorityEntity = false;
+              for (const cRt of runtimeEntities) {
+                if (!cRt.alive || cRt.id === nearestHoldableDog.id) continue;
+                if (cRt.kind === 'treasure' || cRt.kind === 'door' || cRt.buildingBlock?.shape === 'trapdoor') {
+                  if (
+                    Math.hypot(cRt.x - heroX, cRt.z - heroZ) < nearestHoldableDogDist - 0.15 &&
+                    Math.abs(cRt.mesh.position.y - heroY) < 2.2
+                  ) {
+                    closerPriorityEntity = true;
+                    break;
+                  }
+                }
+              }
+              if (!closerPriorityEntity) {
+                interactConsumed = true;
+                heroYaw = Math.atan2(nearestHoldableDog.x - heroX, nearestHoldableDog.z - heroZ);
+                heldDogState = {
+                  rt: nearestHoldableDog,
+                  phase: 'jumping',
+                  timer: 0,
+                  duration: 0.42,
+                  lickElapsed: 0,
+                  lastLickFxAt: 0,
+                  startX: nearestHoldableDog.mesh.position.x,
+                  startY: nearestHoldableDog.mesh.position.y,
+                  startZ: nearestHoldableDog.mesh.position.z,
+                  startYaw: nearestHoldableDog.mesh.rotation.y,
+                  targetX: heroX,
+                  targetY: heroY,
+                  targetZ: heroZ,
+                };
+                AudioEngine.playSound('bark');
+              }
+            }
+          }
+
           const _profBeforeBuilder = performance.now();
           hitchProfiler.addSpan(HITCH_SLOTS.HERO_PHYSICS, _profBeforeBuilder - _profHeroStart);
 
@@ -16529,8 +16603,164 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 legFR: THREE.Group;
                 legBL: THREE.Group;
                 legBR: THREE.Group;
+                tongueMesh?: THREE.Mesh;
                 phase: number;
               };
+              if (heldDogState && heldDogState.rt.id === rt.id) {
+                heldDogState.timer += dt;
+                rt.mesh.rotation.order = 'YXZ';
+                const heroScaleNow = Math.max(0.25, Math.min(3.5, activeProject.heroModelScale ?? 1));
+                const cradleDist = -0.14 * heroScaleNow;
+                const cradleSide = 0.11 * heroScaleNow;
+                const cradleY = heroY + 1.03 * heroScaleNow;
+                const cradleX =
+                  heroX + Math.sin(heroYaw) * cradleDist + Math.cos(heroYaw) * cradleSide;
+                const cradleZ =
+                  heroZ + Math.cos(heroYaw) * cradleDist - Math.sin(heroYaw) * cradleSide;
+                const goalYaw = heroYaw + Math.PI - 0.14;
+
+                if (heldDogState.phase === 'jumping') {
+                  const p = Math.min(1, heldDogState.timer / Math.max(0.05, heldDogState.duration));
+                  const ease = 1 - Math.pow(1 - p, 2.2);
+                  const arcY = Math.sin(p * Math.PI) * 0.42;
+                  const curX = THREE.MathUtils.lerp(heldDogState.startX, cradleX, ease);
+                  const curZ = THREE.MathUtils.lerp(heldDogState.startZ, cradleZ, ease);
+                  const curY = THREE.MathUtils.lerp(heldDogState.startY, cradleY, ease) + arcY;
+                  rt.x = curX;
+                  rt.z = curZ;
+                  rt.mesh.position.set(curX, curY, curZ);
+                  const yDiff = Math.atan2(
+                    Math.sin(goalYaw - rt.mesh.rotation.y),
+                    Math.cos(goalYaw - rt.mesh.rotation.y)
+                  );
+                  rt.mesh.rotation.y += yDiff * Math.min(1, dt * 15);
+                  rt.mesh.rotation.x = THREE.MathUtils.lerp(0, -1.24, ease);
+                  rt.mesh.rotation.z = THREE.MathUtils.lerp(0, -0.08, ease);
+
+                  const frontLegPose = p < 0.45 ? -0.55 : 0.35;
+                  const backLegPose = p < 0.45 ? 0.65 : 0.48;
+                  wd.legFL.rotation.x = THREE.MathUtils.damp(wd.legFL.rotation.x, frontLegPose, 16, dt);
+                  wd.legFR.rotation.x = THREE.MathUtils.damp(wd.legFR.rotation.x, frontLegPose, 16, dt);
+                  wd.legBL.rotation.x = THREE.MathUtils.damp(wd.legBL.rotation.x, backLegPose, 16, dt);
+                  wd.legBR.rotation.x = THREE.MathUtils.damp(wd.legBR.rotation.x, backLegPose, 16, dt);
+                  wd.tailPivot.rotation.z = Math.sin(gameElapsed * 18 + wd.phase) * 0.55;
+                  wd.headPivot.rotation.x = THREE.MathUtils.damp(wd.headPivot.rotation.x, 0.14, 14, dt);
+                  wd.headPivot.rotation.y = THREE.MathUtils.damp(wd.headPivot.rotation.y, 0.16, 14, dt);
+                  wd.headPivot.rotation.z = THREE.MathUtils.damp(wd.headPivot.rotation.z, 0, 14, dt);
+
+                  if (p >= 1) {
+                    heldDogState.phase = 'held';
+                    heldDogState.timer = 0;
+                    heldDogState.lickElapsed = 0;
+                    heldDogState.lastLickFxAt = -0.35;
+                    AudioEngine.playSound('bark');
+                  }
+                } else if (heldDogState.phase === 'held') {
+                  heldDogState.lickElapsed += dt;
+                  const lickT = heldDogState.lickElapsed;
+                  const lickCycle = lickT * 7.2;
+                  const lickPulse = Math.max(0, Math.sin(lickCycle));
+                  const bobY = Math.sin(lickCycle * 0.5) * 0.012;
+
+                  rt.x = cradleX;
+                  rt.z = cradleZ;
+                  rt.mesh.position.set(cradleX, cradleY + bobY, cradleZ);
+                  rt.mesh.rotation.y = goalYaw;
+                  // Upright vertical cuddle with upper body resting against hero's shoulder close to his head
+                  rt.mesh.rotation.x = -1.24 + lickPulse * 0.08;
+                  rt.mesh.rotation.z = -0.08 + Math.sin(lickCycle * 0.5) * 0.04;
+
+                  wd.legFL.rotation.x = THREE.MathUtils.damp(
+                    wd.legFL.rotation.x,
+                    0.35 + Math.sin(lickCycle * 0.5) * 0.08,
+                    16,
+                    dt
+                  );
+                  wd.legFR.rotation.x = THREE.MathUtils.damp(
+                    wd.legFR.rotation.x,
+                    0.35 - Math.sin(lickCycle * 0.5) * 0.08,
+                    16,
+                    dt
+                  );
+                  wd.legBL.rotation.x = THREE.MathUtils.damp(wd.legBL.rotation.x, 0.48, 16, dt);
+                  wd.legBR.rotation.x = THREE.MathUtils.damp(wd.legBR.rotation.x, 0.48, 16, dt);
+                  wd.tailPivot.rotation.z = Math.sin(gameElapsed * 20 + wd.phase) * 0.58;
+
+                  // Reach snout & tongue gently inward (+X/+Y) onto hero's cheek/head on each lick pulse
+                  wd.headPivot.rotation.x = THREE.MathUtils.damp(
+                    wd.headPivot.rotation.x,
+                    0.16 + lickPulse * 0.22,
+                    22,
+                    dt
+                  );
+                  wd.headPivot.rotation.y = THREE.MathUtils.damp(
+                    wd.headPivot.rotation.y,
+                    0.18 + Math.sin(lickCycle * 0.5) * 0.08,
+                    18,
+                    dt
+                  );
+                  wd.headPivot.rotation.z = THREE.MathUtils.damp(
+                    wd.headPivot.rotation.z,
+                    Math.sin(lickCycle * 0.5) * 0.06,
+                    18,
+                    dt
+                  );
+
+                  if (wd.tongueMesh) {
+                    wd.tongueMesh.scale.set(1.12, 0.58, 1.25 + lickPulse * 1.15);
+                    wd.tongueMesh.position.set(0, -0.058 + lickPulse * 0.02, 0.138 + lickPulse * 0.048);
+                    wd.tongueMesh.rotation.x = 0.28 - lickPulse * 0.48;
+                  }
+
+                  if (lickT - heldDogState.lastLickFxAt >= 0.85) {
+                    heldDogState.lastLickFxAt = lickT;
+                    spawnCombatSparks(
+                      heroX + Math.sin(heroYaw) * 0.08 + Math.cos(heroYaw) * 0.09,
+                      heroY + 1.54 * heroScaleNow,
+                      heroZ + Math.cos(heroYaw) * 0.08 - Math.sin(heroYaw) * 0.09,
+                      '#F472B6',
+                      5,
+                      2.6
+                    );
+                  }
+                } else {
+                  const p = Math.min(1, heldDogState.timer / Math.max(0.05, heldDogState.duration));
+                  const ease = p * p * (3 - 2 * p);
+                  const arcY = Math.sin(p * Math.PI) * 0.22;
+                  const curX = THREE.MathUtils.lerp(heldDogState.startX, heldDogState.targetX, ease);
+                  const curZ = THREE.MathUtils.lerp(heldDogState.startZ, heldDogState.targetZ, ease);
+                  const curY = THREE.MathUtils.lerp(heldDogState.startY, heldDogState.targetY, ease) + arcY;
+                  rt.x = curX;
+                  rt.z = curZ;
+                  rt.mesh.position.set(curX, curY, curZ);
+                  rt.mesh.rotation.x = THREE.MathUtils.lerp(-1.24, 0, ease);
+                  rt.mesh.rotation.z = THREE.MathUtils.lerp(-0.08, 0, ease);
+
+                  wd.legFL.rotation.x = THREE.MathUtils.damp(wd.legFL.rotation.x, 0, 16, dt);
+                  wd.legFR.rotation.x = THREE.MathUtils.damp(wd.legFR.rotation.x, 0, 16, dt);
+                  wd.legBL.rotation.x = THREE.MathUtils.damp(wd.legBL.rotation.x, 0, 16, dt);
+                  wd.legBR.rotation.x = THREE.MathUtils.damp(wd.legBR.rotation.x, 0, 16, dt);
+                  wd.tailPivot.rotation.z = Math.sin(gameElapsed * 12 + wd.phase) * 0.44;
+                  wd.headPivot.rotation.x = THREE.MathUtils.damp(wd.headPivot.rotation.x, 0, 16, dt);
+                  wd.headPivot.rotation.y = THREE.MathUtils.damp(wd.headPivot.rotation.y, 0, 16, dt);
+                  wd.headPivot.rotation.z = THREE.MathUtils.damp(wd.headPivot.rotation.z, 0, 16, dt);
+                  if (wd.tongueMesh) {
+                    wd.tongueMesh.scale.set(1.05, 0.55, 1.25);
+                    wd.tongueMesh.position.set(0, -0.064, 0.138);
+                    wd.tongueMesh.rotation.x = 0.28;
+                  }
+
+                  if (p >= 1) {
+                    rt.mesh.rotation.order = 'XYZ';
+                    rt.mesh.rotation.x = 0;
+                    rt.mesh.rotation.z = 0;
+                    rt.dogYaw = rt.mesh.rotation.y;
+                    rt.dogMode = 'idle';
+                    rt.dogTimer = 0.9;
+                    heldDogState = null;
+                  }
+                }
+              } else {
               if (rt.dogTimer === undefined || rt.dogYaw === undefined || rt.dogMode === undefined) {
                 let hash = 2166136261;
                 for (let ci = 0; ci < rt.id.length; ci++) {
@@ -16878,6 +17108,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   10,
                   dt
                 );
+              }
               }
             }
             if (rt.mesh.userData?.freePastureHorse) {
@@ -20407,7 +20638,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   targetRoll = 0.28 * fallEase;
                   targetArmRX = 0.45 * fallEase;
                   targetArmLX = 0.35 * fallEase;
-                  bobY = 0.22 * fallEase;
+                  bobY = 0.1 * fallEase;
                 } else if ((rt.knockdownTimer ?? 0) > 0) {
                   targetPitch = -1.18;
                   targetRoll = 0.24;
@@ -21876,12 +22107,19 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               | 'hugNpc'
               | 'bowDraw'
               | 'mountHorse'
-              | 'ridingHorse';
+              | 'ridingHorse'
+              | 'holdDog'
+              | 'holdingDog';
             label: string;
             detail?: string;
             hint?: string;
           } | null = null;
-          if (mountedHorseRt) {
+          if (heldDogState && heldDogState.phase !== 'dropping') {
+            nextWorldPrompt = {
+              kind: 'holdingDog',
+              label: heldDogState.rt.name,
+            };
+          } else if (mountedHorseRt) {
             nextWorldPrompt = {
               kind: 'ridingHorse',
               label: mountedHorseRt.name,
@@ -22007,6 +22245,11 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               kind: 'hugNpc',
               label: nearestHugNpc.name,
               detail: 'Press E to talk',
+            };
+          } else if (nearestHoldableDog && !nearestChestPrompt && !nearestDoorPrompt && !nearestScatter) {
+            nextWorldPrompt = {
+              kind: 'holdDog',
+              label: nearestHoldableDog.name,
             };
           }
           const worldPromptKey = nextWorldPrompt
@@ -24956,682 +25199,137 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
 
       {/* Top-center Play Chrome (Non-RPG modes; RPG uses RpgGameHudOverlay) */}
       {!showTitle && !isRpgMode && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
-          {resolvedChrome.showTopBar && (
-            <>
-              <div
-                className="relative overflow-hidden px-4 py-1.5 text-xs font-extrabold whitespace-nowrap"
-                style={topBarIdle.style}
-              >
-                {topBarIdle.burnOverlayStyle && (
-                  <span
-                    className="pointer-events-none absolute inset-0"
-                    style={topBarIdle.burnOverlayStyle}
-                  />
-                )}
-                <span className="relative z-10">
-                  {activePlayLevel?.name ?? currentLevel.name}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.currentTarget.blur();
-                  setGamepadSettingsOpen((o) => !o);
-                }}
-                className="relative overflow-hidden px-2.5 h-9 text-xs font-extrabold inline-flex items-center gap-1.5 transition-transform hover:brightness-110 active:scale-95 whitespace-nowrap"
-                style={gamepadSettingsOpen ? topBarBagActive.style : topBarIdle.style}
-                title={
-                  gamepadConnectedName
-                    ? `${gamepadConnectedName} Active — Click to customize Controller Settings & Button Assignments`
-                    : 'Game Controller Settings & Button Assignments'
-                }
-              >
-                {!gamepadSettingsOpen && topBarIdle.burnOverlayStyle && (
-                  <span
-                    className="pointer-events-none absolute inset-0"
-                    style={topBarIdle.burnOverlayStyle}
-                  />
-                )}
-                <Gamepad2
-                  size={14}
-                  className={`relative z-10 ${
-                    gamepadConnectedName ? 'text-emerald-400' : 'opacity-80'
-                  }`}
-                />
-                <span className="relative z-10 hidden sm:inline">
-                  {gamepadConnectedName ?? 'Controller'}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.currentTarget.blur();
-                  setFastTravelState(null);
-                  setWorldMapOpen((o) => !o);
-                }}
-                className="relative overflow-hidden px-3 h-9 text-xs font-extrabold inline-flex items-center gap-1.5 transition-transform hover:brightness-110 active:scale-95 whitespace-nowrap"
-                style={
-                  worldMapOpen || fastTravelState !== null
-                    ? topBarMapActive.style
-                    : topBarIdle.style
-                }
-                title="Open World Map (M)"
-              >
-                {!(worldMapOpen || fastTravelState !== null) && topBarIdle.burnOverlayStyle && (
-                  <span
-                    className="pointer-events-none absolute inset-0"
-                    style={topBarIdle.burnOverlayStyle}
-                  />
-                )}
-                <MapIcon size={14} className="relative z-10" />
-                <span className="relative z-10">Map</span>
-                {resolvedChrome.showKeycapBadges && (
-                  <span
-                    className="relative z-10 px-1.5 py-0.5 rounded text-[10px] font-bold"
-                    style={topBarIdle.keycapStyle}
-                  >
-                    M
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.currentTarget.blur();
-                  setInventoryMode('bag');
-                  setInventoryOpen((o) => !o);
-                }}
-                className="relative overflow-hidden px-3 h-9 text-xs font-extrabold inline-flex items-center gap-1.5 transition-transform hover:brightness-110 active:scale-95 whitespace-nowrap"
-                style={inventoryOpen ? topBarBagActive.style : topBarIdle.style}
-                title={`Open ${inventoryConfig.panelTitle} (${formatKeyCodeLabel(inventoryConfig.toggleKey)})`}
-              >
-                {!inventoryOpen && topBarIdle.burnOverlayStyle && (
-                  <span
-                    className="pointer-events-none absolute inset-0"
-                    style={topBarIdle.burnOverlayStyle}
-                  />
-                )}
-                <Backpack size={14} className="relative z-10" />
-                <span className="relative z-10">Bag</span>
-                <span className="relative z-10 tabular-nums text-[11px] opacity-80">
-                  ({inventoryStacks.reduce((sum, s) => sum + s.qty, 0)})
-                </span>
-                {resolvedChrome.showKeycapBadges && (
-                  <span
-                    className="relative z-10 px-1.5 py-0.5 rounded text-[10px] font-bold"
-                    style={topBarIdle.keycapStyle}
-                  >
-                    {formatKeyCodeLabel(inventoryConfig.toggleKey)}
-                  </span>
-                )}
-              </button>
-              {playerBuildingEnabled && (
-                <>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.currentTarget.blur();
-                      if (playerBuilderRef.current?.isActive()) {
-                        playerBuilderRef.current.toggleNavigateMode();
-                      } else {
-                        openSelectMode();
-                      }
-                    }}
-                    className="relative overflow-hidden px-3 h-9 text-xs font-extrabold inline-flex items-center gap-1.5 transition-transform hover:brightness-110 active:scale-95 whitespace-nowrap"
-                    style={
-                      builderHud.active && builderHud.navigateMode
-                        ? topBarMapActive.style
-                        : topBarIdle.style
-                    }
-                    title="Select a visible wall, roof, or object by clicking it (N)"
-                  >
-                    {!(builderHud.active && builderHud.navigateMode) && topBarIdle.burnOverlayStyle && (
-                      <span
-                        className="pointer-events-none absolute inset-0"
-                        style={topBarIdle.burnOverlayStyle}
-                      />
-                    )}
-                    <Crosshair size={14} className="relative z-10" />
-                    <span className="relative z-10">Select</span>
-                    {resolvedChrome.showKeycapBadges && (
-                      <span
-                        className="relative z-10 px-1.5 py-0.5 rounded text-[10px] font-bold"
-                        style={topBarIdle.keycapStyle}
-                      >
-                        N
-                      </span>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.currentTarget.blur();
-                      toggleBuildMode();
-                    }}
-                    className="relative overflow-hidden px-3 h-9 text-xs font-extrabold inline-flex items-center gap-1.5 transition-transform hover:brightness-110 active:scale-95 whitespace-nowrap"
-                    style={builderHud.active ? topBarMapActive.style : topBarIdle.style}
-                    title="Toggle In-Game Cottage & Village Builder (B)"
-                  >
-                    {!builderHud.active && topBarIdle.burnOverlayStyle && (
-                      <span
-                        className="pointer-events-none absolute inset-0"
-                        style={topBarIdle.burnOverlayStyle}
-                      />
-                    )}
-                    <Hammer size={14} className="relative z-10" />
-                    <span className="relative z-10">Build</span>
-                    {resolvedChrome.showKeycapBadges && (
-                      <span
-                        className="relative z-10 px-1.5 py-0.5 rounded text-[10px] font-bold"
-                        style={topBarIdle.keycapStyle}
-                      >
-                        B
-                      </span>
-                    )}
-                  </button>
-                </>
-              )}
-              {!isDrivingMode && envType !== 'sideScroller' && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.currentTarget.blur();
-                    toggleCharacterPov();
-                  }}
-                  className="relative overflow-hidden px-3 h-9 text-xs font-extrabold inline-flex items-center gap-1.5 transition-transform hover:brightness-110 active:scale-95 whitespace-nowrap"
-                  style={topBarCamStyle.style}
-                  title="Cycle Camera View: Isometric / Front / Close / Face / POV (V)"
-                >
-                  {!camActiveColor && topBarIdle.burnOverlayStyle && (
-                    <span
-                      className="pointer-events-none absolute inset-0"
-                      style={topBarIdle.burnOverlayStyle}
-                    />
-                  )}
-                  <Eye size={14} className="relative z-10" />
-                  <span className="relative z-10">
-                    {resolvedCamMode === 'firstPerson'
-                      ? 'POV'
-                      : resolvedCamMode === 'front'
-                      ? 'Front'
-                      : resolvedCamMode === 'heroFront'
-                      ? 'Face'
-                      : resolvedCamMode === 'close'
-                      ? 'Close'
-                      : resolvedCamMode === 'isometric'
-                      ? 'Isometric'
-                      : 'Chase'}
-                  </span>
-                  {resolvedChrome.showKeycapBadges && (
-                    <span
-                      className="relative z-10 px-1.5 py-0.5 rounded text-[10px] font-bold"
-                      style={topBarIdle.keycapStyle}
-                    >
-                      V
-                    </span>
-                  )}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setPaused((p) => !p)}
-                className="relative overflow-hidden w-9 h-9 flex items-center justify-center transition-transform hover:brightness-110 active:scale-95"
-                style={topBarIdle.style}
-                title="Pause"
-              >
-                {topBarIdle.burnOverlayStyle && (
-                  <span
-                    className="pointer-events-none absolute inset-0"
-                    style={topBarIdle.burnOverlayStyle}
-                  />
-                )}
-                <Pause size={15} className="relative z-10" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !muted;
-                  setMuted(next);
-                  AudioEngine.setMuted(next);
-                }}
-                className="relative overflow-hidden w-9 h-9 flex items-center justify-center transition-transform hover:brightness-110 active:scale-95"
-                style={topBarIdle.style}
-                title="Toggle sound"
-              >
-                {topBarIdle.burnOverlayStyle && (
-                  <span
-                    className="pointer-events-none absolute inset-0"
-                    style={topBarIdle.burnOverlayStyle}
-                  />
-                )}
-                <span className="relative z-10">
-                  {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-                </span>
-              </button>
-              {builderHud.active && (
-                <button
-                  type="button"
-                  onClick={() => playerBuilderRef.current?.undo()}
-                  disabled={!builderHud.canUndo}
-                  className={`relative overflow-hidden px-2.5 h-9 text-xs font-bold inline-flex items-center gap-1.5 transition-transform active:scale-95 whitespace-nowrap ${
-                    builderHud.canUndo
-                      ? 'hover:brightness-110'
-                      : 'opacity-45 cursor-not-allowed'
-                  }`}
-                  style={topBarIdle.style}
-                  title="Undo last build, paint, or ivy/moss stroke (Ctrl+Z)"
-                >
-                  {topBarIdle.burnOverlayStyle && (
-                    <span
-                      className="pointer-events-none absolute inset-0"
-                      style={topBarIdle.burnOverlayStyle}
-                    />
-                  )}
-                  <Undo2 size={14} className="relative z-10" />
-                  <span className="relative z-10">Undo</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  if (!confirmTopRestart) {
-                    setConfirmTopRestart(true);
-                    return;
-                  }
-                  setConfirmTopRestart(false);
-                  handleRestart();
-                }}
-                className={`relative overflow-hidden px-2.5 h-9 text-xs font-bold inline-flex items-center gap-1.5 transition-transform hover:brightness-110 active:scale-95 whitespace-nowrap ${
-                  confirmTopRestart ? 'ring-2 ring-rose-400 text-rose-100' : ''
-                }`}
-                style={
-                  confirmTopRestart
-                    ? { ...topBarIdle.style, backgroundColor: 'rgba(190, 18, 60, 0.92)' }
-                    : topBarIdle.style
-                }
-                title={
-                  confirmTopRestart
-                    ? 'Click again to restart the entire level from the beginning'
-                    : 'Restart entire level from the beginning (does not undo single build strokes)'
-                }
-              >
-                {topBarIdle.burnOverlayStyle && !confirmTopRestart && (
-                  <span
-                    className="pointer-events-none absolute inset-0"
-                    style={topBarIdle.burnOverlayStyle}
-                  />
-                )}
-                <RotateCcw size={14} className="relative z-10" />
-                <span className="relative z-10">
-                  {confirmTopRestart ? 'Confirm Restart?' : 'Restart'}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const nextMode =
-                    chatSettings.displayMode === 'bubbles' ? 'bottomPanel' : 'bubbles';
-                  store.updateProject('toggle chat display mode', (p) => ({
-                    ...p,
-                    chatSettings: {
-                      ...resolveChatDisplaySettings(p.chatSettings),
-                      displayMode: nextMode,
-                    },
-                  }));
-                  showToastGlobal(
-                    nextMode === 'bubbles'
-                      ? 'Switched to 3D Chat Bubbles'
-                      : 'Switched to Bottom Chat Panel'
-                  );
-                }}
-                className="relative overflow-hidden px-2.5 h-9 text-xs font-bold inline-flex items-center gap-1.5 transition-transform hover:brightness-110 active:scale-95 whitespace-nowrap"
-                style={topBarIdle.style}
-                title="Switch between 3D Chat Bubbles and Bottom Chat Panel"
-              >
-                {topBarIdle.burnOverlayStyle && (
-                  <span
-                    className="pointer-events-none absolute inset-0"
-                    style={topBarIdle.burnOverlayStyle}
-                  />
-                )}
-                {chatSettings.displayMode === 'bubbles' ? (
-                  <>
-                    <MessageCircle size={14} className="relative z-10" />
-                    <span className="relative z-10 hidden sm:inline">Bubbles</span>
-                  </>
-                ) : (
-                  <>
-                    <PanelBottom size={14} className="relative z-10" />
-                    <span className="relative z-10 hidden sm:inline">Bottom Panel</span>
-                  </>
-                )}
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              AudioEngine.stopMusic();
-              store.setPlayFromPoint(null);
-              store.setIsPlaying(false);
-            }}
-            className="px-3.5 py-2 rounded-xl bg-[#171A23] text-white border border-white/15 text-xs font-extrabold hover:bg-[#1F2430] whitespace-nowrap"
-          >
-            Back to Editor
-          </button>
-        </div>
+        <PlayTopBarChrome
+          levelName={activePlayLevel?.name ?? currentLevel.name}
+          resolvedChrome={resolvedChrome}
+          topBarIdle={topBarIdle}
+          topBarMapActive={topBarMapActive}
+          topBarBagActive={topBarBagActive}
+          topBarCamStyle={topBarCamStyle}
+          camActiveColor={camActiveColor}
+          gamepadSettingsOpen={gamepadSettingsOpen}
+          gamepadConnectedName={gamepadConnectedName}
+          worldMapOpen={worldMapOpen}
+          fastTravelActive={fastTravelState !== null}
+          inventoryOpen={inventoryOpen}
+          inventoryPanelTitle={inventoryConfig.panelTitle}
+          inventoryToggleKeyLabel={formatKeyCodeLabel(inventoryConfig.toggleKey)}
+          totalInventoryCount={inventoryStacks.reduce((sum, s) => sum + s.qty, 0)}
+          playerBuildingEnabled={playerBuildingEnabled}
+          builderActive={builderHud.active}
+          builderNavigateMode={builderHud.navigateMode}
+          builderCanUndo={builderHud.canUndo}
+          isDrivingMode={isDrivingMode}
+          envType={envType}
+          resolvedCamMode={resolvedCamMode}
+          muted={muted}
+          confirmTopRestart={confirmTopRestart}
+          chatDisplayMode={chatSettings.displayMode}
+          onToggleGamepadSettings={() => setGamepadSettingsOpen((o) => !o)}
+          onToggleWorldMap={() => {
+            setFastTravelState(null);
+            setWorldMapOpen((o) => !o);
+          }}
+          onToggleInventory={() => {
+            setInventoryMode('bag');
+            setInventoryOpen((o) => !o);
+          }}
+          onToggleSelectMode={() => {
+            if (playerBuilderRef.current?.isActive()) {
+              playerBuilderRef.current.toggleNavigateMode();
+            } else {
+              openSelectMode();
+            }
+          }}
+          onToggleBuildMode={toggleBuildMode}
+          onCycleCamera={toggleCharacterPov}
+          onTogglePause={() => setPaused((p) => !p)}
+          onToggleMute={() => {
+            const next = !muted;
+            setMuted(next);
+            AudioEngine.setMuted(next);
+          }}
+          onBuildUndo={() => playerBuilderRef.current?.undo()}
+          onConfirmOrRestart={() => {
+            if (!confirmTopRestart) {
+              setConfirmTopRestart(true);
+              return;
+            }
+            setConfirmTopRestart(false);
+            handleRestart();
+          }}
+          onToggleChatDisplayMode={() => {
+            const nextMode =
+              chatSettings.displayMode === 'bubbles' ? 'bottomPanel' : 'bubbles';
+            store.updateProject('toggle chat display mode', (p) => ({
+              ...p,
+              chatSettings: {
+                ...resolveChatDisplaySettings(p.chatSettings),
+                displayMode: nextMode,
+              },
+            }));
+            showToastGlobal(
+              nextMode === 'bubbles'
+                ? 'Switched to 3D Chat Bubbles'
+                : 'Switched to Bottom Chat Panel'
+            );
+          }}
+          onBackToEditor={() => {
+            AudioEngine.stopMusic();
+            store.setPlayFromPoint(null);
+            store.setIsPlaying(false);
+          }}
+        />
       )}
 
-      {/* Top-right 24-Hour Clock & Seasons + Framerate Viewer (portaled at z-[60] above PersistentMinimapHUD z-[55]) */}
-      {!showTitle &&
-        !store.playModalOpen &&
-        createPortal(
-          <div className="fixed top-4 right-4 z-[60] flex flex-col items-end gap-1.5 select-none">
-          <div className="flex items-center gap-1.5">
-            {envType !== 'dungeon' && (
-              <button
-                type="button"
-                onClick={() => setSeasonClockPopoverOpen((v) => !v)}
-                className="px-2.5 py-1.5 rounded-xl bg-black/80 hover:bg-black/95 text-white text-[11px] font-bold border border-white/15 inline-flex items-center gap-1.5 tabular-nums shadow-lg"
-                title="24-Hour Clock & Season Controls"
-              >
-                {seasonHud.season === 'winter' ? (
-                  <Snowflake size={13} className="text-sky-300" />
-                ) : seasonHud.season === 'spring' ? (
-                  <Sparkles size={13} className="text-emerald-300" />
-                ) : seasonHud.season === 'summer' ? (
-                  <Sun size={13} className="text-amber-300" />
-                ) : (
-                  <Trees size={13} className="text-orange-300" />
-                )}
-                <span className="capitalize">{seasonHud.season}</span>
-                <span className="text-white/30">·</span>
-                {seasonHud.hour >= 6 && seasonHud.hour < 18.25 ? (
-                  <Sun size={12} className="text-amber-300" />
-                ) : (
-                  <Moon size={12} className="text-indigo-200" />
-                )}
-                <span ref={compactClockTextRef} className="font-mono">
-                  {(() => {
-                    const m = Math.floor(((seasonHud.hour % 24) + 24) % 24 * 60);
-                    const hh = Math.floor(m / 60).toString().padStart(2, '0');
-                    const mm = (m % 60).toString().padStart(2, '0');
-                    return `${hh}:${mm}`;
-                  })()}
-                </span>
-                {seasonHud.autoCycleSeasons && (
-                  <span ref={compactSeasonSecRef} className="text-[10px] text-white/55 font-mono">
-                    {seasonHud.seasonSecLeft < 60
-                      ? `${seasonHud.seasonSecLeft}s`
-                      : `${Math.floor(seasonHud.seasonSecLeft / 60)}m${
-                          seasonHud.seasonSecLeft % 60 > 0 ? `${seasonHud.seasonSecLeft % 60}s` : ''
-                        }`}
-                  </span>
-                )}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() =>
-                setShowPerfHud((v) => {
-                  if (!v) setPerfStats({ ...latestPerfSnapshotRef.current });
-                  return !v;
-                })
-              }
-              className="px-2.5 py-1.5 rounded-xl bg-black/75 hover:bg-black/90 text-white text-[11px] font-mono font-bold border border-white/15 inline-flex items-center gap-1.5 tabular-nums shadow-lg"
-              title="Open Play Stats & Hitch Test Profiler (subsystem timings, pause log, live isolation toggles)"
-            >
-              <span
-                ref={compactFpsDotRef}
-                className={`w-2 h-2 rounded-full ${
-                  perfStats.fps >= 50
-                    ? 'bg-emerald-400'
-                    : perfStats.fps >= 30
-                    ? 'bg-amber-300'
-                    : 'bg-rose-400'
-                }`}
-              />
-              <span ref={compactFpsTextRef}>{perfStats.fps > 0 ? `${perfStats.fps} FPS` : '-- FPS'}</span>
-              <span ref={compactMsTextRef} className="text-white/55 text-[10px] font-sans">
-                {showPerfHud ? '▲' : `${perfStats.frameMs.toFixed(0)}ms`}
-              </span>
-              <span
-                ref={compactHitchBadgeRef}
-                style={{ display: 'none' }}
-                className="px-1 rounded bg-rose-500/85 text-white text-[9px] font-mono leading-tight"
-                title="Captured pauses >= threshold"
-              />
-            </button>
-          </div>
-          {seasonClockPopoverOpen && envType !== 'dungeon' && (
-            <div className="w-72 rounded-2xl bg-[#11141D] border border-white/15 shadow-2xl p-3.5 text-white space-y-3 text-xs">
-              <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                <span className="font-extrabold inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-slate-200">
-                  <Clock size={12} className="text-amber-300" />
-                  24h Clock &amp; Seasons
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSeasonClockPopoverOpen(false)}
-                  className="text-white/55 hover:text-white"
-                  aria-label="Close clock and season popover"
-                >
-                  <X size={13} />
-                </button>
-              </div>
-
-              {/* 24-Hour Time Scrubber & Play/Pause */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-slate-300">Time of Day</span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono font-bold text-amber-300 tabular-nums">
-                      {(() => {
-                        const m = Math.floor(((seasonHud.hour % 24) + 24) % 24 * 60);
-                        const hh = Math.floor(m / 60).toString().padStart(2, '0');
-                        const mm = (m % 60).toString().padStart(2, '0');
-                        return `${hh}:${mm}`;
-                      })()}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = !liveEnvControlRef.current.autoCycleTime;
-                        liveEnvControlRef.current.autoCycleTime = next;
-                        setSeasonHud((s) => ({ ...s, autoCycleTime: next }));
-                      }}
-                      className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] font-bold inline-flex items-center gap-1"
-                    >
-                      {seasonHud.autoCycleTime ? <Pause size={10} /> : <Play size={10} />}
-                      {seasonHud.autoCycleTime ? 'Pause' : 'Run'}
-                    </button>
-                  </div>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={23.75}
-                  step={0.25}
-                  value={seasonHud.hour}
-                  onChange={(e) => {
-                    const h = Number(e.target.value);
-                    liveEnvControlRef.current.setHourRequested = h;
-                    liveEnvControlRef.current.hour = h;
-                    setSeasonHud((s) => ({ ...s, hour: h }));
-                  }}
-                  className="w-full accent-amber-400"
-                />
-                <div className="grid grid-cols-4 gap-1">
-                  {[
-                    { label: 'Dawn', h: 6.2 },
-                    { label: 'Noon', h: 12.0 },
-                    { label: 'Sunset', h: 17.85 },
-                    { label: 'Night', h: 23.0 },
-                  ].map((p) => (
-                    <button
-                      key={p.label}
-                      type="button"
-                      onClick={() => {
-                        liveEnvControlRef.current.setHourRequested = p.h;
-                        liveEnvControlRef.current.hour = p.h;
-                        setSeasonHud((s) => ({ ...s, hour: p.h }));
-                      }}
-                      className="py-1 rounded-lg bg-white/[0.07] hover:bg-white/[0.15] text-[10px] font-bold text-slate-200"
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="text-[10px] text-slate-400">Clock Speed</span>
-                  <input
-                    type="range"
-                    min={0.02}
-                    max={1.2}
-                    step={0.02}
-                    value={seasonHud.dayCycleSpeed}
-                    onChange={(e) => {
-                      const v = Number(e.target.value);
-                      liveEnvControlRef.current.dayCycleSpeed = v;
-                      setSeasonHud((s) => ({ ...s, dayCycleSpeed: v }));
-                    }}
-                    className="w-32 accent-[#6D4AFF]"
-                  />
-                  <span className="font-mono text-[10px] text-slate-300 tabular-nums w-12 text-right">
-                    {seasonHud.dayCycleSpeed.toFixed(2)}h/s
-                  </span>
-                </div>
-              </div>
-
-              {/* Programmable Season Selection & Duration */}
-              <div className="space-y-1.5 pt-2 border-t border-white/10">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-slate-300">Active Season</span>
-                  <label className="inline-flex items-center gap-1.5 text-[10px] text-slate-300 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={seasonHud.autoCycleSeasons}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        liveEnvControlRef.current.autoCycleSeasons = checked;
-                        liveEnvControlRef.current.seasonElapsed = 0;
-                        setSeasonHud((s) => ({ ...s, autoCycleSeasons: checked }));
-                      }}
-                      className="accent-[#6D4AFF] w-3.5 h-3.5"
-                    />
-                    Auto Cycle
-                  </label>
-                </div>
-                <div className="grid grid-cols-4 gap-1">
-                  {(['winter', 'spring', 'summer', 'fall'] as SeasonId[]).map((sid) => {
-                    const active = seasonHud.season === sid;
-                    return (
-                      <button
-                        key={sid}
-                        type="button"
-                        onClick={() => {
-                          liveEnvControlRef.current.season = sid;
-                          liveEnvControlRef.current.seasonElapsed = 0;
-                          setSeasonHud((s) => ({
-                            ...s,
-                            season: sid,
-                            seasonSecLeft: Math.round(s.seasonDurationSec),
-                          }));
-                        }}
-                        className={`py-1.5 rounded-lg text-[10px] font-bold capitalize border transition-colors ${
-                          active
-                            ? 'bg-[#6D4AFF] text-white border-[#6D4AFF]'
-                            : 'bg-white/[0.06] text-slate-300 border-white/10 hover:bg-white/[0.12]'
-                        }`}
-                      >
-                        {sid}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="text-[10px] text-slate-400">Length</span>
-                  <input
-                    type="range"
-                    min={15}
-                    max={1800}
-                    step={15}
-                    value={seasonHud.seasonDurationSec}
-                    onChange={(e) => {
-                      const v = Number(e.target.value);
-                      liveEnvControlRef.current.seasonDurationSec = v;
-                      setSeasonHud((s) => ({
-                        ...s,
-                        seasonDurationSec: v,
-                        seasonSecLeft: Math.max(0, Math.ceil(v - liveEnvControlRef.current.seasonElapsed)),
-                      }));
-                      store.updateLevel(
-                        'adjust season duration',
-                        (lvl) => ({ ...lvl, seasonDurationSec: v }),
-                        false
-                      );
-                    }}
-                    className="w-32 accent-[#6D4AFF]"
-                  />
-                  <span className="font-mono text-[10px] text-slate-300 tabular-nums w-14 text-right">
-                    {(() => {
-                      const s = Math.round(seasonHud.seasonDurationSec);
-                      if (s < 60) return `${s}s`;
-                      const m = Math.floor(s / 60);
-                      const rem = s % 60;
-                      return rem > 0 ? `${m}m ${rem}s` : `${m}m`;
-                    })()}
-                  </span>
-                </div>
-                {(seasonHud.season === 'fall' || activePlayLevel?.weather === 'leaves') && (
-                  <div className="flex items-center justify-between gap-2 pt-0.5">
-                    <span className="text-[10px] text-amber-300/90 font-semibold">Falling Leaves</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.02}
-                      value={seasonHud.fallLeafAmount}
-                      onChange={(e) => {
-                        const v = Number(e.target.value);
-                        liveEnvControlRef.current.fallLeafAmount = v;
-                        setSeasonHud((s) => ({ ...s, fallLeafAmount: v }));
-                        store.updateLevel(
-                          'adjust falling leaves amount',
-                          (lvl) => ({ ...lvl, fallLeafAmount: v }),
-                          false
-                        );
-                      }}
-                      className="w-28 accent-amber-400"
-                    />
-                    <span className="font-mono text-[10px] text-amber-200 tabular-nums w-12 text-right">
-                      {seasonHud.fallLeafAmount <= 0.01
-                        ? 'None'
-                        : seasonHud.fallLeafAmount >= 0.92
-                        ? 'Lots'
-                        : `${Math.round(seasonHud.fallLeafAmount * 100)}%`}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-          {showPerfHud && hitchProfilerRef.current && (
-            <PlayHitchDebugPanel
-              profiler={hitchProfilerRef.current}
-              perfStatsRef={latestPerfSnapshotRef}
-              sceneRef={activeSceneRef}
-              diagTogglesRef={diagTogglesRef}
-              reactRenderCountRef={playViewRenderCountRef}
-              onCaptureScreenshot={() => {
-                pendingScreenshotRef.current = true;
-              }}
-            />
-          )}
-          </div>,
-          document.body
-        )}
+      {/* Top-right 24-Hour Clock & Seasons + Framerate Viewer */}
+      {!showTitle && !store.playModalOpen && (
+        <PlayClockAndPerfHud
+          envType={envType}
+          levelWeather={activePlayLevel?.weather}
+          seasonHud={seasonHud}
+          setSeasonHud={setSeasonHud}
+          liveEnvControlRef={liveEnvControlRef}
+          seasonClockPopoverOpen={seasonClockPopoverOpen}
+          setSeasonClockPopoverOpen={setSeasonClockPopoverOpen}
+          compactClockTextRef={compactClockTextRef}
+          compactSeasonSecRef={compactSeasonSecRef}
+          showPerfHud={showPerfHud}
+          onTogglePerfHud={() =>
+            setShowPerfHud((v) => {
+              if (!v) setPerfStats({ ...latestPerfSnapshotRef.current });
+              return !v;
+            })
+          }
+          perfStats={perfStats}
+          compactFpsDotRef={compactFpsDotRef}
+          compactFpsTextRef={compactFpsTextRef}
+          compactMsTextRef={compactMsTextRef}
+          compactHitchBadgeRef={compactHitchBadgeRef}
+          hitchProfiler={hitchProfilerRef.current}
+          latestPerfSnapshotRef={latestPerfSnapshotRef}
+          activeSceneRef={activeSceneRef}
+          diagTogglesRef={diagTogglesRef}
+          playViewRenderCountRef={playViewRenderCountRef}
+          onCaptureScreenshot={() => {
+            pendingScreenshotRef.current = true;
+          }}
+          onPersistSeasonDuration={(v) =>
+            store.updateLevel(
+              'adjust season duration',
+              (lvl) => ({ ...lvl, seasonDurationSec: v }),
+              false
+            )
+          }
+          onPersistFallLeafAmount={(v) =>
+            store.updateLevel(
+              'adjust falling leaves amount',
+              (lvl) => ({ ...lvl, fallLeafAmount: v }),
+              false
+            )
+          }
+        />
+      )}
 
       {/* Roguelike Run HUD Strip (Floor, Boss Countdown, Foes / Portal, Active Relics) */}
       {controlsActive && isRoguelike && (() => {
@@ -25786,269 +25484,11 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
 
       {/* Driving HUD Deck: Speedometer, Boost, Checkpoints & Live Vehicle/Physics/Driver Switcher */}
       {controlsActive && isDrivingMode && !activeBottomSpeech && (
-        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 w-[94vw] max-w-3xl">
-          <div className="w-full rounded-2xl bg-[#11141D]/90 border border-white/15 px-3.5 py-2.5 text-white shadow-2xl flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <Gauge size={18} className="text-[#38BDF8]" />
-                <div>
-                  <div className="text-lg font-black leading-none tabular-nums">
-                    {driveHud.speedKmh}{' '}
-                    <span className="text-[10px] font-bold text-white/60">KM/H</span>
-                  </div>
-                  <div className="text-[10px] font-semibold text-white/60">
-                    {driveHud.airborne
-                      ? 'Airborne!'
-                      : driveHud.drifting
-                      ? 'Drifting'
-                      : 'Grip'}
-                  </div>
-                </div>
-              </div>
-
-              <div className="w-24 space-y-1">
-                <div className="flex justify-between text-[10px] font-bold text-white/75">
-                  <span>Boost</span>
-                  <span className="tabular-nums">{driveHud.boost}%</span>
-                </div>
-                <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
-                  <div
-                    className="h-full bg-[#38BDF8] transition-all duration-75"
-                    style={{ width: `${driveHud.boost}%` }}
-                  />
-                </div>
-              </div>
-
-              {driveHud.checkpointsTotal > 0 && (
-                <div className="text-xs font-extrabold tabular-nums text-[#4ADE80]">
-                  {driveHud.checkpointsHit}/{driveHud.checkpointsTotal}{' '}
-                  <span className="text-[10px] font-semibold text-white/65">Arches</span>
-                </div>
-              )}
-
-              {driveHud.flightSeconds > 0 && (
-                <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#38BDF8]/25 border border-[#38BDF8]/60 text-xs font-black tabular-nums text-[#38BDF8] animate-pulse shadow-[0_0_12px_rgba(56,189,248,0.35)]">
-                  <span>🪽 Flight Mode</span>
-                  <span>{driveHud.flightSeconds}s</span>
-                </div>
-              )}
-
-              {driveHud.flightSeconds === 0 && driveHud.hasWings && (
-                <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/20 border border-purple-400/40 text-[11px] font-bold text-purple-300">
-                  <span>🪽 Wings Equipped</span>
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div
-                className="flex items-center gap-0.5 p-0.5 rounded-lg bg-[#1B2030] border border-white/15"
-                title="Select driving camera view (C)"
-              >
-                <Camera size={12} className="text-[#38BDF8] mx-1.5 shrink-0" />
-                {DRIVING_CAMERA_VIEWS.map((view) => {
-                  const activeView: DrivingCameraView = drivingCfg.cameraView ?? 'closeChase';
-                  const isActive = activeView === view.id;
-                  return (
-                    <button
-                      key={view.id}
-                      type="button"
-                      onClick={(e) => {
-                        setDrivingCfg((prev) => ({ ...prev, cameraView: view.id }));
-                        e.currentTarget.blur();
-                      }}
-                      title={view.blurb}
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors whitespace-nowrap ${
-                        isActive
-                          ? 'bg-[#0EA5E9] text-white'
-                          : 'text-white/70 hover:text-white hover:bg-white/10'
-                      }`}
-                    >
-                      {view.shortLabel}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <label className="flex items-center gap-1 text-[10px] font-bold text-white/65">
-                <Car size={12} className="text-[#38BDF8]" />
-                <select
-                  value={drivingCfg.carId}
-                  onChange={(e) => {
-                    const next = e.target.value as CarPresetId;
-                    setDrivingCfg((prev) => ({ ...prev, carId: next }));
-                    e.currentTarget.blur();
-                  }}
-                  className="px-2 py-1 rounded-lg bg-[#1B2030] border border-white/15 text-[11px] font-bold text-white focus:outline-none"
-                >
-                  {CAR_PRESETS.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <select
-                value={drivingCfg.physicsId}
-                onChange={(e) => {
-                  const next = e.target.value as DrivingPhysicsId;
-                  setDrivingCfg((prev) => ({ ...prev, physicsId: next }));
-                  e.currentTarget.blur();
-                }}
-                className="px-2 py-1 rounded-lg bg-[#1B2030] border border-white/15 text-[11px] font-bold text-white focus:outline-none"
-                title="Driving Physics"
-              >
-                {DRIVING_PHYSICS_PRESETS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={drivingCfg.driverId}
-                onChange={(e) => {
-                  const next = e.target.value as DriverTypeId;
-                  setDrivingCfg((prev) => ({ ...prev, driverId: next }));
-                  e.currentTarget.blur();
-                }}
-                className="px-2 py-1 rounded-lg bg-[#1B2030] border border-white/15 text-[11px] font-bold text-white focus:outline-none"
-                title="Driver Type"
-              >
-                {DRIVER_TYPES.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="pointer-events-none text-[10px] font-semibold text-white/80 bg-black/55 px-3 py-1 rounded-lg whitespace-nowrap">
-            W/S Accelerate &amp; Reverse · A/D Steer · Space Handbrake / Hold in Air to Glide · Shift Boost · C Camera View · R Reset to road
-          </div>
-        </div>
-      )}
-
-      {/* Active Fishing Prompt Callout */}
-      {controlsActive && fishingBanner !== 'none' && (
-        <div
-          className={`fixed ${
-            isRpgMode ? 'bottom-28' : unlockedPowers.length > 0 ? 'bottom-32' : 'bottom-24'
-          } left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl border text-xs font-extrabold shadow-xl z-30 flex items-center gap-2 ${
-            fishingBanner === 'bite'
-              ? 'bg-[#0EA5E9] border-white/40 text-white animate-bounce'
-              : 'bg-black/75 border-white/15 text-white/90'
-          }`}
-        >
-          <Fish size={15} />
-          <span>
-            {fishingBanner === 'bite'
-              ? 'Fish on the line! Press F or Hit to pull it in!'
-              : 'Line cast — waiting for a bite… (Move to cancel)'}
-          </span>
-        </div>
-      )}
-
-      {/* Crafting Bench Interaction Prompt */}
-      {controlsActive && nearCraftingBench && !harvestPrompt && (
-        <div
-          className={`fixed ${
-            isRpgMode ? 'bottom-28' : unlockedPowers.length > 0 ? 'bottom-32' : 'bottom-24'
-          } left-1/2 -translate-x-1/2 px-4 py-2 text-xs font-extrabold z-30 flex items-center gap-2 whitespace-nowrap overflow-hidden`}
-          style={promptBuilt.style}
-        >
-          {promptBuilt.burnOverlayStyle && (
-            <span
-              className="pointer-events-none absolute inset-0"
-              style={promptBuilt.burnOverlayStyle}
-            />
-          )}
-          <Anvil size={14} className="relative z-10" style={{ color: promptBuilt.accentHex }} />
-          <span className="relative z-10">
-            Press{' '}
-            {resolvedChrome.showKeycapBadges ? (
-              <span
-                className="px-1.5 py-0.5 mx-0.5 rounded font-mono text-[11px] font-black"
-                style={promptBuilt.keycapStyle}
-              >
-                E
-              </span>
-            ) : (
-              <span className="font-black mx-0.5">E</span>
-            )}{' '}
-            to use{' '}
-            <span style={{ color: promptBuilt.accentHex }}>Crafting Bench</span>
-          </span>
-        </div>
-      )}
-
-      {/* Grappling Hook Targeting Crosshair (active while holding Use with Grappling Hook loaded) */}
-      {controlsActive && grappleHud.active && !builderHud.active && (
-        <div className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center">
-          <div className="relative flex flex-col items-center">
-            <svg
-              width={grappleHud.locked ? 68 : 78}
-              height={grappleHud.locked ? 68 : 78}
-              viewBox="0 0 80 80"
-              className="transition-all duration-150 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]"
-            >
-              {/* Outer aiming ring */}
-              <circle
-                cx="40"
-                cy="40"
-                r={grappleHud.locked ? 22 : 26}
-                fill="none"
-                stroke={grappleHud.colorHex}
-                strokeWidth={grappleHud.locked ? 2.2 : 1.5}
-                strokeDasharray={grappleHud.locked ? 'none' : '8 6'}
-                opacity={grappleHud.locked ? 0.95 : 0.72}
-              />
-              {/* Four corner grapple brackets */}
-              <path
-                d="M15 26 L15 15 L26 15 M54 15 L65 15 L65 26 M65 54 L65 65 L54 65 M26 65 L15 65 L15 54"
-                fill="none"
-                stroke={grappleHud.colorHex}
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              {/* Center aim diamond */}
-              <polygon
-                points="40,35 45,40 40,45 35,40"
-                fill={grappleHud.locked ? grappleHud.colorHex : '#FFFFFF'}
-                stroke="#0F172A"
-                strokeWidth="1.2"
-              />
-              {/* Subtle horizontal & vertical ticks */}
-              <path
-                d="M40 8 L40 16 M40 64 L40 72 M8 40 L16 40 M64 40 L72 40"
-                stroke={grappleHud.colorHex}
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                opacity="0.88"
-              />
-            </svg>
-
-            <div className="mt-2 flex flex-col items-center gap-0.5">
-              <div
-                className="px-2.5 py-1 rounded-lg bg-[#0B101B]/88 border text-[11px] font-extrabold tracking-wide shadow-md whitespace-nowrap"
-                style={{
-                  borderColor: `${grappleHud.colorHex}80`,
-                  color: grappleHud.locked ? grappleHud.colorHex : '#E2E8F0',
-                }}
-              >
-                {grappleHud.locked
-                  ? `${grappleHud.label} · ${grappleHud.distanceMeters}m`
-                  : grappleHud.label}
-              </div>
-              <div className="text-[10px] font-bold text-white/80 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
-                Move screen to aim · Release Use to fire
-              </div>
-            </div>
-          </div>
-        </div>
+        <PlayDrivingHudDeck
+          driveHud={driveHud}
+          drivingCfg={drivingCfg}
+          setDrivingCfg={setDrivingCfg}
+        />
       )}
 
       {/* World Interaction Prompts */}
@@ -26069,147 +25509,59 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
         showKeycaps={resolvedChrome.showKeycapBadges}
       />
 
-      {/* Quick Misfit Powers + Held-Tool Bar + Subtle Control Hint (Non-RPG modes) */}
-      {controlsActive && !activeBottomSpeech && !isDrivingMode && !isRpgMode && !builderHud.active && worldBuilderPhase !== 'active' && (
-        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 z-20">
-          {unlockedPowers.length > 0 && (
-            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#11141D]/88 border border-white/15 shadow-lg">
-              {unlockedPowers.map((abId) => {
-                const meta = MisfitAbilityById[abId];
-                const isSelected = activePower === abId;
-                const isCooling = coolingPowerId === abId;
-                return (
-                  <button
-                    key={abId}
-                    type="button"
-                    onClick={(e) => {
-                      e.currentTarget.blur();
-                      if (vultureLookoutActive) {
-                        inputRef.current.vultureExitQueued = true;
-                        return;
-                      }
-                      if (activePowerRef.current !== abId) {
-                        activePowerRef.current = abId;
-                        setActivePower(abId);
-                        showToastGlobal(`${meta.title}: ${meta.strengthLabel}`);
-                      } else {
-                        inputRef.current.misfitPowerQueued = true;
-                      }
-                    }}
-                    title={`${meta.title} (${meta.flawLabel} -> ${meta.strengthLabel}) · Press Q to use, X to cycle`}
-                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                      isSelected
-                        ? 'text-[#0F1117]'
-                        : 'bg-white/6 text-white/80 hover:bg-white/14'
-                    } ${isCooling ? 'opacity-55' : ''}`}
-                    style={isSelected ? { backgroundColor: meta.colorHex } : undefined}
-                  >
-                    <MakerIcon
-                      symbol={meta.symbol}
-                      size={13}
-                      color={isSelected ? '#0F1117' : meta.colorHex}
-                    />
-                    <span>{meta.title}</span>
-                    {isSelected && (
-                      <span className="px-1 py-0.2 rounded bg-black/20 text-[9px] font-black">
-                        {vultureLookoutActive ? 'Land' : 'Q'}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-              {unlockedPowers.length > 1 && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.currentTarget.blur();
-                    const idx = activePower ? unlockedPowers.indexOf(activePower) : -1;
-                    const next = unlockedPowers[(idx + 1) % unlockedPowers.length];
-                    activePowerRef.current = next;
-                    setActivePower(next);
-                    AudioEngine.playSound('step');
-                    showToastGlobal(`${MisfitAbilityById[next].title}: ${MisfitAbilityById[next].strengthLabel}`);
-                  }}
-                  className="px-2 py-1.5 rounded-lg bg-white/8 hover:bg-white/15 text-[10px] font-bold text-white/75 whitespace-nowrap"
-                  title="Switch Misfit Power (X)"
-                >
-                  X
-                </button>
-              )}
-            </div>
-          )}
-
-          {quickHotbarTools.length > 0 && (
-            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#11141D]/85 border border-white/15">
-              {quickHotbarTools.map(({ def }, idx) => {
-                const isHeld = equipment.heldItemId === def.id;
-                return (
-                  <button
-                    key={def.id}
-                    type="button"
-                    onClick={() => handleHoldItem(def.id)}
-                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors ${
-                      isHeld
-                        ? 'bg-[#7C5CFF] text-white'
-                        : 'bg-white/6 text-white/80 hover:bg-white/14'
-                    }`}
-                    title={`${def.name} (Press ${idx + 3})`}
-                  >
-                    <InventoryItemIcon
-                      icon={def.icon}
-                      size={13}
-                      color={isHeld ? '#FFFFFF' : def.colorHex}
-                    />
-                    <span className="max-w-[96px] truncate">{def.name}</span>
-                    <span className="text-[9px] opacity-65">{idx + 3}</span>
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => {
-                  setInventoryMode('bag');
-                  setInventoryOpen(true);
-                }}
-                className="px-2.5 py-1.5 rounded-lg bg-[#20B46A]/20 hover:bg-[#20B46A]/35 text-[#4ADE80] text-[11px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap"
-                title={`Open ${inventoryConfig.panelTitle} (${formatKeyCodeLabel(inventoryConfig.toggleKey)})`}
-              >
-                <Backpack size={13} />
-                <span>{formatKeyCodeLabel(inventoryConfig.toggleKey)}</span>
-              </button>
-            </div>
-          )}
-
-          {resolvedChrome.showControlHints && (
-            <div
-              className="pointer-events-none relative overflow-hidden text-[10px] font-semibold px-3 py-1 whitespace-nowrap"
-              style={hintStripBuilt.style}
-            >
-              {hintStripBuilt.burnOverlayStyle && (
-                <span
-                  className="pointer-events-none absolute inset-0"
-                  style={hintStripBuilt.burnOverlayStyle}
-                />
-              )}
-              <span className="relative z-10">
-                {vultureLookoutActive
-                  ? 'High Sight Aerial Lookout · Press Q or Space to return to trail'
-                  : resolvedCamMode === 'sideScroll'
-                  ? `A/D or Stick move · W/Space/Shift jump · F/Ctrl hit · E/Alt use · M map · ${formatKeyCodeLabel(inventoryConfig.toggleKey)} bag`
-                  : isBuddiesMode
-                  ? `WASD move · Q use power · X switch power · E/Alt gather/talk · M map · ${formatKeyCodeLabel(inventoryConfig.toggleKey)} bag · V view`
-                  : resolvedCamMode === 'firstPerson'
-                  ? `W/S move · A/D turn · Space/Shift jump · F/Ctrl hit · E/Alt use · M map · ${formatKeyCodeLabel(inventoryConfig.toggleKey)} bag · V view`
-                  : resolvedCamMode === 'front'
-                  ? `W/S move · A/D turn world · Space/Shift jump · F/Ctrl hit · E/Alt use · M map · ${formatKeyCodeLabel(inventoryConfig.toggleKey)} bag · V view`
-                  : resolvedCamMode === 'heroFront'
-                  ? `WASD or Stick move · Space/Shift jump · F/Ctrl hit · E/Alt use · M map · ${formatKeyCodeLabel(inventoryConfig.toggleKey)} bag · V view`
-                  : `WASD move · Space/Shift jump · F/Ctrl hit · E/Alt use · M map · ${formatKeyCodeLabel(inventoryConfig.toggleKey)} bag · V view`}
-              </span>
-            </div>
-          )}
-        </div>
-      )}
+      {/* Bottom Action Bar, Prompts & Grapple Crosshair */}
+      <PlayBottomActionBar
+        controlsActive={controlsActive}
+        isRpgMode={isRpgMode}
+        isDrivingMode={isDrivingMode}
+        isBuddiesMode={isBuddiesMode}
+        builderActive={builderHud.active}
+        worldBuilderActive={worldBuilderPhase === 'active'}
+        hasActiveBottomSpeech={Boolean(activeBottomSpeech)}
+        fishingBanner={fishingBanner}
+        nearCraftingBench={nearCraftingBench}
+        hasHarvestPrompt={Boolean(harvestPrompt)}
+        grappleHud={grappleHud}
+        unlockedPowers={unlockedPowers}
+        activePower={activePower}
+        coolingPowerId={coolingPowerId}
+        vultureLookoutActive={vultureLookoutActive}
+        quickHotbarTools={quickHotbarTools}
+        heldItemId={equipment.heldItemId}
+        inventoryPanelTitle={inventoryConfig.panelTitle}
+        inventoryToggleKeyLabel={formatKeyCodeLabel(inventoryConfig.toggleKey)}
+        resolvedCamMode={resolvedCamMode}
+        resolvedChrome={resolvedChrome}
+        promptBuilt={promptBuilt}
+        hintStripBuilt={hintStripBuilt}
+        onSelectOrTriggerPower={(abId) => {
+          if (vultureLookoutActive) {
+            inputRef.current.vultureExitQueued = true;
+            return;
+          }
+          const meta = MisfitAbilityById[abId];
+          if (activePowerRef.current !== abId) {
+            activePowerRef.current = abId;
+            setActivePower(abId);
+            showToastGlobal(`${meta.title}: ${meta.strengthLabel}`);
+          } else {
+            inputRef.current.misfitPowerQueued = true;
+          }
+        }}
+        onCyclePower={() => {
+          const idx = activePower ? unlockedPowers.indexOf(activePower) : -1;
+          const next = unlockedPowers[(idx + 1) % unlockedPowers.length];
+          activePowerRef.current = next;
+          setActivePower(next);
+          AudioEngine.playSound('step');
+          showToastGlobal(`${MisfitAbilityById[next].title}: ${MisfitAbilityById[next].strengthLabel}`);
+        }}
+        onHoldItem={handleHoldItem}
+        onOpenInventory={() => {
+          setInventoryMode('bag');
+          setInventoryOpen(true);
+        }}
+      />
 
       {/* Active Hero Combat Status Indicator */}
       {controlsActive && heroStatusBanner && (

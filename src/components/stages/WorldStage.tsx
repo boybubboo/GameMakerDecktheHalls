@@ -64,7 +64,7 @@ import {
   setContextualAiPanelOpen,
   useContextualAiPanelState,
 } from '../../ai/studioBridge';
-import { ContextualAiPanel } from '../shared/ContextualAiModal';
+import { ContextualAiPanel } from '../ai/ContextualAiModal';
 import type {
   BuildingBlockConfig,
   BuildingMaterialId,
@@ -109,24 +109,24 @@ import {
   DRIVING_CAMERA_VIEWS,
   DRIVING_PHYSICS_PRESETS,
   DRIVER_TYPES,
-} from '../../three/vehicleModels';
+} from '../../three/gameplay/vehicleModels';
 import {
   BUILDING_MATERIALS,
   BUILDING_SHAPES,
   DEFAULT_DOOR_CONFIG,
   getBuildingShapeBaseSize,
-} from '../../three/buildingBlocks';
+} from '../../three/architecture/buildingBlocks';
 import {
   getActiveFlowerVariantKeys,
   getActivePlantVariantKeys,
   resolveFloraScatterSettings,
-} from '../../three/rockBuilder';
+} from '../../three/world/rockBuilder';
 import {
   computeCurveLength,
   createCurvePresetPoints,
   createDefaultCurveGuide,
   sampleCurveTransforms,
-} from '../../three/curveGuide';
+} from '../../three/rendering/curveGuide';
 import {
   createDefaultWaterBodies,
   createInitialTerrain,
@@ -139,16 +139,16 @@ import {
   sampleTerrainHeight,
   uid,
 } from '../../utils/terrain';
-import { WORLD_TERRAIN_YELLOW } from '../../utils/worldMap';
+import { WORLD_TERRAIN_YELLOW } from '../../utils/world/worldMap';
 import {
   type AtmosphereSectionId,
   publishGuidanceHint,
   useHintsEnabled,
-} from '../../utils/editorPrefs';
-import { AssetThumbnail } from '../shared/AssetThumbnail';
-import { ChatBubbleStudioModal } from '../shared/ChatBubbleStudioModal';
-import { DialogueVoiceEditor } from '../shared/DialogueVoiceEditor';
-import { FieldLabel } from '../shared/MakerUI';
+} from '../../utils/storage/editorPrefs';
+import { AssetThumbnail } from '../ui/AssetThumbnail';
+import { ChatBubbleStudioModal } from '../character/ChatBubbleStudioModal';
+import { DialogueVoiceEditor } from '../character/DialogueVoiceEditor';
+import { FieldLabel } from '../ui/MakerUI';
 import { FxLibraryPanel } from '../world/FxLibraryPanel';
 import { LevelMapModal } from '../world/LevelMapModal';
 import { Overview2DPainter, type Painter2DTool } from '../world/Overview2DPainter';

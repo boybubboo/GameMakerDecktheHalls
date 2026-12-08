@@ -31,7 +31,7 @@ import type {
   InventoryItemDef,
   InventoryStack,
 } from '../../types/maker';
-import { ItemThumbnailArt } from '../shared/ItemThumbnailArt';
+import { ItemThumbnailArt } from '../ui/ItemThumbnailArt';
 import { CraftingBenchPanel } from './CraftingBenchPanel';
 import {
   buildContextualStats,

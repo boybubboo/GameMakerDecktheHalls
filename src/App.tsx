@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
-import { AppPasswordGate } from './components/shared/AppPasswordGate';
-import { EditorShell } from './components/shared/EditorShell';
-import { ProjectBrowser } from './components/shared/ProjectBrowser';
+import { AppPasswordGate } from './components/project/AppPasswordGate';
+import { EditorShell } from './components/project/EditorShell';
+import { ProjectBrowser } from './components/project/ProjectBrowser';
 import { useMakerStore } from './store/useMakerStore';
-import { hydrateCustomFonts } from './utils/customFontVault';
-import { HudSvgFilters } from './utils/hudMaterials';
+import { hydrateCustomFonts } from './utils/vaults/customFontVault';
+import { HudSvgFilters } from './utils/hud/hudMaterials';
 
 export default function App() {
   const store = useMakerStore();

@@ -3,7 +3,7 @@ import { PackageOpen, Sparkles } from 'lucide-react';
 import {
   buildChromeElementStyles,
   type ResolvedHudChromeElement,
-} from '../../../utils/hudChromeStyle';
+} from '../../../utils/hud/hudChromeStyle';
 
 export interface PlayInteractionPromptsProps {
   controlsActive: boolean;
@@ -56,7 +56,9 @@ export interface PlayInteractionPromptsProps {
       | 'hugNpc'
       | 'bowDraw'
       | 'mountHorse'
-      | 'ridingHorse';
+      | 'ridingHorse'
+      | 'holdDog'
+      | 'holdingDog';
     label: string;
     detail?: string;
     hint?: string;
@@ -157,7 +159,9 @@ export const PlayInteractionPrompts: React.FC<PlayInteractionPromptsProps> = ({
               worldActionPrompt.kind === 'gardenPatch' ||
               worldActionPrompt.kind === 'bowDraw'
             ? 'border-emerald-400/70'
-            : worldActionPrompt.kind === 'hugNpc'
+            : worldActionPrompt.kind === 'hugNpc' ||
+              worldActionPrompt.kind === 'holdDog' ||
+              worldActionPrompt.kind === 'holdingDog'
             ? 'border-pink-400/70'
             : worldActionPrompt.kind === 'bed' || worldActionPrompt.kind === 'sleeping'
             ? 'border-indigo-400/70'
@@ -247,6 +251,34 @@ export const PlayInteractionPrompts: React.FC<PlayInteractionPromptsProps> = ({
                 >
                   · {renderKey('A/D')} Steer · Double-tap {renderKey('W')} Gallop · {renderKey('E')} Dismount
                   {worldDetail ? ` · ${worldDetail}` : ''}
+                </span>
+              </>
+            ) : worldActionPrompt.kind === 'holdDog' ? (
+              <>
+                Press {renderKey('E', 'bg-pink-500/30 text-pink-200')} to hold{' '}
+                <span className={chromeBuilt ? '' : 'text-pink-300'} style={accentStyle}>
+                  {worldActionPrompt.label}
+                </span>
+                {worldDetail && (
+                  <span
+                    className={chromeBuilt ? 'font-normal ml-1.5' : 'text-slate-300 font-normal ml-1.5'}
+                    style={detailStyle}
+                  >
+                    · {worldDetail}
+                  </span>
+                )}
+              </>
+            ) : worldActionPrompt.kind === 'holdingDog' ? (
+              <>
+                Holding{' '}
+                <span className={chromeBuilt ? '' : 'text-pink-300'} style={accentStyle}>
+                  {worldActionPrompt.label}
+                </span>
+                <span
+                  className={chromeBuilt ? 'font-normal ml-1.5' : 'text-slate-300 font-normal ml-1.5'}
+                  style={detailStyle}
+                >
+                  · Press {renderKey('E', 'bg-pink-500/30 text-pink-200')} to put down
                 </span>
               </>
             ) : worldActionPrompt.kind === 'treeFruit' || worldActionPrompt.kind === 'fallenApple' ? (

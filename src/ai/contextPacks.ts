@@ -1,4 +1,4 @@
-import type { SkeletonInspection } from '../three/proceduralRigAnimator';
+import type { SkeletonInspection } from '../three/animation/proceduralRigAnimator';
 import type {
   AiStudioContextId,
   CharacterPromptGuide,

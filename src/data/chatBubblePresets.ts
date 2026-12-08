@@ -12,7 +12,7 @@ import type {
   DialogueVoiceConfig,
   EntityKind,
 } from '../types/maker';
-import { getCustomFontByIdSync, getCustomFontsSync } from '../utils/customFontVault';
+import { getCustomFontByIdSync, getCustomFontsSync } from '../utils/vaults/customFontVault';
 
 export interface ChatFontOption {
   id: ChatFontId;

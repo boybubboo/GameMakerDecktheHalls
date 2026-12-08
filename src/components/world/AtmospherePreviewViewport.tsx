@@ -38,16 +38,16 @@ import {
   syncSkyDomeToCamera,
   updateSkyClouds,
 } from '../../three/islandScene';
-import { computeWeatherWindFactor } from '../../three/canopyClusterBuilder';
+import { computeWeatherWindFactor } from '../../three/foliage/canopyClusterBuilder';
 import {
   RESET_SNOW_ACCUMULATION_EVENT,
   SnowAccumulationController,
   SnowDriftGustSystem,
   getSnowflakeSpriteTexture,
-} from '../../three/snowWeatherSystem';
-import { forceReleaseRendererContext } from '../../three/webglUtils';
+} from '../../three/world/snowWeatherSystem';
+import { forceReleaseRendererContext } from '../../three/rendering/webglUtils';
 import type { GameLevel, PostProcessingConfig } from '../../types/maker';
-import type { AtmosphereSectionId } from '../../utils/editorPrefs';
+import type { AtmosphereSectionId } from '../../utils/storage/editorPrefs';
 
 type PreviewCameraMode = 'landSky' | 'skyward' | 'valleyMist';
 

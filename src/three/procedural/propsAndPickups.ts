@@ -5,22 +5,22 @@ import type {
 } from '../../types/maker';
 import {
   getTerrainTextureAtlas,
-} from '../proceduralTextures';
+} from '../rendering/proceduralTextures';
 import {
   createDetailedPineTierGeometry,
   createFlutedStumpGeometry,
   createOrganicTrunkGeometry,
   createSculptedCanopyLobeGeometry,
-} from '../treeGeometry';
+} from '../foliage/treeGeometry';
 import {
   buildStylizedFireAssembly,
   createStylizedLanternHaloMesh,
-} from '../stylizedVfxMaterials';
+} from '../rendering/stylizedVfxMaterials';
 import {
   polygonizeSdfToGeometry,
   SdfFieldEvaluator,
   type SdfPrimitive,
-} from '../sdfMarchingCubes';
+} from '../world/sdfMarchingCubes';
 
 export function buildPropPresetMesh(preset: PropPresetId): THREE.Group {
   const g = new THREE.Group();

@@ -4,11 +4,11 @@ import type {
 } from '../../types/maker';
 import {
   getTerrainTextureAtlas,
-} from '../proceduralTextures';
+} from '../rendering/proceduralTextures';
 import {
   createOrganicTrunkGeometry,
   createSculptedCanopyLobeGeometry,
-} from '../treeGeometry';
+} from '../foliage/treeGeometry';
 import {
   getWalkInBuildingSpec,
   isRopeBridgeEntity,
@@ -18,14 +18,14 @@ import {
 import {
   createSoftVolumetricLightPoolMesh,
   createStylizedLanternHaloMesh,
-} from '../stylizedVfxMaterials';
-import { instantiateHumanoidMiniFigure } from '../floatingIslandHumanoidCast';
-import type { CustomModelInstance } from '../gltfAssetManager';
+} from '../rendering/stylizedVfxMaterials';
+import { instantiateHumanoidMiniFigure } from '../characters/floatingIslandHumanoidCast';
+import type { CustomModelInstance } from '../rendering/gltfAssetManager';
 import {
   polygonizeSdfToGeometry,
   SdfFieldEvaluator,
   type SdfPrimitive,
-} from '../sdfMarchingCubes';
+} from '../world/sdfMarchingCubes';
 
 export function buildRpgRewardCardsShrineMesh(entity: LevelEntity): THREE.Group {
   const root = new THREE.Group();
@@ -4705,12 +4705,13 @@ function populateOrganicSdfVillageDog(
   }
 
   // Smiling happy pink Pomeranian tongue peeking from beneath the cream muzzle
+  let tongueMesh: THREE.Mesh | undefined;
   if (isPom) {
-    const tongue = new THREE.Mesh(getOrBuildSdfAnimalOrbGeo(0.02, 9), sharedSdfDogTongueMat);
-    tongue.scale.set(1.05, 0.55, 1.25);
-    tongue.rotation.x = 0.28;
-    tongue.position.set(0, -0.064, 0.138);
-    headBone.add(tongue);
+    tongueMesh = new THREE.Mesh(getOrBuildSdfAnimalOrbGeo(0.02, 9), sharedSdfDogTongueMat);
+    tongueMesh.scale.set(1.05, 0.55, 1.25);
+    tongueMesh.rotation.x = 0.28;
+    tongueMesh.position.set(0, -0.064, 0.138);
+    headBone.add(tongueMesh);
   }
 
   const skinnedMesh = new THREE.SkinnedMesh(dogGeo, sharedSdfDogMat);
@@ -4740,6 +4741,7 @@ function populateOrganicSdfVillageDog(
     legFR: legFR as unknown as THREE.Group,
     legBL: legBL as unknown as THREE.Group,
     legBR: legBR as unknown as THREE.Group,
+    tongueMesh,
     phase: opts.phase,
   };
   return root;

@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import type { MakerStore } from '../../store/useMakerStore';
 import type { CustomAssetMeta, LevelEntity } from '../../types/maker';
-import { AssetThumbnail } from '../shared/AssetThumbnail';
+import { AssetThumbnail } from '../ui/AssetThumbnail';
 import {
   BUILDING_GRAY,
   BuildingHouseIcon,

@@ -23,12 +23,12 @@ import {
 } from '../../data/registries';
 import type { MakerStore } from '../../store/useMakerStore';
 import type { BehaviorCard, CardClause, CustomClipSlot, LevelEntity } from '../../types/maker';
-import { resolveLogicPlayAnimationTarget } from '../../three/universalMotionAdapter';
+import { resolveLogicPlayAnimationTarget } from '../../three/animation/universalMotionAdapter';
 import { uid } from '../../utils/terrain';
-import { ClauseDetailControl } from '../shared/ClauseDetailControl';
-import { ContextualAiPanel } from '../shared/ContextualAiModal';
-import { LogicFlowWorkspace } from '../shared/LogicFlowModal';
-import { EmptyHint, IconBadge, MakerCard } from '../shared/MakerUI';
+import { ClauseDetailControl } from '../logic/ClauseDetailControl';
+import { ContextualAiPanel } from '../ai/ContextualAiModal';
+import { LogicFlowWorkspace } from '../logic/LogicFlowModal';
+import { EmptyHint, IconBadge, MakerCard } from '../ui/MakerUI';
 import {
   DrawnLogicIcon,
   EMBOSSED_PANEL_CLASS,

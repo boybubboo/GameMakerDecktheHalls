@@ -10,12 +10,12 @@ import {
 } from '../../data/registries';
 import type { MakerStore } from '../../store/useMakerStore';
 import type { VistaPresetId, VistaPropItem, VistaPropKind } from '../../types/maker';
-import { useDefaultTreeStyles } from '../../utils/defaultTreeStyles';
+import { useDefaultTreeStyles } from '../../utils/vaults/defaultTreeStyles';
 import { getEnvironmentType, uid } from '../../utils/terrain';
-import { MakerIcon } from '../shared/IconMap';
-import { FieldLabel } from '../shared/MakerUI';
+import { MakerIcon } from '../ui/IconMap';
+import { FieldLabel } from '../ui/MakerUI';
 import { PostProcessingPanel } from './PostProcessingPanel';
-import { dispatchResetSnowAccumulation } from '../../three/snowWeatherSystem';
+import { dispatchResetSnowAccumulation } from '../../three/world/snowWeatherSystem';
 
 function formatClock(hour: number): string {
   const h = Math.floor(hour) % 24;

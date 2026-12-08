@@ -18,7 +18,7 @@ import type {
   InventoryItemDef,
   InventoryStack,
 } from '../../types/maker';
-import { ItemThumbnailArt } from '../shared/ItemThumbnailArt';
+import { ItemThumbnailArt } from '../ui/ItemThumbnailArt';
 import type { TooltipHoverState } from './ItemTooltip';
 
 type RecipeFilter = 'all' | 'craftable' | 'weapon' | 'consumable' | 'wearable' | 'alchemy';

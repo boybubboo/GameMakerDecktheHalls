@@ -18,7 +18,7 @@ import {
   WORLD_MAP_RADIUS,
   ensureWorldMapForProject,
   hydrateWorldMapFromStorage,
-} from '../utils/worldMap';
+} from '../utils/world/worldMap';
 import {
   IslandTerrain,
   applyLushGroundFloraToTerrain,
@@ -35,15 +35,15 @@ import {
   createFloatingIslandVillageEntities,
   RIVERHAVEN_ENTITY_MARKER,
 } from '../data/floatingIslandVillageBlueprint';
-import { decategorizeMixamoPreset } from '../three/mixamoMotionImporter';
+import { decategorizeMixamoPreset } from '../three/animation/mixamoMotionImporter';
 import {
   buildCanopyConfigFromUserDefaults,
   loadDefaultTreeStyles,
-} from '../utils/defaultTreeStyles';
+} from '../utils/vaults/defaultTreeStyles';
 import {
   loadMotionVaultSync,
   mergeMotionVaultIntoProject,
-} from '../utils/motionVault';
+} from '../utils/vaults/motionVault';
 
 export const STORAGE_KEY = 'maker.projects.v1';
 export const MAX_UNDO_HISTORY = 12;

@@ -4,7 +4,7 @@ import {
   CHARACTER_PART_KEYS,
   type SdfFieldEvaluator,
   type SdfMarchingCubesResult,
-} from '../sdfMarchingCubes';
+} from '../world/sdfMarchingCubes';
 
 export const MOUTH_CAVITY_SEAM_ZONE = 95;
 

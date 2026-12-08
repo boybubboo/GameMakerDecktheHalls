@@ -1,4 +1,4 @@
-import { AssetThumbnail } from '../shared/AssetThumbnail';
+import { AssetThumbnail } from '../ui/AssetThumbnail';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type {
@@ -34,7 +34,7 @@ import {
 } from 'lucide-react';
 import {
   CharacterSketchModal,
-} from '../shared/CharacterSketchModal';
+} from '../character/CharacterSketchModal';
 import {
   requestOpenContextualAiModal,
   useRegisterStudioAiBridge,
@@ -59,16 +59,16 @@ import {
 import {
   createCharacterSegmentOverlay,
   type CharacterSegmentOverlayController,
-} from '../../three/characterSegmentOverlay';
+} from '../../three/characters/characterSegmentOverlay';
 import {
   hasSavedCharacterSpeciesDefault,
   resetCharacterSpeciesDefault,
   saveCharacterSpeciesDefault,
   useDefaultCharacterPresetsVersion,
-} from '../../utils/defaultCharacterPresets';
+} from '../../utils/vaults/defaultCharacterPresets';
 import {
   useCustomHairPresets,
-} from '../../utils/customHairPresets';
+} from '../../utils/vaults/customHairPresets';
 import {
   createMakerRenderer,
   detectSoftwareGl,
@@ -80,26 +80,26 @@ import {
   createDefaultRigSettings,
   inspectModelSkeleton,
   ProceduralRigController,
-} from '../../three/proceduralRigAnimator';
+} from '../../three/animation/proceduralRigAnimator';
 import {
   isWebGPUFallbackAdapter,
-} from '../../three/webglUtils';
+} from '../../three/rendering/webglUtils';
 import {
   applyVertexPaintStrokesToObject,
   generateOrganicDappleStroke,
   prepareObjectForVertexPainting,
   resetObjectVertexPaint,
   type VertexPaintBrushSettings,
-} from '../../three/vertexPainter';
+} from '../../three/rendering/vertexPainter';
 import {
   MakerVertexPaintSession,
-} from '../../three/vertexPaintViewportHelper';
+} from '../../three/rendering/vertexPaintViewportHelper';
 import {
   applyFurDensityHeatmapPreview,
   clearFurDensityHeatmapPreview,
   MakerFurDensityPaintSession,
   type FurDensityBrushSettings,
-} from '../../three/furDensityPainter';
+} from '../../three/rendering/furDensityPainter';
 import {
   VertexPaintInspector,
 } from './VertexPaintInspector';

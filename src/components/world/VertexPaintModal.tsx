@@ -27,19 +27,19 @@ import {
   createDefaultSpeciesConfig,
 } from '../../data/canopyEnginePresets';
 import type { MakerStore } from '../../store/useMakerStore';
-import { buildSingleCanopyTreeGroup } from '../../three/canopyClusterBuilder';
+import { buildSingleCanopyTreeGroup } from '../../three/foliage/canopyClusterBuilder';
 import {
   collectReferencedTextureIds,
   loadCustomTextureToCache,
   subscribeCustomTextureCache,
-} from '../../three/customTextureManager';
+} from '../../three/rendering/customTextureManager';
 import {
   applyVisualStyleToObject,
   getCachedAssetSync,
   instantiateCustomModel,
   loadCustomAssetToCache,
   subscribeAssetCache,
-} from '../../three/gltfAssetManager';
+} from '../../three/rendering/gltfAssetManager';
 import {
   createMakerRenderer,
   detectSoftwareGl,
@@ -48,7 +48,7 @@ import {
   setupSceneEnvironment,
 } from '../../three/islandScene';
 import { buildEntityMesh } from '../../three/proceduralModels';
-import { WEATHERING_PRESETS } from '../../three/nodeMaterialUtils';
+import { WEATHERING_PRESETS } from '../../three/rendering/nodeMaterialUtils';
 import {
   applyVertexPaintDab,
   applyVertexPaintStrokesToObject,
@@ -57,7 +57,7 @@ import {
   prepareObjectForVertexPainting,
   resetObjectVertexPaint,
   type VertexPaintBrushSettings,
-} from '../../three/vertexPainter';
+} from '../../three/rendering/vertexPainter';
 import type {
   LevelEntity,
   StylizedCanopyConfig,

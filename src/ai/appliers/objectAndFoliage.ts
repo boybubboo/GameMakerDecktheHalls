@@ -10,18 +10,18 @@ import {
   computePartWorldMatrix,
   createDefaultMaterialFinish,
   createDefaultPartSpec,
-} from '../../three/objectMakerBuilder';
+} from '../../three/rendering/objectMakerBuilder';
 import {
   performBooleanCsg,
   serializeBufferGeometry,
-} from '../../three/meshCsg';
+} from '../../three/rendering/meshCsg';
 import {
   PLANT_SHAPE_CATALOG,
   createClusterGroupAndParts,
   createStarterPlantDoc,
   getPlantShapeMeta,
   isPlantShape,
-} from '../../three/plantMakerBuilder';
+} from '../../three/foliage/plantMakerBuilder';
 import type {
   AssetCategory,
   BuildingMaterialId,

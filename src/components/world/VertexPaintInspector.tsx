@@ -14,11 +14,11 @@ import {
   Undo2,
   Wand2,
 } from 'lucide-react';
-import { WEATHERING_PRESETS } from '../../three/nodeMaterialUtils';
+import { WEATHERING_PRESETS } from '../../three/rendering/nodeMaterialUtils';
 import {
   computeShiftedHexColor,
   type VertexPaintBrushSettings,
-} from '../../three/vertexPainter';
+} from '../../three/rendering/vertexPainter';
 import type {
   VertexPaintMode,
   VertexPaintTarget,

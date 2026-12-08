@@ -17,12 +17,12 @@ import {
 } from 'three/tsl';
 import {
   enableDiffuseRoughnessEon,
-} from './nodeMaterialUtils';
+} from './rendering/nodeMaterialUtils';
 import {
   applyBotwStyleToObject,
   getSharedBotwUniforms,
   syncTerrainAtmosphereQuality,
-} from './botwStyleUtils';
+} from './rendering/botwStyleUtils';
 import {
   getBiome,
 } from '../data/registries';
@@ -36,17 +36,17 @@ import type {
 import {
   ChunkedTerrainSystem,
   TERRAIN_RENDER_SIZE,
-} from './chunkedTerrainSystem';
+} from './world/chunkedTerrainSystem';
 import {
   getWorldMapRadius,
-} from '../utils/worldMap';
+} from '../utils/world/worldMap';
 import {
   applySurfaceTextureToMaterial,
   applyWorldScaledBoxUVs,
   collectReferencedTextureIds,
   getRawCustomTextureSync,
   loadCustomTextureToCache,
-} from './customTextureManager';
+} from './rendering/customTextureManager';
 import {
   createInitialTerrain,
   ensureUpgradedTerrain,
@@ -62,29 +62,29 @@ import {
   getCachedAssetSync,
   instantiateCustomModel,
   loadCustomAssetToCache,
-} from './gltfAssetManager';
+} from './rendering/gltfAssetManager';
 import {
   getTerrainTextureAtlas,
-} from './proceduralTextures';
+} from './rendering/proceduralTextures';
 import {
   StylizedGrassSystem,
-} from './stylizedGrassSystem';
+} from './world/stylizedGrassSystem';
 import {
   buildProceduralCanopyForest,
   computeWeatherWindFactor,
   getForestTreeArchetypeKey,
-} from './canopyClusterBuilder';
+} from './foliage/canopyClusterBuilder';
 import {
   resolveEffectiveVistaTreeConfig,
-} from '../utils/defaultTreeStyles';
+} from '../utils/vaults/defaultTreeStyles';
 import {
   nextAnimationFrame,
   runDeferredChunks,
   runDeferredSteps,
-} from '../utils/deferredLoader';
+} from '../utils/runtime/deferredLoader';
 import {
   VolumetricAtmosphereSystem,
-} from './volumetricAtmosphereSystem';
+} from './world/volumetricAtmosphereSystem';
 import type {
   BuildIslandMeshOptions,
   CaveInteractiveHandles,
@@ -103,7 +103,7 @@ import {
 } from './island/waterAndMaterials';
 import {
   getOrBuildRegionalClimateTexture,
-} from './regionalClimateMap';
+} from './world/regionalClimateMap';
 import {
   buildCastleScene,
   buildDungeonScene,

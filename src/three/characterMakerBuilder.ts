@@ -6,13 +6,13 @@ import type {
   CharacterBodyPartKey,
   CharacterMakerDoc,
 } from '../types/maker';
-import { buildFacialHairGroup } from './facialHairBuilder';
-import { applyMonsterSculptData } from './creatureSculptEngine';
+import { buildFacialHairGroup } from './characters/facialHairBuilder';
+import { applyMonsterSculptData } from './characters/creatureSculptEngine';
 import {
   polygonizeSdfToGeometry,
   SdfFieldEvaluator,
   type SdfPrimitive,
-} from './sdfMarchingCubes';
+} from './world/sdfMarchingCubes';
 import type {
   BuiltCharacterAsset,
   CharacterSegmentGuide,
@@ -53,7 +53,6 @@ import {
 import { buildMouthCavityInternalsGroup } from './characterMaker/mouthInternalsBuilder';
 import {
   buildSculptedHandGroup,
-  computeForearmWristPull,
   FOREARM_WRIST_TIP_SCALE,
 } from './characterMaker/handBuilder';
 
@@ -1174,24 +1173,23 @@ export function buildCharacterRigAndMesh(
     });
     const handDir = new THREE.Vector3().subVectors(wr, el).normalize();
     const isArticulatedFingers = includeHand && doc.handStyle.startsWith('fingers');
-    const forearmEnd = isArticulatedFingers
-      ? wr.clone().addScaledVector(handDir, -computeForearmWristPull(loProf.endRadius))
-      : wr;
+    const forearmEnd = wr;
+    const wristTargetRadius = isArticulatedFingers
+      ? loProf.endRadius * FOREARM_WRIST_TIP_SCALE * ext.palmBaseThickness * 1.03
+      : loProf.endRadius;
     prims.push({
       kind: 'capsule',
       a: tupleVec(el),
       b: tupleVec(forearmEnd),
       startRadius: loProf.startRadius,
-      midRadius: loProf.midRadius,
-      endRadius: isArticulatedFingers
-        ? loProf.endRadius * FOREARM_WRIST_TIP_SCALE
-        : loProf.endRadius,
+      midRadius: Math.max(loProf.midRadius, (loProf.startRadius + wristTargetRadius) * 0.49),
+      endRadius: wristTargetRadius,
       curvature: loProf.curvature,
       blendScale: 0.66,
       color: hexToRgbTuple(loProf.color),
       boneA: loIdx,
-      boneB: handIdx,
-      boneLerp: 0.45,
+      boneB: isArticulatedFingers ? loIdx : handIdx,
+      boneLerp: isArticulatedFingers ? 0 : 0.45,
       partKey: loPartKey,
       sdfGroup: armGroup,
       skinGroup: armGroup,

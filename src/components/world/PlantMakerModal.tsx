@@ -41,7 +41,7 @@ import {
 } from '../../ai/studioBridge';
 import { sanitizePlantMakerResult } from '../../ai/aiAppliers';
 import type { MakerStore } from '../../store/useMakerStore';
-import { WEATHERING_PRESETS } from '../../three/nodeMaterialUtils';
+import { WEATHERING_PRESETS } from '../../three/rendering/nodeMaterialUtils';
 import {
   buildCurveInstance,
   buildCurveSweepGeometry,
@@ -49,9 +49,9 @@ import {
   createCurvePresetPoints,
   createDefaultCurveGuide,
   sampleCurveTransforms,
-} from '../../three/curveGuide';
-import { combineGeometriesWorldSpace, serializeBufferGeometry } from '../../three/meshCsg';
-import { enhanceTransformControlsGizmo } from '../../three/gizmoEnhancer';
+} from '../../three/rendering/curveGuide';
+import { combineGeometriesWorldSpace, serializeBufferGeometry } from '../../three/rendering/meshCsg';
+import { enhanceTransformControlsGizmo } from '../../three/rendering/gizmoEnhancer';
 import {
   buildAndExportObjectDocToGlb,
   buildObjectMakerSceneGroup,
@@ -60,7 +60,7 @@ import {
   computePartWorldMatrix,
   exportObjectGroupToGlbBuffer,
   sanitizeObjectNodeName,
-} from '../../three/objectMakerBuilder';
+} from '../../three/rendering/objectMakerBuilder';
 import {
   FLOWER_STARTER_RECIPES,
   PLANT_COLOR_PALETTES,
@@ -76,7 +76,7 @@ import {
   getPlantShapeMeta,
   isPlantShape,
   type PlantShapeCategory,
-} from '../../three/plantMakerBuilder';
+} from '../../three/foliage/plantMakerBuilder';
 import {
   BUSH_LEAF_SHAPE_OPTIONS,
   BUSH_STARTER_RECIPES,
@@ -84,7 +84,7 @@ import {
   buildBushGroupFromRecipe,
   cloneBushSpheres,
   createDefaultBushRecipe,
-} from '../../three/bushMakerBuilder';
+} from '../../three/foliage/bushMakerBuilder';
 import {
   createMakerRenderer,
   detectSoftwareGl,
@@ -96,23 +96,23 @@ import {
   GRASS_MEADOW_PRESETS,
   GrassSamplePreview,
   type GrassSampleStats,
-} from '../../three/grassSamplePreview';
+} from '../../three/world/grassSamplePreview';
 import {
   createDefaultGrassConfig,
   resolveGrassConfig,
-} from '../../three/stylizedGrassSystem';
-import { isWebGPUFallbackAdapter } from '../../three/webglUtils';
+} from '../../three/world/stylizedGrassSystem';
+import { isWebGPUFallbackAdapter } from '../../three/rendering/webglUtils';
 import {
   applyVertexPaintStrokesToObject,
   generateOrganicDappleStroke,
   prepareObjectForVertexPainting,
   resetObjectVertexPaint,
   type VertexPaintBrushSettings,
-} from '../../three/vertexPainter';
+} from '../../three/rendering/vertexPainter';
 import {
   MakerVertexPaintSession,
   shiftVertexPaintStrokes,
-} from '../../three/vertexPaintViewportHelper';
+} from '../../three/rendering/vertexPaintViewportHelper';
 import { VertexPaintInspector } from './VertexPaintInspector';
 import type {
   AssetCategory,
@@ -144,7 +144,7 @@ import {
   EMBOSSED_TAB_GREEN,
   EMBOSSED_TAB_YELLOW,
 } from './DrawnWorldIcons';
-import { AssetThumbnail } from '../shared/AssetThumbnail';
+import { AssetThumbnail } from '../ui/AssetThumbnail';
 
 export interface PlantMakerModalProps {
   store: MakerStore;

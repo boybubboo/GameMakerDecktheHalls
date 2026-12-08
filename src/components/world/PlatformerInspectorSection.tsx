@@ -9,7 +9,7 @@ import type {
 } from '../../types/maker';
 import { getSideScrollerConfig, createOrganicPlatformerTerrain } from '../../utils/terrain';
 import type { SideScrollerConfig } from '../../types/maker';
-import { FieldLabel, MakerCard } from '../shared/MakerUI';
+import { FieldLabel, MakerCard } from '../ui/MakerUI';
 
 export const SideScrollerStyleInspector: React.FC<{
   store: MakerStore;

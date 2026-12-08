@@ -30,7 +30,7 @@ import {
   PLATFORMER_MODULE_DRAG_MIME,
   type PlatformerModuleSpec,
 } from '../../data/platformerCatalog';
-import { CAR_PRESETS, DRIVING_PHYSICS_PRESETS } from '../../three/vehicleModels';
+import { CAR_PRESETS, DRIVING_PHYSICS_PRESETS } from '../../three/gameplay/vehicleModels';
 import type { MakerStore } from '../../store/useMakerStore';
 import type {
   CarPresetId,
@@ -48,12 +48,12 @@ import {
   createInitialTerrain,
   sampleTerrainHeight,
 } from '../../utils/terrain';
-import { WORLD_TERRAIN_YELLOW, type WorldMapBrushMode } from '../../utils/worldMap';
+import { WORLD_TERRAIN_YELLOW, type WorldMapBrushMode } from '../../utils/world/worldMap';
 import {
   type AtmosphereSectionId,
   publishGuidanceFromControlEvent,
   publishGuidanceHint,
-} from '../../utils/editorPrefs';
+} from '../../utils/storage/editorPrefs';
 import { AtmospherePreviewViewport } from './AtmospherePreviewViewport';
 import { LeftAssetsPanel } from './LeftAssetsPanel';
 import { PlatformerModuleAnim } from './PlatformerModuleAnim';

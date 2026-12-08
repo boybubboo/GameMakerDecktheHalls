@@ -13,10 +13,10 @@ import {
   instantiateStudioActor,
   listStudioActors,
   type StudioActorRuntime,
-} from '../../three/universalMotionAdapter';
-import { getCachedAssetSync, instantiateCustomModel, loadCustomAssetToCache } from '../../three/gltfAssetManager';
+} from '../../three/animation/universalMotionAdapter';
+import { getCachedAssetSync, instantiateCustomModel, loadCustomAssetToCache } from '../../three/rendering/gltfAssetManager';
 import { buildEntityMesh } from '../../three/proceduralModels';
-import { forceReleaseRendererContext, isWebGPUFallbackAdapter } from '../../three/webglUtils';
+import { forceReleaseRendererContext, isWebGPUFallbackAdapter } from '../../three/rendering/webglUtils';
 
 export interface LogicCharacterViewport3DProps {
   project: GameProject;

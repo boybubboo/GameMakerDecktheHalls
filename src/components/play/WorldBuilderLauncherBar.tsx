@@ -11,7 +11,7 @@ import {
 import {
   WORLD_BUILDER_CATEGORIES,
   type WorldBuilderCategory,
-} from '../../utils/inGameWorldBuilder';
+} from '../../utils/world/inGameWorldBuilder';
 
 interface WorldBuilderLauncherBarProps {
   activeCategory: WorldBuilderCategory | null;

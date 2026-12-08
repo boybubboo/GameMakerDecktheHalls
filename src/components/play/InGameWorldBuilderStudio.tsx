@@ -68,8 +68,8 @@ import {
   type WorldBuilderCameraMode,
   type WorldBuilderDragPayload,
   type WorldInteractionMode,
-} from '../../utils/inGameWorldBuilder';
-import type { InGameWorldBuilderHudState } from '../../three/inGameWorldBuilderRuntime';
+} from '../../utils/world/inGameWorldBuilder';
+import type { InGameWorldBuilderHudState } from '../../three/world/inGameWorldBuilderRuntime';
 import {
   WorldBuilderHoverTooltip,
   WorldBuilderToolArtwork,

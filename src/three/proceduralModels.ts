@@ -8,18 +8,18 @@ import type {
 } from '../types/maker';
 import {
   getTerrainTextureAtlas,
-} from './proceduralTextures';
+} from './rendering/proceduralTextures';
 import {
   attachChestGoldenGlow,
   createBuiltinMechanismModel,
-} from './mechanismController';
+} from './gameplay/mechanismController';
 import {
   createDetailedPineTierGeometry,
   createOrganicTrunkGeometry,
-} from './treeGeometry';
+} from './foliage/treeGeometry';
 import {
   buildFxEmitterFallbackGroup,
-} from './fxEmitterRuntime';
+} from './rendering/fxEmitterRuntime';
 import {
   DUNGEON_TRAP_STYLE_META,
 } from '../services/DungeonGenerator';
@@ -28,11 +28,11 @@ import {
   createSoftGroundLightPoolMesh,
   createSoftVolumetricLightPoolMesh,
   createStylizedLanternHaloMesh,
-} from './stylizedVfxMaterials';
+} from './rendering/stylizedVfxMaterials';
 import {
   buildBuildingBlockMesh,
   buildModularDoorMesh,
-} from './buildingBlocks';
+} from './architecture/buildingBlocks';
 import {
   buildQuadrupedMonsterMesh,
 } from './quadrupedMonsterBuilder';
@@ -41,7 +41,7 @@ import {
 } from '../utils/terrain';
 import {
   buildPlatformerAddonMesh,
-} from './platformerModels';
+} from './gameplay/platformerModels';
 import {
   buildCreatureMesh,
   buildHeroModel,
@@ -62,7 +62,7 @@ import {
 import {
   instantiateFloatingIslandHumanoidEntity,
   shouldUseFloatingIslandHumanoidForEntity,
-} from './floatingIslandHumanoidCast';
+} from './characters/floatingIslandHumanoidCast';
 
 export type {
   BaddieRig,

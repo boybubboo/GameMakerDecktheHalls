@@ -10,7 +10,7 @@ import {
   createMustachePresetConfig,
   createSideburnsPresetConfig,
   resolveFacialHairConfig,
-} from '../../three/facialHairBuilder';
+} from '../../three/characters/facialHairBuilder';
 import {
   MONSTER_PRESETS,
   createDefaultMonsterBlueprint,
@@ -20,7 +20,7 @@ import {
 import {
   MONSTER_ABILITY_CATALOG,
   MONSTER_ATTACK_CATALOG,
-} from '../../three/monsterAttackVfx';
+} from '../../three/rendering/monsterAttackVfx';
 import type {
   BaddieWindupClueStyle,
   BonePoseAngles,

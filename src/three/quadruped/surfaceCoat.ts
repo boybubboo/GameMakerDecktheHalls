@@ -3,7 +3,7 @@ import type {
   CharacterMaterialFinish,
   CharacterSurfaceCoatConfig,
 } from '../../types/maker';
-import { evaluateFurDensityMultiplierAt } from '../furDensityPainter';
+import { evaluateFurDensityMultiplierAt } from '../rendering/furDensityPainter';
 import type { ResolvedMonsterBlueprint } from './types';
 
 export function hexToRgbTuple(hex: string): [number, number, number] {

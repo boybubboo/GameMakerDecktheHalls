@@ -8,7 +8,7 @@ import {
   type PlayHitchProfiler,
   type PlayHitchSnapshot,
   type PlayPerfSnapshot,
-} from '../../utils/playHitchProfiler';
+} from '../../utils/runtime/playHitchProfiler';
 
 interface PlayHitchDebugPanelProps {
   profiler: PlayHitchProfiler;

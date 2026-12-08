@@ -163,10 +163,10 @@ export interface SculptedHandRigTargets {
 
 /** Shared wrist-plane pullback so forearm SDF hemisphere terminates strictly inside the palm base. */
 export function computeForearmWristPull(wristRadius: number): number {
-  return Math.min(0.024, Math.max(0.008, wristRadius * 0.72));
+  return Math.min(0.014, Math.max(0.005, wristRadius * 0.36));
 }
 
-export const FOREARM_WRIST_TIP_SCALE = 0.96;
+export const FOREARM_WRIST_TIP_SCALE = 1.0;
 
 const _vProx = new THREE.Vector3();
 const _vOpp = new THREE.Vector3();
@@ -360,22 +360,23 @@ function evalPalmEnvelopeAtX(
   const startX = -wristPull;
   const spanX = Math.max(0.01, palmLen - startX);
   const u = THREE.MathUtils.clamp((x - startX) / spanX, 0, 1);
+  const uPalm = THREE.MathUtils.clamp(x / Math.max(0.01, palmLen), 0, 1);
 
   const roundness = THREE.MathUtils.clamp(palmRoundness, 0, 1);
   const wristMatchR = wristRadius * FOREARM_WRIST_TIP_SCALE * palmBaseThickness;
   const effectiveHalfT = palmHalfT * (0.86 + roundness * 0.42);
 
-  // C2-continuous S-curves starting with zero slope at u=0 so the palm flows seamlessly out of the wrist
-  const widthBulb = quinticStep01(u / 0.76);
-  const thickBulb = quinticStep01(u / 0.66);
+  // C2-continuous S-curves starting at wr (uPalm=0) so the circular wrist matches the forearm and flows seamlessly into the palm
+  const widthBulb = quinticStep01(uPalm / 0.72);
+  const thickBulb = quinticStep01(uPalm / 0.5);
 
-  const bellySwell = Math.sin(smoothStep01((u - 0.22) / 0.68) * Math.PI) * (0.04 + roundness * 0.06);
-  const distalArchTaper = 1 - (0.05 + (1 - roundness) * 0.03) * smoothStep01((u - 0.8) / 0.2);
+  const bellySwell = Math.sin(smoothStep01((uPalm - 0.16) / 0.72) * Math.PI) * (0.04 + roundness * 0.06);
+  const distalArchTaper = 1 - (0.05 + (1 - roundness) * 0.03) * smoothStep01((uPalm - 0.78) / 0.22);
 
   // Subtle metacarpal thickness cushion along the distal ridge so hidden finger bases stay enclosed
   const ridgeCushion =
-    Math.sin(smoothStep01((u - 0.56) / 0.44) * Math.PI) * (0.04 + fingerRootSink * 0.14);
-  const distalThickTaper = 1 - 0.1 * smoothStep01((u - 0.88) / 0.12);
+    Math.sin(smoothStep01((uPalm - 0.5) / 0.5) * Math.PI) * (0.04 + fingerRootSink * 0.14);
+  const distalThickTaper = 1 - 0.1 * smoothStep01((uPalm - 0.86) / 0.14);
 
   const targetW = palmHalfW * (1 + bellySwell) * distalArchTaper;
   const targetT =
@@ -385,7 +386,7 @@ function evalPalmEnvelopeAtX(
 
   const wRadius = THREE.MathUtils.lerp(wristMatchR, targetW, widthBulb);
   const tRadius = THREE.MathUtils.lerp(wristMatchR, targetT, thickBulb);
-  const shapeBlend = smoothStep01((u - 0.04) / 0.42);
+  const shapeBlend = smoothStep01((uPalm - 0.02) / 0.38);
 
   return { wRadius, tRadius, u, shapeBlend };
 }
@@ -444,16 +445,16 @@ function createSculptedPalmGeometry(params: SculptedPalmParams): THREE.BufferGeo
     let capShrink = 1.0;
 
     if (rIdx < tuckRings) {
-      // Buried circular sleeve tucked inside the forearm so wrist bends never expose an edge or seam
+      // Rounded spherical sleeve tucked smoothly inside the forearm wrist ball (zero flat shelf on bends)
       if (rIdx === 0) {
-        x = startX - 0.015;
-        capShrink = 0.24;
+        x = startX - 0.007;
+        capShrink = 0.22;
       } else if (rIdx === 1) {
-        x = startX - 0.011;
-        capShrink = 0.86;
+        x = startX - 0.0045;
+        capShrink = 0.68;
       } else {
-        x = startX - 0.004;
-        capShrink = 0.975;
+        x = startX - 0.0018;
+        capShrink = 0.93;
       }
       wRadius = wristMatchR;
       tRadius = wristMatchR;

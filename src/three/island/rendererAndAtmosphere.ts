@@ -49,16 +49,16 @@ import {
   syncBotwStyleUniforms,
   syncBotwTime,
   syncTerrainAtmosphereQuality,
-} from '../botwStyleUtils';
+} from '../rendering/botwStyleUtils';
 import {
   getSky,
 } from '../../data/registries';
 import {
   initBvhAcceleration,
-} from '../bvhAcceleration';
+} from '../gameplay/bvhAcceleration';
 import {
   configureGltfRendererSupport,
-} from '../gltfAssetManager';
+} from '../rendering/gltfAssetManager';
 import type {
   GameLevel,
   TerrainQualityTier,
@@ -75,10 +75,10 @@ import {
   isIOSDevice,
   probeHardwareWebGL2,
   recordWebGPUMaxTextureArrayLayers,
-} from '../webglUtils';
+} from '../rendering/webglUtils';
 import {
   VolumetricAtmosphereSystem,
-} from '../volumetricAtmosphereSystem';
+} from '../world/volumetricAtmosphereSystem';
 import type { ComputedAtmosphere } from './types';
 
 export function detectSoftwareGl(): boolean {

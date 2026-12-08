@@ -64,7 +64,7 @@ import {
 import {
   createEmptyWorldMap,
   ensureWorldMapForProject,
-} from '../../utils/worldMap';
+} from '../../utils/world/worldMap';
 import { num, str, hexColor, oneOf } from './shared';
 
 const VALID_EVENTS = BehaviorVocabulary.events.map((e) => e.key);

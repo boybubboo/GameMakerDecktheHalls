@@ -12,14 +12,14 @@ import type {
   HudChromeElementStyle,
   HudWidgetShape,
 } from '../../types/maker';
-import type { CustomFontMeta } from '../../utils/customFontVault';
-import type { ResolvedHudChrome, ResolvedHudChromeElement } from '../../utils/hudChromeStyle';
+import type { CustomFontMeta } from '../../utils/vaults/customFontVault';
+import type { ResolvedHudChrome, ResolvedHudChromeElement } from '../../utils/hud/hudChromeStyle';
 import {
   HUD_BORDER_STYLES,
   HUD_SURFACE_TEXTURES,
   HUD_WIDGET_SHAPES,
-} from '../../utils/hudMaterials';
-import { FieldLabel } from '../shared/MakerUI';
+} from '../../utils/hud/hudMaterials';
+import { FieldLabel } from '../ui/MakerUI';
 
 export type ChromeSectionId = 'topBar' | 'prompts';
 

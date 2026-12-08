@@ -39,7 +39,7 @@ import {
   getWorldMapRadius,
   sampleWorldMapAtWorld,
   sampleWorldMapInto,
-} from '../../utils/worldMap';
+} from '../../utils/world/worldMap';
 import { MAKER_ASSET_DRAG_MIME } from './LeftAssetsPanel';
 import { EMBOSSED_TAB_BASE, EMBOSSED_TAB_DARKER } from './DrawnWorldIcons';
 import {

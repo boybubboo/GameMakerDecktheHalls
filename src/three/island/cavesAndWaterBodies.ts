@@ -41,10 +41,10 @@ import {
   createMaterialVariantInstance,
   enableDiffuseRoughnessEon,
   getSharedWeatheringBaseMaterial,
-} from '../nodeMaterialUtils';
+} from '../rendering/nodeMaterialUtils';
 import {
   buildCarvedCaveTunnelGeometry,
-} from '../caveSplineBuilder';
+} from '../world/caveSplineBuilder';
 import type {
   CaveGrotto,
   DirtAndRoadConfig,
@@ -55,7 +55,7 @@ import type {
 } from '../../types/maker';
 import {
   applySurfaceTextureToMaterial,
-} from '../customTextureManager';
+} from '../rendering/customTextureManager';
 import {
   createDefaultDirtAndRoadConfig,
   getTerrainRadius,
@@ -71,12 +71,12 @@ import {
 } from '../../utils/terrain';
 import {
   getTerrainTextureAtlas,
-} from '../proceduralTextures';
+} from '../rendering/proceduralTextures';
 import type { CaveBatRuntimeHandle, CaveDripRuntimeHandle, CaveInteractiveHandles, RiverFishHandle, RiverSwimSpline, RiverSwimSplineSample, TorchLightHandle } from './types';
 import { createWaterSurfaceNodes } from './waterAndMaterials';
 import { addWallTorch } from './indoorScenes';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { getSharedBotwUniforms } from '../botwStyleUtils';
+import { getSharedBotwUniforms } from '../rendering/botwStyleUtils';
 import { createWaterfallPlungeFoamMaterial, createWaterfallTslMaterial } from './waterfalls';
 import {
   buildBotwCaveMouth,

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Download, Sparkles, TriangleAlert, X } from 'lucide-react';
 import type { MakerStore } from '../../store/useMakerStore';
-import { MakerIcon } from '../shared/IconMap';
-import { CountTile, FieldLabel, IconBadge, MakerCard } from '../shared/MakerUI';
+import { MakerIcon } from '../ui/IconMap';
+import { CountTile, FieldLabel, IconBadge, MakerCard } from '../ui/MakerUI';
 import { EMBOSSED_PANEL_CLASS, EMBOSSED_TAB_BASE, EMBOSSED_TAB_YELLOW } from '../world/DrawnWorldIcons';
 
 export const PublishStage: React.FC<{ store: MakerStore; onClose?: () => void }> = ({

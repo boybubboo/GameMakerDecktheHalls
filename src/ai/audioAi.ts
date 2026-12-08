@@ -8,18 +8,18 @@ import type {
   AudioMusicCategory,
   AudioSfxCategory,
 } from '../types/maker';
-import { AudioEngine } from '../utils/audio';
+import { AudioEngine } from '../utils/audio/audio';
 import {
   analyzeAudioSignalForCleanup,
   type AudioSignalProfile,
-} from '../utils/audioDsp';
+} from '../utils/audio/audioDsp';
 import {
   applyVariationToSynthPatch,
   renderSynthPatchToBuffer,
   sanitizeSynthPatchSpec,
   type SynthPatchSpec,
-} from '../utils/audioSynthPatch';
-import { saveAudioRecord } from '../utils/audioVault';
+} from '../utils/audio/audioSynthPatch';
+import { saveAudioRecord } from '../utils/audio/audioVault';
 import { loadAiPreferences, runContextualAiGeneration } from './aiPreferences';
 import {
   applyAudioScoreToStore,

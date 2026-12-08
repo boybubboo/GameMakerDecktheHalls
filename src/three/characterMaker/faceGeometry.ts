@@ -1,5 +1,5 @@
 import type { CharacterBeakStyle } from '../../types/maker';
-import type { SdfFieldEvaluator } from '../sdfMarchingCubes';
+import type { SdfFieldEvaluator } from '../world/sdfMarchingCubes';
 import * as THREE from 'three';
 import type {
   CharacterBrowRidgeSideConfig,

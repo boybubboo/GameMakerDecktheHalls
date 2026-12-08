@@ -1,7 +1,7 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { RoguelikeRelicDef } from '../../../types/maker';
-import { MakerIcon } from '../../../components/shared/IconMap';
+import { MakerIcon } from '../../../components/ui/IconMap';
 
 export interface RoguelikeRelicDraftModalProps {
   isOpen: boolean;

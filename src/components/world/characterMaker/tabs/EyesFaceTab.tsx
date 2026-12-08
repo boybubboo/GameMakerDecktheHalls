@@ -33,13 +33,13 @@ import type {
   GibberishVoiceMood,
 } from '../../../../types/maker';
 import type { ResolvedCharacterExtras } from '../../../../three/characterMakerBuilder';
-import { AudioEngine } from '../../../../utils/audio';
+import { AudioEngine } from '../../../../utils/audio/audio';
 import {
   inferLineMood,
   inferVoiceArchetype,
   VOICE_ARCHETYPE_SPECS,
   VOICE_MOOD_LABELS,
-} from '../../../../utils/gibberishSpeech';
+} from '../../../../utils/audio/gibberishSpeech';
 import { PUPIL_OPTIONS, BROW_EXPR_OPTIONS, MOUTH_OPTIONS, NOSE_OPTIONS, NOSTRIL_STYLE_OPTIONS, TEETH_OPTIONS } from '../constants';
 import { isOpenMouthStyle } from '../helpers';
 import {

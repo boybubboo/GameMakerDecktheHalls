@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { EntityKindMeta, ruleSentence } from '../../data/registries';
 import type { MakerStore } from '../../store/useMakerStore';
-import { BUSH_STARTER_RECIPES } from '../../three/bushMakerBuilder';
+import { BUSH_STARTER_RECIPES } from '../../three/foliage/bushMakerBuilder';
 import { HERO_START_ENTITY_ID } from '../../types/maker';
 import {
   BuildingHouseIcon,
@@ -84,18 +84,18 @@ import {
   getBuildingShapeBaseSize,
   inferRoofStyleFromMaterial,
   roofStyleToMaterial,
-} from '../../three/buildingBlocks';
-import { computeCurveLength } from '../../three/curveGuide';
-import { renderObject3DThumbnail } from '../../three/gltfAssetManager';
+} from '../../three/architecture/buildingBlocks';
+import { computeCurveLength } from '../../three/rendering/curveGuide';
+import { renderObject3DThumbnail } from '../../three/rendering/gltfAssetManager';
 import { disposeObject3D } from '../../three/islandScene';
-import { WEATHERING_PRESETS } from '../../three/nodeMaterialUtils';
+import { WEATHERING_PRESETS } from '../../three/rendering/nodeMaterialUtils';
 import {
   buildAndExportObjectDocToGlb,
   createSavePlinthObjectDoc,
   exportObjectGroupToGlbBuffer,
-} from '../../three/objectMakerBuilder';
-import { resolveGrassConfig } from '../../three/stylizedGrassSystem';
-import { applyVertexPaintStrokesToObject } from '../../three/vertexPainter';
+} from '../../three/rendering/objectMakerBuilder';
+import { resolveGrassConfig } from '../../three/world/stylizedGrassSystem';
+import { applyVertexPaintStrokesToObject } from '../../three/rendering/vertexPainter';
 import {
   IslandTerrain,
   applyCaveSurfacePresetValues,
@@ -115,7 +115,7 @@ import {
   createDefaultProceduralConfig,
   generateProceduralTerrainFromConfig,
   normalizeProceduralConfig,
-} from '../../utils/proceduralTerrain';
+} from '../../utils/world/proceduralTerrain';
 import {
   PlatformerModuleInspector,
   PlatformerMovementInspector,
@@ -126,8 +126,8 @@ import {
   WORLD_BORDER_GRAY,
   WORLD_TERRAIN_YELLOW,
   type WorldMapBrushMode,
-} from '../../utils/worldMap';
-import { isSavePlinthEntity } from '../../utils/worldMapFog';
+} from '../../utils/world/worldMap';
+import { isSavePlinthEntity } from '../../utils/world/worldMapFog';
 import {
   clearDefaultTreeStyle,
   getTreeStyleChoiceCatalog,
@@ -135,25 +135,25 @@ import {
   setAutoApplyDefaultTreeStyles,
   useDefaultTreeStyles,
   type SpawnTreeCategory,
-} from '../../utils/defaultTreeStyles';
-import { AssetThumbnail } from '../shared/AssetThumbnail';
-import { CanopyTreeInspector } from '../shared/CanopyTreeInspector';
-import { FxEmitterInspector } from '../shared/FxEmitterInspector';
-import { FieldLabel, MakerCard } from '../shared/MakerUI';
+} from '../../utils/vaults/defaultTreeStyles';
+import { AssetThumbnail } from '../ui/AssetThumbnail';
+import { CanopyTreeInspector } from './CanopyTreeInspector';
+import { FxEmitterInspector } from './FxEmitterInspector';
+import { FieldLabel, MakerCard } from '../ui/MakerUI';
 import {
   type AtmosphereSectionId,
   publishGuidanceFromControlEvent,
-} from '../../utils/editorPrefs';
+} from '../../utils/storage/editorPrefs';
 import {
   ROCK_CLASS_META,
   ROCK_PATTERN_OPTIONS,
   ROCK_SHAPE_OPTIONS,
   resolveFloraScatterSettings,
-} from '../../three/rockBuilder';
+} from '../../three/world/rockBuilder';
 import {
   FLOWER_STARTER_RECIPES,
   PLANT_STARTER_PRESETS,
-} from '../../three/plantMakerBuilder';
+} from '../../three/foliage/plantMakerBuilder';
 import {
   FX_LIBRARY_CATEGORY_LABELS,
   type FxLibraryCategory,

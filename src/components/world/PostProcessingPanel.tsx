@@ -22,7 +22,7 @@ import type {
   ViewportResolutionScale,
   ViewportShadowQuality,
 } from '../../types/maker';
-import { FieldLabel } from '../shared/MakerUI';
+import { FieldLabel } from '../ui/MakerUI';
 
 interface TogglePillProps {
   checked: boolean;

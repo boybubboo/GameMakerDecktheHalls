@@ -1,7 +1,7 @@
 import React from 'react';
 import { RotateCcw, Skull } from 'lucide-react';
-import { IconBadge } from '../../../components/shared/MakerUI';
-import { MakerIcon } from '../../../components/shared/IconMap';
+import { IconBadge } from '../../../components/ui/MakerUI';
+import { MakerIcon } from '../../../components/ui/IconMap';
 import { getRelicById } from '../../../data/roguelikeEngine';
 import type { RoguelikeRelicDef } from '../../../types/maker';
 

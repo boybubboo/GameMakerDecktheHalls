@@ -11,8 +11,8 @@ import {
   cloneDefaultGamepadSettings,
   getGamepadButtonLabel,
   pulseGamepadRumble,
-} from '../../../utils/gamepadController';
-import { AudioEngine } from '../../../utils/audio';
+} from '../../../utils/runtime/gamepadController';
+import { AudioEngine } from '../../../utils/audio/audio';
 
 export interface GamepadSettingsModalProps {
   isOpen: boolean;

@@ -47,14 +47,14 @@ import {
 import {
   applyDegradeLayersTsl,
   applyDegradeRoughnessTsl,
-} from '../nodeMaterialUtils';
+} from '../rendering/nodeMaterialUtils';
 import {
   attachBotwPainterlyShader,
   createDriftingCloudShadowNode,
   getSharedBotwUniforms,
-} from '../botwStyleUtils';
-import { getSharedSnowUniforms } from '../snowWeatherSystem';
-import { getSharedWaterRippleNodes } from '../webgpuComputeSystems';
+} from '../rendering/botwStyleUtils';
+import { getSharedSnowUniforms } from '../world/snowWeatherSystem';
+import { getSharedWaterRippleNodes } from '../rendering/webgpuComputeSystems';
 import type {
   DirtAndRoadConfig,
   MountainProfileConfig,
@@ -67,13 +67,13 @@ import type {
 } from '../../types/maker';
 import {
   resolveTerrainQualityThresholds,
-} from '../chunkedTerrainSystem';
+} from '../world/chunkedTerrainSystem';
 import {
   createDefaultProceduralConfig,
-} from '../../utils/proceduralTerrain';
+} from '../../utils/world/proceduralTerrain';
 import {
   getProcessedSurfaceTextures,
-} from '../customTextureManager';
+} from '../rendering/customTextureManager';
 import {
   createDefaultDirtAndRoadConfig,
   createDefaultMountainConfig,
@@ -82,10 +82,10 @@ import {
 } from '../../utils/terrain';
 import {
   getTerrainTextureAtlas,
-} from '../proceduralTextures';
+} from '../rendering/proceduralTextures';
 import {
   CLIMATE_TEX_SIZE,
-} from '../regionalClimateMap';
+} from '../world/regionalClimateMap';
 
 export const tHash21Tsl = Fn(([pIn]: [any]) => {
   const pv = vec2(pIn).add(vec2(19.371, 47.619));

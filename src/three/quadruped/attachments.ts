@@ -8,7 +8,7 @@ import {
   polygonizeSdfToGeometry,
   SdfFieldEvaluator,
   type SdfPrimitive,
-} from '../sdfMarchingCubes';
+} from '../world/sdfMarchingCubes';
 import {
   buildSculptedBrowRidgeMesh,
   createLoftedMandibleGeometry,

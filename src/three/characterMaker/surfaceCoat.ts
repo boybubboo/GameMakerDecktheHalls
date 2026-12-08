@@ -1,5 +1,5 @@
 import type { CharacterSpikesConfig } from '../../types/maker';
-import type { SdfFieldEvaluator } from '../sdfMarchingCubes';
+import type { SdfFieldEvaluator } from '../world/sdfMarchingCubes';
 import * as THREE from 'three';
 import type {
   CharacterBellyPatchShape,
@@ -7,7 +7,7 @@ import type {
   CharacterMaterialFinish,
   CharacterSurfaceCoatConfig,
 } from '../../types/maker';
-import { evaluateFurDensityMultiplierAt } from '../furDensityPainter';
+import { evaluateFurDensityMultiplierAt } from '../rendering/furDensityPainter';
 import type { ExtraFurHostGeo, ResolvedCharacterExtras } from './types';
 import { createClayMaterial } from './materials';
 

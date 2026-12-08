@@ -70,7 +70,7 @@ import {
 } from '../../data/roguelikeEngine';
 import {
   getDefaultMechanismsForTemplate,
-} from '../../three/mechanismController';
+} from '../../three/gameplay/mechanismController';
 import type {
   AiApplyOptions,
 } from '../studioBridge';
@@ -102,12 +102,12 @@ import {
   createScratchOceanTerrain,
   ensureWorldMapForProject,
   getWorldMapRadius,
-} from '../../utils/worldMap';
+} from '../../utils/world/worldMap';
 import {
   createDefaultProceduralConfig,
   generateProceduralTerrainFromConfig,
   normalizeProceduralConfig,
-} from '../../utils/proceduralTerrain';
+} from '../../utils/world/proceduralTerrain';
 import { num, str, hexColor, oneOf } from './shared';
 
 export function stampMountainPeakOntoTerrain(

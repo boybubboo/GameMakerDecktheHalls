@@ -8,14 +8,14 @@ import {
 } from '../characterMakerBuilder';
 import {
   attachEquipmentToCustomModel,
-} from '../heroEquipmentAttachments';
+} from '../characters/heroEquipmentAttachments';
 import {
   ProceduralRigController,
   createDefaultRigSettings,
   inspectModelSkeleton,
   sampleMotionHandPosesAtTime,
-} from '../proceduralRigAnimator';
-import type { CustomModelInstance } from '../gltfAssetManager';
+} from '../animation/proceduralRigAnimator';
+import type { CustomModelInstance } from '../rendering/gltfAssetManager';
 import {
   applySculptedHandGripPose,
   collectSculptedHandTargets,
@@ -27,7 +27,7 @@ import {
 import type { CustomMotionPreset } from '../../types/motion';
 import { computeCharacterMakerRigSettings } from './rigSettings';
 import { buildStandardMotionPresetTemplate } from '../../data/motionLibrary';
-import { applyStudioHeldObject, updateStudioPropsTick } from '../motionStudioProps';
+import { applyStudioHeldObject, updateStudioPropsTick } from '../animation/motionStudioProps';
 
 function getWorldTipOfLocalEnd(node: THREE.Object3D, lengthEstimate: number): THREE.Vector3 {
   node.updateMatrixWorld(true);

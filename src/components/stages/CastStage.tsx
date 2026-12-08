@@ -28,14 +28,14 @@ import type {
   PlatformPreset,
 } from '../../types/maker';
 import { PlatformMotion } from '../../utils/terrain';
-import { AddEntityModal } from '../shared/AddEntityModal';
-import { AssetThumbnail } from '../shared/AssetThumbnail';
-import { ChatBubbleView } from '../shared/ChatBubbleRenderer';
-import { ChatBubbleStudioModal, type ChatStudioTarget } from '../shared/ChatBubbleStudioModal';
-import { DialogueVoiceEditor } from '../shared/DialogueVoiceEditor';
-import { EntityItemAssignPanel } from '../shared/EntityItemAssignPanel';
-import { MakerIcon } from '../shared/IconMap';
-import { EmptyHint, FieldLabel, MakerCard } from '../shared/MakerUI';
+import { AddEntityModal } from '../world/AddEntityModal';
+import { AssetThumbnail } from '../ui/AssetThumbnail';
+import { ChatBubbleView } from '../character/ChatBubbleRenderer';
+import { ChatBubbleStudioModal, type ChatStudioTarget } from '../character/ChatBubbleStudioModal';
+import { DialogueVoiceEditor } from '../character/DialogueVoiceEditor';
+import { EntityItemAssignPanel } from '../logic/EntityItemAssignPanel';
+import { MakerIcon } from '../ui/IconMap';
+import { EmptyHint, FieldLabel, MakerCard } from '../ui/MakerUI';
 import { VertexPaintModal } from '../world/VertexPaintModal';
 import {
   DrawnCastIcon,
@@ -52,7 +52,7 @@ import {
   setContextualAiPanelOpen,
   useContextualAiPanelState,
 } from '../../ai/studioBridge';
-import { ContextualAiPanel } from '../shared/ContextualAiModal';
+import { ContextualAiPanel } from '../ai/ContextualAiModal';
 
 export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const { currentProject, currentLevel, currentEntity, selectedSection, setSelectedSection } = store;

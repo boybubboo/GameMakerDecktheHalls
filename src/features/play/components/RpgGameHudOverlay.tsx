@@ -24,7 +24,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import type { HUDState, InventoryItemDef } from '../../../types/maker';
-import { InventoryItemIcon } from '../../../components/shared/InventoryItemIcon';
+import { InventoryItemIcon } from '../../../components/ui/InventoryItemIcon';
 
 export interface RpgStatsState {
   atkBonus: number;

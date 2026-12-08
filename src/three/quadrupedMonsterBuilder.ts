@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   applyMonsterSculptData,
-} from './creatureSculptEngine';
+} from './characters/creatureSculptEngine';
 import type {
   CreatureExpressionMood,
   MonsterBlueprint,
@@ -12,7 +12,7 @@ import {
   polygonizeSdfToGeometry,
   SdfFieldEvaluator,
   type SdfPrimitive,
-} from './sdfMarchingCubes';
+} from './world/sdfMarchingCubes';
 import type {
   MonsterEarRig,
   MonsterEyebrowRig,
@@ -48,7 +48,7 @@ import {
 import {
   applyVertexPaintStrokesToObject,
   prepareObjectForVertexPainting,
-} from './vertexPainter';
+} from './rendering/vertexPainter';
 
 function createOrganicEyelidDomeGeo(
   radius: number,

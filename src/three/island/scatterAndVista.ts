@@ -25,23 +25,23 @@ import {
 import {
   applyBotwStyleToObject,
   getSharedBotwUniforms,
-} from '../botwStyleUtils';
+} from '../rendering/botwStyleUtils';
 import {
   createCurvedLeafGeometry,
   getFallingLeafSpriteTexture,
   getSnowflakeSpriteTexture,
-} from '../snowWeatherSystem';
+} from '../world/snowWeatherSystem';
 import {
   buildBatchedGeometryInstances,
   createScatterBatchMaterialInstance,
   normalizeGeometryForBatch,
   type BatchEntryRef,
   type BatchInstanceSpec,
-} from '../batchedScatterBuilder';
+} from '../foliage/batchedScatterBuilder';
 import {
   buildBushByPresetKey,
   buildBushGroupFromRecipe,
-} from '../bushMakerBuilder';
+} from '../foliage/bushMakerBuilder';
 import {
   getBiome,
 } from '../../data/registries';
@@ -59,11 +59,11 @@ import type {
 } from '../../types/maker';
 import {
   sampleWorldMapAtWorld,
-} from '../../utils/worldMap';
+} from '../../utils/world/worldMap';
 import {
   applySeamlessBoxUVs,
   applySurfaceTextureToMaterial,
-} from '../customTextureManager';
+} from '../rendering/customTextureManager';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   evaluateVistaHeight,
@@ -73,10 +73,10 @@ import {
 } from '../../utils/terrain';
 import {
   instantiateCustomModel,
-} from '../gltfAssetManager';
+} from '../rendering/gltfAssetManager';
 import {
   getTerrainTextureAtlas,
-} from '../proceduralTextures';
+} from '../rendering/proceduralTextures';
 import {
   createBroadleafPlantGeometry,
   createCurvedGrassTuftGeometries,
@@ -90,30 +90,30 @@ import {
   createShrubBerryClusterGeometry,
   buildBotanicalFlowerClusterGeometry,
   buildBotanicalBerryClusterGeometry,
-} from '../treeGeometry';
+} from '../foliage/treeGeometry';
 import {
   buildSculptedRockGeometry,
   getOrCreateRockPatternTexture,
   inferRockSizeClass,
-} from '../rockBuilder';
+} from '../world/rockBuilder';
 import {
   buildBotanicalPresetDocByKey,
-} from '../plantMakerBuilder';
+} from '../foliage/plantMakerBuilder';
 import {
   buildObjectMakerSceneGroup,
-} from '../objectMakerBuilder';
+} from '../rendering/objectMakerBuilder';
 import {
   buildProceduralCanopyForest,
   buildSingleCanopyTreeGroup,
   type CanopyPuffTransform,
-} from '../canopyClusterBuilder';
+} from '../foliage/canopyClusterBuilder';
 import {
   buildVistaRockFlatCardInstancedMesh,
   buildVistaTreeSpeciesInstancedGroup,
-} from '../vistaTreeBatcher';
+} from '../foliage/vistaTreeBatcher';
 import {
   resolveEffectiveVistaTreeConfig,
-} from '../../utils/defaultTreeStyles';
+} from '../../utils/vaults/defaultTreeStyles';
 import {
   createDefaultSpeciesConfig,
   mergeTreeMossOverride,
@@ -122,7 +122,7 @@ import {
 import {
   runDeferredSteps,
   type DeferredStep,
-} from '../../utils/deferredLoader';
+} from '../../utils/runtime/deferredLoader';
 import type { ChoppableTreeHandle, HarvestableScatterHandle, WorldMapRenderContext } from './types';
 import { hydrateCustomScatterListAsync } from './indoorScenes';
 

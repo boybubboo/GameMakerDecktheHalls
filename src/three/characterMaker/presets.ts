@@ -2,7 +2,7 @@ import type {
   CharacterMakerDoc,
   CharacterPresetId,
 } from '../../types/maker';
-import { getSavedCharacterSpeciesDefault } from '../../utils/defaultCharacterPresets';
+import { getSavedCharacterSpeciesDefault } from '../../utils/vaults/defaultCharacterPresets';
 import type { CharacterPresetInfo } from './types';
 import {
   createDefaultCharacterDoc,

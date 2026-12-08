@@ -3,8 +3,8 @@ import { ArrowDownCircle, CheckCircle, RotateCcw } from 'lucide-react';
 import { ActionGroups, ActionPresets, ActionRegistry } from '../../data/registries';
 import type { MakerStore } from '../../store/useMakerStore';
 import type { ActionGroup } from '../../types/maker';
-import { MakerIcon } from '../shared/IconMap';
-import { IconBadge, MakerCard, Pill } from '../shared/MakerUI';
+import { MakerIcon } from '../ui/IconMap';
+import { IconBadge, MakerCard, Pill } from '../ui/MakerUI';
 import {
   EMBOSSED_PANEL_CLASS,
   EMBOSSED_TAB_BASE,

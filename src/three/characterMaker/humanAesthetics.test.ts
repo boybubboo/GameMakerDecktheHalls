@@ -9,7 +9,7 @@ import {
   adaptHumanoidDocForProfile,
   resolveCastProfileForEntity,
   shouldUseFloatingIslandHumanoidForEntity,
-} from '../floatingIslandHumanoidCast';
+} from '../characters/floatingIslandHumanoidCast';
 import { createDefaultCharacterDoc } from './defaults';
 import { createEntity } from '../../data/registries/catalogs';
 import { projectFromTemplate, starterProjects } from '../../data/registries/starterProjects';

@@ -10,20 +10,20 @@ import type {
   LevelEntity,
   VisualStyleId,
 } from '../../types/maker';
-import { resolveEffectiveVistaTreeConfig } from '../../utils/defaultTreeStyles';
-import { useDefaultCharacterPresetsVersion } from '../../utils/defaultCharacterPresets';
-import { buildSingleCanopyTreeGroup } from '../../three/canopyClusterBuilder';
+import { resolveEffectiveVistaTreeConfig } from '../../utils/vaults/defaultTreeStyles';
+import { useDefaultCharacterPresetsVersion } from '../../utils/vaults/defaultCharacterPresets';
+import { buildSingleCanopyTreeGroup } from '../../three/foliage/canopyClusterBuilder';
 import {
   instantiateFloatingIslandHumanoidEntity,
   instantiateSavedStandardHumanoidHero,
   shouldUseFloatingIslandHumanoidForEntity,
-} from '../../three/floatingIslandHumanoidCast';
+} from '../../three/characters/floatingIslandHumanoidCast';
 import {
   applyVisualStyleToObject,
   getCachedAssetSync,
   instantiateCustomModel,
   loadCustomAssetToCache,
-} from '../../three/gltfAssetManager';
+} from '../../three/rendering/gltfAssetManager';
 import {
   createMakerRenderer,
   detectSoftwareGl,
@@ -36,13 +36,13 @@ import {
   animateQuadrupedMonster,
   type QuadrupedMonsterRig,
 } from '../../three/quadrupedMonsterBuilder';
-import { getTerrainTextureAtlas } from '../../three/proceduralTextures';
+import { getTerrainTextureAtlas } from '../../three/rendering/proceduralTextures';
 import {
   createDetailedPineTierGeometry,
   createOrganicTrunkGeometry,
-} from '../../three/treeGeometry';
-import { applyVertexPaintStrokesToObject } from '../../three/vertexPainter';
-import { isWebGPUFallbackAdapter } from '../../three/webglUtils';
+} from '../../three/foliage/treeGeometry';
+import { applyVertexPaintStrokesToObject } from '../../three/rendering/vertexPainter';
+import { isWebGPUFallbackAdapter } from '../../three/rendering/webglUtils';
 
 export interface CastScaleViewport3DProps {
   project: GameProject;

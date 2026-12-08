@@ -25,8 +25,8 @@ import type {
   WorldEditorScope,
   WorldMapData,
 } from '../../types/maker';
-import { buildCurveInstance, sampleCurveTransforms } from '../../three/curveGuide';
-import { registerDirectorViewportBridge } from '../../utils/directorBridge';
+import { buildCurveInstance, sampleCurveTransforms } from '../../three/rendering/curveGuide';
+import { registerDirectorViewportBridge } from '../../utils/runtime/directorBridge';
 import {
   IslandTerrain,
   createInitialTerrain,
@@ -45,27 +45,27 @@ import {
   buildLiveCavePreviewGeometry,
   resampleCaveStrokePath,
   type CaveStrokePoint,
-} from '../../three/caveSplineBuilder';
-import { attachSunCSM, type CsmShadowHandle } from '../../three/csmShadowSetup';
-import { WildlifeFlockingSystem } from '../../three/wildlifeFlockingSystem';
+} from '../../three/world/caveSplineBuilder';
+import { attachSunCSM, type CsmShadowHandle } from '../../three/rendering/csmShadowSetup';
+import { WildlifeFlockingSystem } from '../../three/world/wildlifeFlockingSystem';
 import {
   getWorldMapRadius,
   sampleWorldMapAtWorld,
   WORLD_TERRAIN_YELLOW,
   type WorldMapBrushMode,
-} from '../../utils/worldMap';
+} from '../../utils/world/worldMap';
 import {
   applyVisualStyleToObject,
   getCachedAssetSync,
   instantiateCustomModel,
   loadCustomAssetToCache,
-} from '../../three/gltfAssetManager';
+} from '../../three/rendering/gltfAssetManager';
 import {
   instantiateFloatingIslandHumanoidEntity,
   instantiateSavedStandardHumanoidHero,
   shouldUseFloatingIslandHumanoidForEntity,
-} from '../../three/floatingIslandHumanoidCast';
-import { useDefaultCharacterPresetsVersion } from '../../utils/defaultCharacterPresets';
+} from '../../three/characters/floatingIslandHumanoidCast';
+import { useDefaultCharacterPresetsVersion } from '../../utils/vaults/defaultCharacterPresets';
 import {
   applyAtmosphere,
   applyAtmosphereQualityToScene,
@@ -94,19 +94,19 @@ import {
   isIOSDevice,
   isWebGPUFallbackAdapter,
   sanitizeObjectMorphTargets,
-} from '../../three/webglUtils';
+} from '../../three/rendering/webglUtils';
 import { createDefaultFxEmitterConfig } from '../../data/fxEmitterPresets';
 import {
   buildSingleCanopyTreeGroup,
   computeWeatherWindFactor,
-} from '../../three/canopyClusterBuilder';
+} from '../../three/foliage/canopyClusterBuilder';
 import {
   collectReferencedTextureIds,
   getRawCustomTextureSync,
   loadCustomTextureToCache,
   subscribeCustomTextureInvalidation,
-} from '../../three/customTextureManager';
-import { FxEmitterRuntime } from '../../three/fxEmitterRuntime';
+} from '../../three/rendering/customTextureManager';
+import { FxEmitterRuntime } from '../../three/rendering/fxEmitterRuntime';
 import {
   FallLeafDriftSystem,
   RESET_SNOW_ACCUMULATION_EVENT,
@@ -116,32 +116,32 @@ import {
   syncWorldFallFoliage,
   syncWorldRainWetness,
   syncWorldSnowCoverage,
-} from '../../three/snowWeatherSystem';
+} from '../../three/world/snowWeatherSystem';
 import {
   GpuComputeWeatherSystem,
   GpuWaterRippleComputeSystem,
-} from '../../three/webgpuComputeSystems';
-import { getBuildingBlockDimensions } from '../../three/buildingBlocks';
-import { PostProcessingPipeline } from '../../three/postProcessingPipeline';
-import { MechanismRuntimeController } from '../../three/mechanismController';
+} from '../../three/rendering/webgpuComputeSystems';
+import { getBuildingBlockDimensions } from '../../three/architecture/buildingBlocks';
+import { PostProcessingPipeline } from '../../three/rendering/postProcessingPipeline';
+import { MechanismRuntimeController } from '../../three/gameplay/mechanismController';
 import {
   buildEntityMesh,
   buildHeroModel,
   buildPortalMarker,
   updateRpgLivingVillageAnimations,
 } from '../../three/proceduralModels';
-import { buildCarModel } from '../../three/vehicleModels';
-import { applyVertexPaintStrokesToObject } from '../../three/vertexPainter';
-import { createOptInMeshletPipeline, prepareObjectForMeshletCulling } from '../../three/meshletPipeline';
+import { buildCarModel } from '../../three/gameplay/vehicleModels';
+import { applyVertexPaintStrokesToObject } from '../../three/rendering/vertexPainter';
+import { createOptInMeshletPipeline, prepareObjectForMeshletCulling } from '../../three/rendering/meshletPipeline';
 import {
   applyEntityMaterialVariant,
   stripLiveVariantFieldsForStructKey,
   updateEntityMaterialVariantInPlace,
-} from '../../three/nodeMaterialUtils';
-import { runDeferredChunks } from '../../utils/deferredLoader';
-import { getDefaultTreeStylesSignature, useDefaultTreeStyles } from '../../utils/defaultTreeStyles';
-import { readJsHeapUsageMB } from '../../utils/resourceMonitor';
-import { isSavePlinthEntity } from '../../utils/worldMapFog';
+} from '../../three/rendering/nodeMaterialUtils';
+import { runDeferredChunks } from '../../utils/runtime/deferredLoader';
+import { getDefaultTreeStylesSignature, useDefaultTreeStyles } from '../../utils/vaults/defaultTreeStyles';
+import { readJsHeapUsageMB } from '../../utils/runtime/resourceMonitor';
+import { isSavePlinthEntity } from '../../utils/world/worldMapFog';
 
 import { FX_DRAG_MIME } from './FxLibraryPanel';
 import { MAKER_ASSET_DRAG_MIME } from './LeftAssetsPanel';

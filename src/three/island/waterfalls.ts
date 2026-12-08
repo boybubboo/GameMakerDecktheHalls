@@ -23,7 +23,7 @@ import {
 } from 'three/tsl';
 import { asIslandFloatUniformNode } from './waterAndMaterials';
 import { createFacetedRockGeometry } from './scatterAndVista';
-import { getSharedBotwUniforms } from '../botwStyleUtils';
+import { getSharedBotwUniforms } from '../rendering/botwStyleUtils';
 import type { TerrainData, VisualStyleId } from '../../types/maker';
 import { IslandTerrain, getTerrainRadius, sampleTerrainHeight } from '../../utils/terrain';
 

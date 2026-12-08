@@ -17,13 +17,13 @@ import {
   buildHumanoidHeldPropMesh,
   resolveCastProfileForEntity,
   resolveSavedStandardHumanoidDoc,
-} from '../floatingIslandHumanoidCast';
-import { buildGrapplingHookHandProp } from '../grapplingHookSystem';
+} from '../characters/floatingIslandHumanoidCast';
+import { buildGrapplingHookHandProp } from '../gameplay/grapplingHookSystem';
 import {
   polygonizeSdfToGeometry,
   SdfFieldEvaluator,
   type SdfPrimitive,
-} from '../sdfMarchingCubes';
+} from '../world/sdfMarchingCubes';
 
 const sdfCreatureDetailGeoCache = new Map<string, THREE.BufferGeometry>();
 function getOrBuildSdfCreatureDetailGeo(

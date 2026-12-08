@@ -12,7 +12,7 @@ import {
   terrainHasMainMountainCave,
   TerrainPaths,
 } from '../../utils/terrain';
-import { getWorldMapRadius } from '../../utils/worldMap';
+import { getWorldMapRadius } from '../../utils/world/worldMap';
 import {
   EXPLORE_GRID_SIZE,
   findSavePlinthTargets,
@@ -22,7 +22,7 @@ import {
   levelLocalToMapCoords,
   subscribeExploration,
   type SavePlinthTarget,
-} from '../../utils/worldMapFog';
+} from '../../utils/world/worldMapFog';
 
 export interface InGameWorldMapModalProps {
   project: GameProject;

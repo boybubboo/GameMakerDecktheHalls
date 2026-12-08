@@ -14,13 +14,13 @@ import {
 } from 'three/tsl';
 import {
   enableDiffuseRoughnessEon,
-} from '../nodeMaterialUtils';
+} from '../rendering/nodeMaterialUtils';
 import {
   applyBotwStyleToObject,
-} from '../botwStyleUtils';
+} from '../rendering/botwStyleUtils';
 import {
   buildStylizedFireAssembly,
-} from '../stylizedVfxMaterials';
+} from '../rendering/stylizedVfxMaterials';
 import {
   getBiome,
 } from '../../data/registries';
@@ -34,7 +34,7 @@ import type {
 import {
   applySurfaceTextureToMaterial,
   applyWorldScaledBoxUVs,
-} from '../customTextureManager';
+} from '../rendering/customTextureManager';
 import {
   getLevelWallBoxes,
   getSideScrollerConfig,
@@ -47,10 +47,10 @@ import {
   getCachedAssetSync,
   instantiateCustomModel,
   loadCustomAssetToCache,
-} from '../gltfAssetManager';
+} from '../rendering/gltfAssetManager';
 import {
   getTerrainTextureAtlas,
-} from '../proceduralTextures';
+} from '../rendering/proceduralTextures';
 import {
   DUNGEON_FLOOR_STYLE_META,
   DUNGEON_WALL_STYLE_META,
@@ -58,13 +58,13 @@ import {
 } from '../../services/DungeonGenerator';
 import {
   createDetailedPineTierGeometry,
-} from '../treeGeometry';
+} from '../foliage/treeGeometry';
 import {
   computeWeatherWindFactor,
-} from '../canopyClusterBuilder';
+} from '../foliage/canopyClusterBuilder';
 import {
   runDeferredChunks,
-} from '../../utils/deferredLoader';
+} from '../../utils/runtime/deferredLoader';
 import type { IslandSceneHandles, TorchLightHandle } from './types';
 
 export function addWallTorch(

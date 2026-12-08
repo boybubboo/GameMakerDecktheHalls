@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { resolveItemMetadata } from '../../data/registries';
 import type { InventoryItemDef, ItemRarity } from '../../types/maker';
-import { ItemThumbnailArt } from '../shared/ItemThumbnailArt';
+import { ItemThumbnailArt } from '../ui/ItemThumbnailArt';
 import { RARITY_COLORS } from './ItemTooltip';
 
 export interface ChestLootEntry {

@@ -50,7 +50,7 @@ import {
   useContextualAiPanelState,
   useRegisterStudioAiBridge,
 } from '../../ai/studioBridge';
-import { ContextualAiPanel } from '../shared/ContextualAiModal';
+import { ContextualAiPanel } from '../ai/ContextualAiModal';
 import {
   DrawnMotionIcon,
   EMBOSSED_PANEL_CLASS,
@@ -67,14 +67,14 @@ import {
   loadCustomAssetToCache,
   resolveRigSettings,
   type CachedGLTF,
-} from '../../three/gltfAssetManager';
+} from '../../three/rendering/gltfAssetManager';
 import {
   DEFAULT_SLOT_MOTION_TUNING,
   isLegacyBuiltinCanonicalPreset,
   resolveSlotMotionTuning,
   sampleMotionPresetToPose,
   type RigTestOverride,
-} from '../../three/proceduralRigAnimator';
+} from '../../three/animation/proceduralRigAnimator';
 import {
   autoBlendLoopSeam,
   autoFitPresetTiming,
@@ -85,7 +85,7 @@ import {
   resolveStudioCustomAnimationsAndDefaults,
   type StudioActorDescriptor,
   type StudioContextPropsState,
-} from '../../three/universalMotionAdapter';
+} from '../../three/animation/universalMotionAdapter';
 import {
   isStorybookAnimalMeta,
   STORYBOOK_ALL_SKILL_SLOTS,
@@ -124,13 +124,13 @@ import {
   mirrorPoseBones,
   TIMELINE_SPEED_OPTIONS,
   type MirrorPoseMode,
-} from '../shared/MotionEditorPanel';
-import { MotionAssignModal } from '../shared/MotionAssignModal';
-import { MixamoImportModal } from '../shared/MixamoImportModal';
-import { MotionBrowserPanel } from '../shared/MotionBrowserPanel';
-import { ContextualObjectMotionsPanel } from '../shared/ContextualObjectMotionsPanel';
-import { PropPlacementPanel } from '../shared/PropPlacementPanel';
-import { HandPoseControlsCard, type HandEditTarget } from '../shared/HandPoseControlsCard';
+} from '../motion/MotionEditorPanel';
+import { MotionAssignModal } from '../motion/MotionAssignModal';
+import { MixamoImportModal } from '../motion/MixamoImportModal';
+import { MotionBrowserPanel } from '../motion/MotionBrowserPanel';
+import { ContextualObjectMotionsPanel } from '../motion/ContextualObjectMotionsPanel';
+import { PropPlacementPanel } from '../logic/PropPlacementPanel';
+import { HandPoseControlsCard, type HandEditTarget } from '../motion/HandPoseControlsCard';
 import {
   HAND_GESTURE_PRESETS,
   getHandGesturePresetPose,
@@ -141,8 +141,8 @@ import {
   type OnionSkinConfig,
   type PropGizmoMode,
   type StageCameraPreset,
-} from '../shared/RigPreviewStage';
-import { SavedPosesSidebar } from '../shared/SavedPosesSidebar';
+} from '../motion/RigPreviewStage';
+import { SavedPosesSidebar } from '../motion/SavedPosesSidebar';
 import {
   buildStandardMotionPresetTemplate,
   getSlotsForActorCategory,
@@ -156,17 +156,17 @@ import {
   OBJECT_BODY_PART_LABELS,
   resolveItemAttachBodyPart,
   resolveItemGripTransform,
-} from '../../three/heroEquipmentAttachments';
+} from '../../three/characters/heroEquipmentAttachments';
 import {
   getRecommendedPropsForSlot,
   STUDIO_HELD_OBJECT_OPTIONS,
   STUDIO_INTERACTED_OBJECT_OPTIONS,
-} from '../../three/motionStudioProps';
+} from '../../three/animation/motionStudioProps';
 import {
   clampBoneAnglesToBiomechanics,
   getJointBiomechanicalBounds,
   getJointColorInfo,
-} from '../../three/jointBiomechanics';
+} from '../../three/animation/jointBiomechanics';
 
 const GIZMO_SIZE_MAP: Record<'M' | 'L' | 'XL', number> = {
   M: 1.05,

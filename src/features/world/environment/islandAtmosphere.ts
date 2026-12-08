@@ -24,7 +24,7 @@ import {
   syncBotwStyleUniforms,
   syncBotwSceneFog,
   syncBotwTime,
-} from '../../../three/botwStyleUtils';
+} from '../../../three/rendering/botwStyleUtils';
 import { IslandTerrain } from '../../../utils/terrain';
 
 export interface ComputedAtmosphere {
