@@ -351,6 +351,12 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const selectedIds = multiSel.length ? multiSel : selWordId ? [selWordId] : [];
   const deleteSelected = () => {
     if (!selectedIds.length) return;
+    const chipWord = selChipId && selectedIds.length === 1 ? words.find((w) => w.id === selectedIds[0]) : undefined;
+    if (chipWord && chipWord.chips.length > 1 && chipWord.chips.some((c) => c.id === selChipId)) {
+      updateWord(chipWord.id, { chips: chipWord.chips.filter((c) => c.id !== selChipId) });
+      setSelChipId(null);
+      return;
+    }
     setWords((ws) => ws.filter((w) => !selectedIds.includes(w.id)));
     setMultiSel([]);
     setSelWordId(null);
@@ -381,7 +387,8 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       const tag = el?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
+      const typing = tag === 'INPUT' && !['range', 'checkbox', 'radio', 'button'].includes((el as HTMLInputElement).type);
+      if (typing || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
       const mod = e.metaKey || e.ctrlKey;
       const a = actionsRef.current;
       if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -712,6 +719,24 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             {recording ? <Square className="size-4" aria-hidden="true" /> : <Mic className="size-4" aria-hidden="true" />}
             {recording ? 'Stop' : 'Record'}
           </button>
+          {audioUrl && !recording && (
+            <button
+              type="button"
+              className={btn}
+              onClick={() => {
+                if (words.length && !window.confirm('Re-record? The current words and mouth shapes will be cleared.')) return;
+                setPlaying(false);
+                setWords([]);
+                setSelWordId(null);
+                setSelChipId(null);
+                setMultiSel([]);
+                void toggleRecord();
+              }}
+            >
+              <Mic className="size-4" aria-hidden="true" />
+              Re-record
+            </button>
+          )}
           <button type="button" className={btn} disabled={!audioUrl || recording} onClick={() => setPlaying((p) => !p)}>
             {playing ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
             {playing ? 'Pause' : 'Play'}
