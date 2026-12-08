@@ -5286,18 +5286,11 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
         <MakerCard padding="p-4" className="!bg-slate-100 dark:!bg-[#1C352D] border-none space-y-2.5">
           <div className="flex items-center gap-2">
             <Sparkles size={15} className="text-[#F2B84B]" />
-            <h3 className="text-sm font-extrabold">World Job Inspector</h3>
+            <h3 className="text-sm font-extrabold">Paint your world.</h3>
           </div>
           <p className="text-xs text-slate-500 dark:text-[#B0A894] leading-relaxed">
-            Click any character, chest, door, lake, cave, or trail in the scene (or pick a job from the left panel) to inspect its contextual tools here.
+            Just select a feature from below and get started. When you&apos;re finished go to Characters to populate your world.
           </p>
-          <div className="text-[11px] font-semibold text-slate-500 dark:text-[#ABA28E] pt-1 tabular-nums">
-            <span className="text-[#F2B84B]">{currentLevel.entities.length} objects</span>
-            <span> · </span>
-            <span className="text-[#E0A83A]">{(terrain.waterBodies ?? []).length} water</span>
-            <span> · </span>
-            <span className="text-[#F2B84B]">{(terrain.caves ?? []).length} caves</span>
-          </div>
         </MakerCard>
       )}
     </aside>

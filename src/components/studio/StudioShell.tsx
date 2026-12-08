@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Brush,
@@ -21,7 +21,6 @@ import {
   Waves,
   Hand,
   Flower2,
-  Eraser,
   PersonStanding,
   Hammer,
   Shirt,
@@ -81,13 +80,6 @@ const CHARACTER_SECTIONS: { id: CharacterSectionId; label: string; hint: string;
   { id: 'skills', label: 'Skills', hint: 'Strengths and quirks', icon: Zap },
 ];
 
-const TEMPLATES = [
-  { id: 'forest', title: 'Living Forest', blurb: 'Stumps, oaks, mushrooms and fireflies', img: '/site-maker/tpl-forest.png' },
-  { id: 'village', title: 'Storybook Village', blurb: 'Cottages, paths and wandering folk', img: '/site-maker/tpl-village.png' },
-  { id: 'gallery', title: 'Gallery in a Forest', blurb: 'Your artwork hung among the trees', img: '/site-maker/tpl-gallery.png' },
-  { id: 'hollow', title: 'Tree Hollow Room', blurb: 'A warm room with the forest outside', img: '/site-maker/tpl-hollow.png' },
-];
-
 const POSES_KEY = 'studio.formatPoses.v1';
 const readPoses = (): Partial<Record<StudioFormatId, CameraPose>> => {
   try {
@@ -108,8 +100,11 @@ export function StudioShell({
   onStart: (templateId: string) => void;
   onOpenClassicEditor: () => void;
 }) {
-  const [area, setArea] = useState<AreaId>('pages');
-  const [template, setTemplate] = useState('forest');
+  const [area, setArea] = useState<AreaId>('world');
+  useEffect(() => {
+    if (!hasProject) onStart('scratch');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [format, setFormat] = useState<StudioFormatId>('desktop');
   const [mannequin, setMannequin] = useState(true);
   const [leftEl, setLeftEl] = useState<HTMLElement | null>(null);
@@ -479,64 +474,7 @@ export function StudioShell({
               })}
             </ul>
           </section>
-        ) : area === 'pages' || !hasProject ? (
-          <section aria-labelledby="start-heading">
-            <div className="mb-2 flex items-center justify-between gap-4">
-              <h2 id="start-heading" className="flex items-center font-serif text-xl font-bold">
-                <span
-                  className="mr-3 flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f2b84b] font-serif text-lg font-bold text-[#0e1d18]"
-                  aria-hidden="true"
-                >
-                  2
-                </span>
-                Begin with a starter scene
-                <span className="ml-3 text-sm font-normal text-[#f3ead3]/65">or start with an empty field</span>
-              </h2>
-              <div className="flex items-center gap-1.5" role="group" aria-label="Screen format">
-                {formatButtons}
-              </div>
-            </div>
-            <ul className="grid grid-cols-5 gap-3">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onStart('scratch')}
-                  className="flex h-20 w-full items-center gap-3 overflow-hidden rounded-2xl border-2 border-dashed border-[#f2b84b] bg-[#f2b84b]/10 px-3 text-left transition hover:bg-[#f2b84b] hover:text-[#0e1d18] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2b84b]"
-                >
-                  <Eraser className="size-7 shrink-0" aria-hidden="true" />
-                  <span className="flex min-w-0 flex-col justify-center">
-                    <span className="truncate font-serif text-sm font-bold">Start from scratch</span>
-                    <span className="line-clamp-2 text-xs opacity-80">Flat earth and open sky</span>
-                  </span>
-                </button>
-              </li>
-              {TEMPLATES.map((t) => {
-                const chosen = t.id === template;
-                return (
-                  <li key={t.id}>
-                    <button
-                      type="button"
-                      aria-pressed={chosen}
-                      onClick={() => {
-                        setTemplate(t.id);
-                        onStart(t.id);
-                      }}
-                      className={`flex w-full overflow-hidden rounded-2xl bg-[#16302a]/90 text-left ring-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2b84b] ${
-                        chosen ? 'ring-2 ring-[#f2b84b]' : 'ring-[#f3ead3]/10 hover:ring-2 hover:ring-[#f2b84b]/70'
-                      }`}
-                    >
-                      <img src={t.img} alt="" className="h-20 w-[38%] object-cover" />
-                      <span className="flex min-w-0 flex-col justify-center p-2.5">
-                        <span className="truncate font-serif text-sm font-bold">{t.title}</span>
-                        <span className="line-clamp-2 text-xs text-[#f3ead3]/70">{t.blurb}</span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ) : inLife || inLook ? null : (
+        ) : inLife || inLook || area === 'pages' || !hasProject ? null : (
           <p className="rounded-2xl bg-[#16302a]/90 px-5 py-4 text-center font-serif text-lg">
             {AREAS.find((a) => a.id === area)?.label} is coming soon. Head to World to keep painting.
           </p>
