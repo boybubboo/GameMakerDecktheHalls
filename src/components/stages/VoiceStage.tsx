@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Mic, Pause, Play, Plus, Square, Trash2, Upload, Wand2, ZoomIn, ZoomOut } from 'lucide-react';
+import { BoxSelect, ClipboardPaste, Copy, Mic, Pause, Play, Plus, Square, Trash2, Upload, Wand2, ZoomIn, ZoomOut } from 'lucide-react';
 import type { MakerStore } from '../../store/useMakerStore';
 import { RigPreviewStage } from '../shared/RigPreviewStage';
 import type { CustomAssetMeta, CustomRigSettings } from '../../types/maker';
@@ -131,6 +131,10 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const [words, setWords] = useState<DialogueWord[]>([]);
   const [selWordId, setSelWordId] = useState<string | null>(null);
   const [selChipId, setSelChipId] = useState<string | null>(null);
+  const [marqueeMode, setMarqueeMode] = useState(false);
+  const [multiSel, setMultiSel] = useState<string[]>([]);
+  const [clip, setClip] = useState<DialogueWord[]>([]);
+  const [marquee, setMarquee] = useState<{ x0: number; x1: number } | null>(null);
 
   // Performance
   const [face, setFace] = useState<FaceParams>({ ...DEFAULT_FACE });
@@ -317,6 +321,73 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     setSelChipId(null);
   };
 
+  const selectedIds = multiSel.length ? multiSel : selWordId ? [selWordId] : [];
+  const deleteSelected = () => {
+    if (!selectedIds.length) return;
+    setWords((ws) => ws.filter((w) => !selectedIds.includes(w.id)));
+    setMultiSel([]);
+    setSelWordId(null);
+    setSelChipId(null);
+  };
+  const copySelected = () => {
+    const picked = words.filter((w) => selectedIds.includes(w.id));
+    if (picked.length) setClip(picked.map((w) => ({ ...w, chips: w.chips.map((c) => ({ ...c })) })));
+  };
+  const pasteClip = () => {
+    if (!clip.length) return;
+    const base = Math.min(...clip.map((w) => w.start));
+    const fresh = clip.map((w) => ({
+      ...w,
+      id: makeId('w'),
+      start: w.start - base + time,
+      end: w.end - base + time,
+      chips: w.chips.map((c) => ({ ...c, id: makeId('c') })),
+    }));
+    setWords((ws) => [...ws, ...fresh].sort((a, b) => a.start - b.start));
+    setMultiSel(fresh.map((w) => w.id));
+    setSelWordId(fresh[0].id);
+    setSelChipId(null);
+  };
+  const onTimelineKey = (e: React.KeyboardEvent) => {
+    const tag = (e.target as HTMLElement).tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    const mod = e.metaKey || e.ctrlKey;
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      deleteSelected();
+    } else if (mod && e.key.toLowerCase() === 'c') {
+      e.preventDefault();
+      copySelected();
+    } else if (mod && e.key.toLowerCase() === 'v') {
+      e.preventDefault();
+      pasteClip();
+    }
+  };
+
+  const startMarquee = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x0 = e.clientX - r.left;
+    setMarquee({ x0, x1: x0 });
+    let x1 = x0;
+    const move = (ev: PointerEvent) => {
+      x1 = Math.max(0, Math.min(r.width, ev.clientX - r.left));
+      setMarquee({ x0, x1 });
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      setMarquee(null);
+      const t0 = Math.min(x0, x1) / zoom;
+      const t1 = Math.max(x0, x1) / zoom;
+      const hit = live.current.words.filter((w) => w.end >= t0 && w.start <= t1).map((w) => w.id);
+      setMultiSel(hit);
+      setSelWordId(hit[0] ?? null);
+      setSelChipId(null);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
   const assignPhoneme = (phoneme: string) => {
     if (!selWord || !selChip) return;
     updateWord(selWord.id, {
@@ -374,35 +445,6 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             onChange={(e) => e.target.files?.[0] && void loadAudio(e.target.files[0])}
           />
         </label>
-        <button
-          type="button"
-          className={`${btn} ${recording ? '!bg-[#b3261e] animate-pulse' : ''}`}
-          aria-pressed={recording}
-          onClick={() => void toggleRecord()}
-        >
-          {recording ? <Square className="size-4" aria-hidden="true" /> : <Mic className="size-4" aria-hidden="true" />}
-          {recording ? 'Stop recording' : 'Record'}
-        </button>
-        {recError && (
-          <span role="alert" className="text-sm text-[#f2b84b]">
-            {recError}
-          </span>
-        )}
-        <button type="button" className={btn} disabled={!audioUrl || recording} onClick={() => setPlaying((p) => !p)}>
-          {playing ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
-          {playing ? 'Pause' : 'Play'}
-        </button>
-        <span className="tabular-nums text-sm text-[#f2b84b]">
-          {fmt(time)} / {fmt(duration)}
-        </span>
-        <div className="ml-auto flex items-center gap-1">
-          <button type="button" className={btn} aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(30, z / 1.4))}>
-            <ZoomOut className="size-4" aria-hidden="true" />
-          </button>
-          <button type="button" className={btn} aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(900, z * 1.4))}>
-            <ZoomIn className="size-4" aria-hidden="true" />
-          </button>
-        </div>
         {audioUrl && (
           <audio
             ref={audioRef}
@@ -534,7 +576,60 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         </aside>
       </div>
 
-      <section className="rounded-2xl bg-[#16302a] p-2" aria-label="Dialogue timeline">
+      <section className="rounded-2xl bg-[#16302a] p-2" aria-label="Dialogue timeline" tabIndex={-1} onKeyDown={onTimelineKey}>
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className={`${btn} ${recording ? '!bg-[#b3261e] animate-pulse' : ''}`}
+            aria-pressed={recording}
+            onClick={() => void toggleRecord()}
+          >
+            {recording ? <Square className="size-4" aria-hidden="true" /> : <Mic className="size-4" aria-hidden="true" />}
+            {recording ? 'Stop' : 'Record'}
+          </button>
+          <button type="button" className={btn} disabled={!audioUrl || recording} onClick={() => setPlaying((p) => !p)}>
+            {playing ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
+            {playing ? 'Pause' : 'Play'}
+          </button>
+          <span className="tabular-nums text-sm text-[#f2b84b]">
+            {fmt(time)} / {fmt(duration)}
+          </span>
+          {recError && (
+            <span role="alert" className="text-sm text-[#f2b84b]">
+              {recError}
+            </span>
+          )}
+          <span className="mx-1 h-6 w-px bg-[#f3ead3]/20" aria-hidden="true" />
+          <button
+            type="button"
+            className={`${btn} ${marqueeMode ? '!bg-[#f2b84b] !text-[#0e1d18]' : ''}`}
+            aria-pressed={marqueeMode}
+            onClick={() => setMarqueeMode((m) => !m)}
+          >
+            <BoxSelect className="size-4" aria-hidden="true" />
+            Select
+          </button>
+          <button type="button" className={btn} disabled={!selectedIds.length} onClick={copySelected}>
+            <Copy className="size-4" aria-hidden="true" />
+            Copy
+          </button>
+          <button type="button" className={btn} disabled={!clip.length} onClick={pasteClip}>
+            <ClipboardPaste className="size-4" aria-hidden="true" />
+            Paste
+          </button>
+          <button type="button" className={btn} disabled={!selectedIds.length} onClick={deleteSelected}>
+            <Trash2 className="size-4" aria-hidden="true" />
+            Delete
+          </button>
+          <div className="ml-auto flex items-center gap-1">
+            <button type="button" className={btn} aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(30, z / 1.4))}>
+              <ZoomOut className="size-4" aria-hidden="true" />
+            </button>
+            <button type="button" className={btn} aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(900, z * 1.4))}>
+              <ZoomIn className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <Mic className="size-4 text-[#f2b84b]" aria-hidden="true" />
           <input
@@ -613,13 +708,24 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
         <div className="overflow-x-auto rounded-xl bg-[#0e1d18]">
           <div
-            className="relative cursor-pointer"
+            className={`relative ${marqueeMode ? 'cursor-crosshair' : 'cursor-pointer'}`}
             style={{ width: totalW, height: WAVE_H + WORD_H + 22 }}
             onPointerDown={(e) => {
+              if (marqueeMode) {
+                startMarquee(e);
+                return;
+              }
+              setMultiSel([]);
               const r = e.currentTarget.getBoundingClientRect();
               seek((e.clientX - r.left) / zoom);
             }}
           >
+            {marquee && (
+              <div
+                className="pointer-events-none absolute inset-y-0 z-10 border border-[#f2b84b] bg-[#f2b84b]/20"
+                style={{ left: Math.min(marquee.x0, marquee.x1), width: Math.abs(marquee.x1 - marquee.x0) }}
+              />
+            )}
             <canvas ref={waveRef} className="absolute left-0 top-0" style={{ width: totalW, height: WAVE_H }} />
             {words.map((w) => (
               <div
@@ -631,11 +737,12 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   e.stopPropagation();
                   setSelWordId(w.id);
                   setSelChipId(null);
+                  setMultiSel((m) => (e.shiftKey ? (m.includes(w.id) ? m.filter((x) => x !== w.id) : [...m, w.id]) : [w.id]));
                   seek(w.start);
                 }}
                 onKeyDown={(e) => e.key === 'Enter' && setSelWordId(w.id)}
                 className={`absolute flex items-center justify-center overflow-hidden rounded-lg border text-xs font-black ${
-                  w.id === selWordId ? 'border-[#f2b84b] bg-[#f2b84b] text-[#0e1d18]' : 'border-[#4fb59a] bg-[#16302a]'
+                  w.id === selWordId || multiSel.includes(w.id) ? 'border-[#f2b84b] bg-[#f2b84b] text-[#0e1d18]' : 'border-[#4fb59a] bg-[#16302a]'
                 }`}
                 style={{ left: w.start * zoom, width: Math.max(8, (w.end - w.start) * zoom), top: WAVE_H + 2, height: WORD_H }}
               >
