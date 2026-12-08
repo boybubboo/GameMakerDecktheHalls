@@ -21,6 +21,7 @@ import {
   loadSavedLibrary,
   makeId,
   makeWord,
+  phonemeWeight,
   resolveMouthAt,
   saveLibraryAsDefault,
   sampleKeys,
@@ -425,9 +426,58 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     window.addEventListener('pointercancel', cancel);
   };
 
+  const lastAssignRef = useRef<{ wordId: string; chipId: string; prev: string } | null>(null);
   const pickPhoneme = (id: string) => {
     setActivePhonemeId(id);
-    if (selWord && selChip) assignPhoneme(id);
+    if (selWord && selChip) {
+      lastAssignRef.current = { wordId: selWord.id, chipId: selChip.id, prev: selChip.phoneme };
+      assignPhoneme(id);
+    }
+  };
+  const insertPhonemeAtPlayhead = (phoneme: string) => {
+    const undo = lastAssignRef.current;
+    lastAssignRef.current = null;
+    const chipId = makeId('c');
+    const newWordId = makeId('w');
+    const label = getPhoneme(phoneme, library).label;
+    let targetWordId = newWordId;
+    setWords((all) => {
+      const ws = undo
+        ? all.map((w) =>
+            w.id === undo.wordId
+              ? { ...w, chips: w.chips.map((c) => (c.id === undo.chipId ? { ...c, phoneme: undo.prev } : c)) }
+              : w,
+          )
+        : all;
+      const host = ws.find((w) => time >= w.start && time <= w.end);
+      const chip = { id: chipId, phoneme, weight: phonemeWeight(phoneme) };
+      if (host) {
+        targetWordId = host.id;
+        const total = host.chips.reduce((s, c) => s + (c.weight ?? 1), 0);
+        const frac = ((time - host.start) / Math.max(0.001, host.end - host.start)) * total;
+        let cum = 0;
+        let idx = host.chips.length;
+        for (let i = 0; i < host.chips.length; i++) {
+          const wt = host.chips[i].weight ?? 1;
+          if (cum + wt > frac) {
+            idx = frac - cum < wt / 2 ? i : i + 1;
+            break;
+          }
+          cum += wt;
+        }
+        const chips = [...host.chips.slice(0, idx), chip, ...host.chips.slice(idx)];
+        return ws.map((w) => (w.id === host.id ? { ...w, chips } : w));
+      }
+      const nextStart = ws.reduce((m, w) => (w.start > time ? Math.min(m, w.start) : m), Infinity);
+      const end = Math.min(time + 0.12, nextStart);
+      return [...ws, { id: newWordId, text: label, start: time, end: Math.max(end, time + 0.03), chips: [chip] }].sort(
+        (a, b) => a.start - b.start,
+      );
+    });
+    setActivePhonemeId(phoneme);
+    setSelWordId(targetWordId);
+    setSelChipId(chipId);
+    setMultiSel([]);
   };
   const setLibShape = (key: keyof MouthShape, v: number) =>
     setLibrary((lib) => lib.map((p) => (p.id === activePhonemeId ? { ...p, shape: { ...p.shape, [key]: v } } : p)));
@@ -527,7 +577,8 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 key={p.id}
                 type="button"
                 onClick={() => pickPhoneme(p.id)}
-                title={p.sounds}
+                onDoubleClick={() => insertPhonemeAtPlayhead(p.id)}
+                title={`${p.sounds} (double-click to add at the playhead)`}
                 aria-pressed={activePhonemeId === p.id}
                 className={`flex flex-col items-center rounded-xl p-1.5 text-xs font-bold ${
                   activePhonemeId === p.id ? 'bg-[#f2b84b] text-[#0e1d18]' : 'bg-[#0e1d18] hover:ring-2 hover:ring-[#f2b84b]'
