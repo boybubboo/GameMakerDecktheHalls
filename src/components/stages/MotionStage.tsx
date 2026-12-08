@@ -897,7 +897,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       setWorkingBones(startSample.bones);
       setWorkingHipsY(startSample.hipsOffsetY);
       setWorkingHandPoses(startSample.handPoses ? { ...startSample.handPoses } : {});
-      setIsPlaying(initialSlot === 'idle' && cloned.keyframes.length >= 2);
+      setIsPlaying(false);
       const rec =
         cloned.propPlacement?.heldObjectId ||
         cloned.category === 'custom' ||
@@ -928,7 +928,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       setWorkingBones(startSample.bones);
       setWorkingHipsY(startSample.hipsOffsetY);
       setWorkingHandPoses(startSample.handPoses ? { ...startSample.handPoses } : {});
-      setIsPlaying(initialSlot === 'idle' && template.keyframes.length >= 2);
+      setIsPlaying(false);
       const rec = getRecommendedPropsForSlot(initialSlot);
       setContextProps((p) => ({
         ...p,
