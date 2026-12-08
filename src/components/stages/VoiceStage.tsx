@@ -338,10 +338,38 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     window.addEventListener('pointerup', up);
   };
 
+  const dragWords = (e: React.PointerEvent, ids: string[]) => {
+    const startX = e.clientX;
+    const orig = new Map(live.current.words.filter((x) => ids.includes(x.id)).map((x) => [x.id, { s: x.start, e: x.end }]));
+    const minStart = Math.min(...Array.from(orig.values()).map((o) => o.s));
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      if (!moved && Math.abs(dx) < 3) return;
+      moved = true;
+      const dt = Math.max(-minStart, dx / zoom);
+      setWords((ws) =>
+        ws.map((x) => {
+          const o = orig.get(x.id);
+          return o ? { ...x, start: o.s + dt, end: o.e + dt } : x;
+        }),
+      );
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      if (moved) setWords((ws) => [...ws].sort((a, b) => a.start - b.start));
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+
   const autoTime = () => {
   const spans = env ? findVoicedSpans(env) : [];
   const ws = script.trim()
-    ? autoTimeWords(script, spans, duration)
+    ? autoTimeWords(script, spans, duration, env)
     : spans.map(([a, b], i) => makeWord(`word ${i + 1}`, a, b));
     setWords(ws);
     setSelWordId(ws[0]?.id ?? null);
@@ -919,8 +947,10 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   e.stopPropagation();
                   setSelWordId(w.id);
                   setSelChipId(null);
-                  setMultiSel((m) => (e.shiftKey ? (m.includes(w.id) ? m.filter((x) => x !== w.id) : [...m, w.id]) : [w.id]));
+                  const keepGroup = !e.shiftKey && multiSel.length > 1 && multiSel.includes(w.id);
+                  setMultiSel((m) => (e.shiftKey ? (m.includes(w.id) ? m.filter((x) => x !== w.id) : [...m, w.id]) : keepGroup ? m : [w.id]));
                   seek(w.start);
+                  if (!e.shiftKey) dragWords(e, keepGroup ? multiSel : [w.id]);
                 }}
                 onKeyDown={(e) => e.key === 'Enter' && setSelWordId(w.id)}
                 className={`absolute overflow-hidden rounded-lg border text-xs font-black ${
@@ -948,6 +978,7 @@ export const VoiceStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                         setMultiSel([w.id]);
                         setActivePhonemeId(c.phoneme);
                         seek(w.start);
+                        dragWords(e, [w.id]);
                       }}
                       className={`flex min-w-0 items-center justify-center overflow-hidden rounded text-[10px] font-black ${
                         w.id === selWordId && c.id === selChip?.id ? 'bg-[#0e1d18] text-[#f2b84b]' : 'bg-black/25'

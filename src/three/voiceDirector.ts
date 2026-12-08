@@ -435,30 +435,75 @@ export function findVoicedSpans(env: Float32Array): [number, number][] {
 }
 
 /** Spreads the words of a script across the voiced parts of the recording. */
-export function autoTimeWords(script: string, spans: [number, number][], duration: number): DialogueWord[] {
+export function autoTimeWords(
+  script: string,
+  spans: [number, number][],
+  duration: number,
+  env?: Float32Array | null,
+): DialogueWord[] {
   const tokens = script.split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return [];
   const fallbackLen = duration > 0.5 ? duration : tokens.length * 0.45;
   const usable: [number, number][] = spans.length ? spans : [[0, fallbackLen]];
   const total = usable.reduce((s, [a, b]) => s + (b - a), 0);
-  const weights = tokens.map((t) => t.replace(/[^a-z0-9]/gi, '').length + 2);
+  // Spoken length follows syllables far better than letters
+  const weights = tokens.map((t) => {
+    const clean = t.toLowerCase().replace(/[^a-z]/g, '');
+    const groups = clean.replace(/e$/, '').match(/[aeiouy]+/g)?.length ?? 1;
+    return Math.max(1, groups) * 2 + clean.length * 0.4 + 0.5;
+  });
   const weightSum = weights.reduce((a, b) => a + b, 0);
-  const toReal = (voiced: number) => {
+  const toReal = (voiced: number, isStart: boolean) => {
     let left = voiced;
     for (const [a, b] of usable) {
       const len = b - a;
-      if (left <= len) return a + left;
+      if (left < len || (!isStart && left <= len)) return a + left;
       left -= len;
     }
     return usable[usable.length - 1][1];
   };
-  let acc = 0;
-  return tokens.map((text, i) => {
-    const startV = (acc / weightSum) * total;
-    acc += weights[i];
-    const endV = (acc / weightSum) * total;
-    return makeWord(text, toReal(startV), toReal(endV));
-  });
+  const cum: number[] = [0];
+  weights.forEach((w, i) => cum.push(cum[i] + w));
+  const starts = tokens.map((_, i) => toReal((cum[i] / weightSum) * total, true));
+  const ends = tokens.map((_, i) => toReal((cum[i + 1] / weightSum) * total, false));
+
+  // Snap each boundary that falls inside continuous speech to the nearest dip in loudness
+  if (env && env.length > 8) {
+    const smooth = (i: number) => {
+      let s = 0;
+      let n = 0;
+      for (let k = -2; k <= 2; k++) {
+        const v = env[i + k];
+        if (v !== undefined) {
+          s += v;
+          n++;
+        }
+      }
+      return n ? s / n : 0;
+    };
+    for (let i = 0; i < tokens.length - 1; i++) {
+      if (Math.abs(starts[i + 1] - ends[i]) > 1e-6) continue;
+      const b = ends[i];
+      const lo = i === 0 ? starts[0] : (starts[i] + ends[i]) / 2;
+      const hi = i + 1 === tokens.length - 1 ? ends[i + 1] : (starts[i + 1] + ends[i + 1]) / 2;
+      const reach = Math.min(0.2, (ends[i] - starts[i]) * 0.45, (ends[i + 1] - starts[i + 1]) * 0.45);
+      const from = Math.max(lo + 0.03, b - reach);
+      const to = Math.min(hi - 0.03, b + reach);
+      if (to <= from) continue;
+      let best = b;
+      let bestScore = Infinity;
+      for (let t = from; t <= to; t += 0.01) {
+        const score = smooth(Math.floor(t * 100)) * (1 + Math.abs(t - b) * 2);
+        if (score < bestScore) {
+          bestScore = score;
+          best = t;
+        }
+      }
+      ends[i] = best;
+      starts[i + 1] = best;
+    }
+  }
+  return tokens.map((text, i) => makeWord(text, starts[i], Math.max(ends[i], starts[i] + 0.03)));
 }
 
 /** Which chip is sounding at time t inside a word, using each chip's weight. */
@@ -483,6 +528,10 @@ export function resolveMouthAt(
       const shape = chip?.custom ?? getPhoneme(chip?.phoneme ?? 'rest', library).shape;
       return { shape: withDefaults(shape), speaking: true, wordStart: w.start };
     }
+  }
+  // Start, end and any pause between words hold the rest shape
+  if (words.length > 0) {
+    return { shape: withDefaults(getPhoneme('rest', library).shape), speaking: true, wordStart: -10 };
   }
   return { shape: NEUTRAL_MOUTH, speaking: false, wordStart: -10 };
 }
