@@ -327,24 +327,24 @@ export function StudioShell({
                 />
               )
             ) : inLife ? (
-              <div className="flex size-full flex-col gap-2">
-                <div className="flex shrink-0 justify-center gap-1.5" role="group" aria-label="Life tools">
+              <div className="relative size-full">
+                <div className="absolute right-3 top-2 z-20 flex w-[19rem] items-center justify-center gap-3" role="group" aria-label="Life tools">
                   {([['motion', 'Motion', Zap], ['audio', 'Sound', Sparkles]] as const).map(([id, label, Icon]) => (
                     <button
                       key={id}
                       type="button"
                       aria-pressed={lifeTab === id}
                       onClick={() => setLifeTab(id)}
-                      className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-[#f2b84b] ${
+                      className={`flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3 text-base font-black shadow-lg transition focus-visible:outline-2 focus-visible:outline-[#f2b84b] ${
                         lifeTab === id ? 'bg-[#f2b84b] text-[#0e1d18]' : 'bg-[#16302a] text-[#f3ead3] hover:ring-2 hover:ring-[#f2b84b]'
                       }`}
                     >
-                      <Icon className="size-4" aria-hidden="true" />
+                      <Icon className="size-5" aria-hidden="true" />
                       {label}
                     </button>
                   ))}
                 </div>
-                <div className="dark min-h-0 flex-1 overflow-hidden rounded-3xl bg-[#0e1d18]/90">
+                <div className={`dark size-full overflow-hidden rounded-3xl bg-[#0e1d18]/90 ${lifeTab === 'motion' ? 'lg:[&>div>div:first-child]:pr-[21rem]' : ''}`}>
                   {lifeTab === 'motion' ? <MotionStage store={store} /> : <AudioStage store={store} />}
                 </div>
               </div>
