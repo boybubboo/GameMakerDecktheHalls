@@ -1441,9 +1441,14 @@ export function applyMouthRecessToGeometry(params: MouthRecessBuildParams): Mout
       (1 - THREE.MathUtils.smoothstep(absU, lipSpanU * 0.65, lipSpanU * 1.15));
     const snarlFlareW = upperSide * upperVertFade * canineU * lipDepthWeight;
     const snarlDrop = Math.min(0.016, Math.max(0.008, lipSpanU * 0.22));
+    // Full-width upper lip arch: curling (negative) drops the whole lip, the sides most and the
+    // centre least but still down, so it never rides up into the nose.
+    const upperFull = upperSide * upperVertFade * uMaskLip * lipDepthWeight;
+    const archEdge = 1 - archCenter;
     const snarlDv =
-      -cornerMask * snarlDrop +
-      snarlFlareW * (openTravel * 0.36) -
+      -cornerMask * snarlDrop * 0.5 +
+      snarlFlareW * (openTravel * 0.2) +
+      upperFull * openTravel * (0.9 * archEdge + 0.4 * archCenter) -
       lowerSide * lowerVertFade * archCenter * uMaskLip * lipDepthWeight * (openTravel * 0.22);
     const snarlDn = snarlFlareW * 0.0065;
     const snarlDu = signU * cornerMask * lipSpanU * 0.08;
