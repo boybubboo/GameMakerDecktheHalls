@@ -325,7 +325,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
         onFocusCapture={(e) =>
           publishGuidanceFromControlEvent(e, controlHintBadge)
         }
-        className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4"
+        className="w-full lg:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4"
       >
         <AtmosphereInspectorPanel
           store={store}
@@ -407,7 +407,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className="w-full lg:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Globe size={16} style={{ color: WORLD_TERRAIN_YELLOW }} />
@@ -752,7 +752,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className="w-full lg:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Mountain size={16} className="text-[#F59E0B]" />
@@ -1135,7 +1135,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className="w-full lg:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Waves size={16} className="text-[#E0A83A]" />
@@ -1432,7 +1432,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className="w-full lg:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Mountain size={16} className="text-[#F2B84B]" />
@@ -2124,7 +2124,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className="w-full lg:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Sprout size={16} className="text-[#20B46A]" />
@@ -2351,7 +2351,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className="w-full lg:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Route size={16} className="text-[#C2854E]" />
@@ -2706,7 +2706,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className="w-full lg:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
         <div className="flex items-center gap-2">
           <Trees size={16} className="text-[#20B46A]" />
           <h2 className="text-sm font-extrabold">Flora &amp; Scatter</h2>
@@ -3622,7 +3622,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className="w-full lg:w-80 shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#162922] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
       {isHeroSelected ? (
         <>
           <div className="flex items-center gap-3">

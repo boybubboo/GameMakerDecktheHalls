@@ -709,7 +709,7 @@ export const CastStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       </main>
 
       {/* Right Inspector: Contextual Hero or Selected Entity Editor */}
-      <aside className="w-full lg:w-[360px] shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      <aside className="w-full lg:w-[320px] xl:w-[340px] shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-white/[0.08] lg:overflow-y-auto maker-scroll p-4 space-y-4">
         {!heroSelected && currentEntity ? (
           <EntityInspector
             entity={currentEntity}

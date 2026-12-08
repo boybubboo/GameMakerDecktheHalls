@@ -1030,7 +1030,7 @@ export const WorldStage: React.FC<{ store: MakerStore; studio?: StudioSlots }> =
     <div className={studio ? 'h-full min-h-0 w-full flex' : 'h-full min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden maker-scroll'}>
       {/* Left sidebar: Contextual AI Creator OR Focused Creation & Land Elements Panel */}
       {studio ? null : aiPanelState.isOpen ? (
-        <aside className="w-full lg:w-[296px] xl:w-[320px] shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] overflow-hidden flex flex-col">
+        <aside className="w-full lg:w-[296px] xl:w-[336px] shrink-0 lg:h-full lg:min-h-0 bg-white dark:bg-[#171A23] border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] overflow-hidden flex flex-col">
           <ContextualAiPanel
             store={store}
             initialContext={aiPanelState.preferredContext}
