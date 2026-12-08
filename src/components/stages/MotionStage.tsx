@@ -2114,7 +2114,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     setIsDirtyPose(false);
 
     const clipDur = Number(
-      Math.max(1.0, Math.min(8.0, committed.loop ? committed.duration * 2 : committed.duration)).toFixed(1)
+      Math.max(1.0, Math.min(600, committed.loop ? committed.duration * 2 : committed.duration)).toFixed(1)
     );
     const previewChain: LogicChainStep[] = [
       {
@@ -5911,11 +5911,11 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 <input
                   type="number"
                   min={0.3}
-                  max={6}
+                  max={600}
                   step={0.1}
                   value={draft.duration}
                   onChange={(e) => {
-                    const v = Math.max(0.3, Math.min(6, Number(e.target.value) || 1.2));
+                    const v = Math.max(0.3, Math.min(600, Number(e.target.value) || 1.2));
                     setDraft((prev) => ({ ...prev, duration: Math.round(v * 10) / 10 }));
                   }}
                   className="w-14 px-1.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1E3A31] border border-slate-200 dark:border-white/[0.08] font-mono text-xs tabular-nums text-center"
