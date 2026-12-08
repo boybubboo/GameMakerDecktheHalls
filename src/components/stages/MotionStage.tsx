@@ -757,6 +757,7 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const [savedPresetId, setSavedPresetId] = useState<string | null>(null);
   const [playhead, setPlayhead] = useState<number>(0);
   const [cameraTrackActive, setCameraTrackActive] = useState<boolean>(false);
+  const [inspectorTab, setInspectorTab] = useState<'body' | 'scene'>('body');
   const captureCameraRef = useRef<
     (() => { position: [number, number, number]; target: [number, number, number] }) | null
   >(null);
@@ -4138,36 +4139,6 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           />
           )}
 
-          {!store.isPlaying && studioMode === 'pose' && !propEditMode && (
-            <PropTracksPanel
-              tracks={draft.propTracks ?? []}
-              playhead={playhead}
-              durationMs={Math.round(draft.duration * 1000)}
-              cameraTrack={draft.cameraTrack}
-              onCameraChange={(next) =>
-                setDraft((prev) => ({ ...prev, cameraTrack: next, updatedAt: new Date().toISOString() }))
-              }
-              captureCamera={() => captureCameraRef.current?.() ?? null}
-              cameraActive={cameraTrackActive}
-              onCameraActiveChange={setCameraTrackActive}
-              markers={draft.markers}
-              onMarkersChange={(next) =>
-                setDraft((prev) => ({ ...prev, markers: next, updatedAt: new Date().toISOString() }))
-              }
-              onChange={(next) =>
-                setDraft((prev) => ({ ...prev, propTracks: next, updatedAt: new Date().toISOString() }))
-              }
-              onSeek={(t) => {
-                setIsPlaying(false);
-                setPlayhead(t);
-                const sampled = sampleMotionPresetToPose(draft, t);
-                setWorkingBones(sampled.bones);
-                setWorkingHipsY(sampled.hipsOffsetY);
-                setWorkingHandPoses(sampled.handPoses ? { ...sampled.handPoses } : {});
-              }}
-            />
-          )}
-
           {propEditMode && canPlaceActiveProp && studioMode === 'pose' && (
             <PropPlacementPanel
               propName={
@@ -4968,16 +4939,80 @@ export const MotionStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)] gap-3 flex-1 min-h-0">
               {/* COLUMN 1: BODY PART & JOINT CONTROLS */}
               <div className="flex flex-col min-h-0 lg:h-full lg:pr-2 lg:border-r border-slate-200/75 dark:border-white/[0.08]">
-                <div className="shrink-0 pb-2 mb-2.5 border-b border-slate-200/75 dark:border-white/[0.08] flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-black tracking-[0.12em] uppercase text-[#D97706] dark:text-[#FBBF24]">
+                <div
+                  role="tablist"
+                  aria-label="Inspector"
+                  className="shrink-0 pb-2 mb-2.5 border-b border-slate-200/75 dark:border-white/[0.08] flex items-center gap-1"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={inspectorTab === 'body'}
+                    onClick={() => setInspectorTab('body')}
+                    className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-black tracking-[0.12em] uppercase ${
+                      inspectorTab === 'body'
+                        ? 'bg-[#F2B84B]/20 text-[#D97706] dark:text-[#FBBF24]'
+                        : 'text-slate-400 dark:text-[#A9AE9A] hover:text-slate-700 dark:hover:text-white'
+                    }`}
+                  >
                     <Bone size={12} />
                     <span>BODY PART</span>
-                  </span>
-                  <span className="text-[10px] font-bold text-slate-400 dark:text-[#A9AE9A] truncate">
-                    {Object.keys(workingBones).length} posed
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={inspectorTab === 'scene'}
+                    onClick={() => setInspectorTab('scene')}
+                    className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-black tracking-[0.12em] uppercase ${
+                      inspectorTab === 'scene'
+                        ? 'bg-[#F2B84B]/20 text-[#D97706] dark:text-[#FBBF24]'
+                        : 'text-slate-400 dark:text-[#A9AE9A] hover:text-slate-700 dark:hover:text-white'
+                    }`}
+                  >
+                    <span>SCENE PROPS</span>
+                    <span className="text-[10px] font-bold opacity-70">{draft.propTracks?.length ?? 0}</span>
+                  </button>
+                  <span className="ml-auto text-[10px] font-bold text-slate-400 dark:text-[#A9AE9A] truncate">
+                    {inspectorTab === 'body' ? `${Object.keys(workingBones).length} posed` : ''}
                   </span>
                 </div>
-                <div className="flex-1 min-h-0 lg:overflow-y-auto maker-scroll pr-0.5 space-y-4">
+                {inspectorTab === 'scene' && (
+                  <div className="flex-1 min-h-0 lg:overflow-y-auto maker-scroll pr-0.5">
+                    <PropTracksPanel
+                      docked
+                      tracks={draft.propTracks ?? []}
+                      playhead={playhead}
+                      durationMs={Math.round(draft.duration * 1000)}
+                      cameraTrack={draft.cameraTrack}
+                      onCameraChange={(next) =>
+                        setDraft((prev) => ({ ...prev, cameraTrack: next, updatedAt: new Date().toISOString() }))
+                      }
+                      captureCamera={() => captureCameraRef.current?.() ?? null}
+                      cameraActive={cameraTrackActive}
+                      onCameraActiveChange={setCameraTrackActive}
+                      markers={draft.markers}
+                      onMarkersChange={(next) =>
+                        setDraft((prev) => ({ ...prev, markers: next, updatedAt: new Date().toISOString() }))
+                      }
+                      onChange={(next) =>
+                        setDraft((prev) => ({ ...prev, propTracks: next, updatedAt: new Date().toISOString() }))
+                      }
+                      onSeek={(t) => {
+                        setIsPlaying(false);
+                        setPlayhead(t);
+                        const sampled = sampleMotionPresetToPose(draft, t);
+                        setWorkingBones(sampled.bones);
+                        setWorkingHipsY(sampled.hipsOffsetY);
+                        setWorkingHandPoses(sampled.handPoses ? { ...sampled.handPoses } : {});
+                      }}
+                    />
+                  </div>
+                )}
+                <div
+                  className={`flex-1 min-h-0 lg:overflow-y-auto maker-scroll pr-0.5 space-y-4 ${
+                    inspectorTab === 'body' ? '' : 'hidden'
+                  }`}
+                >
               {/* Active Joint Rotation Controller */}
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">

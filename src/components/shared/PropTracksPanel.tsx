@@ -16,6 +16,8 @@ interface PropTracksPanelProps {
   onCameraActiveChange?: (active: boolean) => void;
   markers?: ClipMarker[];
   onMarkersChange?: (next: ClipMarker[]) => void;
+  /** Render inline inside a tab instead of floating over the stage */
+  docked?: boolean;
 }
 
 const KEY_EPSILON = 0.006;
@@ -57,6 +59,7 @@ export const PropTracksPanel: React.FC<PropTracksPanelProps> = ({
   onCameraActiveChange,
   markers = [],
   onMarkersChange,
+  docked = false,
 }) => {
   const [open, setOpen] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(tracks[0]?.id ?? null);
@@ -119,19 +122,27 @@ export const PropTracksPanel: React.FC<PropTracksPanelProps> = ({
   const keyAtPlayhead = selected?.keys.find((k) => Math.abs(k.time - playhead) < KEY_EPSILON);
 
   return (
-    <div className="pointer-events-auto absolute right-3 top-3 z-20 w-72 max-h-[calc(100%-1.5rem)] overflow-y-auto rounded-xl border border-white/10 bg-slate-950/90 text-slate-100 shadow-xl backdrop-blur">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between px-3 py-2 text-[11px] font-black uppercase tracking-widest text-emerald-300"
-        aria-expanded={open}
-      >
-        Scene props
-        <span className="text-slate-400">{tracks.length}</span>
-      </button>
+    <div
+      className={
+        docked
+          ? 'rounded-xl border border-white/10 bg-slate-950/90 text-slate-100'
+          : 'pointer-events-auto absolute right-3 top-3 z-20 w-72 max-h-[calc(100%-1.5rem)] overflow-y-auto rounded-xl border border-white/10 bg-slate-950/90 text-slate-100 shadow-xl backdrop-blur'
+      }
+    >
+      {!docked && (
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          className="flex w-full items-center justify-between px-3 py-2 text-[11px] font-black uppercase tracking-widest text-emerald-300"
+          aria-expanded={open}
+        >
+          Scene props
+          <span className="text-slate-400">{tracks.length}</span>
+        </button>
+      )}
 
-      {open && (
-        <div className="flex flex-col gap-3 border-t border-white/10 p-3">
+      {(open || docked) && (
+        <div className={`flex flex-col gap-3 p-3 ${docked ? '' : 'border-t border-white/10'}`}>
           <div className="flex flex-wrap gap-1">
             {PROP_TRACK_SHAPES.map((s) => (
               <button
