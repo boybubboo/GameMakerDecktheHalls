@@ -2131,7 +2131,6 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
     let floorWas = true;
     let gridWas = true;
     let ringWas = true;
-    let liftedBy = 0;
 
     const mount = (): boolean => {
       const refs = stageRef.current;
@@ -2157,12 +2156,7 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
         // Stand the character on the painted ground instead of sinking into it
         const groundY = sampleLevelHeight(currentLevel, 0, 0);
         if (Number.isFinite(groundY)) {
-          liftedBy = groundY;
-          refs.modelContainer.position.y = groundY;
-          if (refs.camGoalPos) refs.camGoalPos.y += groundY;
-          if (refs.camGoalTarget) refs.camGoalTarget.y += groundY;
-          refs.camera.position.y += groundY;
-          refs.controls.target.y += groundY;
+          handles.group.position.y = -groundY;
         }
       } catch (err) {
         console.warn('[RigPreviewStage] Could not build world backdrop', err);
@@ -2189,9 +2183,6 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
       }
       const refs = stageRef.current;
       if (built && refs) {
-        refs.modelContainer.position.y = 0;
-        refs.camera.position.y -= liftedBy;
-        refs.controls.target.y -= liftedBy;
         refs.floorMesh.visible = floorWas;
         refs.gridHelper.visible = gridWas;
         refs.groundRingMesh.visible = ringWas;
