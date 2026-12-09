@@ -1425,101 +1425,21 @@ export function applySelectedTextureElevation(
       : terrain.heights;
 
   const offset = Math.max(-4.5, Math.min(4.5, nextCfg.selectedElevationOffset));
-  const edgeBlend = Math.max(0, Math.min(1, nextCfg.selectedEdgeBlend));
-  const envGuard = Math.max(0, Math.min(1, nextCfg.selectedEnvironmentGuard));
 
-  // Compute shaped/blurred mask based on `edgeBlend` (0 = crisp contrast, 0.5 = natural, 1.0 = wide blurred feather)
-  let workingMask = new Float32Array(cellCount);
-  for (let i = 0; i < cellCount; i++) {
-    const m = Math.max(0, Math.min(1, mask[i] ?? 0));
-    if (edgeBlend < 0.45) {
-      // High contrast / crisp shelf step at the boundary of the selected texture
-      const contrastAmt = (0.45 - edgeBlend) / 0.45; // 0..1
-      const sharpened = m <= 0.05 ? 0 : Math.min(1, Math.pow(m, 1 - contrastAmt * 0.72) * (1 + contrastAmt * 0.25));
-      workingMask[i] = sharpened;
-    } else {
-      workingMask[i] = m;
-    }
-  }
-
-  // When edgeBlend > 0.25, run 1 to 3 separable 3x3 smoothing passes so outer edges blur smoothly into neighboring textures
-  const blurPasses = edgeBlend <= 0.25 ? 0 : edgeBlend <= 0.6 ? 1 : edgeBlend <= 0.85 ? 2 : 3;
-  const blurStrength = Math.max(0, (edgeBlend - 0.2) / 0.8);
-  for (let p = 0; p < blurPasses; p++) {
-    const nextBuf = new Float32Array(cellCount);
-    for (let row = 0; row <= size; row++) {
-      const rU = Math.max(0, row - 1);
-      const rD = Math.min(size, row + 1);
-      const rowOff = row * width;
-      for (let col = 0; col <= size; col++) {
-        const cL = Math.max(0, col - 1);
-        const cR = Math.min(size, col + 1);
-        const idx = rowOff + col;
-        const avg =
-          (workingMask[idx] * 4 +
-            (workingMask[rowOff + cL] +
-              workingMask[rowOff + cR] +
-              workingMask[rU * width + col] +
-              workingMask[rD * width + col]) *
-              2 +
-            (workingMask[rU * width + cL] +
-              workingMask[rU * width + cR] +
-              workingMask[rD * width + cL] +
-              workingMask[rD * width + cR])) /
-          16;
-        nextBuf[idx] = workingMask[idx] * (1 - blurStrength * 0.85) + avg * (blurStrength * 0.85);
-      }
-    }
-    workingMask = nextBuf;
-  }
-
+  // IMPORTANT: The Texture Altitude slider must NEVER deform or move the 3D mountain geometry (terrain.heights).
+  // It only shifts the altitude threshold of the selected texture (e.g. snow line / rock band / texture distribution) within the terrain!
   const nextHeights = [...baseline];
-  for (let row = 0; row <= size; row++) {
-    const rU = Math.max(0, row - 1);
-    const rD = Math.min(size, row + 1);
-    const rowOff = row * width;
-    for (let col = 0; col <= size; col++) {
-      const idx = rowOff + col;
-      const w = workingMask[idx];
-      if (w <= 0.001) continue;
 
-      const baseH = baseline[idx] ?? 1.15;
-      let envFactor = 1.0;
-
-      if (envGuard > 0.01) {
-        const cL = Math.max(0, col - 1);
-        const cR = Math.min(size, col + 1);
-        const gx = ((baseline[rowOff + cR] ?? baseH) - (baseline[rowOff + cL] ?? baseH)) / (2 * step);
-        const gz = ((baseline[rD * width + col] ?? baseH) - (baseline[rU * width + col] ?? baseH)) / (2 * step);
-        const slope = Math.hypot(gx, gz);
-
-        // Count how many direct neighbors have a competing non-selected texture
-        const curLayer = terrain.layers[idx];
-        const nIndices = [rowOff + cL, rowOff + cR, rU * width + col, rD * width + col];
-        let competingNeighbors = 0;
-        for (let k = 0; k < 4; k++) {
-          const nIdx = nIndices[k];
-          if ((mask[nIdx] ?? 0) < 0.15 && terrain.layers[nIdx] !== curLayer) {
-            competingNeighbors++;
-          }
-        }
-        const neighborDamp = 1 - (competingNeighbors / 4) * envGuard * 0.58;
-        const slopeDamp = 1 - Math.min(0.75, slope * 0.55) * envGuard;
-        // Guard against pushing dry land below water level unless deliberately lowering underwater bed
-        const waterSafeDamp =
-          offset < 0 && baseH > IslandTerrain.waterLevel + 0.12
-            ? Math.min(
-                1,
-                Math.max(
-                  1 - envGuard * 0.85,
-                  (baseH - (IslandTerrain.waterLevel + 0.15)) / Math.max(0.1, Math.abs(offset))
-                )
-              )
-            : 1.0;
-        envFactor = Math.max(0.08, neighborDamp * slopeDamp * waterSafeDamp);
-      }
-
-      nextHeights[idx] = Math.max(-4.5, Math.min(24, baseH + offset * w * envFactor));
+  // If Snow or Rocks or other textures are ticked, update mountainConfig.snowStartHeight / rockStartHeight accordingly
+  let nextMountainCfg = terrain.mountainConfig ? { ...terrain.mountainConfig } : undefined;
+  if (nextMountainCfg) {
+    if (nextCfg.tickedTextures.snow) {
+      const baseSnow = 10.6;
+      nextMountainCfg.snowStartHeight = Math.max(2.0, Math.min(25.0, baseSnow + offset));
+    }
+    if (nextCfg.tickedTextures.rocks) {
+      const baseRock = 5.5;
+      nextMountainCfg.rockStartHeight = Math.max(1.0, Math.min(18.0, baseRock + offset));
     }
   }
 
@@ -1528,6 +1448,7 @@ export function applySelectedTextureElevation(
     heights: nextHeights,
     selectedTextureBaselineHeights: [...baseline],
     texturePaletteSettings: nextCfg,
+    ...(nextMountainCfg ? { mountainConfig: nextMountainCfg } : {}),
     revision: terrain.revision + 1,
   };
 }
