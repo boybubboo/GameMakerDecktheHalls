@@ -423,10 +423,6 @@ export function applyLiveRendererQuality(
       shadowLight.shadow.mapSize.y !== targetRes
     ) {
       shadowLight.shadow.mapSize.set(targetRes, targetRes);
-      if (shadowLight.shadow.map) {
-        shadowLight.shadow.map.dispose();
-        shadowLight.shadow.map = null;
-      }
       const csmNode = (shadowLight.shadow as unknown as {
         shadowNode?: { lights?: THREE.DirectionalLight[] };
       }).shadowNode;
@@ -434,8 +430,7 @@ export function applyLiveRendererQuality(
         for (const lw of csmNode.lights) {
           if (lw.shadow) {
             lw.shadow.mapSize.set(targetRes, targetRes);
-            lw.shadow.map?.dispose();
-            lw.shadow.map = null;
+            lw.shadow.needsUpdate = true;
           }
         }
       }
@@ -749,7 +744,7 @@ export function applyAtmosphere(
     : 0;
   const stormLightning = isStormActive && (level.stormLightning ?? true);
   const baseCloudDensity = THREE.MathUtils.clamp(
-    level.cloudDensity ?? (isStormActive ? 0.88 : level.sky === 'mist' ? 0.72 : 0.58),
+    level.cloudDensity ?? (isStormActive ? 0.88 : level.sky === 'mist' ? 0.72 : isWmMode ? 0 : 0.58),
     0,
     1
   );

@@ -71,7 +71,10 @@ import type {
   RockShapeKind,
   RoofStyleId,
   TerrainBrush,
+  TerrainBrushEdgeStyle,
   TerrainBrushFalloff,
+  TerrainTexturePaletteSettings,
+  TerrainTextureSlotId,
   ViewportTool,
   VistaPropKind,
   WaterBodyConfig,
@@ -100,15 +103,19 @@ import {
   IslandTerrain,
   applyCaveSurfacePresetValues,
   applyRoadSplineToTerrain,
+  applySelectedTextureElevation,
   applySlopeAutoWeathering,
   carveWaterBodyIntoTerrain,
+  clearSelectedTextureMask,
   createDefaultDirtAndRoadConfig,
   createDefaultMountainConfig,
   createDefaultWaterBodies,
   createInitialTerrain,
   getEnvironmentType,
   levelBoardToWorld,
+  resolveTexturePaletteSettings,
   sampleTerrainHeight,
+  selectAllTickedTextureCells,
 } from '../../utils/terrain';
 import {
   PROCEDURAL_TERRAIN_PRESETS,
@@ -162,15 +169,20 @@ import {
 import { FX_DRAG_MIME } from './FxLibraryPanel';
 import { AtmosphereInspectorPanel } from './AtmosphereInspectorPanel';
 import {
+  DrawnBrushTipShapeIcon,
   DrawnFlagLandIcon,
   DrawnFogCloudIcon,
   DrawnSavePlinthIcon,
+  DrawnSculptBrushIcon,
+  DrawnTextureBrushIcon,
+  DrawnWaterBrushIcon,
   EMBOSSED_PANEL_CLASS,
   EMBOSSED_TAB_BASE,
   EMBOSSED_TAB_DARK,
   EMBOSSED_TAB_GREEN,
   EMBOSSED_TAB_YELLOW,
 } from './DrawnWorldIcons';
+import { SkeuoHoverTip } from './WorldBuilderGuide';
 
 export interface ActiveBlockToolAdjustments {
   scaleX: number;
@@ -237,6 +249,7 @@ export interface WorldDomainInspectorProps {
   onDragEndFxTemplate?: () => void;
   isPlacingHero?: boolean;
   onStartPlaceHero?: () => void;
+  embedded?: boolean;
 }
 
 export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
@@ -287,6 +300,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
   onDragEndFxTemplate,
   isPlacingHero,
   onStartPlaceHero,
+  embedded = false,
 }) => {
   const { currentLevel, currentEntity, currentProject } = store;
   const [savingBuildingAsset, setSavingBuildingAsset] = useState(false);
@@ -295,6 +309,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
   const [appliedTreeDefaultsNote, setAppliedTreeDefaultsNote] = useState<'current' | 'all' | null>(null);
   const [fxCategoryFilter, setFxCategoryFilter] = useState<FxLibraryCategory>('all');
   const [newDialogueLine, setNewDialogueLine] = useState('');
+  const [terrainModeTab, setTerrainModeTab] = useState<'sculpt' | 'texture'>('sculpt');
   const defaultTreePrefs = useDefaultTreeStyles();
 
   const domain = store.activeWorldDomain;
@@ -327,6 +342,16 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
 
   if (!currentLevel || !currentProject) return null;
 
+  const asideScrollClass = embedded
+    ? 'w-full flex-1 min-h-0 overflow-y-auto maker-scroll p-4 space-y-4'
+    : 'w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-[#D3E3D0] dark:bg-[#111F16] border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4';
+  const asideAtmosphereClass = embedded
+    ? 'w-full flex-1 min-h-0 overflow-y-auto maker-scroll p-4 space-y-4'
+    : `w-full lg:w-76 shrink-0 lg:my-3 lg:mr-3 lg:h-[calc(100%-1.5rem)] lg:min-h-0 rounded-none lg:rounded-2xl lg:overflow-y-auto maker-scroll p-4 space-y-4 ${EMBOSSED_PANEL_CLASS}`;
+  const asideWorldMapClass = embedded
+    ? 'w-full flex-1 min-h-0 flex flex-col overflow-hidden'
+    : `w-full lg:w-[236px] xl:w-[248px] shrink-0 lg:my-3 lg:mr-3 lg:h-[calc(100%-1.5rem)] lg:min-h-0 rounded-none lg:rounded-2xl flex flex-col min-h-0 overflow-hidden ${EMBOSSED_PANEL_CLASS}`;
+
   if (domain === 'atmosphere') {
     return (
       <aside
@@ -336,7 +361,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
         onFocusCapture={(e) =>
           publishGuidanceFromControlEvent(e, controlHintBadge)
         }
-        className={`w-full lg:w-76 shrink-0 lg:my-3 lg:mr-3 lg:h-[calc(100%-1.5rem)] lg:min-h-0 rounded-none lg:rounded-2xl lg:overflow-y-auto maker-scroll p-4 space-y-4 ${EMBOSSED_PANEL_CLASS}`}
+        className={asideAtmosphereClass}
       >
         <AtmosphereInspectorPanel
           store={store}
@@ -407,9 +432,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
         onFocusCapture={(e) =>
           publishGuidanceFromControlEvent(e, controlHintBadge)
         }
-        className={`w-full lg:w-[236px] xl:w-[248px] shrink-0 lg:my-3 lg:mr-3 lg:h-[calc(100%-1.5rem)] lg:min-h-0 rounded-none lg:rounded-2xl flex flex-col min-h-0 overflow-hidden ${EMBOSSED_PANEL_CLASS}`}
+        className={asideWorldMapClass}
       >
         {/* Panel Header */}
+        {!embedded && (
         <div className="shrink-0 px-3.5 py-3 border-b-2 border-[#365B43] flex items-center justify-between gap-2 bg-[#D3E3D0] dark:bg-[#111F16]">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-[#E6F0E4] dark:bg-[#0F1C14] border-2 border-[#365B43] flex items-center justify-center shrink-0">
@@ -428,6 +454,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             </div>
           </div>
         </div>
+        )}
 
         <div className="flex-1 min-h-0 overflow-y-auto maker-scroll p-2.5 space-y-3">
           {/* Selected Land Editor Card */}
@@ -669,81 +696,385 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
     });
   };
 
-  // --- DOMAIN: MOUNTAINS & CLIFFS ---
+  // --- DOMAIN: TERRAIN (SCULPT LAND & PAINT TEXTURE) ---
   if (domain === 'mountains') {
-    const mc: MountainProfileConfig = terrain.mountainConfig ?? createDefaultMountainConfig();
-    const patchMountain = (label: string, patch: Partial<MountainProfileConfig>, recordUndo = false) => {
+    const grassCfg = resolveGrassConfig(currentLevel.grass);
+    const patchGrassEdge = (patch: Partial<GrassFieldConfig>, recordUndo = false) => {
       store.updateLevel(
-        label,
-        (lvl) => {
-          const base = lvl.terrain ?? createInitialTerrain();
-          return {
-            ...lvl,
-            terrain: {
-              ...base,
-              mountainConfig: {
-                ...(base.mountainConfig ?? createDefaultMountainConfig()),
-                ...patch,
-              },
-            },
-          };
-        },
+        'adjust grass-to-dirt edge',
+        (lvl) => ({
+          ...lvl,
+          grass: {
+            ...resolveGrassConfig(lvl.grass),
+            ...patch,
+          },
+        }),
         recordUndo
       );
     };
-    const pCfg = normalizeProceduralConfig(terrain.proceduralConfig);
-    const patchProcedural = (
+
+    const pal = resolveTexturePaletteSettings(terrain.texturePaletteSettings);
+    const patchTexturePalette = (
       label: string,
-      patch: Partial<ProceduralTerrainConfig>,
+      updater: (cur: TerrainTexturePaletteSettings) => TerrainTexturePaletteSettings,
       recordUndo = false
     ) => {
       store.updateLevel(
         label,
         (lvl) => {
           const base = lvl.terrain ?? createInitialTerrain();
+          const currentPal = resolveTexturePaletteSettings(base.texturePaletteSettings);
+          const nextPal = updater(currentPal);
           return {
             ...lvl,
             terrain: {
               ...base,
-              proceduralConfig: normalizeProceduralConfig({
-                ...(base.proceduralConfig ?? createDefaultProceduralConfig()),
-                ...patch,
-              }),
+              texturePaletteSettings: nextPal,
             },
           };
         },
         recordUndo
       );
     };
-    const shapeBrushes: { id: TerrainBrush; label: string }[] = [
-      { id: 'terrain', label: 'Expand Terrain' },
-      { id: 'raiseGround', label: 'Raise Peak' },
-      { id: 'lowerGround', label: 'Carve Valley' },
-      { id: 'smoothGround', label: 'Smooth' },
-      { id: 'flattenGround', label: 'Flatten' },
-      { id: 'plateauCliff', label: 'Plateau' },
-      { id: 'proceduralRidge', label: 'Ridge Stamp' },
-      { id: 'proceduralMesa', label: 'Mesa Steps' },
-      { id: 'proceduralCrag', label: 'Warped Crag' },
-      { id: 'hydraulicErosion', label: 'Erode Water' },
-      { id: 'weatherCracks', label: 'Cracks' },
-      { id: 'weatherErode', label: 'Erode Cliff' },
-      { id: 'paintRock', label: 'Paint Rock' },
-      { id: 'paintSnow', label: 'Paint Snow' },
+
+    const handleElevationSliderChange = (
+      patch: Partial<
+        Pick<
+          TerrainTexturePaletteSettings,
+          'selectedElevationOffset' | 'selectedEdgeBlend' | 'selectedEnvironmentGuard'
+        >
+      >,
+      recordUndo = false
+    ) => {
+      store.updateLevel(
+        'adjust highlighted texture altitude & blend',
+        (lvl) => {
+          const base = lvl.terrain ?? createInitialTerrain();
+          const curPal = resolveTexturePaletteSettings(base.texturePaletteSettings);
+          const nextPal: TerrainTexturePaletteSettings = {
+            ...curPal,
+            ...patch,
+          };
+          const elevated = applySelectedTextureElevation(
+            { ...base, texturePaletteSettings: nextPal },
+            patch
+          );
+          return {
+            ...lvl,
+            terrain: {
+              ...elevated,
+              texturePaletteSettings: nextPal,
+            },
+          };
+        },
+        recordUndo
+      );
+    };
+
+    const handleSelectAllTickedOnLand = () => {
+      store.updateLevel(
+        'highlight all ticked textures on land',
+        (lvl) => {
+          const base = lvl.terrain ?? createInitialTerrain();
+          return {
+            ...lvl,
+            terrain: selectAllTickedTextureCells(base),
+          };
+        },
+        true
+      );
+    };
+
+    const handleClearOrangeHighlight = () => {
+      store.updateLevel(
+        'clear highlighted texture selection',
+        (lvl) => {
+          const base = lvl.terrain ?? createInitialTerrain();
+          return {
+            ...lvl,
+            terrain: clearSelectedTextureMask(base),
+          };
+        },
+        true
+      );
+    };
+
+    const toggleTickedTexture = (slotId: TerrainTextureSlotId) => {
+      patchTexturePalette(
+        `toggle ${slotId} texture selection checkbox`,
+        (cur) => {
+          const exists = Boolean(cur.tickedTextures[slotId]);
+          const nextTicked: Partial<Record<TerrainTextureSlotId, boolean>> = {
+            ...cur.tickedTextures,
+            [slotId]: !exists,
+          };
+          return {
+            ...cur,
+            tickedTextures: nextTicked,
+          };
+        },
+        true
+      );
+    };
+
+    const highlightedCellCount = useMemo(() => {
+      const mask = terrain.selectedTextureMask;
+      if (!mask) return 0;
+      let count = 0;
+      for (let i = 0; i < mask.length; i++) {
+        if ((mask[i] ?? 0) > 0.05) count++;
+      }
+      return count;
+    }, [terrain.selectedTextureMask]);
+
+    const sculptBrushes: {
+      id: TerrainBrush;
+      label: string;
+      subtitle: string;
+      iconKind: 'raise' | 'lower' | 'smooth' | 'flatten' | 'bumpy' | 'sculptCracks' | 'erode';
+      tipTitle: string;
+      tipDesc: string;
+    }[] = [
+      {
+        id: 'raiseGround',
+        label: 'RAISE',
+        subtitle: 'Lift Hills & Peaks',
+        iconKind: 'raise',
+        tipTitle: 'Raise Land',
+        tipDesc: 'Click and drag to push the ground up into **HILLS**, **RIDGES**, and tall **MOUNTAIN PEAKS**! Pure sculpting — never changes your painted textures.',
+      },
+      {
+        id: 'lowerGround',
+        label: 'LOWER',
+        subtitle: 'Dig Valleys & Basins',
+        iconKind: 'lower',
+        tipTitle: 'Lower Land',
+        tipDesc: 'Click and drag to dig down into **VALLEYS**, **CANYONS**, trenches, and deep hollows without changing textures.',
+      },
+      {
+        id: 'smoothGround',
+        label: 'SMOOTH',
+        subtitle: 'Soften Bumps',
+        iconKind: 'smooth',
+        tipTitle: 'Smooth Slopes',
+        tipDesc: 'Gently rounds off sharp or jagged edges into soft, rolling **HILLS** and smooth slopes.',
+      },
+      {
+        id: 'flattenGround',
+        label: 'FLATTEN',
+        subtitle: 'Level Flat Ground',
+        iconKind: 'flatten',
+        tipTitle: 'Flatten Ground',
+        tipDesc: 'Levels the ground to a flat height where you first click — awesome for **VILLAGES**, **CASTLE TOPS**, and **PATHS**!',
+      },
+      {
+        id: 'proceduralCrag',
+        label: 'BUMPY',
+        subtitle: 'Sculpt Bumps & Crags',
+        iconKind: 'bumpy',
+        tipTitle: 'Sculpt Bumps & Crags (Geometry Only)',
+        tipDesc: 'Sculpts real 3D **BUMPS** and **CRAGGY LUMPS** on flat ground OR steep mountain walls without painting any texture!',
+      },
+      {
+        id: 'sculptCracks',
+        label: 'CRACKS',
+        subtitle: 'Carve 3D Crevices',
+        iconKind: 'sculptCracks',
+        tipTitle: 'Sculpt 3D Cracks (Geometry Only)',
+        tipDesc: 'Carves real physical **FINE CRACKS** and **FRACTURE CREVICES** directly into the ground or mountain surface without changing your painted texture!',
+      },
+      {
+        id: 'hydraulicErosion',
+        label: 'ERODE',
+        subtitle: 'Carve Rain Gullies',
+        iconKind: 'erode',
+        tipTitle: 'Erode Gullies (Geometry Only)',
+        tipDesc: 'Carves natural **RAINWATER GULLIES** and weathered channels down your mountain slopes without altering painted textures.',
+      },
     ];
+
+    const tipShapes: {
+      id: TerrainBrushFalloff;
+      label: string;
+      caption: string;
+      tipTitle: string;
+      tipDesc: string;
+    }[] = [
+      {
+        id: 'smooth',
+        label: 'Smooth',
+        caption: 'Gentle Slope',
+        tipTitle: 'Smooth Brush Tip',
+        tipDesc: 'Makes a soft **S-CURVE SLOPE** — great for natural rolling hills and valleys.',
+      },
+      {
+        id: 'dome',
+        label: 'Dome',
+        caption: 'Round Hill',
+        tipTitle: 'Dome Brush Tip',
+        tipDesc: 'Makes a chubby **ROUNDED MOUND** — great for puffing up round hills and boulders.',
+      },
+      {
+        id: 'peak',
+        label: 'Peak',
+        caption: 'Pointy Spire',
+        tipTitle: 'Peak Brush Tip',
+        tipDesc: 'Makes a sharp **POINTED CONE** — great for tall mountain summits and volcano peaks!',
+      },
+      {
+        id: 'plateau',
+        label: 'Plateau',
+        caption: 'Flat Mesa',
+        tipTitle: 'Plateau Brush Tip',
+        tipDesc: 'Makes a **FLAT TOP** with steep sides — use with **RAISE** to build flat-topped mesas and stepped ledges!',
+      },
+    ];
+
+    const textureBrushes: {
+      id: TerrainBrush;
+      slotId: TerrainTextureSlotId;
+      label: string;
+      subtitle: string;
+      texKind:
+        | 'grass'
+        | 'dirt'
+        | 'soil'
+        | 'sand'
+        | 'rocks'
+        | 'snow'
+        | 'cracks'
+        | 'moss'
+        | 'pebbles'
+        | 'leaves';
+      tipTitle: string;
+      tipDesc: string;
+    }[] = [
+      {
+        id: 'paintGrass',
+        slotId: 'grass',
+        label: 'GRASS',
+        subtitle: 'Lush Green Turf',
+        texKind: 'grass',
+        tipTitle: 'Paint Grass',
+        tipDesc: 'Paints rich green **GRASS** with crisp up-close blade grain and overhanging sod edges. Tick the top-right box to target **GRASS** with **SELECT TEXTURE**!',
+      },
+      {
+        id: 'paintDirt',
+        slotId: 'dirt',
+        label: 'DIRT',
+        subtitle: 'Natural Brown Earth',
+        texKind: 'dirt',
+        tipTitle: 'Paint Dirt',
+        tipDesc: 'Paints warm natural brown **DIRT** for clearings, trails, and riverbanks. Tick the top-right box to target **DIRT** with **SELECT TEXTURE**!',
+      },
+      {
+        id: 'paintClumpyDirt',
+        slotId: 'soil',
+        label: 'SOIL',
+        subtitle: 'Dark Rich Farm Loam',
+        texKind: 'soil',
+        tipTitle: 'Paint Rich Soil',
+        tipDesc: 'Paints darker, rough **SOIL** for growing fields, gardens, and damp forest earth. Tick the top-right box to target **SOIL** with **SELECT TEXTURE**!',
+      },
+      {
+        id: 'paintSand',
+        slotId: 'sand',
+        label: 'SAND',
+        subtitle: 'Golden Beach Sand',
+        texKind: 'sand',
+        tipTitle: 'Paint Sand',
+        tipDesc: 'Paints warm golden **SAND** for beaches, desert dunes, and sandy coves. Tick the top-right box to target **SAND** with **SELECT TEXTURE**!',
+      },
+      {
+        id: 'paintRock',
+        slotId: 'rocks',
+        label: 'ROCKS',
+        subtitle: 'Grey Mountain Stone',
+        texKind: 'rocks',
+        tipTitle: 'Paint Rocks',
+        tipDesc: 'Paints craggy grey **ROCKS** on cliffs, boulders, and mountain ridges. Tick the top-right box to target **ROCKS** with **SELECT TEXTURE**!',
+      },
+      {
+        id: 'paintSnow',
+        slotId: 'snow',
+        label: 'SNOW',
+        subtitle: 'Bright Alpine Snow',
+        texKind: 'snow',
+        tipTitle: 'Paint Snow',
+        tipDesc: 'Paints sparkling white **SNOW** on high mountain peaks and winter slopes. Tick the top-right box to target **SNOW** with **SELECT TEXTURE**!',
+      },
+      {
+        id: 'weatherCracks',
+        slotId: 'cracks',
+        label: 'CRACKS',
+        subtitle: 'Surface Fracture Texture',
+        texKind: 'cracks',
+        tipTitle: 'Paint Cracks (Surface Texture)',
+        tipDesc: 'Paints dark **CRACK TEXTURES** and chipped fracture patterns onto any surface. Tick the top-right box to target **CRACKS** with **SELECT TEXTURE**!',
+      },
+      {
+        id: 'paintCobble',
+        slotId: 'pebbles',
+        label: 'PEBBLES',
+        subtitle: 'Stony Cobble & Bed',
+        texKind: 'pebbles',
+        tipTitle: 'Paint Pebbles & Cobble',
+        tipDesc: 'Paints rounded **PEBBLES** and stony cobble — awesome for shallow riverbeds and stone paths! Tick the top-right box to target **PEBBLES** with **SELECT TEXTURE**!',
+      },
+      {
+        id: 'paintMoss',
+        slotId: 'moss',
+        label: 'MOSS',
+        subtitle: 'Velvet Forest Moss',
+        texKind: 'moss',
+        tipTitle: 'Paint Moss',
+        tipDesc: 'Paints soft green **MOSS** clumps or thin stained lichen over rocks, walls, and banks. Tick the top-right box to target **MOSS** with **SELECT TEXTURE**!',
+      },
+      {
+        id: 'paintLeaves',
+        slotId: 'leaves',
+        label: 'LEAVES',
+        subtitle: 'Autumn Forest Floor',
+        texKind: 'leaves',
+        tipTitle: 'Paint Fallen Leaves',
+        tipDesc: 'Paints crunchy orange and gold **FALLEN LEAVES** under forest trees. Tick the top-right box to target **LEAVES** with **SELECT TEXTURE**!',
+      },
+    ];
+
+    const brushEdgeOptions: {
+      id: TerrainBrushEdgeStyle;
+      label: string;
+      tip: string;
+    }[] = [
+      { id: 'auto', label: 'AUTO', tip: 'Automatically matches the edge texture to the material you are painting (bladed for **GRASS**, craggy for **ROCKS**, clumpy for **MOSS** & **SOIL**).' },
+      { id: 'bladed', label: 'BLADED', tip: 'Creates a tufted, grassy **BLADED EDGE** around your brush stroke.' },
+      { id: 'craggy', label: 'CRAGGY', tip: 'Creates a jagged, chiseled **CRAGGY STONE EDGE** around your brush stroke.' },
+      { id: 'clumpy', label: 'CLUMPY', tip: 'Creates organic **CLUMPY PATCHES** along the outer edge of your brush stroke.' },
+      { id: 'feathered', label: 'SOFT', tip: 'Smoothly **FEATHERS** and fades the outer edge of your brush stroke.' },
+      { id: 'sharp', label: 'CRISP', tip: 'Paints a clean, high-contrast **CRISP EDGE** with minimal feathering.' },
+    ];
+
+    // Determine which texture's contextual material sliders to show at the bottom of PAINT TEXTURE
+    const activeTextureEntry =
+      textureBrushes.find((t) => t.id === brush) ??
+      textureBrushes.find((t) => Boolean(pal.tickedTextures[t.slotId])) ??
+      textureBrushes[0];
+    const activeSlot: TerrainTextureSlotId = activeTextureEntry.slotId;
+
     return (
       <aside
-      onPointerDownCapture={(e) =>
-        publishGuidanceFromControlEvent(e, controlHintBadge)
-      }
-      onFocusCapture={(e) =>
-        publishGuidanceFromControlEvent(e, controlHintBadge)
-      }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-[#D3E3D0] dark:bg-[#111F16] border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+        onPointerDownCapture={(e) =>
+          publishGuidanceFromControlEvent(e, controlHintBadge)
+        }
+        onFocusCapture={(e) =>
+          publishGuidanceFromControlEvent(e, controlHintBadge)
+        }
+        className={asideScrollClass}
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Mountain size={16} className="text-[#D99B26] dark:text-[#F3C454]" />
-            <h2 className="text-sm font-black text-slate-900 dark:text-[#F7F3E9]">Mountains &amp; Cliffs</h2>
+            <h2 className="text-sm font-black text-slate-900 dark:text-[#F7F3E9]">Terrain</h2>
           </div>
           <button
             type="button"
@@ -754,349 +1085,1391 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           </button>
         </div>
 
-        {/* Sculpt & Paint Brushes */}
-        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
-          <FieldLabel text="Sculpt & Slope Brushes" />
-          <div className="grid grid-cols-3 gap-1">
-            {shapeBrushes.map((b) => {
-              const active = activeTool === 'terrain' && brush === b.id;
-              return (
-                <button
-                  key={b.id}
-                  type="button"
-                  onClick={() => {
-                    setTool('terrain');
-                    setBrush(b.id);
-                  }}
-                  className={`py-1.5 px-1.5 rounded-xl text-[10px] font-extrabold border-2 transition-colors ${
-                    active
-                      ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]'
-                      : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-800 dark:text-[#CBE0D2] hover:border-[#F3C454]/70'
-                  }`}
-                >
-                  {b.label}
-                </button>
-              );
-            })}
-          </div>
+        {/* TWO EMBOSSED TABS: SCULPT LAND vs PAINT TEXTURE */}
+        <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#13261B] border-[3px] border-[#365B43]">
           <button
             type="button"
-            onClick={() => store.erodeAllMountains(0.95)}
-            className={`w-full py-1.5 px-2.5 rounded-xl text-[11px] font-black ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
+            data-testid="terrain-tab-sculpt"
+            onClick={() => {
+              setTerrainModeTab('sculpt');
+              setTool('terrain');
+              if (!sculptBrushes.some((b) => b.id === brush)) {
+                setBrush('raiseGround');
+              }
+            }}
+            className={`py-2.5 px-3 rounded-xl text-xs font-display font-black uppercase tracking-wide transition-all ${
+              terrainModeTab === 'sculpt'
+                ? EMBOSSED_TAB_YELLOW
+                : 'bg-[#1D3526] text-[#DCE8DF] hover:text-white border-2 border-[#365B43]'
+            }`}
           >
-            Erode Mountains (Hydraulic + Scree)
+            Sculpt Land
           </button>
+          <button
+            type="button"
+            data-testid="terrain-tab-texture"
+            onClick={() => {
+              setTerrainModeTab('texture');
+              setTool('terrain');
+              if (!textureBrushes.some((b) => b.id === brush) && brush !== 'selectTexture') {
+                setBrush('paintGrass');
+              }
+            }}
+            className={`py-2.5 px-3 rounded-xl text-xs font-display font-black uppercase tracking-wide transition-all ${
+              terrainModeTab === 'texture'
+                ? EMBOSSED_TAB_YELLOW
+                : 'bg-[#1D3526] text-[#DCE8DF] hover:text-white border-2 border-[#365B43]'
+            }`}
+          >
+            Paint Texture
+          </button>
+        </div>
 
-          <div className="grid grid-cols-4 gap-1">
-            {(['smooth', 'dome', 'peak', 'plateau'] as TerrainBrushFalloff[]).map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => store.setTerrainBrushFalloff(f)}
-                className={`py-1 rounded-lg text-[10px] font-extrabold capitalize border-2 transition-colors ${
-                  store.terrainBrushFalloff === f
-                    ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
-                    : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-700 dark:text-[#9CB0A3]'
-                }`}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block space-y-0.5">
-              <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
-                <span>Brush Radius</span>
-                <span className="tabular-nums text-[#3C5C47] dark:text-[#F3C454]">{brushRadius.toFixed(0)}m</span>
-              </div>
-              <input
-                type="range"
-                min={2}
-                max={26}
-                step={0.5}
-                value={brushRadius}
-                onChange={(e) => setBrushRadius(Number(e.target.value))}
-                className="w-full accent-[#F3C454]"
-              />
-            </label>
-            <label className="block space-y-0.5">
-              <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
-                <span>Strength</span>
-                <span className="tabular-nums text-[#3C5C47] dark:text-[#F3C454]">{Math.round(store.terrainBrushStrength * 100)}%</span>
-              </div>
-              <input
-                type="range"
-                min={0.15}
-                max={1.5}
-                step={0.05}
-                value={store.terrainBrushStrength}
-                onChange={(e) => store.setTerrainBrushStrength(Number(e.target.value))}
-                className="w-full accent-[#F3C454]"
-              />
-            </label>
-          </div>
-
-          {/* Minimal Sculpt Mode / Hide Scenery While Terraforming */}
-          <div className="pt-2 border-t-2 border-[#365B43]/60 space-y-1.5">
+        {/* TAB 1: SCULPT LAND (PURE GEOMETRY SCULPTING — ZERO TEXTURE CHANGES) */}
+        {terrainModeTab === 'sculpt' ? (
+          <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-[#F3C454]">
-                Fast Sculpt Performance
+              <FieldLabel text="7 Pure Sculpt Brushes" />
+              <span className="text-[10px] font-black uppercase text-[#26734D] dark:text-[#86EFAC]">
+                Shapes Geometry Only
               </span>
             </div>
-            <label className="flex items-center justify-between text-[11px] font-semibold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
-              <span>Auto-hide scenery while painting</span>
-              <input
-                type="checkbox"
-                checked={(window as unknown as { __makerHideSceneryOnSculpt?: boolean }).__makerHideSceneryOnSculpt === true}
-                onChange={(e) => {
-                  (window as unknown as { __makerHideSceneryOnSculpt?: boolean }).__makerHideSceneryOnSculpt =
-                    e.target.checked;
-                  store.updateLevel('toggle auto-hide scenery on sculpt', (l) => ({ ...l }), false);
-                }}
-                className="accent-[#F3C454] w-3.5 h-3.5"
-              />
-            </label>
-            <label className="flex items-center justify-between text-[11px] font-semibold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
-              <span>Hide all scenery now (Clay View)</span>
-              <input
-                type="checkbox"
-                checked={Boolean((window as unknown as { __makerMinimalSculptAlways?: boolean }).__makerMinimalSculptAlways)}
-                onChange={(e) => {
-                  (window as unknown as { __makerMinimalSculptAlways?: boolean }).__makerMinimalSculptAlways =
-                    e.target.checked;
-                  store.updateLevel('toggle minimal sculpt clay view', (l) => ({ ...l }), false);
-                }}
-                className="accent-[#F3C454] w-3.5 h-3.5"
-              />
-            </label>
-          </div>
-        </div>
 
-        {/* Elevation Band & Layer Transition Controls */}
-        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
-          <FieldLabel text="Elevation Layers & Blending" />
-          <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
-              <span>Rock Band Start</span>
-              <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{mc.rockStartHeight.toFixed(1)}m</span>
+            <div className="grid grid-cols-2 gap-2">
+              {sculptBrushes.map((b) => {
+                const active = activeTool === 'terrain' && brush === b.id;
+                return (
+                  <SkeuoHoverTip
+                    key={b.id}
+                    title={b.tipTitle}
+                    description={b.tipDesc}
+                    placement="left"
+                  >
+                    <button
+                      type="button"
+                      data-testid={`sculpt-brush-${b.id}`}
+                      onClick={() => {
+                        setTool('terrain');
+                        setBrush(b.id);
+                      }}
+                      className={`w-full p-2.5 rounded-2xl border-[3px] flex items-center gap-2.5 text-left transition-all active:translate-y-[1px] ${
+                        active
+                          ? 'bg-[#F3C454] border-[#254230] text-[#171C18] shadow-[inset_0_2px_0_rgba(255,255,255,0.75),0_4px_0_rgba(10,20,14,0.45)]'
+                          : 'bg-[#E6F0E4] dark:bg-[#182C20] border-[#365B43] text-slate-900 dark:text-[#F7F3E9] hover:border-[#F3C454] shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_3px_0_rgba(10,20,14,0.35)]'
+                      }`}
+                    >
+                      <DrawnSculptBrushIcon kind={b.iconKind} size={42} className="shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-display font-black uppercase tracking-wide leading-tight">
+                          {b.label}
+                        </div>
+                        <div
+                          className={`text-[10px] font-extrabold leading-tight mt-0.5 ${
+                            active ? 'text-[#254230]' : 'text-[#3C5C47] dark:text-[#9CB0A3]'
+                          }`}
+                        >
+                          {b.subtitle}
+                        </div>
+                      </div>
+                    </button>
+                  </SkeuoHoverTip>
+                );
+              })}
             </div>
-            <input
-              type="range"
-              min={1.5}
-              max={12}
-              step={0.2}
-              value={mc.rockStartHeight}
-              onChange={(e) => patchMountain('adjust rock height', { rockStartHeight: Number(e.target.value) })}
-              className="w-full accent-[#2BB673]"
-            />
-          </label>
-          <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
-              <span>Snow Cap Height</span>
-              <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{mc.snowStartHeight.toFixed(1)}m</span>
-            </div>
-            <input
-              type="range"
-              min={4}
-              max={20}
-              step={0.2}
-              value={mc.snowStartHeight}
-              onChange={(e) => patchMountain('adjust snow height', { snowStartHeight: Number(e.target.value) })}
-              className="w-full accent-[#38BDF8]"
-            />
-          </label>
-          <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
-              <span>Layer Transition (Sharp ↔ Gradual)</span>
-              <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{Math.round(mc.bandTransition * 100)}%</span>
-            </div>
-            <input
-              type="range"
-              min={0.05}
-              max={1.0}
-              step={0.02}
-              value={mc.bandTransition}
-              onChange={(e) => patchMountain('adjust band transition', { bandTransition: Number(e.target.value) })}
-              className="w-full accent-[#2BB673]"
-            />
-          </label>
-          <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
-              <span>Cliff Roughness</span>
-              <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{Math.round(mc.roughness * 100)}%</span>
-            </div>
-            <input
-              type="range"
-              min={0.1}
-              max={1.0}
-              step={0.02}
-              value={mc.roughness}
-              onChange={(e) => patchMountain('adjust cliff roughness', { roughness: Number(e.target.value) })}
-              className="w-full accent-[#F3C454]"
-            />
-          </label>
-        </div>
 
-        {/* Organic Noise & Weathering */}
-        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
-          <FieldLabel text="Organic Noise & Degrade" />
-          <label className="block space-y-1">
-            <span className="text-[10px] font-bold text-[#3C5C47] dark:text-[#9CB0A3]">
-              Noise Algorithm
-            </span>
-            <select
-              value={mc.noiseType}
-              onChange={(e) =>
-                patchMountain('change mountain noise', { noiseType: e.target.value as MountainNoiseType }, true)
-              }
-              className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-bold text-slate-900 dark:text-[#F7F3E9]"
-            >
-              <option value="fbm">Fractal FBM (Rolling Alpine)</option>
-              <option value="ridged">Ridged Crest (Sharp Peaks)</option>
-              <option value="billow">Billow Outcrops (Soft Hills)</option>
-              <option value="terraced">Terraced Mesas (Layered Rock)</option>
-            </select>
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="space-y-0.5">
-              <div className="flex justify-between text-[10px] font-bold text-slate-800 dark:text-[#EFE9DB]">
-                <span>Noise Scale</span>
-                <span className="tabular-nums">{mc.noiseScale.toFixed(1)}×</span>
+            {/* BRUSH TIP SHAPE (SMOOTH, DOME, PEAK, PLATEAU) */}
+            <div className="pt-2 border-t-2 border-[#365B43]/50 space-y-2">
+              <div className="flex items-center justify-between">
+                <FieldLabel text="Brush Tip Shape" />
+                <span className="text-[10px] font-bold text-[#3C5C47] dark:text-[#9CB0A3]">
+                  Changes hill profile
+                </span>
               </div>
-              <input
-                type="range"
-                min={0.3}
-                max={3.0}
-                step={0.1}
-                value={mc.noiseScale}
-                onChange={(e) => patchMountain('adjust noise scale', { noiseScale: Number(e.target.value) })}
-                className="w-full accent-[#2BB673]"
-              />
-            </label>
-            <label className="space-y-0.5">
-              <div className="flex justify-between text-[10px] font-bold text-slate-800 dark:text-[#EFE9DB]">
-                <span>Randomness</span>
-                <span className="tabular-nums">{Math.round(mc.randomness * 100)}%</span>
+              <div className="grid grid-cols-4 gap-1.5">
+                {tipShapes.map((f) => {
+                  const active = store.terrainBrushFalloff === f.id;
+                  return (
+                    <SkeuoHoverTip
+                      key={f.id}
+                      title={f.tipTitle}
+                      description={f.tipDesc}
+                      placement="left"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => store.setTerrainBrushFalloff(f.id)}
+                        className={`w-full py-2 px-1 rounded-2xl border-[2.5px] flex flex-col items-center justify-center gap-1 transition-all ${
+                          active
+                            ? 'bg-[#F3C454] border-[#254230] text-[#171C18] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]'
+                            : 'bg-[#E6F0E4] dark:bg-[#182C20] border-[#365B43] text-slate-800 dark:text-[#DCE8DF] hover:border-[#F3C454]'
+                        }`}
+                      >
+                        <DrawnBrushTipShapeIcon shape={f.id} size={28} />
+                        <span className="text-[11px] font-black leading-none">{f.label}</span>
+                        <span
+                          className={`text-[9px] font-bold leading-none ${
+                            active ? 'text-[#254230]' : 'text-[#3C5C47] dark:text-[#9CB0A3]'
+                          }`}
+                        >
+                          {f.caption}
+                        </span>
+                      </button>
+                    </SkeuoHoverTip>
+                  );
+                })}
               </div>
-              <input
-                type="range"
-                min={0}
-                max={1}
-                step={0.05}
-                value={mc.randomness}
-                onChange={(e) => patchMountain('adjust randomness', { randomness: Number(e.target.value) })}
-                className="w-full accent-[#F3C454]"
-              />
-            </label>
-          </div>
-          <button
-            type="button"
-            onClick={() =>
-              store.updateLevel('auto-weather cliffs', (lvl) => ({
-                ...lvl,
-                terrain: applySlopeAutoWeathering(
-                  lvl.terrain ?? createInitialTerrain(),
-                  store.terrainBrushStrength
-                ),
-              }))
-            }
-            className={`w-full py-2 rounded-xl text-xs font-black ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
-          >
-            Auto-Weather Steep Slopes
-          </button>
-        </div>
+            </div>
 
-        {/* Triplanar Cliff Shader & Procedural Generator */}
-        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
-          <FieldLabel text="Triplanar & Micro-Detail Shader" />
-          <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
-              <span>Triplanar Cliff Strata</span>
-              <span className="tabular-nums text-[#D97706] dark:text-[#F3C454]">{Math.round(pCfg.triplanarStrength * 100)}%</span>
+            {/* BRUSH SIZE & STRENGTH */}
+            <div className="pt-2 border-t-2 border-[#365B43]/50 space-y-2">
+              <label className="block space-y-0.5">
+                <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                  <span>Brush Size</span>
+                  <span className="tabular-nums text-[#3C5C47] dark:text-[#F3C454]">
+                    {brushRadius.toFixed(0)}m
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={2}
+                  max={36}
+                  step={0.5}
+                  value={brushRadius}
+                  onChange={(e) => setBrushRadius(Number(e.target.value))}
+                  className="w-full accent-[#F3C454]"
+                />
+              </label>
+              <label className="block space-y-0.5">
+                <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                  <span>Sculpt Strength</span>
+                  <span className="tabular-nums text-[#3C5C47] dark:text-[#F3C454]">
+                    {Math.round(store.terrainBrushStrength * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0.15}
+                  max={1.5}
+                  step={0.05}
+                  value={store.terrainBrushStrength}
+                  onChange={(e) => store.setTerrainBrushStrength(Number(e.target.value))}
+                  className="w-full accent-[#F3C454]"
+                />
+              </label>
             </div>
-            <input
-              type="range"
-              min={0}
-              max={1.5}
-              step={0.05}
-              value={pCfg.triplanarStrength}
-              onChange={(e) => patchProcedural('adjust triplanar strength', { triplanarStrength: Number(e.target.value) })}
-              className="w-full accent-[#F3C454]"
-            />
-          </label>
-          <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
-              <span>Micro-Normal Relief</span>
-              <span className="tabular-nums text-[#2BB673]">{Math.round(pCfg.microNormalStrength * 100)}%</span>
+
+            {/* KID-FRIENDLY WEATHER ALL MOUNTAINS (RAIN & ROCKFALL) BUTTON */}
+            <div className="pt-2 border-t-2 border-[#365B43]/50">
+              <SkeuoHoverTip
+                title="Weather All Mountains (Pure Sculpt)"
+                description="Simulates thousands of years of **RAIN** and **ROCKFALL** across every mountain at once — carving natural stream gullies down cliffs and piling talus slopes without altering your painted textures!"
+                placement="left"
+              >
+                <button
+                  type="button"
+                  onClick={() => store.erodeAllMountains(0.95)}
+                  className={`w-full p-2.5 rounded-2xl flex items-center gap-2.5 text-left ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
+                >
+                  <DrawnSculptBrushIcon kind="weatherAll" size={38} className="shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-display font-black uppercase tracking-wide leading-tight">
+                      Weather All Mountains
+                    </div>
+                    <div className="text-[10px] font-bold text-emerald-100 leading-snug mt-0.5">
+                      Carves natural rain gullies &amp; slopes on all peaks (pure geometry)!
+                    </div>
+                  </div>
+                </button>
+              </SkeuoHoverTip>
             </div>
-            <input
-              type="range"
-              min={0}
-              max={1.5}
-              step={0.05}
-              value={pCfg.microNormalStrength}
-              onChange={(e) => patchProcedural('adjust micro normal strength', { microNormalStrength: Number(e.target.value) })}
-              className="w-full accent-[#2BB673]"
-            />
-          </label>
-          <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
-              <span>Cliff Slope Threshold</span>
-              <span className="tabular-nums text-[#D97706] dark:text-[#F3C454]">{Math.round(pCfg.cliffSlopeThreshold * 100)}%</span>
-            </div>
-            <input
-              type="range"
-              min={0.18}
-              max={0.85}
-              step={0.02}
-              value={pCfg.cliffSlopeThreshold}
-              onChange={(e) => patchProcedural('adjust cliff threshold', { cliffSlopeThreshold: Number(e.target.value) })}
-              className="w-full accent-[#F3C454]"
-            />
-          </label>
-          <div className="flex items-center gap-1.5 pt-0.5">
-            <select
-              value={pCfg.presetId}
-              onChange={(e) => {
-                const chosen = PROCEDURAL_TERRAIN_PRESETS.find((p) => p.id === e.target.value);
-                if (chosen) patchProcedural('select procedural preset', chosen.config, true);
-              }}
-              className="flex-1 min-w-0 px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[11px] font-bold text-slate-900 dark:text-[#F7F3E9]"
-            >
-              {PROCEDURAL_TERRAIN_PRESETS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={() =>
-                store.updateLevel('generate procedural landform', (lvl) => ({
-                  ...lvl,
-                  terrain: generateProceduralTerrainFromConfig(
-                    lvl.terrain ?? createInitialTerrain(),
-                    pCfg,
-                    lvl
-                  ),
-                }))
-              }
-              className={`px-2.5 py-1.5 rounded-xl text-[11px] shrink-0 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
-            >
-              Generate
-            </button>
           </div>
-        </div>
+        ) : (
+          /* TAB 2: PAINT TEXTURE (MAGIC SELECT TEXTURE + 10 TEXTURE SWATCHES WITH TICK BOXES + BRUSH EDGE STYLE + ALTITUDE & TACTILE MATERIAL SLIDERS) */
+          <div className="space-y-3">
+            <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
+              {/* MAGIC SELECT TEXTURE BRUSH BAR */}
+              <div className="space-y-2">
+                <SkeuoHoverTip
+                  title="Magic Select Texture Brush"
+                  description="1. Tick the **CHECKBOX** in the top-right corner of any texture below (like **SNOW**, **ROCKS**, or **GRASS**). 2. Pick **SELECT TEXTURE** and paint over that area to highlight it with a **FAINT ORANGE GLOW**! 3. Use the **TEXTURE ALTITUDE & BLEND** sliders below to raise, lower, or blend ONLY that highlighted area!"
+                  placement="left"
+                >
+                  <button
+                    type="button"
+                    data-testid="texture-brush-selectTexture"
+                    onClick={() => {
+                      setTool('terrain');
+                      setBrush('selectTexture');
+                    }}
+                    className={`w-full p-2.5 rounded-2xl border-[3px] flex items-center gap-2.5 text-left transition-all active:translate-y-[1px] ${
+                      activeTool === 'terrain' && brush === 'selectTexture'
+                        ? 'bg-[#FF8C24] border-[#3B1D06] text-[#17110B] shadow-[inset_0_2px_0_rgba(255,255,255,0.75),0_4px_0_rgba(10,20,14,0.45)]'
+                        : 'bg-[#2A1C11] border-[#FF8C24] text-[#FFF4E6] hover:bg-[#382516] shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_3px_0_rgba(10,20,14,0.4)]'
+                    }`}
+                  >
+                    <DrawnTextureBrushIcon texture="selectTexture" size={40} className="shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-display font-black uppercase tracking-wide leading-tight">
+                          SELECT TEXTURE
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase ${
+                            activeTool === 'terrain' && brush === 'selectTexture'
+                              ? 'bg-[#3B1D06] text-[#FFD099]'
+                              : 'bg-[#FF8C24]/25 text-[#FFB366]'
+                          }`}
+                        >
+                          Orange Glow
+                        </span>
+                      </div>
+                      <div
+                        className={`text-[10px] font-extrabold leading-tight mt-0.5 ${
+                          activeTool === 'terrain' && brush === 'selectTexture'
+                            ? 'text-[#3B1D06]'
+                            : 'text-[#F5CBA7]'
+                        }`}
+                      >
+                        Tick textures below &amp; brush to highlight for altitude control
+                      </div>
+                    </div>
+                  </button>
+                </SkeuoHoverTip>
+
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleSelectAllTickedOnLand}
+                    className="py-1.5 px-2 rounded-xl border-2 border-[#FF8C24]/70 bg-[#2A1C11] hover:bg-[#3A2617] text-[#FFD099] text-[10px] font-black uppercase tracking-wide transition-colors"
+                    title="Highlight every painted cell matching your ticked texture checkboxes with an orange glow"
+                  >
+                    Highlight All Ticked
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClearOrangeHighlight}
+                    disabled={highlightedCellCount === 0}
+                    className={`py-1.5 px-2 rounded-xl border-2 text-[10px] font-black uppercase tracking-wide transition-colors ${
+                      highlightedCellCount > 0
+                        ? 'border-[#365B43] bg-[#E6F0E4] dark:bg-[#182C20] text-slate-900 dark:text-[#F7F3E9] hover:border-[#FF8C24]'
+                        : 'border-[#365B43]/40 bg-[#E6F0E4]/40 dark:bg-[#182C20]/40 text-slate-400 dark:text-[#667A6E] cursor-not-allowed'
+                    }`}
+                  >
+                    Clear Glow {highlightedCellCount > 0 ? `(${highlightedCellCount})` : ''}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-1 border-t-2 border-[#365B43]/50">
+                <FieldLabel text="10 Paint Textures" />
+                <span className="text-[10px] font-black uppercase text-[#D97706] dark:text-[#FFB366]">
+                  Tick [✓] for Select Brush
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {textureBrushes.map((t) => {
+                  const active = activeTool === 'terrain' && brush === t.id;
+                  const isTicked = Boolean(pal.tickedTextures[t.slotId]);
+                  return (
+                    <SkeuoHoverTip
+                      key={t.id}
+                      title={t.tipTitle}
+                      description={t.tipDesc}
+                      placement="left"
+                    >
+                      <div className="relative">
+                        <button
+                          type="button"
+                          data-testid={`texture-brush-${t.id}`}
+                          onClick={() => {
+                            setTool('terrain');
+                            setBrush(t.id);
+                          }}
+                          className={`w-full p-2.5 pr-7 rounded-2xl border-[3px] flex items-center gap-2 text-left transition-all active:translate-y-[1px] ${
+                            active
+                              ? 'bg-[#F3C454] border-[#254230] text-[#171C18] shadow-[inset_0_2px_0_rgba(255,255,255,0.75),0_4px_0_rgba(10,20,14,0.45)]'
+                              : isTicked
+                              ? 'bg-[#E6F0E4] dark:bg-[#1E2E22] border-[#FF8C24] text-slate-900 dark:text-[#F7F3E9] shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_3px_0_rgba(10,20,14,0.35)]'
+                              : 'bg-[#E6F0E4] dark:bg-[#182C20] border-[#365B43] text-slate-900 dark:text-[#F7F3E9] hover:border-[#F3C454] shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_3px_0_rgba(10,20,14,0.35)]'
+                          }`}
+                        >
+                          <DrawnTextureBrushIcon texture={t.texKind} size={40} className="shrink-0" />
+                          <div className="min-w-0">
+                            <div className="text-xs font-display font-black uppercase tracking-wide leading-tight">
+                              {t.label}
+                            </div>
+                            <div
+                              className={`text-[10px] font-extrabold leading-tight mt-0.5 ${
+                                active ? 'text-[#254230]' : 'text-[#3C5C47] dark:text-[#9CB0A3]'
+                              }`}
+                            >
+                              {t.subtitle}
+                            </div>
+                          </div>
+                        </button>
+
+                        {/* Upper-Right Tick Box for Magic Select Texture Brush */}
+                        <button
+                          type="button"
+                          data-testid={`texture-tick-${t.slotId}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleTickedTexture(t.slotId);
+                          }}
+                          title={`Tick ${t.label} so SELECT TEXTURE highlights ${t.label} with an orange glow`}
+                          aria-label={`Tick ${t.label} for Select Texture`}
+                          className={`absolute top-1.5 right-1.5 w-5 h-5 rounded-md border-2 flex items-center justify-center text-[11px] font-black transition-all ${
+                            isTicked
+                              ? 'bg-[#FF8C24] border-[#2A1402] text-[#17110B] shadow-xs scale-105'
+                              : 'bg-[#122117]/80 border-[#4A6B57] text-transparent hover:border-[#FF8C24]'
+                          }`}
+                        >
+                          ✓
+                        </button>
+                      </div>
+                    </SkeuoHoverTip>
+                  );
+                })}
+              </div>
+
+              {/* TEXTURE BRUSH SIZE, OPACITY & ORGANIC BRUSH EDGE STYLE (BEFORE ALTITUDE / DEPTH) */}
+              <div className="pt-2 border-t-2 border-[#365B43]/50 space-y-2.5">
+                <label className="block space-y-0.5">
+                  <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                    <span>Paint Brush Size</span>
+                    <span className="tabular-nums text-[#3C5C47] dark:text-[#F3C454]">
+                      {brushRadius.toFixed(0)}m
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={2}
+                    max={36}
+                    step={0.5}
+                    value={brushRadius}
+                    onChange={(e) => setBrushRadius(Number(e.target.value))}
+                    className="w-full accent-[#F3C454]"
+                  />
+                </label>
+                <label className="block space-y-0.5">
+                  <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                    <span>Paint Opacity / Strength</span>
+                    <span className="tabular-nums text-[#3C5C47] dark:text-[#F3C454]">
+                      {Math.round(store.terrainBrushStrength * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.15}
+                    max={1.5}
+                    step={0.05}
+                    value={store.terrainBrushStrength}
+                    onChange={(e) => store.setTerrainBrushStrength(Number(e.target.value))}
+                    className="w-full accent-[#F3C454]"
+                  />
+                </label>
+
+                {/* BRUSH EDGE TEXTURE & SHAPE (Right under Brush Size/Opacity, before Altitude/Depth) */}
+                <div className="pt-2 border-t border-[#365B43]/40 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase tracking-wide text-slate-800 dark:text-[#EFE9DB]">
+                      Brush Outer Edge Texture
+                    </span>
+                    <span className="text-[10px] font-bold text-[#26734D] dark:text-[#86EFAC]">
+                      Shapes stroke border
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1">
+                    {brushEdgeOptions.map((opt) => {
+                      const activeEdge = pal.brushEdgeStyle === opt.id;
+                      return (
+                        <SkeuoHoverTip
+                          key={opt.id}
+                          title={`${opt.label} Brush Edge`}
+                          description={opt.tip}
+                          placement="left"
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              patchTexturePalette(
+                                `set brush edge style ${opt.id}`,
+                                (cur) => ({ ...cur, brushEdgeStyle: opt.id }),
+                                true
+                              )
+                            }
+                            className={`w-full py-1.5 px-1.5 rounded-xl border-2 text-[10px] font-black uppercase tracking-wide transition-all ${
+                              activeEdge
+                                ? 'bg-[#F3C454] border-[#254230] text-[#171C18]'
+                                : 'bg-[#E6F0E4] dark:bg-[#182C20] border-[#365B43] text-slate-800 dark:text-[#DCE8DF] hover:border-[#F3C454]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        </SkeuoHoverTip>
+                      );
+                    })}
+                  </div>
+
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Edge Texture Noise (Smooth ↔ Tufted/Craggy)</span>
+                      <span className="tabular-nums text-[#3C5C47] dark:text-[#F3C454]">
+                        {Math.round(pal.brushEdgeNoise * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={pal.brushEdgeNoise}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust brush edge noise', (cur) => ({
+                          ...cur,
+                          brushEdgeNoise: Number(e.target.value),
+                        }))
+                      }
+                      className="w-full accent-[#2BB673]"
+                    />
+                  </label>
+
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Edge Feather / Spread</span>
+                      <span className="tabular-nums text-[#3C5C47] dark:text-[#F3C454]">
+                        {Math.round(pal.brushEdgeSpread * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.1}
+                      max={1}
+                      step={0.05}
+                      value={pal.brushEdgeSpread}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust brush edge spread', (cur) => ({
+                          ...cur,
+                          brushEdgeSpread: Number(e.target.value),
+                        }))
+                      }
+                      className="w-full accent-[#2BB673]"
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            {/* HIGHLIGHTED TEXTURE ALTITUDE & BLEND (FOR ORANGE-GLOW SELECTED AREA) */}
+            <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#FF8C24] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel text="Highlighted Texture Altitude & Blend" />
+                <span className="px-2 py-0.5 rounded-lg bg-[#FF8C24]/20 border border-[#FF8C24]/60 text-[10px] font-black uppercase text-[#D97706] dark:text-[#FFB366]">
+                  {highlightedCellCount > 0 ? `${highlightedCellCount} Glowing` : 'Brush or Highlight'}
+                </span>
+              </div>
+              <p className="text-[11px] font-bold text-[#3C5C47] dark:text-[#E5C8A8] leading-snug">
+                Raises or lowers **ONLY** the area highlighted with the **ORANGE GLOW** ({Object.entries(pal.tickedTextures).filter(([, v]) => Boolean(v)).map(([k]) => k.toUpperCase()).join(', ') || activeSlot.toUpperCase()}) and blends its border into neighboring textures!
+              </p>
+
+              <label className="block space-y-0.5">
+                <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                  <span>Highlighted Texture Altitude</span>
+                  <span className="tabular-nums text-[#D97706] dark:text-[#FFB366]">
+                    {pal.selectedElevationOffset > 0 ? '+' : ''}
+                    {pal.selectedElevationOffset.toFixed(2)}m
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={-4.0}
+                  max={4.0}
+                  step={0.05}
+                  value={pal.selectedElevationOffset}
+                  onChange={(e) =>
+                    handleElevationSliderChange({
+                      selectedElevationOffset: Number(e.target.value),
+                    })
+                  }
+                  onMouseUp={() =>
+                    handleElevationSliderChange(
+                      { selectedElevationOffset: pal.selectedElevationOffset },
+                      true
+                    )
+                  }
+                  className="w-full accent-[#FF8C24]"
+                />
+              </label>
+
+              <label className="block space-y-0.5">
+                <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                  <span>Edge Blend (Crisp Lip ↔ Blurred Fade)</span>
+                  <span className="tabular-nums text-[#3C5C47] dark:text-[#F3C454]">
+                    {pal.selectedEdgeBlend <= 0.25
+                      ? 'Crisp Lip'
+                      : pal.selectedEdgeBlend >= 0.72
+                      ? 'Smooth Blur'
+                      : `${Math.round(pal.selectedEdgeBlend * 100)}%`}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.04}
+                  value={pal.selectedEdgeBlend}
+                  onChange={(e) =>
+                    handleElevationSliderChange({
+                      selectedEdgeBlend: Number(e.target.value),
+                    })
+                  }
+                  className="w-full accent-[#FF8C24]"
+                />
+              </label>
+
+              <label className="block space-y-0.5">
+                <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                  <span>Neighbor &amp; Environment Guard</span>
+                  <span className="tabular-nums text-[#3C5C47] dark:text-[#86EFAC]">
+                    {Math.round(pal.selectedEnvironmentGuard * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={pal.selectedEnvironmentGuard}
+                  onChange={(e) =>
+                    handleElevationSliderChange({
+                      selectedEnvironmentGuard: Number(e.target.value),
+                    })
+                  }
+                  className="w-full accent-[#2BB673]"
+                />
+                <span className="block text-[10px] font-semibold text-[#3C5C47] dark:text-[#9CB0A3]">
+                  Protects competing neighbor textures, steep cliffs &amp; water edges from distortion.
+                </span>
+              </label>
+            </div>
+
+            {/* CONTEXTUAL UP-CLOSE TEXTURE STYLE & TACTILE FEEL SLIDERS */}
+            <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel text={`${activeTextureEntry.label} Up-Close Style & Feel`} />
+                <span className="text-[10px] font-black uppercase text-[#26734D] dark:text-[#F3C454]">
+                  In-Game Detail
+                </span>
+              </div>
+
+              {activeSlot === 'snow' && (
+                <>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Snow Look (Flat Powder ↔ Melted Slush ↔ Icy)</span>
+                      <span className="tabular-nums text-[#38BDF8]">
+                        {pal.snow.finish < 0.33
+                          ? 'Soft Powder'
+                          : pal.snow.finish < 0.68
+                          ? 'Melted Specular'
+                          : 'Icy Glaze'}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.snow.finish}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust snow finish', (cur) => ({
+                          ...cur,
+                          snow: { ...cur.snow, finish: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#38BDF8]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Sun Sparkle &amp; Specular Glint</span>
+                      <span className="tabular-nums text-[#38BDF8]">
+                        {Math.round(pal.snow.sparkle * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.snow.sparkle}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust snow sparkle', (cur) => ({
+                          ...cur,
+                          snow: { ...cur.snow, sparkle: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#38BDF8]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Wind Drift Relief &amp; Bumps</span>
+                      <span className="tabular-nums text-[#38BDF8]">
+                        {Math.round(pal.snow.relief * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.snow.relief}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust snow drift relief', (cur) => ({
+                          ...cur,
+                          snow: { ...cur.snow, relief: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#38BDF8]"
+                    />
+                  </label>
+                </>
+              )}
+
+              {activeSlot === 'moss' && (
+                <>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Moss Type (Smooth Clumps ↔ Stained Lichen ↔ Fuzzy)</span>
+                      <span className="tabular-nums text-[#2BB673]">
+                        {pal.moss.style < 0.34
+                          ? 'Smooth Clumps'
+                          : pal.moss.style < 0.68
+                          ? 'Stained Lichen'
+                          : 'Fuzzy Carpet'}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.moss.style}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust moss style', (cur) => ({
+                          ...cur,
+                          moss: { ...cur.moss, style: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#2BB673]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Clump Hue Range (Deep Emerald ↔ Golden Lichen)</span>
+                      <span className="tabular-nums text-[#2BB673]">
+                        {Math.round(pal.moss.hueShift * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.moss.hueShift}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust moss hue shift', (cur) => ({
+                          ...cur,
+                          moss: { ...cur.moss, hueShift: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#2BB673]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Clump Cushion Size &amp; Spread</span>
+                      <span className="tabular-nums text-[#2BB673]">
+                        {Math.round(pal.moss.clumpSpread * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.moss.clumpSpread}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust moss clump spread', (cur) => ({
+                          ...cur,
+                          moss: { ...cur.moss, clumpSpread: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#2BB673]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Fuzzy Micro-Bump</span>
+                      <span className="tabular-nums text-[#2BB673]">
+                        {Math.round(pal.moss.fuzziness * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.moss.fuzziness}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust moss fuzziness', (cur) => ({
+                          ...cur,
+                          moss: { ...cur.moss, fuzziness: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#2BB673]"
+                    />
+                  </label>
+                </>
+              )}
+
+              {activeSlot === 'rocks' && (
+                <>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Rock Pattern (Craggy ↔ Smooth ↔ Stratified ↔ Cartoon)</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {pal.rocks.style < 0.24
+                          ? 'Craggy Alpine'
+                          : pal.rocks.style < 0.52
+                          ? 'Smooth Stone'
+                          : pal.rocks.style < 0.78
+                          ? 'Stratified Layers'
+                          : 'Cartoon Pattern'}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.rocks.style}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust rock style', (cur) => ({
+                          ...cur,
+                          rocks: { ...cur.rocks, style: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Surface Sheen (Matte Stone ↔ Reflective Wet)</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {Math.round(pal.rocks.reflectivity * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.rocks.reflectivity}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust rock reflectivity', (cur) => ({
+                          ...cur,
+                          rocks: { ...cur.rocks, reflectivity: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>3D Crag &amp; Crevice Relief</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {Math.round(pal.rocks.relief * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.rocks.relief}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust rock relief', (cur) => ({
+                          ...cur,
+                          rocks: { ...cur.rocks, relief: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                </>
+              )}
+
+              {activeSlot === 'cracks' && (
+                <>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Crack Pattern (Hairline ↔ Deep Chipped ↔ Spreading)</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {pal.cracks.pattern < 0.34
+                          ? 'Hairline Fine'
+                          : pal.cracks.pattern < 0.68
+                          ? 'Deep Chipped'
+                          : 'Wide Spreading'}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.cracks.pattern}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust crack pattern', (cur) => ({
+                          ...cur,
+                          cracks: { ...cur.cracks, pattern: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Crevice Darkness &amp; Depth</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {Math.round(pal.cracks.depthDarkness * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.cracks.depthDarkness}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust crack darkness', (cur) => ({
+                          ...cur,
+                          cracks: { ...cur.cracks, depthDarkness: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Chipped Edge Width</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {Math.round(pal.cracks.chipWidth * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.cracks.chipWidth}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust crack chip width', (cur) => ({
+                          ...cur,
+                          cracks: { ...cur.cracks, chipWidth: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                </>
+              )}
+
+              {activeSlot === 'pebbles' && (
+                <>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Pebble Shape (Crushed Gravel ↔ Smooth River Stones)</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {pal.pebbles.smoothness < 0.4 ? 'Rough Gravel' : 'Smooth Stones'}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.pebbles.smoothness}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust pebble smoothness', (cur) => ({
+                          ...cur,
+                          pebbles: { ...cur.pebbles, smoothness: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Size Mix (Random Mixed Sizes ↔ Uniform Size)</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {pal.pebbles.sizeUniformity < 0.5 ? 'Mixed Sizes' : 'Uniform Size'}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.pebbles.sizeUniformity}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust pebble size uniformity', (cur) => ({
+                          ...cur,
+                          pebbles: { ...cur.pebbles, sizeUniformity: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Stone Packing Density</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {Math.round(pal.pebbles.density * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.pebbles.density}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust pebble density', (cur) => ({
+                          ...cur,
+                          pebbles: { ...cur.pebbles, density: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Up-Close 3D Pebble Bump</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {Math.round(pal.pebbles.bump * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.pebbles.bump}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust pebble 3D bump', (cur) => ({
+                          ...cur,
+                          pebbles: { ...cur.pebbles, bump: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                </>
+              )}
+
+              {activeSlot === 'sand' && (
+                <>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Sand Tone (Shell White ↔ Golden Beach ↔ Desert Ochre)</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {pal.sand.warmthHue < 0.33
+                          ? 'Shell White'
+                          : pal.sand.warmthHue < 0.68
+                          ? 'Golden Beach'
+                          : 'Desert Ochre'}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.sand.warmthHue}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust sand tone', (cur) => ({
+                          ...cur,
+                          sand: { ...cur.sand, warmthHue: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Wind Ripples &amp; Grain Relief</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {Math.round(pal.sand.grainRipple * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.sand.grainRipple}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust sand ripple', (cur) => ({
+                          ...cur,
+                          sand: { ...cur.sand, grainRipple: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Sparkle &amp; Wet Sheen</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {Math.round(pal.sand.wetSheen * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.sand.wetSheen}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust sand sheen', (cur) => ({
+                          ...cur,
+                          sand: { ...cur.sand, wetSheen: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                </>
+              )}
+
+              {activeSlot === 'soil' && (
+                <>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Soil Tone (Dark Garden Loam ↔ Rich Peat ↔ Red Clay)</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {pal.soil.earthTone < 0.34
+                          ? 'Dark Farm Loam'
+                          : pal.soil.earthTone < 0.68
+                          ? 'Rich Peat'
+                          : 'Red Clay Loam'}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.soil.earthTone}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust soil tone', (cur) => ({
+                          ...cur,
+                          soil: { ...cur.soil, earthTone: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Tilled Field Clumps &amp; Furrows</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {Math.round(pal.soil.clumpFurrow * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.soil.clumpFurrow}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust soil clump furrow', (cur) => ({
+                          ...cur,
+                          soil: { ...cur.soil, clumpFurrow: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Up-Close Tactile Grit Bump</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {Math.round(pal.soil.gritRelief * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.soil.gritRelief}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust soil grit relief', (cur) => ({
+                          ...cur,
+                          soil: { ...cur.soil, gritRelief: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                </>
+              )}
+
+              {activeSlot === 'dirt' && (
+                <>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Dirt Warmth (Golden Trail ↔ Rich Sienna ↔ Umber)</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {pal.dirt.warmthTone < 0.34
+                          ? 'Golden Trail'
+                          : pal.dirt.warmthTone < 0.68
+                          ? 'Rich Sienna'
+                          : 'Deep Umber'}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.dirt.warmthTone}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust dirt warmth tone', (cur) => ({
+                          ...cur,
+                          dirt: { ...cur.dirt, warmthTone: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Embedded Trail Grit &amp; Small Stones</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {Math.round(pal.dirt.trailGrit * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.dirt.trailGrit}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust dirt trail grit', (cur) => ({
+                          ...cur,
+                          dirt: { ...cur.dirt, trailGrit: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Up-Close Tactile Bump</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {Math.round(pal.dirt.bumpRelief * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.dirt.bumpRelief}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust dirt bump relief', (cur) => ({
+                          ...cur,
+                          dirt: { ...cur.dirt, bumpRelief: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                </>
+              )}
+
+              {activeSlot === 'grass' && (
+                <>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Grass Hue (Lush Emerald ↔ Sunlit Meadow Gold)</span>
+                      <span className="tabular-nums text-[#2BB673]">
+                        {Math.round(pal.grass.hueVariation * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.grass.hueVariation}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust grass hue variation', (cur) => ({
+                          ...cur,
+                          grass: { ...cur.grass, hueVariation: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#2BB673]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Up-Close Blade &amp; Tuft Grain (Anti-Tile Detail)</span>
+                      <span className="tabular-nums text-[#2BB673]">
+                        {Math.round(pal.grass.bladeDetail * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.grass.bladeDetail}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust grass blade detail', (cur) => ({
+                          ...cur,
+                          grass: { ...cur.grass, bladeDetail: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#2BB673]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Sunlit Meadow Patch Dapple</span>
+                      <span className="tabular-nums text-[#2BB673]">
+                        {Math.round(pal.grass.patchDapple * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.grass.patchDapple}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust grass patch dapple', (cur) => ({
+                          ...cur,
+                          grass: { ...cur.grass, patchDapple: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#2BB673]"
+                    />
+                  </label>
+                  <div className="pt-1.5 border-t border-[#365B43]/40 space-y-1.5">
+                    <label className="flex items-center justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
+                      <span>3D Grass Overhang Lip on Dirt &amp; Banks</span>
+                      <input
+                        type="checkbox"
+                        checked={grassCfg.underlayerOverhang !== false}
+                        onChange={(e) => patchGrassEdge({ underlayerOverhang: e.target.checked }, true)}
+                        className="accent-[#2BB673] w-4 h-4"
+                      />
+                    </label>
+                    <label className="block space-y-0.5">
+                      <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                        <span>Grass-to-Dirt Edge Lip Contrast</span>
+                        <span className="tabular-nums text-[#2BB673]">
+                          {Math.round((grassCfg.underlayerContrast ?? 0.92) * 100)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.15}
+                        max={1.5}
+                        step={0.05}
+                        value={grassCfg.underlayerContrast ?? 0.92}
+                        onChange={(e) => patchGrassEdge({ underlayerContrast: Number(e.target.value) })}
+                        className="w-full accent-[#2BB673]"
+                      />
+                    </label>
+                  </div>
+                </>
+              )}
+
+              {activeSlot === 'leaves' && (
+                <>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Autumn Hue Mix (Golden Birch ↔ Amber Oak ↔ Russet)</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {pal.leaves.autumnHueMix < 0.34
+                          ? 'Golden Birch'
+                          : pal.leaves.autumnHueMix < 0.68
+                          ? 'Amber Oak'
+                          : 'Crisp Russet'}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.leaves.autumnHueMix}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust leaves autumn hue', (cur) => ({
+                          ...cur,
+                          leaves: { ...cur.leaves, autumnHueMix: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                      <span>Leaf Scatter &amp; Crunch Relief</span>
+                      <span className="tabular-nums text-[#F3C454]">
+                        {Math.round(pal.leaves.crunchRelief * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.04}
+                      value={pal.leaves.crunchRelief}
+                      onChange={(e) =>
+                        patchTexturePalette('adjust leaves crunch relief', (cur) => ({
+                          ...cur,
+                          leaves: { ...cur.leaves, crunchRelief: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#F3C454]"
+                    />
+                  </label>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </aside>
     );
   }
 
-  // --- DOMAIN: WATER BODIES (LAKES, RIVERS, STREAMS) ---
+  // --- DOMAIN: WATER BODIES (LAKES, RIVERS, STREAMS & LAYERED BANKS/RIVERBEDS) ---
   if (domain === 'water') {
     const waterBodies = terrain.waterBodies ?? createDefaultWaterBodies();
     const selectedWb =
       waterBodies.find((wb) => wb.id === store.selectedWaterBodyId) ?? waterBodies[0] ?? null;
+    const grassCfg = resolveGrassConfig(currentLevel.grass);
+    const dc: DirtAndRoadConfig = terrain.dirtAndRoadConfig ?? createDefaultDirtAndRoadConfig();
 
     const patchSelectedWb = (
       _label: string,
@@ -1108,25 +2481,155 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       store.updateWaterBody(selectedWb.id, patch, recarveTerrain, recordUndo);
     };
 
+    const patchGrass = (patch: Partial<GrassFieldConfig>, recordUndo = false) => {
+      store.updateLevel(
+        'adjust river bank grass overhang',
+        (lvl) => ({
+          ...lvl,
+          grass: {
+            ...resolveGrassConfig(lvl.grass),
+            ...patch,
+          },
+        }),
+        recordUndo
+      );
+    };
+
+    const patchDirt = (label: string, patch: Partial<DirtAndRoadConfig>, recordUndo = false) => {
+      store.updateLevel(
+        label,
+        (lvl) => {
+          const base = lvl.terrain ?? createInitialTerrain();
+          return {
+            ...lvl,
+            terrain: {
+              ...base,
+              dirtAndRoadConfig: {
+                ...(base.dirtAndRoadConfig ?? createDefaultDirtAndRoadConfig()),
+                ...patch,
+              },
+            },
+          };
+        },
+        recordUndo
+      );
+    };
+
     const addNewWater = (kind: 'lake' | 'river') => {
       const cx = Math.round((Math.random() - 0.5) * 55);
       const cz = Math.round((Math.random() - 0.5) * 55);
       store.addWaterBody(kind, [cx, cz]);
     };
 
+    // 1-Click Auto-Layer River: Contrasty Grass Lip at Top -> Dirt Down the Banks -> Pebbly Riverbed at the Very Bottom!
+    const handleAutoLayerRiverBanksAndBed = () => {
+      store.updateLevel(
+        'auto-layer river grass overhang, dirt banks, and pebbly riverbed',
+        (lvl) => {
+          const base = lvl.terrain ?? createInitialTerrain();
+          const size = base.size;
+          const width = size + 1;
+          const heights = base.heights;
+          const nextLayers = [...base.layers];
+          const wLevel = IslandTerrain.waterLevel;
+
+          // First pass: mark submerged riverbed cells vs sloping bank cells
+          const isRiverOrBank = new Uint8Array(width * width);
+          for (let r = 0; r < width; r++) {
+            for (let c = 0; c < width; c++) {
+              const idx = r * width + c;
+              const h = heights[idx];
+              if (h <= wLevel - 0.16) {
+                // Very bottom of the riverbed: Pebbles & Cobble texture only!
+                nextLayers[idx] = 5;
+                isRiverOrBank[idx] = 2;
+              } else if (h < 0.08) {
+                // Check if adjacent to submerged water within 2 cells so outer ocean beaches stay untouched if desired, or bank slopes get Dirt
+                let nearSubmerged = false;
+                for (let dr = -2; dr <= 2 && !nearSubmerged; dr++) {
+                  for (let dcOff = -2; dcOff <= 2; dcOff++) {
+                    const nr = r + dr;
+                    const nc = c + dcOff;
+                    if (nr >= 0 && nr < width && nc >= 0 && nc < width) {
+                      if (heights[nr * width + nc] <= wLevel - 0.12) {
+                        nearSubmerged = true;
+                        break;
+                      }
+                    }
+                  }
+                }
+                if (nearSubmerged) {
+                  // Sloping bank walls going all the way down to the riverbed: Natural Dirt!
+                  nextLayers[idx] = 6;
+                  isRiverOrBank[idx] = 1;
+                }
+              }
+            }
+          }
+
+          // Second pass: add a crisp green Grass rim (layer 0) right along the top edge of the dirt banks!
+          for (let r = 1; r < width - 1; r++) {
+            for (let c = 1; c < width - 1; c++) {
+              const idx = r * width + c;
+              if (isRiverOrBank[idx] !== 0 || heights[idx] < 0.05) continue;
+              let touchesBank = false;
+              for (let dr = -1; dr <= 1 && !touchesBank; dr++) {
+                for (let dcOff = -1; dcOff <= 1; dcOff++) {
+                  if (isRiverOrBank[(r + dr) * width + (c + dcOff)] === 1) {
+                    touchesBank = true;
+                    break;
+                  }
+                }
+              }
+              if (touchesBank) {
+                nextLayers[idx] = 0; // Contrasty green Grass rim at the top of the bank
+              }
+            }
+          }
+
+          const curDirt = base.dirtAndRoadConfig ?? createDefaultDirtAndRoadConfig();
+          const curGrass = resolveGrassConfig(lvl.grass);
+          return {
+            ...lvl,
+            grass: {
+              ...curGrass,
+              enabled: true,
+              quality: curGrass.quality === 'off' ? 'lush' : curGrass.quality,
+              underlayerOverhang: true,
+              underlayerThickness: Math.max(0.95, curGrass.underlayerThickness ?? 0.95),
+              underlayerContrast: Math.max(1.15, curGrass.underlayerContrast ?? 1.15),
+            },
+            terrain: {
+              ...base,
+              layers: nextLayers,
+              dirtAndRoadConfig: {
+                ...curDirt,
+                pebbleDensity: Math.max(0.95, curDirt.pebbleDensity ?? 0.95),
+              },
+              revision: (base.revision ?? 0) + 1,
+            },
+          };
+        },
+        true
+      );
+    };
+
     return (
       <aside
-      onPointerDownCapture={(e) =>
-        publishGuidanceFromControlEvent(e, controlHintBadge)
-      }
-      onFocusCapture={(e) =>
-        publishGuidanceFromControlEvent(e, controlHintBadge)
-      }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-[#D3E3D0] dark:bg-[#111F16] border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+        onPointerDownCapture={(e) =>
+          publishGuidanceFromControlEvent(e, controlHintBadge)
+        }
+        onFocusCapture={(e) =>
+          publishGuidanceFromControlEvent(e, controlHintBadge)
+        }
+        className={asideScrollClass}
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Waves size={16} className="text-[#38BDF8]" />
-            <h2 className="text-sm font-black text-slate-900 dark:text-[#F7F3E9]">Water &amp; Shores</h2>
+            <h2 className="text-sm font-black text-slate-900 dark:text-[#F7F3E9]">
+              Water, Banks &amp; Riverbeds
+            </h2>
           </div>
           <div className="flex items-center gap-1">
             <button
@@ -1146,79 +2649,75 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           </div>
         </div>
 
-        {/* Selectable Water Bodies */}
-        <div className="space-y-1 max-h-36 overflow-y-auto maker-scroll">
-          {waterBodies.map((wb) => {
-            const active = selectedWb?.id === wb.id;
-            return (
+        {/* FAT GRAPHIC WATER CARVING BRUSHES */}
+        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
+          <FieldLabel text="Carve Rivers & Lakes" />
+          <div className="grid grid-cols-2 gap-2">
+            <SkeuoHoverTip
+              title="Carve River Bed"
+              description="Drag across your Land to carve a winding **RIVER** with **DIRT** banks and a **PEBBLY** riverbed floor!"
+              placement="left"
+            >
               <button
-                key={wb.id}
                 type="button"
                 onClick={() => {
-                  store.setSelectedWaterBodyId(wb.id);
-                  store.focusCameraOnWorldPoint({
-                    id: wb.id,
-                    x: wb.center[0],
-                    y: IslandTerrain.waterLevel,
-                    z: wb.center[1],
-                    distance: 32,
-                  });
+                  setTool('terrain');
+                  setBrush('carveRiver');
                 }}
-                className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs font-extrabold border-2 transition-colors ${
-                  active
-                    ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
-                    : 'bg-[#D1E2CE] dark:bg-[#0F1C14] border-[#365B43] text-slate-800 dark:text-[#CBE0D2] hover:border-[#F3C454]/70'
+                className={`w-full p-2.5 rounded-2xl border-[3px] flex items-center gap-2.5 text-left transition-all ${
+                  activeTool === 'terrain' && brush === 'carveRiver'
+                    ? 'bg-[#F3C454] border-[#254230] text-[#171C18] shadow-[inset_0_2px_0_rgba(255,255,255,0.75)]'
+                    : 'bg-[#E6F0E4] dark:bg-[#182C20] border-[#365B43] text-slate-900 dark:text-[#F7F3E9] hover:border-[#F3C454]'
                 }`}
               >
-                <span
-                  className="w-3 h-3 rounded-full shrink-0 border border-black/25"
-                  style={{ backgroundColor: wb.waterColor }}
-                />
-                <span className="truncate flex-1">{wb.name}</span>
-                <span className="text-[10px] uppercase opacity-75">{wb.kind}</span>
+                <DrawnWaterBrushIcon kind="carveRiver" size={40} className="shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-display font-black uppercase leading-tight">
+                    Carve River
+                  </div>
+                  <div className="text-[10px] font-bold opacity-80 leading-tight mt-0.5">
+                    Winding Stream
+                  </div>
+                </div>
               </button>
-            );
-          })}
-        </div>
+            </SkeuoHoverTip>
 
-        {/* Water Sculpt Brushes */}
-        <div className="grid grid-cols-2 gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              setTool('terrain');
-              setBrush('paintWaterLake');
-            }}
-            className={`py-1.5 rounded-xl text-[11px] font-black border-2 transition-colors ${
-              activeTool === 'terrain' && brush === 'paintWaterLake'
-                ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
-                : 'bg-[#D1E2CE] dark:bg-[#0F1C14] border-[#365B43] text-slate-800 dark:text-[#CBE0D2]'
-            }`}
-          >
-            Carve Lake Basin
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTool('terrain');
-              setBrush('carveRiver');
-            }}
-            className={`py-1.5 rounded-xl text-[11px] font-black border-2 transition-colors ${
-              activeTool === 'terrain' && brush === 'carveRiver'
-                ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
-                : 'bg-[#D1E2CE] dark:bg-[#0F1C14] border-[#365B43] text-slate-800 dark:text-[#CBE0D2]'
-            }`}
-          >
-            Carve River Bed
-          </button>
-        </div>
+            <SkeuoHoverTip
+              title="Carve Lake Basin"
+              description="Drag on your Land to dig out a sparkling blue **LAKE** or cozy pond basin."
+              placement="left"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setTool('terrain');
+                  setBrush('paintWaterLake');
+                }}
+                className={`w-full p-2.5 rounded-2xl border-[3px] flex items-center gap-2.5 text-left transition-all ${
+                  activeTool === 'terrain' && brush === 'paintWaterLake'
+                    ? 'bg-[#F3C454] border-[#254230] text-[#171C18] shadow-[inset_0_2px_0_rgba(255,255,255,0.75)]'
+                    : 'bg-[#E6F0E4] dark:bg-[#182C20] border-[#365B43] text-slate-900 dark:text-[#F7F3E9] hover:border-[#F3C454]'
+                }`}
+              >
+                <DrawnWaterBrushIcon kind="paintWaterLake" size={40} className="shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-display font-black uppercase leading-tight">
+                    Carve Lake
+                  </div>
+                  <div className="text-[10px] font-bold opacity-80 leading-tight mt-0.5">
+                    Deep Pond Basin
+                  </div>
+                </div>
+              </button>
+            </SkeuoHoverTip>
+          </div>
 
-        {/* River & Lake Brush Size + Minimal Sculpt Scenery Toggle */}
-        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2">
-          <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
+          <label className="block space-y-0.5 pt-1">
+            <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
               <span>Water Carve Brush Size</span>
-              <span className="tabular-nums text-[#3C5C47] dark:text-[#F3C454]">{brushRadius.toFixed(1)}m</span>
+              <span className="tabular-nums text-[#3C5C47] dark:text-[#F3C454]">
+                {brushRadius.toFixed(1)}m
+              </span>
             </div>
             <input
               type="range"
@@ -1230,33 +2729,251 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               className="w-full accent-[#F3C454]"
             />
           </label>
-          <label className="flex items-center justify-between text-[11px] font-semibold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
-            <span>Hide all scenery now (Clay View)</span>
-            <input
-              type="checkbox"
-              checked={Boolean((window as unknown as { __makerMinimalSculptAlways?: boolean }).__makerMinimalSculptAlways)}
-              onChange={(e) => {
-                (window as unknown as { __makerMinimalSculptAlways?: boolean }).__makerMinimalSculptAlways =
-                  e.target.checked;
-                store.updateLevel('toggle minimal sculpt clay view', (l) => ({ ...l }), false);
-              }}
-              className="accent-[#F3C454] w-3.5 h-3.5"
-            />
-          </label>
         </div>
 
+        {/* RIVER BANK & RIVERBED 3-TIER LAYERING (TOP GRASS LIP -> MIDDLE DIRT BANK -> BOTTOM PEBBLY BED) */}
+        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
+          <FieldLabel text="River Bank & Riverbed Layers (Top → Bottom)" />
+
+          <SkeuoHoverTip
+            title="Auto-Layer River Banks & Pebbly Bed"
+            description="Automatically gives your carved rivers a contrasty overhanging **GRASS EDGE** at the top, **DIRT** going all the way down the bank walls, and **PEBBLES** strictly on the bottom riverbed!"
+            placement="left"
+          >
+            <button
+              type="button"
+              data-testid="auto-layer-river-btn"
+              onClick={handleAutoLayerRiverBanksAndBed}
+              className={`w-full p-2.5 rounded-2xl flex items-center gap-2.5 text-left ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
+            >
+              <DrawnWaterBrushIcon kind="autoLayerRiver" size={40} className="shrink-0" />
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-display font-black uppercase tracking-wide leading-tight">
+                  Auto-Layer River Banks &amp; Bed
+                </div>
+                <div className="text-[10px] font-bold text-emerald-100 leading-snug mt-0.5">
+                  Top **Grass Overhang** + **Dirt Banks** + **Pebbly Riverbed** in 1 click!
+                </div>
+              </div>
+            </button>
+          </SkeuoHoverTip>
+
+          {/* TIER 1: TOP GRASS OVERHANG EDGE */}
+          <div className="p-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#182C20] border-2 border-[#365B43] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-black uppercase tracking-wide text-[#26734D] dark:text-[#4ADE80]">
+                1. Top Edge · Grass Overhang Lip
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setTool('terrain');
+                  setBrush('paintGrass');
+                }}
+                className={`px-2 py-1 rounded-lg text-[10px] font-black border transition-colors ${
+                  activeTool === 'terrain' && brush === 'paintGrass'
+                    ? 'bg-[#F3C454] border-[#254230] text-[#171C18]'
+                    : 'bg-[#13261B] border-[#365B43] text-[#86EFAC] hover:border-[#F3C454]'
+                }`}
+              >
+                Brush Grass Edge
+              </button>
+            </div>
+            <label className="flex items-center justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
+              <span>3D Overhanging Grass Lip</span>
+              <input
+                type="checkbox"
+                checked={grassCfg.underlayerOverhang !== false}
+                onChange={(e) => patchGrass({ underlayerOverhang: e.target.checked }, true)}
+                className="accent-[#2BB673] w-4 h-4"
+              />
+            </label>
+            <label className="block space-y-0.5">
+              <div className="flex justify-between text-[10px] font-bold text-slate-800 dark:text-[#EFE9DB]">
+                <span>Overhang Lip Thickness</span>
+                <span className="tabular-nums text-[#2BB673]">
+                  {Math.round((grassCfg.underlayerThickness ?? 0.88) * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0.25}
+                max={1.5}
+                step={0.05}
+                value={grassCfg.underlayerThickness ?? 0.88}
+                onChange={(e) => patchGrass({ underlayerThickness: Number(e.target.value) })}
+                className="w-full accent-[#2BB673]"
+              />
+            </label>
+            <label className="block space-y-0.5">
+              <div className="flex justify-between text-[10px] font-bold text-slate-800 dark:text-[#EFE9DB]">
+                <span>Grass-to-Dirt Transition (Smooth ↔ Sharp Lip)</span>
+                <span className="tabular-nums text-[#2BB673]">
+                  {Math.round((grassCfg.underlayerContrast ?? 0.92) * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0.15}
+                max={1.5}
+                step={0.05}
+                value={grassCfg.underlayerContrast ?? 0.92}
+                onChange={(e) => patchGrass({ underlayerContrast: Number(e.target.value) })}
+                className="w-full accent-[#2BB673]"
+              />
+            </label>
+          </div>
+
+          {/* TIER 2: MIDDLE DIRT BANK WALLS */}
+          <div className="p-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#182C20] border-2 border-[#365B43] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-black uppercase tracking-wide text-[#9A5B25] dark:text-[#F3C454]">
+                2. Middle Bank · Dirt to Riverbed
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setTool('terrain');
+                  setBrush('paintDirt');
+                }}
+                className={`px-2 py-1 rounded-lg text-[10px] font-black border transition-colors ${
+                  activeTool === 'terrain' && brush === 'paintDirt'
+                    ? 'bg-[#F3C454] border-[#254230] text-[#171C18]'
+                    : 'bg-[#13261B] border-[#365B43] text-[#F3C454] hover:border-[#F3C454]'
+                }`}
+              >
+                Brush Dirt Bank
+              </button>
+            </div>
+            <div className="flex items-center justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
+              <span>Riverbank Dirt Color</span>
+              <input
+                type="color"
+                value={dc.shoreEarthColor ?? '#5C3E2B'}
+                onChange={(e) => patchDirt('shore earth color', { shoreEarthColor: e.target.value })}
+                className="w-7 h-5 rounded border-0 bg-transparent cursor-pointer"
+              />
+            </div>
+            {selectedWb && (
+              <label className="block space-y-0.5">
+                <div className="flex justify-between text-[10px] font-bold text-slate-800 dark:text-[#EFE9DB]">
+                  <span>Bank Slope (Steep Drop ↔ Gentle Shore)</span>
+                  <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">
+                    {Math.round(selectedWb.bankSlope * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0.15}
+                  max={1.0}
+                  step={0.05}
+                  value={selectedWb.bankSlope}
+                  onChange={(e) =>
+                    patchSelectedWb('bank slope', { bankSlope: Number(e.target.value) })
+                  }
+                  className="w-full accent-[#F3C454]"
+                />
+              </label>
+            )}
+          </div>
+
+          {/* TIER 3: VERY BOTTOM RIVERBED PEBBLES & STONES */}
+          <div className="p-2.5 rounded-xl bg-[#E6F0E4] dark:bg-[#182C20] border-2 border-[#365B43] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-black uppercase tracking-wide text-[#0284C7] dark:text-[#38BDF8]">
+                3. Very Bottom · Riverbed Pebbles
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setTool('terrain');
+                  setBrush('paintCobble');
+                }}
+                className={`px-2 py-1 rounded-lg text-[10px] font-black border transition-colors ${
+                  activeTool === 'terrain' && brush === 'paintCobble'
+                    ? 'bg-[#F3C454] border-[#254230] text-[#171C18]'
+                    : 'bg-[#13261B] border-[#365B43] text-[#38BDF8] hover:border-[#F3C454]'
+                }`}
+              >
+                Brush Pebbly Bed
+              </button>
+            </div>
+            <label className="block space-y-0.5">
+              <div className="flex justify-between text-[10px] font-bold text-slate-800 dark:text-[#EFE9DB]">
+                <span>3D Riverbed Pebbles &amp; Stones</span>
+                <span className="tabular-nums text-[#38BDF8]">
+                  {Math.round((dc.pebbleDensity ?? 0.68) * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={1.5}
+                step={0.05}
+                value={dc.pebbleDensity ?? 0.68}
+                onChange={(e) =>
+                  patchDirt('riverbed pebble density', { pebbleDensity: Number(e.target.value) })
+                }
+                className="w-full accent-[#38BDF8]"
+              />
+            </label>
+            <div className="flex items-center justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
+              <span>Riverbed Pebble Tint</span>
+              <input
+                type="color"
+                value={dc.pebbleColor ?? '#8B877E'}
+                onChange={(e) => patchDirt('pebble tint', { pebbleColor: e.target.value })}
+                className="w-7 h-5 rounded border-0 bg-transparent cursor-pointer"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* WATER DEPTH, COLOR, CLARITY & REFLECTIVE OPACITY */}
         {selectedWb && (
           <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
-            <input
-              type="text"
-              value={selectedWb.name}
-              onChange={(e) => patchSelectedWb('rename water body', { name: e.target.value })}
-              className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-xs font-extrabold text-slate-900 dark:text-[#F7F3E9]"
-            />
+            <FieldLabel text="Water Depth, Color & Clarity" />
+
+            {/* Selectable Water Bodies */}
+            {waterBodies.length > 1 && (
+              <div className="space-y-1 max-h-28 overflow-y-auto maker-scroll">
+                {waterBodies.map((wb) => {
+                  const active = selectedWb?.id === wb.id;
+                  return (
+                    <button
+                      key={wb.id}
+                      type="button"
+                      onClick={() => {
+                        store.setSelectedWaterBodyId(wb.id);
+                        store.focusCameraOnWorldPoint({
+                          id: wb.id,
+                          x: wb.center[0],
+                          y: IslandTerrain.waterLevel,
+                          z: wb.center[1],
+                          distance: 32,
+                        });
+                      }}
+                      className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs font-extrabold border-2 transition-colors ${
+                        active
+                          ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                          : 'bg-[#E6F0E4] dark:bg-[#182C20] border-[#365B43] text-slate-800 dark:text-[#CBE0D2]'
+                      }`}
+                    >
+                      <span
+                        className="w-3 h-3 rounded-full shrink-0 border border-black/25"
+                        style={{ backgroundColor: wb.waterColor }}
+                      />
+                      <span className="truncate flex-1">{wb.name}</span>
+                      <span className="text-[10px] uppercase opacity-75">{wb.kind}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-2">
               <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
-                <span>Surface</span>
+                <span>Water Color</span>
                 <input
                   type="color"
                   value={selectedWb.waterColor}
@@ -1265,7 +2982,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 />
               </label>
               <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
-                <span>Deep Murk</span>
+                <span>Deep Color</span>
                 <input
                   type="color"
                   value={selectedWb.deepMurkColor}
@@ -1276,15 +2993,12 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             </div>
 
             {[
-              { key: 'clarity', label: 'Water Clarity', min: 0, max: 1, step: 0.02, def: 0.76, fmt: (v: number) => `${Math.round(v * 100)}%` },
-              { key: 'murkiness', label: 'Murkiness / Silt', min: 0, max: 1, step: 0.02, def: 0.22, fmt: (v: number) => `${Math.round(v * 100)}%` },
-              { key: 'opacity', label: 'Surface Opacity', min: 0.2, max: 1, step: 0.02, def: 0.78, fmt: (v: number) => `${Math.round(v * 100)}%` },
-              { key: 'depth', label: 'Depth Falloff', min: 0.3, max: 5, step: 0.1, def: 1.8, fmt: (v: number) => `${v.toFixed(1)}m` },
-              { key: 'foamAmount', label: 'Shoreline Foam', min: 0, max: 1.5, step: 0.05, def: 1.0, fmt: (v: number) => `${Math.round(v * 100)}%` },
-              { key: 'waveSpeed', label: 'Wave Speed', min: 0, max: 2.5, step: 0.05, def: 1.0, fmt: (v: number) => `${v.toFixed(2)}×` },
-              { key: 'windRipple', label: 'Wind Ripple', min: 0, max: 2.0, step: 0.05, def: 0.85, fmt: (v: number) => `${Math.round(v * 100)}%` },
-              { key: 'flowSpeed', label: 'Current Flow', min: 0, max: 3.0, step: 0.05, def: 0.9, fmt: (v: number) => `${v.toFixed(1)}×` },
-              { key: 'flowAngleDeg', label: 'Flow Heading', min: 0, max: 360, step: 5, def: 0, fmt: (v: number) => `${Math.round(v)}°` },
+              { key: 'depth', label: 'Water Depth & Falloff', min: 0.3, max: 5, step: 0.1, def: 1.8, fmt: (v: number) => `${v.toFixed(1)}m` },
+              { key: 'clarity', label: 'See-Through Clarity', min: 0, max: 1, step: 0.02, def: 0.76, fmt: (v: number) => `${Math.round(v * 100)}%` },
+              { key: 'murkiness', label: 'Murkiness & Silt', min: 0, max: 1, step: 0.02, def: 0.22, fmt: (v: number) => `${Math.round(v * 100)}%` },
+              { key: 'opacity', label: 'Surface Opacity & Reflection', min: 0.2, max: 1, step: 0.02, def: 0.78, fmt: (v: number) => `${Math.round(v * 100)}%` },
+              { key: 'foamAmount', label: 'Shoreline Foam Edge', min: 0, max: 1.5, step: 0.05, def: 1.0, fmt: (v: number) => `${Math.round(v * 100)}%` },
+              { key: 'flowSpeed', label: 'Current Flow Speed', min: 0, max: 3.0, step: 0.05, def: 0.9, fmt: (v: number) => `${v.toFixed(1)}×` },
             ].map((s) => {
               const rawVal = (selectedWb as unknown as Record<string, number | undefined>)[s.key];
               const val = typeof rawVal === 'number' && Number.isFinite(rawVal) ? rawVal : s.def;
@@ -1303,72 +3017,11 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     onChange={(e) =>
                       patchSelectedWb(`adjust ${s.label}`, { [s.key]: Number(e.target.value) })
                     }
-                    className="w-full accent-[#2BB673]"
+                    className="w-full accent-[#38BDF8]"
                   />
                 </label>
               );
             })}
-
-            <div className="pt-2 border-t-2 border-[#365B43]/60 space-y-2">
-              <FieldLabel text="Bank & Shoreline Sculpt" />
-              <label className="block space-y-0.5">
-                <div className="flex justify-between text-[10px] font-bold text-slate-800 dark:text-[#EFE9DB]">
-                  <span>Slope (Steep ↔ Gradual)</span>
-                  <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{Math.round(selectedWb.bankSlope * 100)}%</span>
-                </div>
-                <input
-                  type="range"
-                  min={0.15}
-                  max={1.0}
-                  step={0.05}
-                  value={selectedWb.bankSlope}
-                  onChange={(e) => patchSelectedWb('bank slope', { bankSlope: Number(e.target.value) })}
-                  className="w-full accent-[#2BB673]"
-                />
-              </label>
-              <label className="block space-y-0.5">
-                <div className="flex justify-between text-[10px] font-bold text-slate-800 dark:text-[#EFE9DB]">
-                  <span>Shoreline Noise</span>
-                  <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{Math.round(selectedWb.shoreNoise * 100)}%</span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={1.0}
-                  step={0.05}
-                  value={selectedWb.shoreNoise}
-                  onChange={(e) => patchSelectedWb('shore noise', { shoreNoise: Number(e.target.value) })}
-                  className="w-full accent-[#2BB673]"
-                />
-              </label>
-              <div className="flex gap-1.5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    store.updateLevel(`re-carve banks for ${selectedWb.name}`, (lvl) => ({
-                      ...lvl,
-                      terrain: carveWaterBodyIntoTerrain(
-                        lvl.terrain ?? createInitialTerrain(),
-                        selectedWb
-                      ),
-                    }))
-                  }
-                  className={`flex-1 py-1.5 rounded-xl text-[11px] font-black ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
-                >
-                  Apply Banks to Terrain
-                </button>
-                {waterBodies.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => store.deleteWaterBody(selectedWb.id)}
-                    className="p-2 rounded-xl bg-[#F2545B]/15 border-2 border-[#365B43] text-[#F2545B] hover:bg-[#F2545B]/25"
-                    title="Delete water body"
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                )}
-              </div>
-            </div>
           </div>
         )}
       </aside>
@@ -1419,7 +3072,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-[#D3E3D0] dark:bg-[#111F16] border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className={asideScrollClass}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Mountain size={16} className="text-[#D99B26] dark:text-[#F3C454]" />
@@ -2078,7 +3731,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
     );
   }
 
-  // --- DOMAIN: STYLIZED GRASS FIELD ---
+  // --- DOMAIN: STYLIZED GRASS FIELD & GRASS-TO-DIRT OVERHANG LEVELS ---
   if (domain === 'grass') {
     const grassCfg = resolveGrassConfig(currentLevel.grass);
     const patchGrass = (patch: Partial<GrassFieldConfig>, recordUndo = false) => {
@@ -2105,57 +3758,93 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
 
     return (
       <aside
-      onPointerDownCapture={(e) =>
-        publishGuidanceFromControlEvent(e, controlHintBadge)
-      }
-      onFocusCapture={(e) =>
-        publishGuidanceFromControlEvent(e, controlHintBadge)
-      }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-[#D3E3D0] dark:bg-[#111F16] border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+        onPointerDownCapture={(e) =>
+          publishGuidanceFromControlEvent(e, controlHintBadge)
+        }
+        onFocusCapture={(e) =>
+          publishGuidanceFromControlEvent(e, controlHintBadge)
+        }
+        className={asideScrollClass}
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sprout size={16} className="text-[#20B46A]" />
-            <h2 className="text-sm font-extrabold">Grass &amp; Meadow</h2>
+            <Sprout size={16} className="text-[#2BB673]" />
+            <h2 className="text-sm font-black text-slate-900 dark:text-[#F7F3E9]">
+              Grass &amp; Meadows
+            </h2>
           </div>
-          <span className="text-[11px] font-bold tabular-nums text-[#20B46A]">
-            {activeQuality === 'off' ? 'Off' : `LOD ${Math.round(grassCfg.viewDistance)}m`}
+          <span className="text-[11px] font-black tabular-nums text-[#2BB673]">
+            {activeQuality === 'off' ? 'Off' : `3D Grass · ${Math.round(grassCfg.viewDistance)}m`}
           </span>
         </div>
 
-        {/* Paint Grass / Clear Grass */}
-        <div className="grid grid-cols-2 gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              setTool('terrain');
-              setBrush('paintGrass');
-            }}
-            className={`py-1.5 rounded-xl text-[11px] font-bold border ${
-              activeTool === 'terrain' && brush === 'paintGrass'
-                ? 'bg-[#20B46A] border-[#20B46A] text-white'
-                : 'bg-slate-100 dark:bg-[#1F2430] border-transparent'
-            }`}
-          >
-            Paint Grass
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTool('terrain');
-              setBrush('paintGrassErase');
-            }}
-            className={`py-1.5 rounded-xl text-[11px] font-bold border ${
-              activeTool === 'terrain' && brush === 'paintGrassErase'
-                ? 'bg-[#F2545B] border-[#F2545B] text-white'
-                : 'bg-slate-100 dark:bg-[#1F2430] border-transparent'
-            }`}
-          >
-            Clear Grass
-          </button>
+        {/* FAT GRAPHIC GRASS BRUSHES */}
+        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
+          <FieldLabel text="Paint 3D Grass" />
+          <div className="grid grid-cols-2 gap-2">
+            <SkeuoHoverTip
+              title="Paint 3D Grass"
+              description="Brush lush green **3D GRASS** blades and turf over your hills and valleys."
+              placement="left"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setTool('terrain');
+                  setBrush('paintGrass');
+                }}
+                className={`w-full p-2.5 rounded-2xl border-[3px] flex items-center gap-2.5 text-left transition-all ${
+                  activeTool === 'terrain' && brush === 'paintGrass'
+                    ? 'bg-[#F3C454] border-[#254230] text-[#171C18] shadow-[inset_0_2px_0_rgba(255,255,255,0.75)]'
+                    : 'bg-[#E6F0E4] dark:bg-[#182C20] border-[#365B43] text-slate-900 dark:text-[#F7F3E9] hover:border-[#F3C454]'
+                }`}
+              >
+                <DrawnTextureBrushIcon texture="grass" size={40} className="shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-display font-black uppercase leading-tight">
+                    Paint Grass
+                  </div>
+                  <div className="text-[10px] font-bold opacity-80 leading-tight mt-0.5">
+                    3D Green Meadow
+                  </div>
+                </div>
+              </button>
+            </SkeuoHoverTip>
+
+            <SkeuoHoverTip
+              title="Clear Grass to Dirt"
+              description="Wipes away **3D GRASS** blades to reveal the natural brown **DIRT** underneath."
+              placement="left"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setTool('terrain');
+                  setBrush('paintGrassErase');
+                }}
+                className={`w-full p-2.5 rounded-2xl border-[3px] flex items-center gap-2.5 text-left transition-all ${
+                  activeTool === 'terrain' && brush === 'paintGrassErase'
+                    ? 'bg-[#F3C454] border-[#254230] text-[#171C18] shadow-[inset_0_2px_0_rgba(255,255,255,0.75)]'
+                    : 'bg-[#E6F0E4] dark:bg-[#182C20] border-[#365B43] text-slate-900 dark:text-[#F7F3E9] hover:border-[#F3C454]'
+                }`}
+              >
+                <DrawnTextureBrushIcon texture="dirt" size={40} className="shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-display font-black uppercase leading-tight">
+                    Clear Grass
+                  </div>
+                  <div className="text-[10px] font-bold opacity-80 leading-tight mt-0.5">
+                    Back to Dirt
+                  </div>
+                </div>
+              </button>
+            </SkeuoHoverTip>
+          </div>
         </div>
 
-        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
-          <FieldLabel text="Density & View Distance" />
+        {/* 3D GRASS DENSITY & BLADE LEVELS */}
+        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
+          <FieldLabel text="3D Grass Lushness & Blade Levels" />
           <div className="grid grid-cols-5 gap-1">
             {qualities.map((q) => (
               <button
@@ -2167,10 +3856,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     true
                   )
                 }
-                className={`py-1.5 rounded-xl text-[10px] font-bold border ${
+                className={`py-1.5 rounded-xl text-[10px] font-black border-2 transition-colors ${
                   activeQuality === q.id
-                    ? 'border-[#20B46A] bg-[#20B46A]/18 text-[#16A34A] dark:text-[#20B46A]'
-                    : 'border-transparent bg-white dark:bg-[#171A23] text-slate-600 dark:text-[#949BB0]'
+                    ? 'border-[#254230] bg-[#F3C454] text-[#171C18]'
+                    : 'border-[#365B43] bg-[#E6F0E4] dark:bg-[#182C20] text-slate-700 dark:text-[#CBE0D2]'
                 }`}
               >
                 {q.label}
@@ -2181,8 +3870,8 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           {activeQuality !== 'off' && (
             <div className="space-y-2 pt-1">
               <div className="grid grid-cols-2 gap-2">
-                <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-[11px] font-semibold">
-                  <span>Primary</span>
+                <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#182C20] border-2 border-[#365B43] text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
+                  <span>Base Green</span>
                   <input
                     type="color"
                     value={grassCfg.primaryColor ?? '#347A38'}
@@ -2190,8 +3879,8 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     className="w-6 h-5 rounded border-0 bg-transparent cursor-pointer"
                   />
                 </label>
-                <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#171A23] text-[11px] font-semibold">
-                  <span>Secondary</span>
+                <label className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#182C20] border-2 border-[#365B43] text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
+                  <span>Sunlit Tips</span>
                   <input
                     type="color"
                     value={grassCfg.secondaryColor ?? '#8ED14F'}
@@ -2202,22 +3891,18 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               </div>
 
               {[
-                { key: 'grassCoverage', label: 'Grass Cover', min: 0.3, max: 2.0, step: 0.05, defaultVal: 1.0, fmt: (v: number) => `${Math.round(v * 100)}%` },
-                { key: 'mixNoiseScale', label: 'Dual-Tone Mix Scale', min: 0.2, max: 3, step: 0.1, defaultVal: 1.0, fmt: (v: number) => `${v.toFixed(1)}×` },
-                { key: 'carexMix', label: 'Tall Carex / Sedge Mix', min: 0, max: 1, step: 0.05, defaultVal: 0.34, fmt: (v: number) => `${Math.round(v * 100)}%` },
-                { key: 'tuftClumpiness', label: 'Tuft Clumpiness', min: 0, max: 1, step: 0.05, defaultVal: 0.56, fmt: (v: number) => `${Math.round(v * 100)}%` },
-                { key: 'bladeHeight', label: 'Blade Height', min: 0.25, max: 1.85, step: 0.05, defaultVal: 0.44, fmt: (v: number) => `${v.toFixed(2)}m` },
-                { key: 'bladeWidth', label: 'Blade Width', min: 0.025, max: 0.18, step: 0.005, defaultVal: 0.076, fmt: (v: number) => `${v.toFixed(3)}m` },
-                { key: 'viewDistance', label: 'View Distance LOD', min: 30, max: 85, step: 2, defaultVal: 60, fmt: (v: number) => `${Math.round(v)}m` },
-                { key: 'windWaveStrength', label: 'Wind Wave Flow', min: 0.2, max: 2.0, step: 0.1, defaultVal: 1.0, fmt: (v: number) => `${Math.round(v * 100)}%` },
-                { key: 'tipGlow', label: 'Tip Sun Glow', min: 0, max: 1.2, step: 0.05, defaultVal: 0.68, fmt: (v: number) => `${Math.round(v * 100)}%` },
+                { key: 'grassCoverage', label: 'Grass Thickness / Cover', min: 0.3, max: 2.0, step: 0.05, defaultVal: 1.0, fmt: (v: number) => `${Math.round(v * 100)}%` },
+                { key: 'bladeHeight', label: '3D Blade Height', min: 0.25, max: 1.85, step: 0.05, defaultVal: 0.44, fmt: (v: number) => `${v.toFixed(2)}m` },
+                { key: 'carexMix', label: 'Tall Meadow Tuft Mix', min: 0, max: 1, step: 0.05, defaultVal: 0.34, fmt: (v: number) => `${Math.round(v * 100)}%` },
+                { key: 'tuftClumpiness', label: 'Meadow Clumpiness', min: 0, max: 1, step: 0.05, defaultVal: 0.56, fmt: (v: number) => `${Math.round(v * 100)}%` },
+                { key: 'windWaveStrength', label: 'Wind Breeze Sway', min: 0.2, max: 2.0, step: 0.1, defaultVal: 1.0, fmt: (v: number) => `${Math.round(v * 100)}%` },
               ].map((s) => {
                 const val = Number((grassCfg as unknown as Record<string, number>)[s.key] ?? s.defaultVal);
                 return (
                   <label key={s.key} className="block space-y-0.5">
-                    <div className="flex justify-between text-[11px] font-semibold">
+                    <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
                       <span>{s.label}</span>
-                      <span className="tabular-nums text-slate-500">{s.fmt(val)}</span>
+                      <span className="tabular-nums text-[#3C5C47] dark:text-[#9CB0A3]">{s.fmt(val)}</span>
                     </div>
                     <input
                       type="range"
@@ -2226,44 +3911,34 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       step={s.step}
                       value={val}
                       onChange={(e) => patchGrass({ [s.key]: Number(e.target.value) })}
-                      className="w-full accent-[#20B46A]"
+                      className="w-full accent-[#2BB673]"
                     />
                   </label>
                 );
               })}
-
-              <label className="flex items-center justify-between text-[11px] font-semibold cursor-pointer pt-1">
-                <span>Part grass around hero</span>
-                <input
-                  type="checkbox"
-                  checked={grassCfg.interactiveParting}
-                  onChange={(e) => patchGrass({ interactiveParting: e.target.checked }, true)}
-                  className="accent-[#20B46A]"
-                />
-              </label>
             </div>
           )}
         </div>
 
-        {/* Grass-to-Dirt Overhanging Sod Underlayer (Creek Banks & Drop-Offs) */}
-        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1F2430] space-y-2.5">
-          <FieldLabel text="Grass-to-Dirt Overhanging Underlayer" />
-          <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">
-            Adds a thick fibrous grassy sod lip and root-undercut overhang shadow where grass meets dirt trails or steep creek banks.
+        {/* GRASS-TO-DIRT OVERHANGING SOD UNDERLAYER (CREEK BANKS & TRAILS) */}
+        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
+          <FieldLabel text="Grass-to-Dirt Overhang Lip" />
+          <p className="text-[11px] font-bold text-[#3C5C47] dark:text-[#A4C7B0] leading-snug">
+            Creates a thick green **GRASS OVERHANG LIP** and dark root shadow where **GRASS** meets **DIRT** trails or carved **RIVER BANKS**.
           </p>
-          <label className="flex items-center justify-between text-[11px] font-bold cursor-pointer">
-            <span>3D Overhanging Sod Ledge</span>
+          <label className="flex items-center justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
+            <span>3D Overhanging Grass Lip</span>
             <input
               type="checkbox"
               checked={grassCfg.underlayerOverhang !== false}
               onChange={(e) => patchGrass({ underlayerOverhang: e.target.checked }, true)}
-              className="accent-[#20B46A] w-4 h-4"
+              className="accent-[#2BB673] w-4 h-4"
             />
           </label>
           <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-semibold">
+            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
               <span>Overhang Lip Thickness</span>
-              <span className="tabular-nums text-slate-500">
+              <span className="tabular-nums text-[#2BB673]">
                 {Math.round((grassCfg.underlayerThickness ?? 0.88) * 100)}%
               </span>
             </div>
@@ -2274,24 +3949,24 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               step={0.05}
               value={grassCfg.underlayerThickness ?? 0.88}
               onChange={(e) => patchGrass({ underlayerThickness: Number(e.target.value) })}
-              className="w-full accent-[#20B46A]"
+              className="w-full accent-[#2BB673]"
             />
           </label>
           <label className="block space-y-0.5">
-            <div className="flex justify-between text-[11px] font-semibold">
-              <span>Turf Edge &amp; Undercut Depth</span>
-              <span className="tabular-nums text-slate-500">
+            <div className="flex justify-between text-[11px] font-bold text-slate-800 dark:text-[#EFE9DB]">
+              <span>Grass-to-Dirt Edge (Smooth Fade ↔ Sharp Lip)</span>
+              <span className="tabular-nums text-[#2BB673]">
                 {Math.round((grassCfg.underlayerContrast ?? 0.92) * 100)}%
               </span>
             </div>
             <input
               type="range"
-              min={0}
+              min={0.15}
               max={1.5}
               step={0.05}
               value={grassCfg.underlayerContrast ?? 0.92}
               onChange={(e) => patchGrass({ underlayerContrast: Number(e.target.value) })}
-              className="w-full accent-[#20B46A]"
+              className="w-full accent-[#2BB673]"
             />
           </label>
         </div>
@@ -2338,7 +4013,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-[#D3E3D0] dark:bg-[#111F16] border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className={asideScrollClass}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Route size={16} className="text-[#C2854E]" />
@@ -2693,7 +4368,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-[#D3E3D0] dark:bg-[#111F16] border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className={asideScrollClass}>
         <div className="flex items-center gap-2">
           <Trees size={16} className="text-[#20B46A]" />
           <h2 className="text-sm font-extrabold">Flora &amp; Scatter</h2>
@@ -3609,7 +5284,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       onFocusCapture={(e) =>
         publishGuidanceFromControlEvent(e, controlHintBadge)
       }
-      className="w-full lg:w-76 shrink-0 lg:h-full lg:min-h-0 bg-[#D3E3D0] dark:bg-[#111F16] border-t-[3px] lg:border-t-0 lg:border-l-[3px] border-[#365B43] lg:overflow-y-auto maker-scroll p-4 space-y-4">
+      className={asideScrollClass}>
       {isHeroSelected ? (
         <>
           <div className="flex items-center gap-3">

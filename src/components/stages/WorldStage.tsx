@@ -1,31 +1,49 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   Box,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
+  CloudFog,
+  CloudSun,
   Compass,
   Crosshair,
   Eraser,
+  Film,
   Gamepad2,
   Globe,
+  Hammer,
+  Layers,
   Lock,
   Map as MapIcon,
   MapPin,
   Mountain,
+  MousePointer2,
   Move,
   Music,
-  PanelLeftOpen,
+  Palette,
   Plus,
   RotateCcw,
   RotateCw,
   Route,
   Scaling,
   Search,
+  Settings2,
   SlidersHorizontal,
+  Sparkles,
   Spline,
+  Sprout,
+  Sun,
   Trash2,
+  Trees,
   Unlock,
+  Users,
+  Waves,
+  Wind,
+  X,
 } from 'lucide-react';
 import {
   BUILTIN_FX_EFFECT_LIBRARY,
@@ -144,7 +162,6 @@ import { WORLD_TERRAIN_YELLOW } from '../../utils/world/worldMap';
 import {
   type AtmosphereSectionId,
   publishGuidanceHint,
-  useHintsEnabled,
 } from '../../utils/storage/editorPrefs';
 import { AssetThumbnail } from '../ui/AssetThumbnail';
 import { ChatBubbleStudioModal } from '../character/ChatBubbleStudioModal';
@@ -159,10 +176,9 @@ import {
   type ActiveBlockToolAdjustments,
   WorldDomainInspector,
 } from '../world/WorldDomainInspector';
-import { WorldGuidanceBanner } from '../world/WorldGuidanceBanner';
-import { MAKER_ASSET_DRAG_MIME } from '../world/LeftAssetsPanel';
+import { LeftAssetsPanel, MAKER_ASSET_DRAG_MIME } from '../world/LeftAssetsPanel';
+import { AtmospherePreviewViewport } from '../world/AtmospherePreviewViewport';
 import {
-  AtmosphereButtonGraphic,
   BuildingHouseIcon,
   CharacterShapeIcon,
   MAKER_HERO_DRAG_MIME,
@@ -172,27 +188,37 @@ import {
   isCharacterEntityKind,
 } from '../world/castSymbolUtils';
 import {
-  WorldLeftCreationPanel,
-  type LeftCreationTab,
-  type LeftPropsSubTab,
-} from '../world/WorldLeftCreationPanel';
-import {
   DrawnAddIslandIcon,
+  DrawnBrushModeIcon,
   DrawnClearTintIcon,
   DrawnCube3DIcon,
   DrawnFlagLandIcon,
-  DrawnLightbulbIcon,
   DrawnMap2DIcon,
   DrawnOceanEraseIcon,
   DrawnPaintLandIcon,
+  DrawnPanModeIcon,
   DrawnPickHandIcon,
+  DrawnRocketPlayIcon,
+  DrawnRotateModeIcon,
   DrawnWorldIcon,
-  EMBOSSED_PANEL_CLASS,
   EMBOSSED_TAB_BASE,
   EMBOSSED_TAB_DARK,
-  EMBOSSED_TAB_DARKER,
+  EMBOSSED_TAB_GREEN,
   EMBOSSED_TAB_YELLOW,
 } from '../world/DrawnWorldIcons';
+import {
+  PaintLandsRightPanel,
+  PaintWorldRightPanel,
+  SKEUO_CHROME_BAR,
+  SKEUO_LIGHT_PANEL,
+  SKEUO_YELLOW_SPOTLIGHT,
+  SkeuoHoverTip,
+  SkeuoToolButton,
+  WorldGuideCard,
+  type WorldBuildStep,
+  type WorldGuideBounds,
+  type WorldGuideCopy,
+} from '../world/WorldBuilderGuide';
 import { WorldViewport3D } from '../world/WorldViewport3D';
 
 const DropKinds: EntityKind[] = [
@@ -262,41 +288,32 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     nonce: number;
   } | null>(null);
 
-  const [hintsEnabled, setHintsEnabled] = useHintsEnabled();
   const [worldMapSelectMode, setWorldMapSelectMode] = useState(false);
-  const [leftPanelVisible, setLeftPanelVisible] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('maker.world.showLeftPanel.v1') !== 'false';
-    } catch {
-      return true;
-    }
-  });
-  const [leftActiveTab, setLeftActiveTab] = useState<LeftCreationTab>('build');
-  const [leftPropsSubTab, setLeftPropsSubTab] = useState<LeftPropsSubTab>('assets');
+  const [cameraNavMode, setCameraNavMode] = useState<'brush' | 'pan' | 'rotate'>('brush');
+  const [rightSheetOpen, setRightSheetOpen] = useState(true);
+  const [railPanelMode, setRailPanelMode] = useState<'inspector' | 'assets' | 'scene'>('inspector');
+  const [lastTerrainDomain, setLastTerrainDomain] = useState<WorldDomainId>('mountains');
   const [atmosphereSection, setAtmosphereSection] = useState<AtmosphereSectionId>('skyTime');
-  const setLeftPanelOpen = (visible: boolean) => {
-    setLeftPanelVisible(visible);
-    try {
-      localStorage.setItem('maker.world.showLeftPanel.v1', String(visible));
-    } catch {
-      // ignore storage failures
-    }
-  };
+  const [land2DToolOverride, setLand2DToolOverride] = useState<Painter2DTool | null>(null);
+  const [land2DBrushRadius, setLand2DBrushRadius] = useState<number>(11);
+  const [worldBuildStep, setWorldBuildStep] = useState<WorldBuildStep>(() =>
+    store.worldEditorScope === 'worldMap' ? 'paintWorld' : 'shapeLand'
+  );
+  const [guideCollapsed, setGuideCollapsed] = useState(false);
+  const [guideBounds, setGuideBounds] = useState<WorldGuideBounds>({
+    left: 12,
+    top: 12,
+    right: 310,
+    bottom: 380,
+    containerWidth: 1280,
+    containerHeight: 800,
+  });
+  const [hasPaintedInStep1, setHasPaintedInStep1] = useState(false);
+  const [hasUsedOceanInStep1, setHasUsedOceanInStep1] = useState(false);
+  const [hasCustomizedLandInStep2, setHasCustomizedLandInStep2] = useState(false);
+  const [hasShapedLandInStep3, setHasShapedLandInStep3] = useState(false);
   const aiPanelState = useContextualAiPanelState();
-  const showLeftPanel = aiPanelState.isOpen || leftPanelVisible;
-
-  const wmForHints = store.resolvedWorldMap;
-  const hasWorldTerrain = useMemo(() => {
-    const mask = wmForHints?.landMask;
-    if (!mask || mask.length === 0) return false;
-    for (let i = 0; i < mask.length; i += 4) {
-      if (mask[i] === 1) return true;
-    }
-    for (let i = 0; i < mask.length; i++) {
-      if (mask[i] === 1) return true;
-    }
-    return false;
-  }, [wmForHints?.revision, wmForHints?.landMask]);
+  const isRightSheetVisible = aiPanelState.isOpen || rightSheetOpen;
 
   const syncedLandTool: Painter2DTool = useMemo(() => {
     if (store.activeWorldDomain === 'mountains') {
@@ -343,6 +360,18 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const [draggingFxTemplate, setDraggingFxTemplate] = useState<FxLibraryTemplate | null>(null);
   const [placeFxTemplateId, setPlaceFxTemplateId] = useState<string | null>(null);
   const [placePlatformerModuleId, setPlacePlatformerModuleId] = useState<PlatformerModuleId | null>(null);
+
+  // Auto-return to brush mode whenever the user picks a new tool, brush, domain, or step
+  useEffect(() => {
+    setCameraNavMode('brush');
+  }, [
+    brush,
+    tool,
+    store.worldMapBrushMode,
+    store.activeWorldDomain,
+    worldBuildStep,
+    worldMapSelectMode,
+  ]);
 
   const allFxTemplates = useMemo(
     () => [...BUILTIN_FX_EFFECT_LIBRARY, ...customFxTemplates],
@@ -861,12 +890,23 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
   const selectWorldDomain = (domainId: WorldDomainId) => {
     store.setActiveWorldDomain(domainId);
+    setLand2DToolOverride(null);
+    if (
+      domainId === 'mountains' ||
+      domainId === 'water' ||
+      domainId === 'caves' ||
+      domainId === 'grass' ||
+      domainId === 'dirtRoads'
+    ) {
+      setLastTerrainDomain(domainId);
+    }
     if (domainId === 'atmosphere') {
       setPlaceFxTemplateId(null);
       setPlacePlatformerModuleId(null);
       store.setSelectedEntityID(null);
       if (tool === 'terrain' || tool === 'add') setTool('move');
-      setLeftPanelOpen(true);
+      setRailPanelMode('inspector');
+      setRightSheetOpen(true);
       return;
     }
     publishGuidanceHint(null);
@@ -1014,84 +1054,32 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const wmRegions = wm?.regions ?? [];
   const activeRegion = wmRegions.find((r) => r.levelId === currentLevel.id) ?? null;
 
-  return (
-    <div className="h-full min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden maker-scroll">
-      {/* Left sidebar: Contextual AI Creator OR Focused Creation & Land Elements Panel */}
-      {aiPanelState.isOpen ? (
-        <aside className={`w-full lg:w-[296px] xl:w-[320px] shrink-0 lg:h-full lg:min-h-0 lg:my-2.5 lg:ml-2.5 lg:h-[calc(100%-1.25rem)] rounded-2xl overflow-hidden flex flex-col ${EMBOSSED_PANEL_CLASS}`}>
-          <ContextualAiPanel
-            store={store}
-            initialContext={aiPanelState.preferredContext}
-            embedded
-            onClose={() => setContextualAiPanelOpen(false)}
-          />
-        </aside>
-      ) : (
-        leftPanelVisible && (
-          <WorldLeftCreationPanel
-            store={store}
-            envType={envType}
-            isWorldMapScope={isWorldMapScope}
-            worldMapSelectMode={worldMapSelectMode}
-            onWorldMapSelectModeChange={setWorldMapSelectMode}
-            activeTool={activeTool}
-            setTool={setTool}
-            brushRadius={brushRadius}
-            setBrushRadius={setBrushRadius}
-            activeTab={leftActiveTab}
-            setActiveTab={setLeftActiveTab}
-            propsSubTab={leftPropsSubTab}
-            setPropsSubTab={setLeftPropsSubTab}
-            onSelectDomain={(domainId) => selectWorldDomain(domainId)}
-            atmosphereSection={atmosphereSection}
-            onSelectAtmosphereSection={setAtmosphereSection}
-            onOpenLandSettings={() => {
-              setLeftActiveTab('props');
-              setLeftPropsSubTab('scene');
-              setShowLevelSettings(true);
-            }}
-            onCollapsePanel={() => setLeftPanelOpen(false)}
-            activePlacementAssetId={activePlacementAssetId}
-            onFocusPlacedEntity={focusEntity}
-            onSelectPlacementAsset={(assetId) => {
-              if (isWorldMapScope) {
-                const targetRegion = wmRegions[0] ?? store.addWorldLandRegion('Land 1');
-                if (targetRegion) {
-                  store.enterWorldEditorScope(targetRegion.levelId);
-                }
-              }
-              setActivePlacementAssetId(assetId);
-              setPlaceFxTemplateId(null);
-              setPlacePlatformerModuleId(null);
-              setAddPaletteMode('entities');
-              setDropCustomAssetId(assetId);
-              setTool('add');
-              store.setActiveWorldDomain('select');
-            }}
-            placePlatformerModuleId={placePlatformerModuleId}
-            onSelectPlacePlatformerModule={(spec) => {
-              if (spec) {
-                setPlaceFxTemplateId(null);
-                setActivePlacementAssetId(null);
-                setDropPreset(null);
-                setAddPaletteMode('entities');
-                setPlacePlatformerModuleId(spec.id);
-                setTool('add');
-              } else {
-                setPlacePlatformerModuleId(null);
-                setTool('move');
-              }
-            }}
-            onQuickPlacePlatformerModule={(spec) => {
-              const bx =
-                envType === 'sideScroller'
-                  ? 0.35 + Math.random() * 0.3
-                  : 0.44 + Math.random() * 0.12;
-              const bz = envType === 'sideScroller' ? 0.5 : 0.44 + Math.random() * 0.12;
-              placePlatformerModuleAtPoint(spec.id, { x: bx, y: bz });
-            }}
-            renderSceneContents={() => (
-              <>
+  const isTerrainDomain =
+    store.activeWorldDomain === 'mountains' ||
+    store.activeWorldDomain === 'water' ||
+    store.activeWorldDomain === 'caves' ||
+    store.activeWorldDomain === 'grass' ||
+    store.activeWorldDomain === 'dirtRoads';
+
+  const activeRailId: 'select' | 'land' | 'nature' | 'build' | 'castFx' | 'atmosphere' | 'scene' =
+    railPanelMode === 'scene'
+      ? 'scene'
+      : railPanelMode === 'assets' || store.activeWorldDomain === 'particleFx'
+      ? 'castFx'
+      : store.activeWorldDomain === 'atmosphere'
+      ? 'atmosphere'
+      : isTerrainDomain
+      ? 'land'
+      : store.activeWorldDomain === 'flora'
+      ? 'nature'
+      : store.activeWorldDomain === 'buildings' || store.activeWorldDomain === 'platformerKit'
+      ? 'build'
+      : 'select';
+
+  const effectiveLand2DTool: Painter2DTool = land2DToolOverride ?? syncedLandTool;
+
+  const renderSceneContentsPanel = () => (
+    <>
                 {/* Search Contents */}
                 <div className="relative">
                   <Search
@@ -2797,305 +2785,1077 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               </div>
             )}
           </div>
-              </>
-            )}
-          />
-        )
-      )}
+    </>
+  );
 
-      {/* Center: Docked Viewport Header + Optional Guided Hint + Canvas + Lightweight Bottom Bar */}
-      <main
-        className={`shrink-0 lg:shrink lg:flex-1 lg:h-full lg:min-h-0 lg:min-w-0 flex flex-col lg:overflow-hidden ${
-          showLeftPanel ? 'p-2.5 sm:p-3 gap-2.5' : 'p-2.5 gap-2.5'
-        }`}
+  // Effective step respects non-openWorld modes cleanly (e.g. dungeon/driving/storybook jump straight to populate)
+  const effectiveBuildStep: WorldBuildStep =
+    envType !== 'openWorld'
+      ? isOrganicSideScroller && worldBuildStep === 'shapeLand'
+        ? 'shapeLand'
+        : 'populateLand'
+      : isWorldMapScope
+      ? worldBuildStep === 'paintLands'
+        ? 'paintLands'
+        : 'paintWorld'
+      : worldBuildStep === 'populateLand'
+      ? 'populateLand'
+      : 'shapeLand';
+
+  // Live landmass & painted-region stats from WorldMap so the tutorial reacts dynamically
+  const { landCellCount, paintedRegionCount } = useMemo(() => {
+    if (!wm) return { landCellCount: 0, paintedRegionCount: 0 };
+    let landCells = 0;
+    const paintedCodes = new Set<number>();
+    const mask = wm.landMask;
+    const grid = wm.regionGrid;
+    for (let i = 0; i < mask.length; i++) {
+      if (mask[i] === 1) {
+        landCells++;
+        const code = grid[i];
+        if (code > 0) paintedCodes.add(code);
+      }
+    }
+    return { landCellCount: landCells, paintedRegionCount: paintedCodes.size };
+  }, [wm]);
+
+  const prevWmRevRef = useRef<number>(wm?.revision ?? 0);
+  useEffect(() => {
+    const rev = wm?.revision ?? 0;
+    if (rev === prevWmRevRef.current) return;
+    prevWmRevRef.current = rev;
+    if (effectiveBuildStep === 'paintWorld') {
+      if (store.worldMapBrushMode === 'terrain') setHasPaintedInStep1(true);
+      if (store.worldMapBrushMode === 'eraseTerrain') setHasUsedOceanInStep1(true);
+    }
+  }, [wm?.revision, effectiveBuildStep, store.worldMapBrushMode]);
+
+  const prevTerrainRevRef = useRef<number>(currentLevel.terrain?.revision ?? 0);
+  useEffect(() => {
+    const rev = currentLevel.terrain?.revision ?? 0;
+    if (rev === prevTerrainRevRef.current) return;
+    prevTerrainRevRef.current = rev;
+    if (effectiveBuildStep === 'shapeLand') {
+      setHasShapedLandInStep3(true);
+    }
+  }, [currentLevel.terrain?.revision, effectiveBuildStep]);
+
+  // Keep worldBuildStep in sync when user enters a Land (e.g. double-clicking in 2D Atlas)
+  const prevScopeRef = useRef(store.worldEditorScope);
+  useEffect(() => {
+    const prev = prevScopeRef.current;
+    prevScopeRef.current = store.worldEditorScope;
+    if (envType !== 'openWorld') return;
+    if (prev === 'worldMap' && store.worldEditorScope !== 'worldMap') {
+      setWorldBuildStep('shapeLand');
+      store.setWorldViewMode('3d');
+      selectWorldDomain('mountains');
+      setRailPanelMode('inspector');
+      setRightSheetOpen(true);
+    } else if (prev !== 'worldMap' && store.worldEditorScope === 'worldMap') {
+      setWorldBuildStep((cur) => (cur === 'paintLands' ? 'paintLands' : 'paintWorld'));
+      store.setWorldViewMode('2d');
+      setRightSheetOpen(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store.worldEditorScope, envType]);
+
+  // Arm Paint Land brush automatically on initial entry into Step 1
+  const didInitStep1BrushRef = useRef(false);
+  useEffect(() => {
+    if (didInitStep1BrushRef.current) return;
+    if (envType === 'openWorld' && isWorldMapScope && effectiveBuildStep === 'paintWorld') {
+      didInitStep1BrushRef.current = true;
+      setWorldMapSelectMode(false);
+      store.setWorldMapBrushMode('terrain');
+      setTool('terrain');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [envType, isWorldMapScope, effectiveBuildStep]);
+
+  const selectedColorRegion =
+    wmRegions.find((r) => r.code === store.selectedWorldLandCode) ?? wmRegions[0] ?? null;
+  const is2DView = store.worldViewMode === '2d' && envType === 'openWorld';
+  const isWmTerrainActive =
+    !worldMapSelectMode && (is2DView || activeTool === 'terrain') && store.worldMapBrushMode === 'terrain';
+  const isWmOceanActive =
+    !worldMapSelectMode && (is2DView || activeTool === 'terrain') && store.worldMapBrushMode === 'eraseTerrain';
+  const isWmColorLandActive =
+    !worldMapSelectMode && (is2DView || activeTool === 'terrain') && store.worldMapBrushMode === 'paintLand';
+  const isWmPickActive = worldMapSelectMode || (!is2DView && activeTool !== 'terrain');
+  const isWmClearActive =
+    !worldMapSelectMode && (is2DView || activeTool === 'terrain') && store.worldMapBrushMode === 'clearLand';
+
+  const activateWorldMapBrush = (mode: 'terrain' | 'eraseTerrain' | 'paintLand' | 'clearLand') => {
+    setWorldMapSelectMode(false);
+    store.setWorldMapBrushMode(mode);
+    setTool('terrain');
+  };
+
+  // --- 4-STEP WORKFLOW TRANSITION HANDLERS ---
+  const enterPaintWorldStep = () => {
+    if (envType === 'openWorld' && store.worldEditorScope !== 'worldMap') {
+      store.enterWorldEditorScope('worldMap');
+    }
+    store.setWorldViewMode('2d');
+    setWorldBuildStep('paintWorld');
+    activateWorldMapBrush('terrain');
+    setRightSheetOpen(true);
+  };
+
+  const enterPaintLandsStep = () => {
+    if (envType === 'openWorld' && store.worldEditorScope !== 'worldMap') {
+      store.enterWorldEditorScope('worldMap');
+    }
+    store.setWorldViewMode('2d');
+    setWorldBuildStep('paintLands');
+    const target = selectedColorRegion ?? wmRegions[0] ?? store.addWorldLandRegion('Land 1');
+    if (target) {
+      store.setSelectedWorldLandCode(target.code);
+    }
+    activateWorldMapBrush('paintLand');
+    setRightSheetOpen(true);
+  };
+
+  const enterShapeLandStep = (explicitLevelId?: string) => {
+    if (envType === 'openWorld') {
+      const chosenRegion =
+        (explicitLevelId ? wmRegions.find((r) => r.levelId === explicitLevelId) : null) ??
+        selectedColorRegion ??
+        wmRegions[0] ??
+        store.addWorldLandRegion('Land 1');
+      const targetLevelId = explicitLevelId ?? chosenRegion?.levelId ?? currentLevel.id;
+      if (store.worldEditorScope !== targetLevelId) {
+        store.enterWorldEditorScope(targetLevelId);
+      }
+      store.setWorldViewMode('3d');
+    }
+    setWorldBuildStep('shapeLand');
+    setRailPanelMode('inspector');
+    selectWorldDomain('mountains');
+    setRightSheetOpen(true);
+  };
+
+  const enterPopulateLandStep = () => {
+    setWorldBuildStep('populateLand');
+    setRailPanelMode('assets');
+    if (store.activeWorldDomain === 'atmosphere' || isTerrainDomain || store.activeWorldDomain === 'flora') {
+      selectWorldDomain('select');
+    }
+    setRightSheetOpen(true);
+  };
+
+  const handleStartEmptyOcean = () => {
+    store.startWorldFromScratch('world');
+    store.setWorldViewMode('2d');
+    setWorldBuildStep('paintWorld');
+    setHasPaintedInStep1(false);
+    setHasUsedOceanInStep1(false);
+    setHasCustomizedLandInStep2(false);
+    setGuideCollapsed(false);
+    activateWorldMapBrush('terrain');
+    setRightSheetOpen(true);
+  };
+
+  const handleLoadDemoWorld = () => {
+    store.loadDemoFloatingIslandWorld();
+    store.setWorldViewMode('2d');
+    setWorldBuildStep('paintWorld');
+    setHasPaintedInStep1(true);
+    setHasUsedOceanInStep1(false);
+    setHasCustomizedLandInStep2(false);
+    activateWorldMapBrush('terrain');
+    setRightSheetOpen(true);
+  };
+
+  const ATMOSPHERE_TABS: {
+    id: AtmosphereSectionId;
+    label: string;
+    Icon: React.FC<{ size?: number; className?: string }>;
+  }[] = [
+    { id: 'skyTime', label: 'Sky', Icon: CloudSun },
+    { id: 'fogMist', label: 'Fog', Icon: CloudFog },
+    { id: 'weatherWind', label: 'Weather', Icon: Wind },
+    { id: 'sunRays', label: 'Rays', Icon: Sun },
+    { id: 'styleBiome', label: 'Style', Icon: Palette },
+    { id: 'postFx', label: 'Post', Icon: Film },
+    { id: 'horizonVista', label: 'Vista', Icon: Mountain },
+  ];
+
+  const sheetTitle =
+    effectiveBuildStep === 'paintWorld'
+      ? 'World Brush'
+      : effectiveBuildStep === 'paintLands'
+      ? selectedColorRegion?.name ?? 'Paint Your Lands'
+      : railPanelMode === 'scene'
+      ? 'Scene List'
+      : railPanelMode === 'assets'
+      ? 'Cast & Props'
+      : store.activeWorldDomain === 'atmosphere'
+      ? 'Sky & Mood'
+      : store.activeWorldDomain === 'mountains'
+      ? 'Terrain'
+      : store.activeWorldDomain === 'water'
+      ? 'Lakes & Rivers'
+      : store.activeWorldDomain === 'caves'
+      ? 'Secret Caves'
+      : store.activeWorldDomain === 'grass'
+      ? 'Grass & Meadows'
+      : store.activeWorldDomain === 'dirtRoads'
+      ? 'Paths & Trails'
+      : store.activeWorldDomain === 'flora'
+      ? 'Trees & Plants'
+      : store.activeWorldDomain === 'buildings'
+      ? 'Buildings'
+      : store.activeWorldDomain === 'platformerKit'
+      ? 'Platformer Kit'
+      : store.activeWorldDomain === 'particleFx'
+      ? 'Magic & FX'
+      : store.selectedEntityID === HERO_START_ENTITY_ID
+      ? currentProject.heroName
+      : currentEntity
+      ? currentEntity.name
+      : 'Selected Item';
+
+  // --- CONTEXTUAL KID-FRIENDLY TUTORIAL GUIDE COPY & SPOTLIGHT ---
+  const activeGuide: WorldGuideCopy = useMemo(() => {
+    if (effectiveBuildStep === 'paintWorld') {
+      return {
+        stepIndex: 1,
+        stepName: 'Paint Your World',
+        headline: 'SHAPE YOUR WORLD!',
+        body: 'Use the **Paint Land** brush to paint your entire world. Use **Paint Ocean** to clear away some of your world and divide it into smaller sections.',
+        hint: '**NEXT UP:** Paint your individual **Lands** within your world.',
+        spotlight:
+          landCellCount === 0 || (!hasPaintedInStep1 && !hasUsedOceanInStep1)
+            ? 'paintWorldLand'
+            : 'nextToPaintLands',
+      };
+    }
+
+    if (effectiveBuildStep === 'paintLands') {
+      if (paintedRegionCount === 0) {
+        return {
+          stepIndex: 2,
+          stepName: 'Paint Your Lands',
+          headline: 'PAINT YOUR FIRST LAND!',
+          body: 'Now give your world its own neighborhoods! Drag the **Paint Land** brush over your golden ground to claim your first **Land**.',
+          hint: '**IDEA:** Paint a green forest, a sunny beach town, or a rocky mountain kingdom!',
+          spotlight: 'paintRegionBrush',
+        };
+      }
+      if (paintedRegionCount === 1 && !hasCustomizedLandInStep2) {
+        return {
+          stepIndex: 2,
+          stepName: 'Paint Your Lands',
+          headline: 'NICE JOB ON YOUR FIRST LAND!',
+          body: 'Give your Land a fun **Name** and pick its **Map Color** on the right. Then tap **ADD NEIGHBOR LAND** to paint a brand-new Land right next door!',
+          hint: 'Every **Land** gets its own color so you can tell your kingdoms apart.',
+          spotlight: 'landNameColorCard',
+        };
+      }
+      if (paintedRegionCount === 1) {
+        return {
+          stepIndex: 2,
+          stepName: 'Paint Your Lands',
+          headline: 'GIVE YOUR LAND A NEIGHBOR!',
+          body: 'Awesome name! Tap **NEW LAND** on the left (or **ADD NEIGHBOR LAND** on the right) to paint a second Land in a different color — or jump straight into shaping!',
+          hint: '**IDEAS:** Snowy Peaks, Pirate Cove, Whispering Woods, or Volcano Isle.',
+          spotlight: 'addNeighborLand',
+        };
+      }
+      return {
+        stepIndex: 2,
+        stepName: 'Paint Your Lands',
+        headline: `${paintedRegionCount} LANDS PAINTED!`,
+        body: 'Your map looks like a real adventure atlas! Add more neighbors with **NEW LAND**, or click **NEXT: SHAPE YOUR LANDS** to sculpt mountains and lakes in **3D**!',
+        spotlight: 'nextToShapeLand',
+      };
+    }
+
+    if (effectiveBuildStep === 'shapeLand') {
+      const landName = currentLevel.name;
+      if (store.activeWorldDomain === 'water') {
+        return {
+          stepIndex: 3,
+          stepName: 'Shape Your Lands',
+          headline: `ADD LAKES & RIVERS TO ${landName.toUpperCase()}!`,
+          body: 'Click or drag with **Water** to carve sparkling lakes and winding creeks. Pick water **Colors** and **Depth** on the right!',
+          hint: '**TIP:** Right-click and drag (or use two fingers) to orbit around in **3D**.',
+          spotlight: hasShapedLandInStep3 ? 'nextToPopulate' : 'shapeTrees',
+        };
+      }
+      if (store.activeWorldDomain === 'caves') {
+        return {
+          stepIndex: 3,
+          stepName: 'Shape Your Lands',
+          headline: 'CARVE A SECRET CAVE!',
+          body: 'Drag **Caves** right into a hillside or mountain to tunnel out an underground cavern players can explore.',
+          hint: 'Add glowing **Crystals**, **Stalactites**, or **Torches** from the right panel!',
+          spotlight: hasShapedLandInStep3 ? 'nextToPopulate' : null,
+        };
+      }
+      if (store.activeWorldDomain === 'grass') {
+        return {
+          stepIndex: 3,
+          stepName: 'Shape Your Lands',
+          headline: 'PAINT LUSH MEADOWS!',
+          body: 'Brush **Grass** over hills and valleys to grow soft, swaying fields across your Land.',
+          spotlight: hasShapedLandInStep3 ? 'nextToPopulate' : null,
+        };
+      }
+      if (store.activeWorldDomain === 'dirtRoads') {
+        return {
+          stepIndex: 3,
+          stepName: 'Shape Your Lands',
+          headline: 'DRAW WINDING TRAILS!',
+          body: 'Paint **Trails** and cobblestone paths to guide adventurers from beaches up into the hills.',
+          spotlight: hasShapedLandInStep3 ? 'nextToPopulate' : null,
+        };
+      }
+      if (store.activeWorldDomain === 'flora') {
+        return {
+          stepIndex: 3,
+          stepName: 'Shape Your Lands',
+          headline: 'GROW FORESTS & WILDFLOWERS!',
+          body: 'Brush **Trees**, boulders, bushes, and colorful flowers across your hills! When your land feels magical, click **NEXT: POPULATE YOUR LANDS**.',
+          spotlight: 'nextToPopulate',
+        };
+      }
+      return {
+        stepIndex: 3,
+        stepName: 'Shape Your Lands',
+        headline: hasShapedLandInStep3
+          ? `${landName.toUpperCase()} IS TAKING SHAPE!`
+          : `SCULPT ${landName.toUpperCase()} IN 3D!`,
+        body: hasShapedLandInStep3
+          ? 'Looking awesome! Switch between **SCULPT LAND** and **PAINT TEXTURE** on the right, try **WATER** for rivers & lakes, or **TREES** to grow a forest — then hit **NEXT: POPULATE YOUR LANDS**!'
+          : 'Click and drag on the ground with **TERRAIN** to raise peaks, dig valleys, and smooth hills! Use **SCULPT LAND** and **PAINT TEXTURE** tabs on the right.',
+        hint: 'Use **PAN** and **ROTATE** in the bottom bar to move around your **3D Land** anytime.',
+        spotlight: hasShapedLandInStep3 ? 'nextToPopulate' : 'shapeMountains',
+      };
+    }
+
+    // Step 4: Populate Your Lands
+    const landName = currentLevel.name;
+    if (railPanelMode === 'assets') {
+      return {
+        stepIndex: 4,
+        stepName: 'Populate Your Lands',
+        headline: `FILL ${landName.toUpperCase()} WITH LIFE!`,
+        body: 'Drag or click characters, props, and your **Hero** from **Cast & Props** on the right to drop them right onto your Land!',
+        hint: 'Try **BUILDINGS** on the left to construct cottages, castles, and bridges.',
+        spotlight: 'nextToPlay',
+      };
+    }
+    if (store.activeWorldDomain === 'buildings' || store.activeWorldDomain === 'platformerKit') {
+      return {
+        stepIndex: 4,
+        stepName: 'Populate Your Lands',
+        headline: 'BUILD HOUSES & STRUCTURES!',
+        body: 'Pick a **Wall**, **Roof**, **Door**, or **Bridge** block from the tray below, then click anywhere on the ground to snap it into place.',
+        spotlight: 'nextToPlay',
+      };
+    }
+    if (store.activeWorldDomain === 'particleFx') {
+      return {
+        stepIndex: 4,
+        stepName: 'Populate Your Lands',
+        headline: 'ADD MAGICAL EFFECTS!',
+        body: 'Place **Campfires**, **Fireflies**, **Waterfalls**, or glowing magic sparkles to bring extra wonder to your scene.',
+        spotlight: 'nextToPlay',
+      };
+    }
+    if (store.activeWorldDomain === 'atmosphere') {
+      return {
+        stepIndex: 4,
+        stepName: 'Populate Your Lands',
+        headline: 'SET THE SKY & MOOD!',
+        body: 'Pick **Sunny Mornings**, **Golden Sunsets**, **Starry Nights**, gentle **Rain**, or **Snow** to match your adventure’s vibe.',
+        spotlight: 'nextToPlay',
+      };
+    }
+    return {
+      stepIndex: 4,
+      stepName: 'Populate Your Lands',
+      headline: `POPULATE ${landName.toUpperCase()}!`,
+      body: 'Click any item with **Select** to **Move**, **Turn**, or **Resize** it — or open **CAST & PROPS** on the left to add friends and treasures!',
+      hint: 'Ready to explore? Hit **PLAY YOUR WORLD** in the bottom right!',
+      spotlight: 'populateCast',
+    };
+  }, [
+    effectiveBuildStep,
+    landCellCount,
+    hasPaintedInStep1,
+    hasUsedOceanInStep1,
+    paintedRegionCount,
+    hasCustomizedLandInStep2,
+    hasShapedLandInStep3,
+    currentLevel.name,
+    store.activeWorldDomain,
+    railPanelMode,
+  ]);
+
+  const leftToolCount =
+    effectiveBuildStep === 'paintWorld'
+      ? 2
+      : effectiveBuildStep === 'paintLands'
+      ? 4
+      : 6;
+
+  // Spatial awareness: position and flow left-rail tools strictly clear of the tutorial card at any viewport size
+  const leftToolLayout = useMemo(() => {
+    const containerH = Math.max(360, guideBounds.containerHeight || 800);
+    const bottomReserve = isWorldMapScope ? 92 : 16;
+    const topMargin = 14;
+    const gapFromGuide = 14;
+    const singleColRight = 108;
+    const normalRowH = 92;
+    const compactRowH = 74;
+
+    const overlapsHorizontally = guideBounds.left < singleColRight + 12;
+
+    if (!overlapsHorizontally) {
+      // Tutorial box is to the right of the rail or dragged away -> tools sit cleanly on far left rail!
+      const availH = Math.max(80, containerH - bottomReserve - topMargin);
+      const isCompact = leftToolCount * normalRowH > availH;
+      return {
+        top: topMargin,
+        left: 12,
+        columns: 1 as const,
+        compact: isCompact,
+      };
+    }
+
+    // Tutorial box overlaps horizontally with left rail:
+    const belowTop = Math.max(topMargin, guideBounds.bottom + gapFromGuide);
+    const belowAvail = Math.max(0, containerH - bottomReserve - belowTop);
+
+    // 1. Try 1 column below the tutorial card
+    if (leftToolCount * normalRowH <= belowAvail) {
+      const extra = belowAvail - leftToolCount * normalRowH;
+      return {
+        top: belowTop + Math.min(20, Math.floor(extra * 0.2)),
+        left: 12,
+        columns: 1 as const,
+        compact: false,
+      };
+    }
+
+    if (leftToolCount * compactRowH <= belowAvail) {
+      const extra = belowAvail - leftToolCount * compactRowH;
+      return {
+        top: belowTop + Math.min(14, Math.floor(extra * 0.15)),
+        left: 12,
+        columns: 1 as const,
+        compact: true,
+      };
+    }
+
+    // 2. Try 2 columns below the tutorial card
+    const rows = Math.ceil(leftToolCount / 2);
+    if (rows * normalRowH <= belowAvail) {
+      const extra = belowAvail - rows * normalRowH;
+      return {
+        top: belowTop + Math.min(14, Math.floor(extra * 0.15)),
+        left: 12,
+        columns: 2 as const,
+        compact: false,
+      };
+    }
+
+    if (rows * compactRowH <= belowAvail) {
+      return {
+        top: belowTop,
+        left: 12,
+        columns: 2 as const,
+        compact: true,
+      };
+    }
+
+    // 3. Screen height is too short to fit tools below the tutorial card!
+    // Spatially flow tools to the RIGHT of the tutorial box so they NEVER go under or off-screen!
+    const sideLeft = Math.max(12, guideBounds.right + gapFromGuide);
+    return {
+      top: topMargin,
+      left: sideLeft,
+      columns: 1 as const,
+      compact: false,
+    };
+  }, [guideBounds, isWorldMapScope, leftToolCount]);
+
+  const worldViewportInsets = useMemo(
+    () => ({
+      left: leftToolLayout.left > 100 ? leftToolLayout.left + 96 : leftToolLayout.columns === 2 ? 204 : 112,
+      right: isRightSheetVisible ? 388 : 16,
+      top: 74,
+      bottom: 72,
+    }),
+    [isRightSheetVisible, leftToolLayout]
+  );
+
+  const handleSelectShapeDomain = (
+    domainId: 'mountains' | 'water' | 'caves' | 'grass' | 'dirtRoads' | 'flora'
+  ) => {
+    if (aiPanelState.isOpen) setContextualAiPanelOpen(false);
+    setRailPanelMode('inspector');
+    selectWorldDomain(domainId);
+    setRightSheetOpen(true);
+  };
+
+  const handleSelectPopulateTool = (
+    id: 'select' | 'castProps' | 'build' | 'fx' | 'sky' | 'scene'
+  ) => {
+    if (aiPanelState.isOpen) setContextualAiPanelOpen(false);
+    setRightSheetOpen(true);
+    if (id === 'scene') {
+      setRailPanelMode('scene');
+      return;
+    }
+    if (id === 'castProps') {
+      setRailPanelMode('assets');
+      if (store.activeWorldDomain !== 'select') selectWorldDomain('select');
+      return;
+    }
+    setRailPanelMode('inspector');
+    if (id === 'select') {
+      selectWorldDomain('select');
+    } else if (id === 'build') {
+      selectWorldDomain(envType === 'sideScroller' ? 'platformerKit' : 'buildings');
+    } else if (id === 'fx') {
+      selectWorldDomain('particleFx');
+    } else if (id === 'sky') {
+      selectWorldDomain('atmosphere');
+    }
+  };
+
+  const showSpotlight = !guideCollapsed;
+
+  return (
+    <div className="relative w-full h-full min-h-0 overflow-hidden select-none bg-[#081B2C]">
+      {/* FULL-BLEED EDGE-TO-EDGE 3D WORLD / 2D CARTOGRAPHER ATLAS CANVAS */}
+      <div className="absolute inset-0">
+        {!store.isPlaying &&
+          (is2DView ? (
+            <Overview2DPainter
+              store={store}
+              minimalChrome
+              viewportInsets={worldViewportInsets}
+              cameraNavMode={cameraNavMode}
+              activePlacementAssetId={activePlacementAssetId}
+              isPlacingHero={activeTool === 'add' && dropPreset === 'heroStart'}
+              syncedLandTool={effectiveLand2DTool}
+              syncedBrushRadius={land2DBrushRadius}
+              onBrushRadiusChange={setLand2DBrushRadius}
+              onLandToolChange={(nextTool) => {
+                setLand2DToolOverride(nextTool);
+                if (nextTool === 'plants') {
+                  store.setActiveWorldDomain('flora');
+                  setTool('terrain');
+                  setBrush('scatterPlant');
+                } else if (nextTool === 'wildflowers') {
+                  store.setActiveWorldDomain('flora');
+                  setTool('terrain');
+                  setBrush('scatterFlower');
+                } else if (nextTool === 'rocks') {
+                  store.setActiveWorldDomain('flora');
+                  setTool('terrain');
+                  setBrush('scatterRock');
+                } else if (
+                  nextTool === 'coniferWoods' ||
+                  nextTool === 'deciduousWoods' ||
+                  nextTool === 'bushes'
+                ) {
+                  store.setActiveWorldDomain('flora');
+                  setTool('terrain');
+                  setBrush('scatterTree');
+                }
+              }}
+              syncedWorldMapSelectMode={worldMapSelectMode}
+              onWorldMapSelectModeChange={setWorldMapSelectMode}
+              hideWorldMapToolbar
+              onPlacedHeroFrom2D={() => {
+                setDropPreset(null);
+                setTool('move');
+              }}
+              onPlaceCustomAssetAtWorldPoint={(assetId, wx, wz) => {
+                const bp = store.placeWorldPointBoardHelper(wx, wz);
+                placeCustomAssetAtPoint(assetId, bp);
+              }}
+              onSelectEntityFrom2D={(id) => {
+                store.setSelectedEntityID(id);
+                store.setActiveWorldDomain('select');
+                setRailPanelMode('inspector');
+                setRightSheetOpen(true);
+              }}
+            />
+          ) : !store.isPlaying ? (
+            <WorldViewport3D
+              project={currentProject}
+              level={currentLevel}
+              viewportInsets={worldViewportInsets}
+              hidePerfHud
+              cameraNavMode={cameraNavMode}
+              customAssets={store.customAssets}
+              selectedEntityID={store.selectedEntityID}
+              playerPin={store.playFromPoint}
+              tool={activeTool}
+              brush={brush}
+              brushRadius={brushRadius}
+              brushFalloff={store.terrainBrushFalloff}
+              gridSnap={store.worldGridSnap}
+              isPlacingBuildingBlock={
+                activeTool === 'add' && addPaletteMode === 'blocks' && !activePlaceFxTemplate
+              }
+              placementGhostSize={placementGhostSize}
+              placementGhostRotation={placementGhostRotation}
+              resolutionScale={store.viewportResolutionScale}
+              shadowQuality={store.viewportShadowQuality}
+              terrainQuality={store.terrainQuality}
+              cameraAngleLocked={store.cameraAngleLocked}
+              cameraFocusRequest={store.cameraFocusRequest}
+              cameraPresetRequest={cameraPresetRequest}
+              activeWorldDomain={store.activeWorldDomain}
+              selectedWaterBodyId={store.selectedWaterBodyId}
+              selectedCaveId={store.selectedCaveId}
+              worldMap={wm}
+              worldEditorScope={isWorldMapScope ? 'worldMap' : currentLevel.id}
+              activeWorldRegionCode={store.activeWorldRegionCode}
+              worldMapBrushMode={store.worldMapBrushMode}
+              selectedWorldLandCode={store.selectedWorldLandCode}
+              renderPaused={
+                store.isPlaying ||
+                store.treeMakerOpen ||
+                store.showingTextureStudio ||
+                store.objectMakerOpen ||
+                store.plantMakerOpen ||
+                store.characterMakerOpen ||
+                store.monsterMakerOpen ||
+                store.vertexPaintTarget !== null ||
+                store.attributeModifierTarget !== null ||
+                showingMap ||
+                store.showingSkybox ||
+                store.showingPostFx
+              }
+              buildingCurveGuide={
+                activeTool === 'add' && addPaletteMode === 'blocks' && curveGuideEnabled
+                  ? {
+                      enabled: true,
+                      curve: buildingCurve,
+                      blockCount: curveBlockCount,
+                      blockSize: placementGhostSize,
+                      elevationY: 0,
+                      pickMode: curvePickMode,
+                    }
+                  : null
+              }
+              onPickBuildingCurvePoint={handlePickBuildingCurvePoint}
+              onDropCustomAsset={placeCustomAssetAtPoint}
+              onDropHero={(pos) => {
+                store.updateLevel('place hero start', (lvl) => ({
+                  ...lvl,
+                  hasStart: true,
+                  startPoint: pos,
+                }));
+                store.moveEntity(HERO_START_ENTITY_ID, pos, true);
+                store.setSelectedEntityID(HERO_START_ENTITY_ID);
+                setDropPreset(null);
+                setTool('move');
+                store.setActiveWorldDomain('select');
+                setRailPanelMode('inspector');
+                setRightSheetOpen(true);
+              }}
+              onSelectEntity={(id) => {
+                store.setSelectedEntityID(id);
+                if (id) {
+                  store.setActiveWorldDomain('select');
+                  setRailPanelMode('inspector');
+                  setRightSheetOpen(true);
+                }
+              }}
+              onSelectWaterBody={(id) => {
+                store.setSelectedWaterBodyId(id);
+                if (id) {
+                  store.setSelectedEntityID(null);
+                  store.setActiveWorldDomain('water');
+                  setRailPanelMode('inspector');
+                  setRightSheetOpen(true);
+                }
+              }}
+              onSelectCave={(id) => {
+                store.setSelectedCaveId(id);
+                if (id) {
+                  store.setSelectedEntityID(null);
+                  store.setActiveWorldDomain('caves');
+                  setRailPanelMode('inspector');
+                  setRightSheetOpen(true);
+                }
+              }}
+              onSelectWorldLandFrom3D={(code) => {
+                store.setSelectedWorldLandCode(code);
+                if (code) setRightSheetOpen(true);
+              }}
+              onMoveEntity={(id, pos, elev) => store.moveEntity(id, pos, false, elev)}
+              onRotateEntity={(id, deg) => {
+                const rounded = Math.round(deg);
+                if (id === HERO_START_ENTITY_ID) {
+                  store.rotateHeroStart(rounded, false);
+                  return;
+                }
+                store.updateEntity(
+                  id,
+                  'rotate item',
+                  (e) => ({ ...e, rotation: rounded }),
+                  false
+                );
+                if (keepToolAdjustments && id === store.selectedEntityID) {
+                  const ent = currentLevel.entities.find((item) => item.id === id);
+                  if (ent && (ent.buildingBlock || ent.kind === 'door')) {
+                    setActiveBlockAdjustments((prev) => ({ ...prev, rotation: rounded }));
+                  }
+                }
+              }}
+              onRotateActiveTool={(deltaDeg) => {
+                if (!keepToolAdjustments) setKeepToolAdjustments(true);
+                setActiveBlockAdjustments((prev) => ({
+                  ...prev,
+                  rotation: (Math.round((prev.rotation + deltaDeg) / 45) * 45 + 360) % 360,
+                }));
+              }}
+              onScaleEntity={(id, sc) => {
+                store.updateEntity(id, 'resize item', (e) => ({ ...e, scale: sc }), false);
+                if (keepToolAdjustments && id === store.selectedEntityID) {
+                  const ent = currentLevel.entities.find((item) => item.id === id);
+                  if (ent && (ent.buildingBlock || ent.kind === 'door')) {
+                    setActiveBlockAdjustments((prev) => ({ ...prev, scale: sc }));
+                  }
+                }
+              }}
+              onWorldMapBrushStroke={(x, z, meta) =>
+                store.applyWorldMapBrushStroke(
+                  store.worldMapBrushMode,
+                  x,
+                  z,
+                  brushRadius,
+                  meta?.isStart ?? false,
+                  meta?.isStart ?? false
+                )
+              }
+              brushStrength={store.terrainBrushStrength}
+              onBrushStroke={(x, z, meta) => {
+                const floraCfg = resolveFloraScatterSettings(
+                  currentLevel.terrain?.floraScatterSettings
+                );
+                const activeFlowerKeys = getActiveFlowerVariantKeys(floraCfg);
+                const activePlantKeys = getActivePlantVariantKeys(floraCfg);
+                store.applyBrush(
+                  brush,
+                  x,
+                  z,
+                  brushRadius,
+                  meta?.isStart ?? false,
+                  brush === 'scatterCustom' ? activeScatterAssetId : undefined,
+                  {
+                    strength: store.terrainBrushStrength,
+                    falloff: store.terrainBrushFalloff,
+                    flattenHeight:
+                      store.terrainFlattenHeight !== null
+                        ? store.terrainFlattenHeight
+                        : meta?.sampledHeight,
+                    ...(brush === 'scatterRock' ? { rockConfig: floraCfg.rocks } : {}),
+                    ...(brush === 'scatterFlower'
+                      ? {
+                          botanicalVariantKey: activeFlowerKeys[0],
+                          botanicalVariantKeys: activeFlowerKeys,
+                        }
+                      : {}),
+                    ...(brush === 'scatterPlant'
+                      ? {
+                          botanicalVariantKey: activePlantKeys[0],
+                          botanicalVariantKeys: activePlantKeys,
+                        }
+                      : {}),
+                  }
+                );
+              }}
+              onCommitCaveStroke={(stroke) => store.commitCaveStroke(stroke)}
+              fxBurstSignal={fxBurstSignal}
+              fxPaused={store.isPlaying}
+              draggingFxTemplate={
+                draggingFxTemplate
+                  ? {
+                      id: draggingFxTemplate.id,
+                      name: draggingFxTemplate.name,
+                      accentHex: draggingFxTemplate.accentHex,
+                    }
+                  : null
+              }
+              onDropFxTemplate={handleDropFxTemplate}
+              onDropPlatformerModule={placePlatformerModuleAtPoint}
+              onAddAtPoint={(pos, elev) => {
+                if (activePlaceFxTemplate) {
+                  store.addFxTemplateAtPoint(activePlaceFxTemplate, pos);
+                  setPlaceFxTemplateId(null);
+                  setTool('move');
+                } else if (placePlatformerModuleId) {
+                  placePlatformerModuleAtPoint(placePlatformerModuleId, pos, elev);
+                } else if (activePlacementAssetId) {
+                  placeCustomAssetAtPoint(activePlacementAssetId, pos, elev);
+                } else if (addPaletteMode === 'blocks') {
+                  if (keepToolAdjustments) {
+                    const isDoor =
+                      activeBuildShape === 'door' || activeBuildShape === 'rusticDoor';
+                    const bbPatch: Partial<BuildingBlockConfig> = !isDoor
+                      ? {
+                          ...(activeBlockAdjustments.scaleX !== 1
+                            ? { scaleX: activeBlockAdjustments.scaleX }
+                            : {}),
+                          ...(activeBlockAdjustments.scaleY !== 1
+                            ? { scaleY: activeBlockAdjustments.scaleY }
+                            : {}),
+                          ...(activeBlockAdjustments.scaleZ !== 1
+                            ? { scaleZ: activeBlockAdjustments.scaleZ }
+                            : {}),
+                          ...(activeBlockAdjustments.edgeWear > 0 ||
+                          activeBuildMaterial === 'sandstone'
+                            ? { edgeWear: activeBlockAdjustments.edgeWear }
+                            : {}),
+                          ...(activeBuildShape === 'archway' && activeBlockAdjustments.archStyle
+                            ? { archStyle: activeBlockAdjustments.archStyle }
+                            : {}),
+                          ...(activeBuildShape === 'windowWall' &&
+                          activeBlockAdjustments.windowStyle
+                            ? { windowStyle: activeBlockAdjustments.windowStyle }
+                            : {}),
+                          ...(activeBuildShape === 'roofAFrame' ||
+                          activeBuildShape === 'roofSlope'
+                            ? {
+                                ...(activeBlockAdjustments.roofStyle
+                                  ? { roofStyle: activeBlockAdjustments.roofStyle }
+                                  : {}),
+                                ...(activeBlockAdjustments.roofMedievalTruss !== undefined
+                                  ? {
+                                      roofMedievalTruss: activeBlockAdjustments.roofMedievalTruss,
+                                    }
+                                  : {}),
+                              }
+                            : {}),
+                          ...(activeBuildShape === 'roofGable' &&
+                          activeBlockAdjustments.roofMedievalTruss !== undefined
+                            ? { roofMedievalTruss: activeBlockAdjustments.roofMedievalTruss }
+                            : {}),
+                          ...(activeBuildShape === 'fence' && activeBlockAdjustments.fenceStyle
+                            ? { fenceStyle: activeBlockAdjustments.fenceStyle }
+                            : {}),
+                          ...((activeBuildShape === 'beamLarge' ||
+                            activeBuildShape === 'beamSmall' ||
+                            activeBuildShape === 'plankTrim') &&
+                          activeBlockAdjustments.beamOrientation
+                            ? { beamOrientation: activeBlockAdjustments.beamOrientation }
+                            : {}),
+                        }
+                      : {};
+                    store.addBuildingBlockEntity(activeBuildShape, activeBuildMaterial, pos, {
+                      elevationY: elev,
+                      rotation: activeBlockAdjustments.rotation,
+                      scale: activeBlockAdjustments.scale,
+                      ...(isDoor && activeBlockAdjustments.doorConfig
+                        ? {
+                            doorConfig: {
+                              ...activeBlockAdjustments.doorConfig,
+                              frameMaterial: activeBuildMaterial,
+                            },
+                          }
+                        : { buildingBlockPatch: bbPatch }),
+                      ...(activeBlockAdjustments.materialVariant
+                        ? { materialVariant: { ...activeBlockAdjustments.materialVariant } }
+                        : {}),
+                    });
+                  } else {
+                    store.addBuildingBlockEntity(activeBuildShape, activeBuildMaterial, pos, {
+                      elevationY: elev,
+                    });
+                  }
+                } else if (dropCustomAssetId) {
+                  placeCustomAssetAtPoint(dropCustomAssetId, pos, elev);
+                } else if (dropPreset === 'heroStart') {
+                  store.moveEntity(HERO_START_ENTITY_ID, pos, true);
+                  store.setSelectedEntityID(HERO_START_ENTITY_ID);
+                  store.setActiveWorldDomain('select');
+                  setDropPreset(null);
+                  setTool('move');
+                } else if (dropPreset === 'savePlinth') {
+                  const created = store.addEntity(
+                    'checkpoint',
+                    'Save Plinth',
+                    pos,
+                    currentProject.savePlinthAssetId
+                  );
+                  if (created) {
+                    store.updateEntity(
+                      created.id,
+                      'configure save plinth',
+                      (ent) => ({ ...ent, propPreset: 'savePlinth' }),
+                      false
+                    );
+                  }
+                  setDropPreset(null);
+                  setTool('move');
+                } else {
+                  const meta = EntityKindMeta[dropKind];
+                  store.addEntity(dropKind, meta.defaultName, pos);
+                  setTool('move');
+                }
+              }}
+            />
+          ) : null)}
+      </div>
+
+      {/* HEFTY CENTERED TOP MAP BAR (ALIGNED BETWEEN LEFT RAIL & RIGHT CONTEXTUAL PANEL) */}
+      <div
+        className="pointer-events-none absolute top-3 z-30 flex justify-center px-2"
+        style={{ left: worldViewportInsets.left, right: worldViewportInsets.right }}
       >
-        {/* Docked Top Viewport Control Bar (never overlaps the map or 3D scene) */}
         <div
-          className={`shrink-0 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-2xl ${EMBOSSED_PANEL_CLASS}`}
+          className={`pointer-events-auto inline-flex items-center gap-2 px-3 py-2 rounded-2xl max-w-full ${SKEUO_CHROME_BAR}`}
         >
-          <div className="flex-1 min-w-0 flex items-center justify-between gap-2 overflow-x-auto maker-scroll">
-            {/* Left cluster: Panel toggle + 3D/2D view switcher + Camera presets */}
-            <div className="flex items-center gap-2 shrink-0">
-              {!showLeftPanel && (
-                <button
-                  type="button"
-                  onClick={() => setLeftPanelOpen(true)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
-                >
-                  <PanelLeftOpen size={14} />
-                  <span>{isWorldMapScope ? 'World Tools' : 'Build Tools'}</span>
-                </button>
-              )}
-
-              {envType === 'openWorld' && (
-                <div className="inline-flex items-center gap-1.5 p-1 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      store.setWorldViewMode('3d');
-                      publishGuidanceHint({
-                        badge: 'Viewport',
-                        title: '3D View Active',
-                        detail: 'Right-drag or Alt-drag to orbit, scroll to zoom, and sculpt or drop items directly in 3D.',
-                      });
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${
-                      store.worldViewMode === '3d' ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
-                    }`}
-                  >
-                    <DrawnCube3DIcon size={16} />
-                    <span>3D View</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      store.setWorldViewMode('2d');
-                      if (store.activeWorldDomain === 'buildings') {
-                        store.setActiveWorldDomain('select');
-                      }
-                      if (tool === 'add' && addPaletteMode === 'blocks') {
-                        setTool('move');
-                      }
-                      publishGuidanceHint({
-                        badge: 'Viewport',
-                        title: '2D Top-Down Map View',
-                        detail: isWorldMapScope
-                          ? 'Paint continents and colored territories directly from above. Double-click any Land to open it.'
-                          : 'Paint terrain, water, caves, and roads from above. Shift+Drag pans and Scroll zooms.',
-                      });
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${
-                      store.worldViewMode === '2d' ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
-                    }`}
-                  >
-                    <DrawnMap2DIcon size={16} />
-                    <span>2D Map</span>
-                  </button>
+          {/* STEP 1: PAINT YOUR WORLD */}
+          {effectiveBuildStep === 'paintWorld' && (
+            <div className="inline-flex items-center gap-2.5 px-1.5 py-0.5">
+              <span className="w-8 h-8 rounded-xl bg-[#F3C454] border-2 border-[#254230] text-[#171C18] flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]">
+                <DrawnWorldIcon size={19} />
+              </span>
+              <div className="leading-tight">
+                <div className="text-[10px] font-black uppercase tracking-wider text-[#F3C454]">
+                  Step 1 of 4
                 </div>
-              )}
-
-              {store.worldViewMode === '3d' && (
-                <>
-                  <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-slate-700 dark:text-white shrink-0">
-                    <Compass size={13} className="mx-1.5 text-slate-500 dark:text-[#9CB0A3]" />
-                    {(
-                      [
-                        { id: 'iso', label: 'Iso' },
-                        { id: 'top', label: 'Top' },
-                        { id: 'north', label: 'N' },
-                        { id: 'east', label: 'E' },
-                      ] as const
-                    ).map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => {
-                          setCameraPresetRequest({ preset: p.id, nonce: Date.now() + Math.random() });
-                          publishGuidanceHint({
-                            badge: 'Camera',
-                            title: `${p.label} Camera View`,
-                            detail: 'Snapped camera framing. Right-drag to orbit freely or press Lock Angle (L) to keep it fixed.',
-                          });
-                        }}
-                        className="px-2 py-1 rounded-lg text-[11px] font-extrabold hover:bg-[#E6F0E4] dark:hover:bg-[#1B2F23] transition-colors"
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextLocked = !store.cameraAngleLocked;
-                      store.setCameraAngleLocked(nextLocked);
-                      publishGuidanceHint({
-                        badge: 'Camera',
-                        title: nextLocked ? 'Camera Angle Locked' : 'Camera Angle Unlocked',
-                        detail: nextLocked
-                          ? 'Orbit rotation is locked so brushing and dropping props never shifts your view (press L to unlock).'
-                          : 'Free camera orbit restored. Right-drag or middle-drag to rotate around your land.',
-                      });
-                    }}
-                    title="Lock camera orbit/pan while placing details (Shortcut: L)"
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] whitespace-nowrap shrink-0 ${EMBOSSED_TAB_BASE} ${
-                      store.cameraAngleLocked ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
-                    }`}
-                  >
-                    {store.cameraAngleLocked ? <Lock size={12} /> : <Unlock size={12} />}
-                    <span>{store.cameraAngleLocked ? 'Locked (L)' : 'Lock (L)'}</span>
-                  </button>
-                </>
-              )}
+                <div className="text-sm font-display font-black text-white whitespace-nowrap">
+                  Paint Your World
+                </div>
+              </div>
             </div>
+          )}
 
-            {/* Right cluster: Hints, New, Map, Land selector */}
-            <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setHintsEnabled(!hintsEnabled)}
-              title={hintsEnabled ? 'Hide guided workflow hints' : 'Show guided workflow hints'}
-              aria-pressed={hintsEnabled}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${
-                hintsEnabled ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
-              }`}
-            >
-              <DrawnLightbulbIcon size={16} />
-              <span>Hints</span>
-            </button>
-
-            {envType === 'openWorld' && (
-              <div className="relative">
+          {/* STEP 2: PAINT YOUR LANDS */}
+          {effectiveBuildStep === 'paintLands' && (
+            <>
+              <SkeuoHoverTip
+                title="Back to World Shape"
+                description="Return to Step 1 to grow your continents bigger or carve more ocean around your islands."
+                placement="bottom"
+              >
                 <button
                   type="button"
-                  onClick={() => {
-                    setScratchMenuOpen((v) => !v);
-                    setLandMenuOpen(false);
-                  }}
-                  title="Start from a blank ocean world or reset the active land"
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARKER}`}
+                  onClick={enterPaintWorldStep}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
                 >
-                  <RotateCcw size={13} className="text-[#D97706] dark:text-[#F3C454]" />
-                  <span>New</span>
+                  <ArrowLeft size={14} />
+                  <span>World Shape</span>
                 </button>
-                {scratchMenuOpen && (
+              </SkeuoHoverTip>
+
+              <div className="w-[2px] h-7 bg-[#3F6E51]/60 shrink-0" />
+
+              <div className="inline-flex items-center gap-2 px-1">
+                <DrawnFlagLandIcon
+                  size={22}
+                  accent={selectedColorRegion?.colorHex ?? WORLD_TERRAIN_YELLOW}
+                />
+                <div className="leading-tight">
+                  <div className="text-[10px] font-black uppercase tracking-wider text-[#F3C454]">
+                    Step 2 of 4
+                  </div>
+                  <div className="text-sm font-display font-black text-white whitespace-nowrap">
+                    Paint Your Lands
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* STEP 3 & STEP 4: SHAPE YOUR LANDS / POPULATE YOUR LANDS */}
+          {(effectiveBuildStep === 'shapeLand' || effectiveBuildStep === 'populateLand') && (
+            <>
+              {/* Edit World Back Button (Open World only) */}
+              {envType === 'openWorld' && (
+                <SkeuoHoverTip
+                  title="Edit World & Lands"
+                  description="Jump back to your **WORLD ATLAS** to grow continents with **PAINT LAND** or repaint **LAND** boundaries anytime."
+                  placement="bottom"
+                >
+                  <button
+                    type="button"
+                    data-testid="edit-world-btn"
+                    onClick={enterPaintLandsStep}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
+                  >
+                    <DrawnWorldIcon size={15} className="text-[#F3C454]" />
+                    <span>Edit World</span>
+                  </button>
+                </SkeuoHoverTip>
+              )}
+
+              {/* Back to Shape Land button when in Step 4 */}
+              {effectiveBuildStep === 'populateLand' &&
+                (envType === 'openWorld' || isOrganicSideScroller) && (
+                  <SkeuoHoverTip
+                    title="Back to Shape Land"
+                    description="Go back to **STEP 3: SHAPE YOUR LANDS** to sculpt more **MOUNTAINS**, **WATER**, **CAVES**, or **TREES**."
+                    placement="bottom"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => enterShapeLandStep(currentLevel.id)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
+                    >
+                      <ArrowLeft size={14} />
+                      <span>Shape Land</span>
+                    </button>
+                  </SkeuoHoverTip>
+                )}
+
+              <div className="w-[2px] h-7 bg-[#3F6E51]/60 shrink-0" />
+
+              {/* Land / Level Switcher Dropdown */}
+              <div className="relative">
+                <SkeuoHoverTip
+                  title="Switch Active Land"
+                  description="Pick which **LAND** you want to work on right now, or jump back to **EDIT WORLD & LANDS**."
+                  placement="bottom"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setLandMenuOpen((v) => !v)}
+                    data-testid="world-scope-dropdown"
+                    className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
+                  >
+                    {activeRegion ? (
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border-2 border-[#1B3324] shrink-0"
+                        style={{ backgroundColor: activeRegion.colorHex }}
+                      />
+                    ) : (
+                      <MapIcon size={14} className="shrink-0" />
+                    )}
+                    <span className="max-w-[140px] truncate">{currentLevel.name}</span>
+                    <ChevronDown size={14} className="shrink-0" />
+                  </button>
+                </SkeuoHoverTip>
+
+                {landMenuOpen && (
                   <>
                     <div
                       className="fixed inset-0 z-20"
-                      onClick={() => setScratchMenuOpen(false)}
+                      onClick={() => setLandMenuOpen(false)}
                     />
-                    <div className="absolute right-0 mt-1.5 w-60 rounded-2xl bg-[#E6F0E4] dark:bg-[#15251B] shadow-2xl border-[3px] border-[#365B43] p-2 space-y-1.5 z-30">
-                      <div className="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#9CB0A3]">
-                        Start from Scratch
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          store.startWorldFromScratch('world');
-                          setScratchMenuOpen(false);
-                        }}
-                        className="w-full flex items-start gap-2 px-2.5 py-2 rounded-xl text-left hover:bg-rose-500/10 text-slate-800 dark:text-slate-100 transition-colors"
-                      >
-                        <Globe size={14} className="text-[#F2545B] shrink-0 mt-0.5" />
-                        <span>
-                          <span className="block text-xs font-extrabold text-[#F2545B]">
-                            Blank Ocean World
-                          </span>
-                          <span className="block text-[10px] text-slate-500 dark:text-[#9CB0A3]">
-                            Clear everything and draw islands from zero
-                          </span>
-                        </span>
-                      </button>
-                      {!isWorldMapScope && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            store.startWorldFromScratch('currentLand');
-                            setScratchMenuOpen(false);
-                          }}
-                          className="w-full flex items-start gap-2 px-2.5 py-2 rounded-xl text-left hover:bg-amber-500/10 text-slate-800 dark:text-slate-100 transition-colors"
-                        >
-                          <Eraser size={14} className="text-[#F59E0B] shrink-0 mt-0.5" />
-                          <span>
-                            <span className="block text-xs font-extrabold">
-                              Reset Current Land
-                            </span>
-                            <span className="block text-[10px] text-slate-500 dark:text-[#9CB0A3]">
-                              Flatten sculpting &amp; remove props in {currentLevel.name}
-                            </span>
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setShowingMap(true)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARKER}`}
-            >
-              <DrawnMap2DIcon size={15} className="text-[#2BB673]" />
-              <span>Map</span>
-            </button>
-
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setLandMenuOpen((v) => !v);
-                  setScratchMenuOpen(false);
-                }}
-                data-testid="world-scope-dropdown"
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARKER} ${
-                  hintsEnabled && isWorldMapScope && hasWorldTerrain
-                    ? 'ring-2 ring-[#F3C454]/60'
-                    : ''
-                }`}
-                title="Switch, add, or manage Lands and Levels"
-              >
-                {isWorldMapScope ? (
-                  <DrawnWorldIcon size={16} className="text-[#F3C454]" />
-                ) : activeRegion ? (
-                  <span
-                    className="w-3 h-3 rounded-full border border-white/50 shrink-0"
-                    style={{ backgroundColor: activeRegion.colorHex }}
-                  />
-                ) : (
-                  <MapIcon size={14} className="text-[#F3C454]" />
-                )}
-                <span className="max-w-[130px] truncate">
-                  {isWorldMapScope ? 'World Map' : currentLevel.name}
-                </span>
-                <ChevronDown size={13} className="opacity-85" />
-              </button>
-
-              {landMenuOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-20"
-                    onClick={() => setLandMenuOpen(false)}
-                  />
-                  <div className="absolute right-0 mt-1.5 w-64 rounded-2xl bg-[#E6F0E4] dark:bg-[#15251B] shadow-2xl border-[3px] border-[#365B43] p-1.5 space-y-1 z-30">
-                    {envType === 'openWorld' && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            store.enterWorldEditorScope('worldMap');
-                            setLandMenuOpen(false);
-                          }}
-                          className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-xs font-extrabold transition-colors ${
-                            isWorldMapScope
-                              ? 'bg-[#F3C454]/20 text-[#8B5E00] dark:text-[#F3C454]'
-                              : 'hover:bg-[#D1E2CE] dark:hover:bg-[#1B2F23] text-[#17281E] dark:text-[#EFE9DB]'
-                          }`}
-                        >
-                          <Globe size={13} style={{ color: WORLD_TERRAIN_YELLOW }} />
-                          <span className="flex-1 truncate">World Map (Overview)</span>
-                          {isWorldMapScope && <Check size={12} />}
-                        </button>
-                        <div className="my-1 border-t border-[#365B43]/60" />
-                      </>
-                    )}
-
-                    <div className="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3]">
-                      {envType === 'openWorld'
-                        ? `Lands & Levels (${wmRegions.length + extraNonRegionLevels.length})`
-                        : `Levels (${currentProject.levels.length})`}
-                    </div>
-
-                    {envType === 'openWorld' ? (
-                      wmRegions.length === 0 && extraNonRegionLevels.length === 0 ? (
-                        <div className="px-2.5 py-2 text-[11px] text-[#3C5C47] dark:text-[#A4BFA9]">
-                          Paint yellow terrain, then name your first Land below.
-                        </div>
-                      ) : (
-                        <div className="max-h-56 overflow-y-auto maker-scroll space-y-0.5">
+                    <div className="absolute left-0 mt-2.5 w-64 rounded-2xl p-2 space-y-1.5 z-30 bg-[#E6F0E4] dark:bg-[#13261B] border-[3px] border-[#365B43] dark:border-[#3F6E51] text-[#17281E] dark:text-[#F7F3E9] shadow-[0_14px_32px_rgba(0,0,0,0.5)]">
+                      {envType === 'openWorld' ? (
+                        <>
+                          <div className="px-2 pt-0.5 text-[10px] font-black uppercase tracking-wider text-[#3C5C47] dark:text-[#9CB0A3]">
+                            Your Lands
+                          </div>
                           {wmRegions.map((reg) => {
-                            const active = !isWorldMapScope && currentLevel.id === reg.levelId;
+                            const active = currentLevel.id === reg.levelId;
                             return (
                               <button
                                 key={reg.id}
@@ -3104,23 +3864,23 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   store.enterWorldEditorScope(reg.levelId);
                                   setLandMenuOpen(false);
                                 }}
-                                className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs font-bold transition-colors ${
+                                className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-xs font-black transition-colors ${
                                   active
-                                    ? 'bg-[#F3C454]/20 text-[#8B5E00] dark:text-[#F3C454]'
-                                    : 'hover:bg-[#D1E2CE] dark:hover:bg-[#1B2F23] text-[#17281E] dark:text-[#EFE9DB]'
+                                    ? 'bg-[#F3C454] text-[#171C18]'
+                                    : 'hover:bg-[#D5E4D2] dark:hover:bg-white/10'
                                 }`}
                               >
                                 <span
-                                  className="w-3 h-3 rounded-sm border border-black/20 shrink-0"
+                                  className="w-3.5 h-3.5 rounded-full border-2 border-black/30 shrink-0"
                                   style={{ backgroundColor: reg.colorHex }}
                                 />
-                                <span className="flex-1 truncate">{reg.name}</span>
-                                {active && <Check size={12} />}
+                                <span className="truncate flex-1">{reg.name}</span>
+                                {active && <Check size={13} />}
                               </button>
                             );
                           })}
                           {extraNonRegionLevels.map((lvl) => {
-                            const active = !isWorldMapScope && currentLevel.id === lvl.id;
+                            const active = currentLevel.id === lvl.id;
                             return (
                               <button
                                 key={lvl.id}
@@ -3129,25 +3889,35 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                   store.enterWorldEditorScope(lvl.id);
                                   setLandMenuOpen(false);
                                 }}
-                                className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs font-bold transition-colors ${
+                                className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-xs font-black transition-colors ${
                                   active
-                                    ? 'bg-[#F3C454]/20 text-[#8B5E00] dark:text-[#F3C454]'
-                                    : 'hover:bg-[#D1E2CE] dark:hover:bg-[#1B2F23] text-[#17281E] dark:text-[#EFE9DB]'
+                                    ? 'bg-[#F3C454] text-[#171C18]'
+                                    : 'hover:bg-[#D5E4D2] dark:hover:bg-white/10'
                                 }`}
                               >
-                                <MapIcon size={12} className="text-[#557761] dark:text-[#9CB0A3] shrink-0" />
-                                <span className="flex-1 truncate">{lvl.name}</span>
-                                {active && <Check size={12} />}
+                                <MapIcon size={13} className="shrink-0" />
+                                <span className="truncate flex-1">{lvl.name}</span>
+                                {active && <Check size={13} />}
                               </button>
                             );
                           })}
-                        </div>
-                      )
-                    ) : (
-                      <div className="max-h-56 overflow-y-auto maker-scroll space-y-0.5">
-                        {currentProject.levels.map((lvl, idx) => {
-                          const active = lvl.id === currentLevel.id;
-                          return (
+                          <div className="border-t-2 border-[#365B43]/25 dark:border-white/10 pt-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLandMenuOpen(false);
+                                enterPaintLandsStep();
+                              }}
+                              className={`w-full flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
+                            >
+                              <DrawnWorldIcon size={14} />
+                              <span>Edit World &amp; Lands</span>
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          {currentProject.levels.map((lvl, idx) => (
                             <button
                               key={lvl.id}
                               type="button"
@@ -3155,666 +3925,1317 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                                 store.enterWorldEditorScope(lvl.id);
                                 setLandMenuOpen(false);
                               }}
-                              className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs font-bold transition-colors ${
-                                active
-                                  ? 'bg-[#F3C454]/20 text-[#8B5E00] dark:text-[#F3C454]'
-                                  : 'hover:bg-[#D1E2CE] dark:hover:bg-[#1B2F23] text-[#17281E] dark:text-[#EFE9DB]'
+                              className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-xs font-black transition-colors ${
+                                lvl.id === currentLevel.id
+                                  ? 'bg-[#F3C454] text-[#171C18]'
+                                  : 'hover:bg-[#D5E4D2] dark:hover:bg-white/10'
                               }`}
                             >
-                              <span className="w-4 text-[11px] text-[#557761] dark:text-[#9CB0A3] tabular-nums">
-                                {idx + 1}.
+                              <span className="truncate">
+                                {idx + 1}. {lvl.name}
                               </span>
-                              <span className="flex-1 truncate">{lvl.name}</span>
-                              {active && <Check size={12} />}
+                              {lvl.id === currentLevel.id && <Check size={13} />}
                             </button>
-                          );
-                        })}
-                      </div>
-                    )}
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              store.addLevel();
+                              setLandMenuOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_GREEN}`}
+                          >
+                            <Plus size={14} />
+                            <span>Add Level</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
 
-                    {envType === 'openWorld' ? (
-                      <div className="pt-1 border-t border-[#365B43]/60 flex gap-1 px-1 pb-0.5">
-                        <input
-                          type="text"
-                          value={quickLandName}
-                          onChange={(e) => setQuickLandName(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              store.addWorldLandRegion(quickLandName.trim() || undefined);
-                              setQuickLandName('');
-                              setTool('terrain');
-                            }
-                          }}
-                          placeholder={`New Land ${wmRegions.length + 1}…`}
-                          className="flex-1 min-w-0 px-2 py-1 rounded-lg bg-[#D1E2CE] dark:bg-[#0F1C14] border border-[#365B43] text-[#17281E] dark:text-[#EFE9DB] text-xs font-semibold outline-none focus:border-[#F3C454]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            store.addWorldLandRegion(quickLandName.trim() || undefined);
-                            setQuickLandName('');
-                            setTool('terrain');
-                          }}
-                          className="px-2 py-1 rounded-lg bg-[#F3C454] border border-[#2F503B] text-[#171C18] text-[11px] font-black shrink-0"
-                        >
-                          + Land
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="pt-1 border-t border-[#365B43]/60">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            store.addLevel();
-                            setLandMenuOpen(false);
-                          }}
-                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs font-bold text-[#D97706] dark:text-[#F3C454] hover:bg-[#F3C454]/15"
-                        >
-                          <Plus size={13} />
-                          <span>Add a level</span>
-                        </button>
-                      </div>
-                    )}
-
-                    {!isWorldMapScope && currentProject.levels.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          store.deleteCurrentLevel();
-                          setLandMenuOpen(false);
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs font-bold text-[#F2545B] hover:bg-[#F2545B]/15"
-                      >
-                        <Trash2 size={13} />
-                        <span>Delete current level</span>
-                      </button>
-                    )}
-                  </div>
-                </>
+              {/* 3D / 2D View Switch (Open World only) */}
+              {envType === 'openWorld' && (
+                <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0D1E14] border-2 border-[#2F533C]">
+                  <button
+                    type="button"
+                    data-testid="world-view-3d"
+                    onClick={() => store.setWorldViewMode('3d')}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-black transition-colors ${
+                      store.worldViewMode === '3d'
+                        ? 'bg-[#F3C454] text-[#171C18] shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]'
+                        : 'text-[#C8D6CD] hover:text-white'
+                    }`}
+                  >
+                    <DrawnCube3DIcon size={14} />
+                    <span>3D</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="world-view-2d"
+                    onClick={() => {
+                      store.setWorldViewMode('2d');
+                      if (store.activeWorldDomain === 'buildings') {
+                        store.setActiveWorldDomain('select');
+                      }
+                      if (tool === 'add' && addPaletteMode === 'blocks') {
+                        setTool('move');
+                      }
+                    }}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-black transition-colors ${
+                      store.worldViewMode === '2d'
+                        ? 'bg-[#F3C454] text-[#171C18] shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]'
+                        : 'text-[#C8D6CD] hover:text-white'
+                    }`}
+                  >
+                    <DrawnMap2DIcon size={14} />
+                    <span>2D</span>
+                  </button>
+                </div>
               )}
-            </div>
-            </div>
-          </div>
 
-          {/* Prominent 2-row tall curved-edge Atmosphere button on the very right */}
-          {!isWorldMapScope && (
-            <button
-              type="button"
-              onClick={() => {
-                if (store.activeWorldDomain === 'atmosphere') {
-                  selectWorldDomain('select');
-                } else {
-                  selectWorldDomain('atmosphere');
-                  publishGuidanceHint({
-                    badge: 'Atmosphere',
-                    title: 'Sky, Weather & Lighting',
-                    detail: 'Pick an atmosphere category on the left and tune sky time, clouds, fog, rain, or sun rays on the right.',
-                  });
-                }
-              }}
-              aria-pressed={store.activeWorldDomain === 'atmosphere'}
-              title="Open Atmosphere, Sky & Weather controls"
-              className={`self-stretch shrink-0 min-w-[90px] sm:min-w-[104px] px-3 py-1.5 rounded-2xl border-[3px] flex flex-col items-center justify-center gap-0.5 transition-all ${
-                store.activeWorldDomain === 'atmosphere'
-                  ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18] uppercase font-black'
-                  : 'bg-[#17291E] hover:bg-[#1E3527] border-[#365B43] text-[#EFE9DB]'
-              }`}
-            >
-              <AtmosphereButtonGraphic className="w-11 h-7 shrink-0" />
-              <span className="text-[11px] font-extrabold tracking-tight leading-none">
-                Atmosphere
-              </span>
-            </button>
+              {/* Lock Camera Angle Toggle in 3D */}
+              {!is2DView && (
+                <SkeuoHoverTip
+                  title={store.cameraAngleLocked ? 'Unlock Camera' : 'Lock Camera While Painting'}
+                  description={
+                    store.cameraAngleLocked
+                      ? '**CAMERA LOCKED** so dragging only paints. Click to spin around freely again.'
+                      : 'Stops the **CAMERA** from spinning while you drag your sculpting brush.'
+                  }
+                  placement="bottom"
+                >
+                  <button
+                    type="button"
+                    onClick={() => store.setCameraAngleLocked(!store.cameraAngleLocked)}
+                    aria-label={store.cameraAngleLocked ? 'Unlock camera angle' : 'Lock camera angle'}
+                    className={`p-2 rounded-xl ${EMBOSSED_TAB_BASE} ${
+                      store.cameraAngleLocked ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARK
+                    }`}
+                  >
+                    {store.cameraAngleLocked ? <Lock size={15} /> : <Unlock size={15} />}
+                  </button>
+                </SkeuoHoverTip>
+              )}
+            </>
           )}
         </div>
+      </div>
 
-        <WorldGuidanceBanner
-          visible={hintsEnabled}
-          isWorldMapScope={isWorldMapScope}
-          hasWorldTerrain={hasWorldTerrain}
-          landCount={wmRegions.length}
-          firstLandName={wmRegions[0]?.name}
-          currentLandName={currentLevel.name}
-          envType={envType}
-          gameplayMode={currentLevel.gameplayMode}
-          leftActiveTab={leftActiveTab}
-          activeWorldDomain={store.activeWorldDomain}
-          atmosphereSection={atmosphereSection}
-          onDismiss={() => setHintsEnabled(false)}
-          onJumpToLands={
-            isWorldMapScope && hasWorldTerrain
-              ? () => {
-                  const target = wmRegions[0] ?? store.addWorldLandRegion('Land 1');
-                  if (target) {
-                    store.enterWorldEditorScope(target.levelId);
-                  }
+      {/* UPPER-LEFT COLLAPSIBLE & MOVEABLE CONTEXTUAL TUTORIAL CARD */}
+      <WorldGuideCard
+        guide={activeGuide}
+        collapsed={guideCollapsed}
+        onToggleCollapsed={() => setGuideCollapsed((v) => !v)}
+        onBoundsChange={setGuideBounds}
+        extraAction={
+          effectiveBuildStep === 'paintWorld'
+            ? {
+                label: 'Load Demo World',
+                hoverTitle: 'Load Unpopulated Demo World',
+                hoverDescription:
+                  'Loads the sculpted **Floating Island Sanctuary** landmass with mountains, lakes, and forests — completely **unpopulated** so you can make it your own!',
+                icon: <DrawnWorldIcon size={15} />,
+                variant: 'green',
+                onClick: handleLoadDemoWorld,
+              }
+            : null
+        }
+      />
+
+      {/* BIG EMBOSSED SKEUOMORPHIC LEFT TOOL RAIL (SPATIALLY AWARE OF TUTORIAL BOX) */}
+      <div
+        style={{ top: leftToolLayout.top, left: leftToolLayout.left }}
+        className={`pointer-events-none absolute z-25 overflow-visible transition-[top,left] duration-150 ease-out ${
+          leftToolLayout.columns === 2 ? 'grid grid-cols-2 gap-2' : 'flex flex-col gap-2'
+        }`}
+      >
+        {/* STEP 1 TOOLS: ONLY PAINT YOUR WORLD */}
+        {effectiveBuildStep === 'paintWorld' && (
+          <>
+            <SkeuoToolButton
+              label="Paint Land"
+              icon={<DrawnPaintLandIcon size={leftToolLayout.compact ? 22 : 26} />}
+              active={isWmTerrainActive}
+              compact={leftToolLayout.compact}
+              highlighted={showSpotlight && activeGuide.spotlight === 'paintWorldLand'}
+              hoverTitle="Paint Land"
+              hoverDescription="Click and drag on the blue ocean with **Paint Land** to draw big continents, islands, and coastlines!"
+              hoverTip="**TIP:** Adjust **Brush Size** on the right or bottom bar to paint faster."
+              onClick={() => activateWorldMapBrush('terrain')}
+              testId="tool-paint-world-land"
+            />
+            <SkeuoToolButton
+              label="Paint Ocean"
+              icon={<DrawnOceanEraseIcon size={leftToolLayout.compact ? 22 : 26} />}
+              active={isWmOceanActive}
+              compact={leftToolLayout.compact}
+              highlighted={showSpotlight && activeGuide.spotlight === 'paintWorldOcean'}
+              hoverTitle="Paint Ocean (Eraser)"
+              hoverDescription="Use **Paint Ocean** to erase land back into water and divide your world into smaller islands or coves!"
+              hoverTip="Great for carving hidden bays, rivers, and island chains."
+              onClick={() => activateWorldMapBrush('eraseTerrain')}
+              testId="tool-paint-world-ocean"
+            />
+          </>
+        )}
+
+        {/* STEP 2 TOOLS: ONLY PAINT YOUR LANDS */}
+        {effectiveBuildStep === 'paintLands' && (
+          <>
+            <SkeuoToolButton
+              label="Paint Land"
+              icon={
+                <DrawnFlagLandIcon
+                  size={leftToolLayout.compact ? 22 : 26}
+                  accent={selectedColorRegion?.colorHex ?? WORLD_TERRAIN_YELLOW}
+                />
+              }
+              active={isWmColorLandActive}
+              compact={leftToolLayout.compact}
+              highlighted={showSpotlight && activeGuide.spotlight === 'paintRegionBrush'}
+              hoverTitle={`Paint ${selectedColorRegion?.name ?? 'Your Land'}`}
+              hoverDescription="Drag **PAINT LAND** over your golden ground to paint where this Land belongs on your world map!"
+              hoverTip="**TIP:** Give each Land its own **NAME** and **COLOR** in the panel on the right."
+              onClick={() => {
+                if (!selectedColorRegion) {
+                  const created = store.addWorldLandRegion('Land 1');
+                  if (created) store.setSelectedWorldLandCode(created.code);
                 }
-              : undefined
-          }
-        />
+                activateWorldMapBrush('paintLand');
+              }}
+              testId="tool-paint-land-region"
+            />
+            <SkeuoToolButton
+              label="New Land"
+              icon={<DrawnAddIslandIcon size={leftToolLayout.compact ? 22 : 26} />}
+              variant="green"
+              compact={leftToolLayout.compact}
+              highlighted={showSpotlight && activeGuide.spotlight === 'addNeighborLand'}
+              hoverTitle="Add a New Land"
+              hoverDescription="Click **NEW LAND** to create a brand-new Land with a fresh color so you can paint a neighbor kingdom right next door!"
+              onClick={() => {
+                const created = store.addWorldLandRegion();
+                if (created) {
+                  store.setSelectedWorldLandCode(created.code);
+                  activateWorldMapBrush('paintLand');
+                  setRightSheetOpen(true);
+                }
+              }}
+              testId="tool-add-new-land"
+            />
+            <SkeuoToolButton
+              label="Erase Color"
+              icon={<DrawnClearTintIcon size={leftToolLayout.compact ? 22 : 26} />}
+              active={isWmClearActive}
+              compact={leftToolLayout.compact}
+              hoverTitle="Erase Land Color"
+              hoverDescription="Use **ERASE COLOR** to wipe off a Land’s color back to plain golden ground without erasing your island."
+              onClick={() => activateWorldMapBrush('clearLand')}
+              testId="tool-erase-land-color"
+            />
+            <SkeuoToolButton
+              label="Pick Land"
+              icon={<DrawnPickHandIcon size={leftToolLayout.compact ? 22 : 26} />}
+              active={isWmPickActive}
+              compact={leftToolLayout.compact}
+              hoverTitle="Pick & Inspect Land"
+              hoverDescription="Use **PICK LAND** to click any colored Land to edit its **NAME** and **COLOR** — or **DOUBLE-CLICK** it to jump inside!"
+              onClick={() => {
+                setWorldMapSelectMode(true);
+                setTool('move');
+              }}
+              testId="tool-pick-land"
+            />
+          </>
+        )}
 
-        <div
-          className="h-[420px] sm:h-[480px] lg:h-auto lg:flex-1 min-h-[280px] rounded-2xl overflow-hidden relative border-[3px] border-[#E0A82C] dark:border-[#F3C454] shadow-[0_5px_0_rgba(10,20,14,0.45)] bg-[#0B1E2D]"
+        {/* STEP 3 TOOLS: ONLY LAND SHAPING (NO WEATHER, NO CAST/FX CLUTTER) */}
+        {effectiveBuildStep === 'shapeLand' && (
+          <>
+            <SkeuoToolButton
+              label="Terrain"
+              icon={<Mountain size={leftToolLayout.compact ? 21 : 25} strokeWidth={2.4} />}
+              active={store.activeWorldDomain === 'mountains'}
+              compact={leftToolLayout.compact}
+              highlighted={showSpotlight && activeGuide.spotlight === 'shapeMountains'}
+              hoverTitle="Terrain Sculpt & Paint"
+              hoverDescription="Use **TERRAIN** to sculpt hills, valleys, and cliffs with **SCULPT LAND**, or paint **GRASS**, **DIRT**, **SOIL**, **SAND**, **ROCKS**, and **SNOW** with **PAINT TEXTURE**!"
+              hoverTip="**TIP:** Pick **RAISE**, **LOWER**, **SMOOTH**, **FLATTEN**, **BUMPY**, or **ERODE** on the right."
+              onClick={() => handleSelectShapeDomain('mountains')}
+              testId="tool-shape-mountains"
+            />
+            <SkeuoToolButton
+              label="Water"
+              icon={<Waves size={leftToolLayout.compact ? 21 : 25} strokeWidth={2.4} />}
+              active={store.activeWorldDomain === 'water'}
+              compact={leftToolLayout.compact}
+              highlighted={showSpotlight && activeGuide.spotlight === 'shapeWater'}
+              hoverTitle="Lakes & Rivers"
+              hoverDescription="Use **WATER** to paint sparkling blue lakes, winding rivers, and cozy ponds right into your hills."
+              onClick={() => handleSelectShapeDomain('water')}
+              testId="tool-shape-water"
+            />
+            <SkeuoToolButton
+              label="Caves"
+              icon={<Compass size={leftToolLayout.compact ? 21 : 25} strokeWidth={2.4} />}
+              active={store.activeWorldDomain === 'caves'}
+              compact={leftToolLayout.compact}
+              hoverTitle="Secret Caves"
+              hoverDescription="Use **CAVES** to tunnel underground caverns right into hillsides and mountains for players to explore!"
+              onClick={() => handleSelectShapeDomain('caves')}
+              testId="tool-shape-caves"
+            />
+            <SkeuoToolButton
+              label="Grass"
+              icon={<Sprout size={leftToolLayout.compact ? 21 : 25} strokeWidth={2.4} />}
+              active={store.activeWorldDomain === 'grass'}
+              compact={leftToolLayout.compact}
+              hoverTitle="Grass & Meadows"
+              hoverDescription="Use **GRASS** to brush lush green fields, golden meadows, and swaying grass over your terrain."
+              onClick={() => handleSelectShapeDomain('grass')}
+              testId="tool-shape-grass"
+            />
+            <SkeuoToolButton
+              label="Trails"
+              icon={<Route size={leftToolLayout.compact ? 21 : 25} strokeWidth={2.4} />}
+              active={store.activeWorldDomain === 'dirtRoads'}
+              compact={leftToolLayout.compact}
+              hoverTitle="Paths & Trails"
+              hoverDescription="Use **TRAILS** to draw winding dirt roads and stone paths to guide explorers around your Land."
+              onClick={() => handleSelectShapeDomain('dirtRoads')}
+              testId="tool-shape-trails"
+            />
+            <SkeuoToolButton
+              label="Trees"
+              icon={<Trees size={leftToolLayout.compact ? 21 : 25} strokeWidth={2.4} />}
+              active={store.activeWorldDomain === 'flora'}
+              compact={leftToolLayout.compact}
+              highlighted={showSpotlight && activeGuide.spotlight === 'shapeTrees'}
+              hoverTitle="Trees & Plants"
+              hoverDescription="Use **TREES** to grow shady forests, wildflowers, bushes, and boulders with a quick brush stroke!"
+              onClick={() => handleSelectShapeDomain('flora')}
+              testId="tool-shape-trees"
+            />
+          </>
+        )}
+
+        {/* STEP 4 TOOLS: POPULATE YOUR LANDS (PEOPLE, OBJECTS, BUILDINGS, FX, SKY) */}
+        {effectiveBuildStep === 'populateLand' && (
+          <>
+            <SkeuoToolButton
+              label="Select"
+              icon={<MousePointer2 size={leftToolLayout.compact ? 20 : 24} strokeWidth={2.4} />}
+              active={railPanelMode === 'inspector' && store.activeWorldDomain === 'select'}
+              compact={leftToolLayout.compact}
+              hoverTitle="Select & Move Items"
+              hoverDescription="Use **SELECT** to click any character, building, or prop in your Land to **MOVE**, **TURN**, or **RESIZE** it."
+              onClick={() => handleSelectPopulateTool('select')}
+              testId="tool-populate-select"
+            />
+            <SkeuoToolButton
+              label="Cast & Props"
+              icon={<Users size={leftToolLayout.compact ? 20 : 24} strokeWidth={2.4} />}
+              active={railPanelMode === 'assets'}
+              compact={leftToolLayout.compact}
+              highlighted={showSpotlight && activeGuide.spotlight === 'populateCast'}
+              hoverTitle="Cast & Props"
+              hoverDescription="Open **CAST & PROPS** to add your **HERO**, friendly villagers, creatures, treasures, and custom creations!"
+              onClick={() => handleSelectPopulateTool('castProps')}
+              testId="tool-populate-cast"
+            />
+            <SkeuoToolButton
+              label="Buildings"
+              icon={<Hammer size={leftToolLayout.compact ? 20 : 24} strokeWidth={2.4} />}
+              active={
+                railPanelMode === 'inspector' &&
+                (store.activeWorldDomain === 'buildings' ||
+                  store.activeWorldDomain === 'platformerKit')
+              }
+              compact={leftToolLayout.compact}
+              hoverTitle="Buildings & Structures"
+              hoverDescription="Use **BUILDINGS** to snap together cozy cottages, castle walls, doors, towers, bridges, and fun obstacles!"
+              onClick={() => handleSelectPopulateTool('build')}
+              testId="tool-populate-buildings"
+            />
+            <SkeuoToolButton
+              label="Effects"
+              icon={<Sparkles size={leftToolLayout.compact ? 20 : 24} strokeWidth={2.4} />}
+              active={railPanelMode === 'inspector' && store.activeWorldDomain === 'particleFx'}
+              compact={leftToolLayout.compact}
+              hoverTitle="Magic & Special Effects"
+              hoverDescription="Use **EFFECTS** to drop campfires, floating fireflies, waterfalls, and glowing sparkles into your scene!"
+              onClick={() => handleSelectPopulateTool('fx')}
+              testId="tool-populate-fx"
+            />
+            <SkeuoToolButton
+              label="Sky & Mood"
+              icon={<CloudSun size={leftToolLayout.compact ? 20 : 24} strokeWidth={2.4} />}
+              active={railPanelMode === 'inspector' && store.activeWorldDomain === 'atmosphere'}
+              compact={leftToolLayout.compact}
+              hoverTitle="Sky, Sun & Weather"
+              hoverDescription="Open **SKY & MOOD** to set sunny skies, golden sunsets, starry nights, gentle rain, or snow."
+              onClick={() => handleSelectPopulateTool('sky')}
+              testId="tool-populate-sky"
+            />
+            <SkeuoToolButton
+              label="Scene List"
+              icon={<Settings2 size={leftToolLayout.compact ? 20 : 24} strokeWidth={2.4} />}
+              active={railPanelMode === 'scene'}
+              compact={leftToolLayout.compact}
+              hoverTitle="Scene List & Settings"
+              hoverDescription="Open **SCENE LIST** to see everything placed in this Land, jump to any item, and tweak game rules or music."
+              onClick={() => handleSelectPopulateTool('scene')}
+              testId="tool-populate-scene"
+            />
+          </>
+        )}
+      </div>
+
+      {/* EXPAND ARROW TAB WHEN RIGHT CONTEXTUAL PANEL IS COLLAPSED */}
+      {!isRightSheetVisible && (
+        <div className="pointer-events-auto absolute right-3 top-3 z-25">
+          <SkeuoHoverTip
+            title={`Show ${sheetTitle}`}
+            description="Expands the right **SETTINGS PANEL** so you can adjust **BRUSH SIZE** and options for your active tool."
+            placement="left"
+          >
+            <button
+              type="button"
+              onClick={() => setRightSheetOpen(true)}
+              aria-label={`Show ${sheetTitle} panel`}
+              className={`inline-flex items-center gap-1.5 pl-2.5 pr-3.5 py-2.5 rounded-2xl text-xs ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
+            >
+              <ChevronLeft size={17} strokeWidth={3} />
+              <span>{sheetTitle}</span>
+            </button>
+          </SkeuoHoverTip>
+        </div>
+      )}
+
+      {/* SINGLE COLLAPSIBLE SKEUOMORPHIC RIGHT CONTEXTUAL PANEL */}
+      {isRightSheetVisible && (
+        <aside
+          className={`pointer-events-auto absolute right-3 top-3 bottom-[76px] w-[336px] sm:w-[364px] max-w-[calc(100vw-124px)] z-20 rounded-3xl overflow-hidden flex flex-col ${SKEUO_LIGHT_PANEL}`}
         >
-          {!store.isPlaying &&
-            (store.worldViewMode === '2d' && envType === 'openWorld' ? (
-              <Overview2DPainter
-                store={store}
-                activePlacementAssetId={activePlacementAssetId}
-                isPlacingHero={activeTool === 'add' && dropPreset === 'heroStart'}
-                syncedLandTool={syncedLandTool}
-                onLandToolChange={(nextTool) => {
-                  if (nextTool === 'plants') {
-                    store.setActiveWorldDomain('flora');
-                    setTool('terrain');
-                    setBrush('scatterPlant');
-                  } else if (nextTool === 'wildflowers') {
-                    store.setActiveWorldDomain('flora');
-                    setTool('terrain');
-                    setBrush('scatterFlower');
-                  } else if (nextTool === 'rocks') {
-                    store.setActiveWorldDomain('flora');
-                    setTool('terrain');
-                    setBrush('scatterRock');
-                  } else if (
-                    nextTool === 'coniferWoods' ||
-                    nextTool === 'deciduousWoods' ||
-                    nextTool === 'bushes'
-                  ) {
-                    store.setActiveWorldDomain('flora');
-                    setTool('terrain');
-                    setBrush('scatterTree');
-                  }
-                }}
-                syncedWorldMapSelectMode={worldMapSelectMode}
-                onWorldMapSelectModeChange={setWorldMapSelectMode}
-                hideWorldMapToolbar
-                onPlacedHeroFrom2D={() => {
-                  setDropPreset(null);
-                  setTool('move');
-                }}
-                onPlaceCustomAssetAtWorldPoint={(assetId, wx, wz) => {
-                  const bp = store.placeWorldPointBoardHelper(wx, wz);
-                  placeCustomAssetAtPoint(assetId, bp);
-                }}
-                onSelectEntityFrom2D={(id) => {
-                  store.setSelectedEntityID(id);
-                  store.setActiveWorldDomain('select');
-                }}
-              />
-            ) : !store.isPlaying ? (
-              <WorldViewport3D
-                project={currentProject}
-                level={currentLevel}
-                customAssets={store.customAssets}
-                selectedEntityID={store.selectedEntityID}
-                playerPin={store.playFromPoint}
-                tool={activeTool}
-                brush={brush}
-                brushRadius={brushRadius}
-                brushFalloff={store.terrainBrushFalloff}
-                gridSnap={store.worldGridSnap}
-                isPlacingBuildingBlock={
-                  activeTool === 'add' && addPaletteMode === 'blocks' && !activePlaceFxTemplate
-                }
-                placementGhostSize={placementGhostSize}
-                placementGhostRotation={placementGhostRotation}
-                resolutionScale={store.viewportResolutionScale}
-                shadowQuality={store.viewportShadowQuality}
-                terrainQuality={store.terrainQuality}
-                cameraAngleLocked={store.cameraAngleLocked}
-                cameraFocusRequest={store.cameraFocusRequest}
-                cameraPresetRequest={cameraPresetRequest}
-                activeWorldDomain={store.activeWorldDomain}
-                selectedWaterBodyId={store.selectedWaterBodyId}
-                selectedCaveId={store.selectedCaveId}
-                worldMap={wm}
-                worldEditorScope={isWorldMapScope ? 'worldMap' : currentLevel.id}
-                activeWorldRegionCode={store.activeWorldRegionCode}
-                worldMapBrushMode={store.worldMapBrushMode}
-                selectedWorldLandCode={store.selectedWorldLandCode}
-                renderPaused={
-                  store.isPlaying ||
-                  store.treeMakerOpen ||
-                  store.showingTextureStudio ||
-                  store.objectMakerOpen ||
-                  store.plantMakerOpen ||
-                  store.characterMakerOpen ||
-                  store.monsterMakerOpen ||
-                  store.vertexPaintTarget !== null ||
-                  store.attributeModifierTarget !== null ||
-                  showingMap ||
-                  store.showingSkybox ||
-                  store.showingPostFx
-                }
-                buildingCurveGuide={
-                  activeTool === 'add' && addPaletteMode === 'blocks' && curveGuideEnabled
-                    ? {
-                        enabled: true,
-                        curve: buildingCurve,
-                        blockCount: curveBlockCount,
-                        blockSize: placementGhostSize,
-                        elevationY: 0,
-                        pickMode: curvePickMode,
-                      }
-                    : null
-                }
-                onPickBuildingCurvePoint={handlePickBuildingCurvePoint}
-                onDropCustomAsset={placeCustomAssetAtPoint}
-                onDropHero={(pos) => {
-                  store.updateLevel('place hero start', (lvl) => ({
-                    ...lvl,
-                    hasStart: true,
-                    startPoint: pos,
-                  }));
-                  store.moveEntity(HERO_START_ENTITY_ID, pos, true);
-                  store.setSelectedEntityID(HERO_START_ENTITY_ID);
-                  setDropPreset(null);
-                  setTool('move');
-                  store.setActiveWorldDomain('select');
-                }}
-                onSelectEntity={(id) => {
-                  store.setSelectedEntityID(id);
-                  if (id) store.setActiveWorldDomain('select');
-                }}
-                onSelectWaterBody={(id) => {
-                  store.setSelectedWaterBodyId(id);
-                  if (id) {
-                    store.setSelectedEntityID(null);
-                    store.setActiveWorldDomain('water');
-                  }
-                }}
-                onSelectCave={(id) => {
-                  store.setSelectedCaveId(id);
-                  if (id) {
-                    store.setSelectedEntityID(null);
-                    store.setActiveWorldDomain('caves');
-                  }
-                }}
-                onSelectWorldLandFrom3D={(code) => {
-                  store.setSelectedWorldLandCode(code);
-                }}
-                onMoveEntity={(id, pos, elev) => store.moveEntity(id, pos, false, elev)}
-                onRotateEntity={(id, deg) => {
-                  const rounded = Math.round(deg);
-                  if (id === HERO_START_ENTITY_ID) {
-                    store.rotateHeroStart(rounded, false);
-                    return;
-                  }
-                  store.updateEntity(
-                    id,
-                    'rotate item',
-                    (e) => ({ ...e, rotation: rounded }),
-                    false
-                  );
-                  if (keepToolAdjustments && id === store.selectedEntityID) {
-                    const ent = currentLevel.entities.find((item) => item.id === id);
-                    if (ent && (ent.buildingBlock || ent.kind === 'door')) {
-                      setActiveBlockAdjustments((prev) => ({ ...prev, rotation: rounded }));
+          {aiPanelState.isOpen ? (
+            <ContextualAiPanel
+              store={store}
+              initialContext={aiPanelState.preferredContext}
+              embedded
+              onClose={() => setContextualAiPanelOpen(false)}
+            />
+          ) : (
+            <>
+              {/* Chunky Skeuomorphic Header */}
+              <div className="shrink-0 px-4 py-3 bg-[#162D1F] border-b-[3px] border-[#3F6E51] text-white flex items-center justify-between gap-2 shadow-[inset_0_2px_0_rgba(255,255,255,0.18)]">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {effectiveBuildStep === 'paintWorld' ? (
+                    <DrawnPaintLandIcon size={20} className="shrink-0" />
+                  ) : effectiveBuildStep === 'paintLands' ? (
+                    <DrawnFlagLandIcon
+                      size={20}
+                      accent={selectedColorRegion?.colorHex ?? WORLD_TERRAIN_YELLOW}
+                      className="shrink-0"
+                    />
+                  ) : store.activeWorldDomain === 'mountains' ? (
+                    <Mountain size={18} className="text-[#F3C454] shrink-0" />
+                  ) : store.activeWorldDomain === 'water' ? (
+                    <Waves size={18} className="text-[#5CD2FF] shrink-0" />
+                  ) : store.activeWorldDomain === 'caves' ? (
+                    <Compass size={18} className="text-[#F3C454] shrink-0" />
+                  ) : store.activeWorldDomain === 'grass' ? (
+                    <Sprout size={18} className="text-[#4ADE80] shrink-0" />
+                  ) : store.activeWorldDomain === 'dirtRoads' ? (
+                    <Route size={18} className="text-[#F3C454] shrink-0" />
+                  ) : store.activeWorldDomain === 'flora' ? (
+                    <Trees size={18} className="text-[#4ADE80] shrink-0" />
+                  ) : railPanelMode === 'assets' ? (
+                    <Users size={18} className="text-[#F3C454] shrink-0" />
+                  ) : railPanelMode === 'scene' ? (
+                    <Settings2 size={18} className="text-[#4ADE80] shrink-0" />
+                  ) : store.activeWorldDomain === 'buildings' ||
+                    store.activeWorldDomain === 'platformerKit' ? (
+                    <Hammer size={18} className="text-[#F3C454] shrink-0" />
+                  ) : store.activeWorldDomain === 'particleFx' ? (
+                    <Sparkles size={18} className="text-[#C084FC] shrink-0" />
+                  ) : store.activeWorldDomain === 'atmosphere' ? (
+                    <CloudSun size={18} className="text-[#5CD2FF] shrink-0" />
+                  ) : (
+                    <MousePointer2 size={18} className="text-[#F3C454] shrink-0" />
+                  )}
+                  <h2 className="text-sm font-display font-black truncate tracking-tight">
+                    {sheetTitle}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRightSheetOpen(false)}
+                  title="Collapse panel to see more of your world"
+                  aria-label="Collapse panel"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-white/10 hover:bg-[#F3C454] hover:text-[#171C18] border-2 border-[#3F6E51] text-[#DCE8DF] transition-colors shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                >
+                  <ChevronRight size={18} strokeWidth={3} />
+                </button>
+              </div>
+
+              {/* Contextual Sub-Tabs for Step 4 Buildings & Atmosphere */}
+              {effectiveBuildStep === 'populateLand' &&
+                railPanelMode === 'inspector' &&
+                (store.activeWorldDomain === 'buildings' ||
+                  store.activeWorldDomain === 'platformerKit') &&
+                envType !== 'sideScroller' && (
+                  <div className="shrink-0 px-3 py-2 border-b-2 border-[#365B43]/30 dark:border-white/10 grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => selectWorldDomain('buildings')}
+                      className={`py-2 px-2.5 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${
+                        store.activeWorldDomain === 'buildings'
+                          ? EMBOSSED_TAB_YELLOW
+                          : EMBOSSED_TAB_DARK
+                      }`}
+                    >
+                      Building Blocks
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => selectWorldDomain('platformerKit')}
+                      className={`py-2 px-2.5 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${
+                        store.activeWorldDomain === 'platformerKit'
+                          ? EMBOSSED_TAB_YELLOW
+                          : EMBOSSED_TAB_DARK
+                      }`}
+                    >
+                      Platformer Kit
+                    </button>
+                  </div>
+                )}
+
+              {effectiveBuildStep === 'populateLand' &&
+                railPanelMode === 'inspector' &&
+                store.activeWorldDomain === 'atmosphere' && (
+                  <div className="shrink-0 px-3 pt-2.5 pb-2 border-b-2 border-[#365B43]/30 dark:border-white/10 space-y-2">
+                    <div className="rounded-2xl overflow-hidden border-2 border-[#365B43]">
+                      <AtmospherePreviewViewport level={currentLevel} />
+                    </div>
+                    <div className="flex items-center gap-1 overflow-x-auto maker-scroll pb-0.5">
+                      {ATMOSPHERE_TABS.map((tab) => {
+                        const Icon = tab.Icon;
+                        const active = atmosphereSection === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setAtmosphereSection(tab.id)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-black transition-colors whitespace-nowrap shrink-0 ${
+                              active
+                                ? 'bg-[#F3C454] text-[#171C18]'
+                                : 'bg-black/8 dark:bg-white/10 text-[#2E4F3A] dark:text-[#C8D6CD] hover:bg-black/14 dark:hover:bg-white/16'
+                            }`}
+                          >
+                            <Icon size={12} />
+                            <span>{tab.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+              {/* STEP-SPECIFIC PANEL BODY */}
+              {effectiveBuildStep === 'paintWorld' ? (
+                <PaintWorldRightPanel
+                  brushRadius={brushRadius}
+                  setBrushRadius={setBrushRadius}
+                  hasPaintedLand={landCellCount > 0}
+                  isErasingOcean={isWmOceanActive}
+                  onStartEmptyOcean={handleStartEmptyOcean}
+                />
+              ) : effectiveBuildStep === 'paintLands' ? (
+                <PaintLandsRightPanel
+                  regions={wmRegions}
+                  selectedRegion={selectedColorRegion}
+                  brushRadius={brushRadius}
+                  setBrushRadius={setBrushRadius}
+                  spotlight={showSpotlight ? activeGuide.spotlight : null}
+                  onSelectRegion={(code) => {
+                    store.setSelectedWorldLandCode(code);
+                    activateWorldMapBrush('paintLand');
+                  }}
+                  onAddRegion={() => {
+                    const created = store.addWorldLandRegion();
+                    if (created) {
+                      store.setSelectedWorldLandCode(created.code);
+                      activateWorldMapBrush('paintLand');
                     }
-                  }
-                }}
-                onRotateActiveTool={(deltaDeg) => {
-                  if (!keepToolAdjustments) setKeepToolAdjustments(true);
-                  setActiveBlockAdjustments((prev) => ({
-                    ...prev,
-                    rotation: (Math.round((prev.rotation + deltaDeg) / 45) * 45 + 360) % 360,
-                  }));
-                }}
-                onScaleEntity={(id, sc) => {
-                  store.updateEntity(id, 'resize item', (e) => ({ ...e, scale: sc }), false);
-                  if (keepToolAdjustments && id === store.selectedEntityID) {
-                    const ent = currentLevel.entities.find((item) => item.id === id);
-                    if (ent && (ent.buildingBlock || ent.kind === 'door')) {
-                      setActiveBlockAdjustments((prev) => ({ ...prev, scale: sc }));
+                  }}
+                  onRenameRegion={(id, name) => {
+                    store.updateWorldLandRegion(id, { name });
+                    setHasCustomizedLandInStep2(true);
+                  }}
+                  onChangeRegionColor={(id, colorHex) => {
+                    store.updateWorldLandRegion(id, { colorHex });
+                    setHasCustomizedLandInStep2(true);
+                  }}
+                  onDeleteRegion={(id) => store.deleteWorldLandRegion(id)}
+                  onEnterLand={(levelId) => enterShapeLandStep(levelId)}
+                />
+              ) : effectiveBuildStep === 'populateLand' && railPanelMode === 'scene' ? (
+                <div className="flex-1 min-h-0 overflow-y-auto maker-scroll p-3.5 space-y-3">
+                  {renderSceneContentsPanel()}
+                </div>
+              ) : effectiveBuildStep === 'populateLand' && railPanelMode === 'assets' ? (
+                <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+                  <LeftAssetsPanel
+                    store={store}
+                    embedded
+                    activePlacementAssetId={activePlacementAssetId}
+                    onFocusPlacedEntity={focusEntity}
+                    onSelectPlacementAsset={(asset) => {
+                      setActivePlacementAssetId(asset.id);
+                      setPlaceFxTemplateId(null);
+                      setPlacePlatformerModuleId(null);
+                      setAddPaletteMode('entities');
+                      setDropCustomAssetId(asset.id);
+                      setTool('add');
+                      store.setActiveWorldDomain('select');
+                    }}
+                    onEditAssetInObjectMaker={(assetId) => store.openObjectMaker(assetId)}
+                    onEditAssetInPlantMaker={(assetId) => store.openPlantMaker(assetId)}
+                    onEditAssetInCharacterMaker={(assetId) => store.openCharacterMaker(assetId)}
+                    onEditAssetInTreeMaker={(assetId) => store.openTreeMaker(assetId)}
+                    onCreateNewObject={() => store.openObjectMaker()}
+                    onCreateNewPlant={() => store.openPlantMaker()}
+                    onCreateNewCharacter={() => store.openCharacterMaker()}
+                    onCreateNewTree={() => store.openTreeMaker()}
+                    onCreateNewBuilding={() => {
+                      setRailPanelMode('inspector');
+                      selectWorldDomain('buildings');
+                    }}
+                    onSwitchToLevelPanel={() => setRailPanelMode('scene')}
+                    onCollapseLeftPanel={() => setRightSheetOpen(false)}
+                  />
+                </div>
+              ) : (
+                <WorldDomainInspector
+                  store={store}
+                  embedded
+                  activeTool={activeTool}
+                  setTool={setTool}
+                  brush={brush}
+                  setBrush={setBrush}
+                  brushRadius={brushRadius}
+                  setBrushRadius={setBrushRadius}
+                  activeScatterAssetId={activeScatterAssetId}
+                  setScatterAssetId={setScatterAssetId}
+                  addPaletteMode={addPaletteMode}
+                  activeBuildShape={activeBuildShape}
+                  setActiveBuildShape={setActiveBuildShape}
+                  activeBuildMaterial={activeBuildMaterial}
+                  setActiveBuildMaterial={setActiveBuildMaterial}
+                  keepToolAdjustments={keepToolAdjustments}
+                  toggleKeepToolAdjustments={toggleKeepToolAdjustments}
+                  activeBlockAdjustments={activeBlockAdjustments}
+                  setActiveBlockAdjustments={setActiveBlockAdjustments}
+                  captureEntityIntoActiveTool={captureEntityIntoActiveTool}
+                  curveGuideEnabled={curveGuideEnabled}
+                  setCurveGuideEnabled={setCurveGuideEnabled}
+                  buildingCurve={buildingCurve}
+                  setBuildingCurve={setBuildingCurve}
+                  curveSpan={curveSpan}
+                  setCurveSpan={setCurveSpan}
+                  curveBend={curveBend}
+                  setCurveBend={setCurveBend}
+                  curvePickMode={curvePickMode}
+                  setCurvePickMode={setCurvePickMode}
+                  curveBlockCount={curveBlockCount}
+                  setCurveBlockCount={setCurveBlockCount}
+                  applyBuildingCurvePreset={applyBuildingCurvePreset}
+                  handleStampBuildingCurveBlocks={handleStampBuildingCurveBlocks}
+                  placementGhostSize={placementGhostSize}
+                  onOpenChatBubbleForEntity={(entityId) => setChatBubbleTargetId(entityId)}
+                  onTriggerFxBurst={triggerFxBurst}
+                  onSaveEntityToFxLibrary={handleSaveEntityToFxLibrary}
+                  onAddVistaItem={handleAddVistaItem}
+                  atmosphereSection={atmosphereSection}
+                  allFxTemplates={allFxTemplates}
+                  placeFxTemplateId={placeFxTemplateId}
+                  onSelectPlaceFxTemplate={(tpl) => {
+                    if (tpl) {
+                      setPlaceFxTemplateId(tpl.id);
+                      setTool('add');
+                    } else {
+                      setPlaceFxTemplateId(null);
+                      setTool('move');
                     }
-                  }
-                }}
-                onWorldMapBrushStroke={(x, z, meta) =>
-                  store.applyWorldMapBrushStroke(
-                    store.worldMapBrushMode,
-                    x,
-                    z,
-                    brushRadius,
-                    meta?.isStart ?? false,
-                    meta?.isStart ?? false
-                  )
-                }
-                brushStrength={store.terrainBrushStrength}
-                onBrushStroke={(x, z, meta) => {
-                  const floraCfg = resolveFloraScatterSettings(
-                    currentLevel.terrain?.floraScatterSettings
-                  );
-                  const activeFlowerKeys = getActiveFlowerVariantKeys(floraCfg);
-                  const activePlantKeys = getActivePlantVariantKeys(floraCfg);
-                  store.applyBrush(
-                    brush,
-                    x,
-                    z,
-                    brushRadius,
-                    meta?.isStart ?? false,
-                    brush === 'scatterCustom' ? activeScatterAssetId : undefined,
-                    {
-                      strength: store.terrainBrushStrength,
-                      falloff: store.terrainBrushFalloff,
-                      flattenHeight:
-                        store.terrainFlattenHeight !== null
-                          ? store.terrainFlattenHeight
-                          : meta?.sampledHeight,
-                      ...(brush === 'scatterRock' ? { rockConfig: floraCfg.rocks } : {}),
-                      ...(brush === 'scatterFlower'
-                        ? {
-                            botanicalVariantKey: activeFlowerKeys[0],
-                            botanicalVariantKeys: activeFlowerKeys,
-                          }
-                        : {}),
-                      ...(brush === 'scatterPlant'
-                        ? {
-                            botanicalVariantKey: activePlantKeys[0],
-                            botanicalVariantKeys: activePlantKeys,
-                          }
-                        : {}),
-                    }
-                  );
-                }}
-                onCommitCaveStroke={(stroke) => store.commitCaveStroke(stroke)}
-                fxBurstSignal={fxBurstSignal}
-                fxPaused={store.isPlaying}
-                draggingFxTemplate={
-                  draggingFxTemplate
-                    ? {
-                        id: draggingFxTemplate.id,
-                        name: draggingFxTemplate.name,
-                        accentHex: draggingFxTemplate.accentHex,
-                      }
-                    : null
-                }
-                onDropFxTemplate={handleDropFxTemplate}
-                onDropPlatformerModule={placePlatformerModuleAtPoint}
-                onAddAtPoint={(pos, elev) => {
-                  if (activePlaceFxTemplate) {
-                    store.addFxTemplateAtPoint(activePlaceFxTemplate, pos);
+                  }}
+                  onQuickPlaceFxCenter={(tpl) => {
+                    store.addFxTemplateAtPoint(tpl, {
+                      x: 0.44 + Math.random() * 0.12,
+                      y: 0.44 + Math.random() * 0.12,
+                    });
                     setPlaceFxTemplateId(null);
                     setTool('move');
-                  } else if (placePlatformerModuleId) {
-                    placePlatformerModuleAtPoint(placePlatformerModuleId, pos, elev);
-                  } else if (activePlacementAssetId) {
-                    placeCustomAssetAtPoint(activePlacementAssetId, pos, elev);
-                  } else if (addPaletteMode === 'blocks') {
-                    if (keepToolAdjustments) {
-                      const isDoor =
-                        activeBuildShape === 'door' || activeBuildShape === 'rusticDoor';
-                      const bbPatch: Partial<BuildingBlockConfig> = !isDoor
-                        ? {
-                            ...(activeBlockAdjustments.scaleX !== 1
-                              ? { scaleX: activeBlockAdjustments.scaleX }
-                              : {}),
-                            ...(activeBlockAdjustments.scaleY !== 1
-                              ? { scaleY: activeBlockAdjustments.scaleY }
-                              : {}),
-                            ...(activeBlockAdjustments.scaleZ !== 1
-                              ? { scaleZ: activeBlockAdjustments.scaleZ }
-                              : {}),
-                            ...(activeBlockAdjustments.edgeWear > 0 ||
-                            activeBuildMaterial === 'sandstone'
-                              ? { edgeWear: activeBlockAdjustments.edgeWear }
-                              : {}),
-                            ...(activeBuildShape === 'archway' && activeBlockAdjustments.archStyle
-                              ? { archStyle: activeBlockAdjustments.archStyle }
-                              : {}),
-                            ...(activeBuildShape === 'windowWall' &&
-                            activeBlockAdjustments.windowStyle
-                              ? { windowStyle: activeBlockAdjustments.windowStyle }
-                              : {}),
-                            ...(activeBuildShape === 'roofAFrame' ||
-                            activeBuildShape === 'roofSlope'
-                              ? {
-                                  ...(activeBlockAdjustments.roofStyle
-                                    ? { roofStyle: activeBlockAdjustments.roofStyle }
-                                    : {}),
-                                  ...(activeBlockAdjustments.roofMedievalTruss !== undefined
-                                    ? {
-                                        roofMedievalTruss: activeBlockAdjustments.roofMedievalTruss,
-                                      }
-                                    : {}),
-                                }
-                              : {}),
-                            ...(activeBuildShape === 'roofGable' &&
-                            activeBlockAdjustments.roofMedievalTruss !== undefined
-                              ? { roofMedievalTruss: activeBlockAdjustments.roofMedievalTruss }
-                              : {}),
-                            ...(activeBuildShape === 'fence' && activeBlockAdjustments.fenceStyle
-                              ? { fenceStyle: activeBlockAdjustments.fenceStyle }
-                              : {}),
-                            ...((activeBuildShape === 'beamLarge' ||
-                              activeBuildShape === 'beamSmall' ||
-                              activeBuildShape === 'plankTrim') &&
-                            activeBlockAdjustments.beamOrientation
-                              ? { beamOrientation: activeBlockAdjustments.beamOrientation }
-                              : {}),
-                          }
-                        : {};
-                      store.addBuildingBlockEntity(activeBuildShape, activeBuildMaterial, pos, {
-                        elevationY: elev,
-                        rotation: activeBlockAdjustments.rotation,
-                        scale: activeBlockAdjustments.scale,
-                        ...(isDoor && activeBlockAdjustments.doorConfig
-                          ? {
-                              doorConfig: {
-                                ...activeBlockAdjustments.doorConfig,
-                                frameMaterial: activeBuildMaterial,
-                              },
-                            }
-                          : { buildingBlockPatch: bbPatch }),
-                        ...(activeBlockAdjustments.materialVariant
-                          ? { materialVariant: { ...activeBlockAdjustments.materialVariant } }
-                          : {}),
-                      });
-                    } else {
-                      store.addBuildingBlockEntity(activeBuildShape, activeBuildMaterial, pos, {
-                        elevationY: elev,
-                      });
-                    }
-                  } else if (dropCustomAssetId) {
-                    placeCustomAssetAtPoint(dropCustomAssetId, pos, elev);
-                  } else if (dropPreset === 'heroStart') {
-                    store.moveEntity(HERO_START_ENTITY_ID, pos, true);
-                    store.setSelectedEntityID(HERO_START_ENTITY_ID);
-                    store.setActiveWorldDomain('select');
+                  }}
+                  onDragStartFxTemplate={(tpl) => setDraggingFxTemplate(tpl)}
+                  onDragEndFxTemplate={() => setDraggingFxTemplate(null)}
+                  isPlacingHero={activeTool === 'add' && dropPreset === 'heroStart'}
+                  onStartPlaceHero={() => focusHeroStart(true)}
+                />
+              )}
+            </>
+          )}
+        </aside>
+      )}
+
+      {/* BIG EMBOSSED YELLOW BOTTOM-RIGHT NEXT STEP CTA */}
+      <div className="pointer-events-auto absolute bottom-3 right-3 w-[336px] sm:w-[364px] max-w-[calc(100vw-124px)] z-30">
+        {effectiveBuildStep === 'paintWorld' && (
+          <SkeuoHoverTip
+            title="Next: Paint Your Lands"
+            description={
+              landCellCount === 0
+                ? 'Paint some golden land with **PAINT LAND** first, then click **NEXT: PAINT YOUR LANDS** to divide it into colorful Lands!'
+                : 'Splits your world landmass into named, colorful **LANDS** like kingdoms, forests, or islands.'
+            }
+            placement="top"
+          >
+            <button
+              type="button"
+              data-testid="next-paint-lands-btn"
+              disabled={landCellCount === 0}
+              onClick={enterPaintLandsStep}
+              className={`w-full py-3.5 px-5 rounded-2xl border-[3px] flex items-center justify-center gap-2.5 text-sm font-display font-black uppercase tracking-wide transition-transform active:translate-y-[3px] disabled:opacity-45 disabled:cursor-not-allowed ${
+                EMBOSSED_TAB_YELLOW
+              } ${
+                showSpotlight && activeGuide.spotlight === 'nextToPaintLands'
+                  ? SKEUO_YELLOW_SPOTLIGHT
+                  : ''
+              }`}
+            >
+              <span>Next: Paint Your Lands</span>
+              <ArrowRight size={19} strokeWidth={3} />
+            </button>
+          </SkeuoHoverTip>
+        )}
+
+        {effectiveBuildStep === 'paintLands' && (
+          <SkeuoHoverTip
+            title="Next: Shape Your Lands"
+            description="Opens your selected Land in **3D** so you can sculpt **MOUNTAINS**, **WATER**, **CAVES**, and **TREES**!"
+            placement="top"
+          >
+            <button
+              type="button"
+              data-testid="next-shape-lands-btn"
+              onClick={() => enterShapeLandStep(selectedColorRegion?.levelId)}
+              className={`w-full py-3.5 px-5 rounded-2xl border-[3px] flex items-center justify-center gap-2.5 text-sm font-display font-black uppercase tracking-wide transition-transform active:translate-y-[3px] ${
+                EMBOSSED_TAB_YELLOW
+              } ${
+                showSpotlight && activeGuide.spotlight === 'nextToShapeLand'
+                  ? SKEUO_YELLOW_SPOTLIGHT
+                  : ''
+              }`}
+            >
+              <span>Next: Shape Your Lands</span>
+              <ArrowRight size={19} strokeWidth={3} />
+            </button>
+          </SkeuoHoverTip>
+        )}
+
+        {effectiveBuildStep === 'shapeLand' && (
+          <SkeuoHoverTip
+            title="Next: Populate Your Lands"
+            description="Move on to adding **CAST & PROPS**, your **HERO**, **BUILDINGS**, **EFFECTS**, and **SKY & MOOD**!"
+            placement="top"
+          >
+            <button
+              type="button"
+              data-testid="next-populate-lands-btn"
+              onClick={enterPopulateLandStep}
+              className={`w-full py-3.5 px-5 rounded-2xl border-[3px] flex items-center justify-center gap-2.5 text-sm font-display font-black uppercase tracking-wide transition-transform active:translate-y-[3px] ${
+                EMBOSSED_TAB_YELLOW
+              } ${
+                showSpotlight && activeGuide.spotlight === 'nextToPopulate'
+                  ? SKEUO_YELLOW_SPOTLIGHT
+                  : ''
+              }`}
+            >
+              <span>Next: Populate Your Lands</span>
+              <ArrowRight size={19} strokeWidth={3} />
+            </button>
+          </SkeuoHoverTip>
+        )}
+
+        {effectiveBuildStep === 'populateLand' && (
+          <SkeuoHoverTip
+            title="Play Your World!"
+            description="Jump right inside your game as your **HERO** and explore everything you built!"
+            placement="top"
+          >
+            <button
+              type="button"
+              data-testid="play-your-world-btn"
+              onClick={() => store.setIsPlaying(true)}
+              className={`w-full py-3.5 px-5 rounded-2xl border-[3px] flex items-center justify-center gap-2.5 text-sm font-display font-black uppercase tracking-wide transition-transform active:translate-y-[3px] ${
+                EMBOSSED_TAB_GREEN
+              } ${
+                showSpotlight && activeGuide.spotlight === 'nextToPlay'
+                  ? SKEUO_YELLOW_SPOTLIGHT
+                  : ''
+              }`}
+            >
+              <DrawnRocketPlayIcon size={20} />
+              <span>Play Your World</span>
+              <ArrowRight size={19} strokeWidth={3} />
+            </button>
+          </SkeuoHoverTip>
+        )}
+      </div>
+
+      {/* HEFTY CENTERED BOTTOM MAP PANEL (ALIGNED BETWEEN LEFT RAIL & RIGHT CONTEXTUAL PANEL) */}
+      <div
+        className="pointer-events-none absolute bottom-3 z-20 flex flex-col items-center gap-2 px-2"
+        style={{ left: worldViewportInsets.left, right: worldViewportInsets.right }}
+      >
+        {/* STEP 4 CONTEXTUAL TRAYS (BUILDING KIT, QUICK-DROP, PLATFORMER KIT, FX LIBRARY) */}
+        {effectiveBuildStep === 'populateLand' &&
+          store.worldViewMode === '3d' &&
+          (store.activeWorldDomain === 'buildings' ||
+            (activeTool === 'add' && addPaletteMode === 'blocks' && !activePlaceFxTemplate)) && (
+            <div
+              className={`pointer-events-auto w-full max-w-[660px] rounded-2xl p-2.5 space-y-2 ${SKEUO_CHROME_BAR}`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="flex flex-wrap items-center gap-1">
+                  {BUILDING_MATERIALS.map((mat) => (
+                    <button
+                      key={mat.id}
+                      type="button"
+                      onClick={() => setActiveBuildMaterial(mat.id)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-black border-2 transition-colors ${
+                        activeBuildMaterial === mat.id
+                          ? 'border-[#254230] bg-[#F3C454] text-[#171C18]'
+                          : 'border-[#3F6E51]/60 bg-white/8 text-[#E2EFE6] hover:bg-white/15'
+                      }`}
+                    >
+                      <span
+                        className="w-3 h-3 rounded-xs border border-black/35 shrink-0"
+                        style={{ backgroundColor: mat.swatch }}
+                      />
+                      <span>{mat.label}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleKeepToolAdjustments()}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-black border-2 ${
+                      keepToolAdjustments
+                        ? 'bg-[#F3C454] border-[#254230] text-[#171C18]'
+                        : 'bg-white/8 border-[#3F6E51]/60 text-[#C8D6CD]'
+                    }`}
+                  >
+                    <SlidersHorizontal size={12} />
+                    <span>Keep: {keepToolAdjustments ? 'ON' : 'OFF'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCurveGuideEnabled((v) => !v)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-black border-2 ${
+                      curveGuideEnabled
+                        ? 'bg-[#2BB673] border-[#1F402C] text-white'
+                        : 'bg-white/8 border-[#3F6E51]/60 text-[#C8D6CD]'
+                    }`}
+                  >
+                    <Spline size={12} />
+                    <span>Curve ({Math.round(computeCurveLength(buildingCurve))}m)</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex gap-1.5 overflow-x-auto pb-0.5 maker-scroll">
+                {BUILDING_SHAPES.map((shape) => (
+                  <button
+                    key={shape.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveBuildShape(shape.id);
+                      setAddPaletteMode('blocks');
+                      setTool('add');
+                    }}
+                    className={`shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-black border-2 ${
+                      activeBuildShape === shape.id
+                        ? 'bg-[#F3C454] text-[#171C18] border-[#254230]'
+                        : 'bg-white/8 border-[#3F6E51]/60 text-[#E2EFE6] hover:bg-white/15'
+                    }`}
+                  >
+                    <Box size={12} />
+                    <span>{shape.label}</span>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveBuildShape('rusticDoor');
+                    setAddPaletteMode('blocks');
+                    setTool('add');
+                  }}
+                  className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-black border-2 ${
+                    activeBuildShape === 'rusticDoor'
+                      ? 'bg-[#F3C454] text-[#171C18] border-[#254230]'
+                      : 'bg-white/8 border-[#3F6E51]/60 text-[#E2EFE6] hover:bg-white/15'
+                  }`}
+                >
+                  Rustic Door
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveBuildShape('door');
+                    setAddPaletteMode('blocks');
+                    setTool('add');
+                  }}
+                  className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-black border-2 ${
+                    activeBuildShape === 'door'
+                      ? 'bg-[#2BB673] text-white border-[#1F402C]'
+                      : 'bg-white/8 border-[#3F6E51]/60 text-[#E2EFE6] hover:bg-white/15'
+                  }`}
+                >
+                  Modular Door
+                </button>
+              </div>
+            </div>
+          )}
+
+        {effectiveBuildStep === 'populateLand' &&
+          activeTool === 'add' &&
+          addPaletteMode === 'entities' &&
+          !placePlatformerModuleId &&
+          !activePlaceFxTemplate &&
+          store.activeWorldDomain !== 'buildings' && (
+            <div
+              className={`pointer-events-auto max-w-[660px] rounded-2xl p-2 flex gap-1.5 overflow-x-auto maker-scroll ${SKEUO_CHROME_BAR}`}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setDropCustomAssetId('');
+                  setActivePlacementAssetId(null);
+                  setDropPreset('heroStart');
+                }}
+                className={`shrink-0 inline-flex items-center gap-1.5 pl-1.5 pr-3 py-1 rounded-xl text-xs font-black border-2 ${
+                  dropPreset === 'heroStart'
+                    ? 'bg-[#F3C454] text-[#171C18] border-[#254230]'
+                    : 'bg-[#F3C454]/15 text-[#F3C454] border-[#F3C454]/45'
+                }`}
+              >
+                <AssetThumbnail
+                  customAsset={heroCustomAsset}
+                  hero={{
+                    body: currentProject.heroBody,
+                    colors: currentProject.heroColors,
+                  }}
+                  size={22}
+                  rounded="rounded-lg"
+                />
+                <span>Hero ({currentProject.heroName})</span>
+              </button>
+              {DropKinds.map((k) => {
+                const meta = EntityKindMeta[k];
+                const active = !dropCustomAssetId && !dropPreset && dropKind === k;
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => {
+                      setDropCustomAssetId('');
+                      setDropPreset(null);
+                      setActivePlacementAssetId(null);
+                      setDropKind(k);
+                    }}
+                    className={`shrink-0 inline-flex items-center gap-1.5 pl-1.5 pr-3 py-1 rounded-xl text-xs font-black border-2 ${
+                      active
+                        ? 'bg-[#F3C454] text-[#171C18] border-[#254230]'
+                        : 'bg-white/8 border-[#3F6E51]/60 text-[#E2EFE6] hover:bg-white/15'
+                    }`}
+                  >
+                    <AssetThumbnail kind={k} size={22} rounded="rounded-lg" />
+                    <span>{meta.defaultName}</span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => {
+                  setDropCustomAssetId('');
+                  setActivePlacementAssetId(null);
+                  setDropKind('checkpoint');
+                  setDropPreset('savePlinth');
+                }}
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black border-2 ${
+                  dropPreset === 'savePlinth'
+                    ? 'bg-[#2BB673] text-white border-[#1F402C]'
+                    : 'bg-[#2BB673]/20 text-[#86EFAC] border-[#2BB673]/50'
+                }`}
+              >
+                <Compass size={14} />
+                <span>Save Plinth</span>
+              </button>
+            </div>
+          )}
+
+        {effectiveBuildStep === 'populateLand' &&
+          envType !== 'sideScroller' &&
+          store.worldViewMode === '3d' &&
+          (store.activeWorldDomain === 'platformerKit' ||
+            (activeTool === 'add' && Boolean(placePlatformerModuleId))) && (
+            <div className="pointer-events-auto w-full max-w-[660px]">
+              <PlatformerKitPanel
+                activeModuleId={placePlatformerModuleId}
+                onSelectPlaceModule={(spec) => {
+                  if (spec) {
+                    setPlaceFxTemplateId(null);
+                    setActivePlacementAssetId(null);
                     setDropPreset(null);
-                    setTool('move');
-                  } else if (dropPreset === 'savePlinth') {
-                    const created = store.addEntity(
-                      'checkpoint',
-                      'Save Plinth',
-                      pos,
-                      currentProject.savePlinthAssetId
-                    );
-                    if (created) {
-                      store.updateEntity(
-                        created.id,
-                        'configure save plinth',
-                        (ent) => ({ ...ent, propPreset: 'savePlinth' }),
-                        false
-                      );
-                    }
-                    setDropPreset(null);
-                    setTool('move');
+                    setAddPaletteMode('entities');
+                    setPlacePlatformerModuleId(spec.id);
+                    setTool('add');
                   } else {
-                    const meta = EntityKindMeta[dropKind];
-                    store.addEntity(dropKind, meta.defaultName, pos);
+                    setPlacePlatformerModuleId(null);
                     setTool('move');
                   }
                 }}
+                onQuickPlaceCenter={(spec) => {
+                  const bx = 0.44 + Math.random() * 0.12;
+                  const bz = 0.44 + Math.random() * 0.12;
+                  placePlatformerModuleAtPoint(spec.id, { x: bx, y: bz });
+                }}
+                onClose={() => {
+                  setPlacePlatformerModuleId(null);
+                  store.setActiveWorldDomain('select');
+                  setTool('move');
+                }}
               />
-            ) : null)}
-        </div>
+            </div>
+          )}
 
-        {/* Bottom Drawn-Icon World Map Dock OR Land Precision Bar */}
-        {isWorldMapScope ? (
-          <div className="shrink-0 w-full grid grid-cols-3 sm:grid-cols-6 gap-2.5 pt-0.5 pb-1">
-            {(() => {
-              const selectedColorRegion =
-                wmRegions.find((r) => r.code === store.selectedWorldLandCode) ?? wmRegions[0] ?? null;
-              const is2D = store.worldViewMode === '2d';
-              const isTerrainActive =
-                !worldMapSelectMode && (is2D || activeTool === 'terrain') && store.worldMapBrushMode === 'terrain';
-              const isOceanActive =
-                !worldMapSelectMode &&
-                (is2D || activeTool === 'terrain') &&
-                store.worldMapBrushMode === 'eraseTerrain';
-              const isColorLandActive =
-                !worldMapSelectMode &&
-                (is2D || activeTool === 'terrain') &&
-                store.worldMapBrushMode === 'paintLand';
-              const isPickActive =
-                worldMapSelectMode || (!is2D && activeTool !== 'terrain');
-              const isClearActive =
-                !worldMapSelectMode &&
-                (is2D || activeTool === 'terrain') &&
-                store.worldMapBrushMode === 'clearLand';
-
-              const activateBrush = (mode: 'terrain' | 'eraseTerrain' | 'paintLand' | 'clearLand', title: string, detail: string) => {
-                setWorldMapSelectMode(false);
-                store.setWorldMapBrushMode(mode);
-                setTool('terrain');
-                publishGuidanceHint({ badge: 'World Map', title, detail });
-              };
-
-              return (
-                <>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      activateBrush(
-                        'terrain',
-                        'Paint Land Brush',
-                        'Drag across the blue ocean to draw golden islands and continents.'
-                      )
-                    }
-                    className={`w-full min-w-0 px-2 py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 ${EMBOSSED_TAB_BASE} ${
-                      isTerrainActive ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
-                    }`}
-                  >
-                    <DrawnPaintLandIcon size={24} />
-                    <span className="text-xs leading-none truncate max-w-full">Paint Land</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      activateBrush(
-                        'eraseTerrain',
-                        'Carve Ocean Brush',
-                        'Drag over land to carve lakes, bays, or coastlines back into water.'
-                      )
-                    }
-                    className={`w-full min-w-0 px-2 py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 ${EMBOSSED_TAB_BASE} ${
-                      isOceanActive ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
-                    }`}
-                  >
-                    <DrawnOceanEraseIcon size={24} />
-                    <span className="text-xs leading-none truncate max-w-full">Ocean</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const target = selectedColorRegion ?? store.addWorldLandRegion('Land 1');
-                      if (target) {
-                        store.setSelectedWorldLandCode(target.code);
-                        activateBrush(
-                          'paintLand',
-                          `Coloring ${target.name}`,
-                          'Brush over golden land to paint where this Land belongs.'
-                        );
-                      }
-                    }}
-                    className={`w-full min-w-0 px-2 py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 ${EMBOSSED_TAB_BASE} ${
-                      isColorLandActive ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
-                    }`}
-                  >
-                    <DrawnFlagLandIcon
-                      size={24}
-                      accent={selectedColorRegion?.colorHex || '#2BB673'}
-                    />
-                    <span className="text-xs leading-none truncate max-w-full">
-                      {selectedColorRegion ? selectedColorRegion.name : 'Color Land'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setWorldMapSelectMode(true);
-                      setTool('move');
-                      publishGuidanceHint({
-                        badge: 'World Map',
-                        title: 'Pick Land Tool',
-                        detail: 'Click any Land to inspect it, or double-click a Land to build inside it.',
-                      });
-                    }}
-                    className={`w-full min-w-0 px-2 py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 ${EMBOSSED_TAB_BASE} ${
-                      isPickActive ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
-                    }`}
-                  >
-                    <DrawnPickHandIcon size={24} />
-                    <span className="text-xs leading-none truncate max-w-full">Pick Land</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      activateBrush(
-                        'clearLand',
-                        'Clear Land Tint',
-                        'Brush over a colored Land to turn it back into plain golden terrain.'
-                      )
-                    }
-                    className={`w-full min-w-0 px-2 py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 ${EMBOSSED_TAB_BASE} ${
-                      isClearActive ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
-                    }`}
-                  >
-                    <DrawnClearTintIcon size={24} />
-                    <span className="text-xs leading-none truncate max-w-full">Clear Tint</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const created = store.addWorldLandRegion();
-                      if (created) {
-                        setWorldMapSelectMode(false);
-                        setTool('terrain');
-                        publishGuidanceHint({
-                          badge: 'New Land',
-                          title: `Created ${created.name}!`,
-                          detail: 'Brush across your islands to paint where this new Land lives.',
-                        });
-                      }
-                    }}
-                    className={`w-full min-w-0 px-2 py-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARKER}`}
-                  >
-                    <DrawnAddIslandIcon size={24} />
-                    <span className="text-xs font-extrabold leading-none text-[#1C985D] dark:text-[#74C08E] truncate max-w-full">
-                      + New Land
-                    </span>
-                  </button>
-                </>
-              );
-            })()}
+        {effectiveBuildStep === 'populateLand' && store.showingFxLibrary && (
+          <div className="pointer-events-auto w-full max-w-[680px]">
+            <FxLibraryPanel
+              templates={allFxTemplates}
+              activePlaceTemplateId={placeFxTemplateId}
+              wideMode
+              onSelectPlaceTemplate={(tpl) => {
+                if (tpl) {
+                  setPlaceFxTemplateId(tpl.id);
+                  setTool('add');
+                } else {
+                  setPlaceFxTemplateId(null);
+                  setTool('move');
+                }
+              }}
+              onQuickPlaceCenter={(tpl) => {
+                store.addFxTemplateAtPoint(tpl, {
+                  x: 0.44 + Math.random() * 0.12,
+                  y: 0.44 + Math.random() * 0.12,
+                });
+                setPlaceFxTemplateId(null);
+                setTool('move');
+              }}
+              onDragStartTemplate={(tpl) => setDraggingFxTemplate(tpl)}
+              onDragEndTemplate={() => setDraggingFxTemplate(null)}
+              onDeleteCustomTemplate={handleDeleteCustomFxTemplate}
+              onClose={() => store.setShowingFxLibrary(false)}
+            />
           </div>
+        )}
+
+        {/* PRIMARY HEFTY SKEUOMORPHIC BOTTOM BAR */}
+        {effectiveBuildStep === 'paintWorld' || effectiveBuildStep === 'paintLands' ? (
+          <div
+            className={`pointer-events-auto inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl max-w-full ${SKEUO_CHROME_BAR}`}
+          >
+            {!isWmPickActive ? (
+              <>
+                <SkeuoHoverTip
+                  title="Paint Brush Mode"
+                  description="Click **BRUSH** to paint on your map, and drag the slider next to it to make your brush bigger or smaller."
+                  placement="top"
+                >
+                  <button
+                    type="button"
+                    data-testid="bottom-mode-brush"
+                    onClick={() => setCameraNavMode('brush')}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black border-2 transition-colors ${
+                      cameraNavMode === 'brush'
+                        ? 'bg-[#F3C454] text-[#171C18] border-[#254230] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]'
+                        : 'bg-[#0D1E14] text-[#DCE8DF] border-[#2F533C] hover:text-white'
+                    }`}
+                  >
+                    <DrawnBrushModeIcon size={17} />
+                    <span>Brush</span>
+                  </button>
+                </SkeuoHoverTip>
+
+                <input
+                  type="range"
+                  min={10}
+                  max={120}
+                  step={2}
+                  value={brushRadius}
+                  onChange={(e) => {
+                    setCameraNavMode('brush');
+                    setBrushRadius(Number(e.target.value));
+                  }}
+                  aria-label="Brush size"
+                  className="w-24 sm:w-32 h-3 accent-[#F3C454] cursor-pointer"
+                />
+                <span className="text-sm font-black tabular-nums text-[#F3C454] w-11 text-right">
+                  {brushRadius}m
+                </span>
+
+                <div className="w-[2px] h-6 bg-[#3F6E51]/60 shrink-0" />
+
+                <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0D1E14] border-2 border-[#2F533C]">
+                  <SkeuoHoverTip
+                    title="Pan Map View"
+                    description="Turn on **PAN** to click and drag across your map without painting."
+                    placement="top"
+                  >
+                    <button
+                      type="button"
+                      data-testid="bottom-mode-pan"
+                      onClick={() =>
+                        setCameraNavMode((prev) => (prev === 'pan' ? 'brush' : 'pan'))
+                      }
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black transition-colors ${
+                        cameraNavMode === 'pan'
+                          ? 'bg-[#F3C454] text-[#171C18]'
+                          : 'text-[#C8D6CD] hover:text-white'
+                      }`}
+                    >
+                      <DrawnPanModeIcon size={15} />
+                      <span>Pan</span>
+                    </button>
+                  </SkeuoHoverTip>
+                  {!is2DView && (
+                    <SkeuoHoverTip
+                      title="Rotate 3D View"
+                      description="Turn on **ROTATE** to spin and tilt the camera around your world with left-click."
+                      placement="top"
+                    >
+                      <button
+                        type="button"
+                        data-testid="bottom-mode-rotate"
+                        onClick={() =>
+                          setCameraNavMode((prev) => (prev === 'rotate' ? 'brush' : 'rotate'))
+                        }
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black transition-colors ${
+                          cameraNavMode === 'rotate'
+                            ? 'bg-[#F3C454] text-[#171C18]'
+                            : 'text-[#C8D6CD] hover:text-white'
+                        }`}
+                      >
+                        <DrawnRotateModeIcon size={15} />
+                        <span>Rotate</span>
+                      </button>
+                    </SkeuoHoverTip>
+                  )}
+                </div>
+              </>
+            ) : (
+              <span className="text-xs font-black text-[#F3C454] whitespace-nowrap px-1">
+                Click any Land to select it — or double-click to jump inside!
+              </span>
+            )}
+          </div>
+        ) : effectiveBuildStep === 'shapeLand' ? (
+          is2DView ? (
+            <div
+              className={`pointer-events-auto inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl max-w-full overflow-x-auto maker-scroll ${SKEUO_CHROME_BAR}`}
+            >
+              <div className="inline-flex items-center gap-1 shrink-0">
+                {(
+                  [
+                    { id: 'hills', label: 'Hills' },
+                    { id: 'deciduousWoods', label: 'Trees' },
+                    { id: 'lakes', label: 'Lake' },
+                    { id: 'roads', label: 'Trail' },
+                    { id: 'caves', label: 'Cave' },
+                    { id: 'erase', label: 'Erase' },
+                  ] as { id: Painter2DTool; label: string }[]
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setCameraNavMode('brush');
+                      setLand2DToolOverride(item.id);
+                    }}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-black transition-colors whitespace-nowrap ${
+                      effectiveLand2DTool === item.id && cameraNavMode === 'brush'
+                        ? 'bg-[#F3C454] text-[#171C18]'
+                        : 'text-[#DCE8DF] hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <div className="w-[2px] h-6 bg-[#3F6E51]/60 shrink-0" />
+              <div className="inline-flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setCameraNavMode('brush')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-black border-2 transition-colors ${
+                    cameraNavMode === 'brush'
+                      ? 'bg-[#F3C454] text-[#171C18] border-[#254230]'
+                      : 'bg-[#0D1E14] text-[#DCE8DF] border-[#2F533C]'
+                  }`}
+                >
+                  <DrawnBrushModeIcon size={15} />
+                  <span>Brush</span>
+                </button>
+                <input
+                  type="range"
+                  min={3}
+                  max={28}
+                  step={1}
+                  value={land2DBrushRadius}
+                  onChange={(e) => {
+                    setCameraNavMode('brush');
+                    setLand2DBrushRadius(Number(e.target.value));
+                  }}
+                  aria-label="2D shape brush size"
+                  className="w-24 h-3 accent-[#F3C454] cursor-pointer"
+                />
+                <span className="text-sm font-black tabular-nums text-[#F3C454] w-9 text-right">
+                  {land2DBrushRadius}m
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCameraNavMode((prev) => (prev === 'pan' ? 'brush' : 'pan'))
+                  }
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-black border-2 transition-colors ${
+                    cameraNavMode === 'pan'
+                      ? 'bg-[#F3C454] text-[#171C18] border-[#254230]'
+                      : 'bg-[#0D1E14] text-[#DCE8DF] border-[#2F533C]'
+                  }`}
+                >
+                  <DrawnPanModeIcon size={15} />
+                  <span>Pan</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div
+              className={`pointer-events-auto inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl max-w-full ${SKEUO_CHROME_BAR}`}
+            >
+              <SkeuoHoverTip
+                title="Sculpt & Paint Brush"
+                description="Click **BRUSH** to sculpt hills or paint ground textures on your 3D Land, and drag the slider to change your brush size."
+                placement="top"
+              >
+                <button
+                  type="button"
+                  data-testid="bottom-mode-brush"
+                  onClick={() => {
+                    setCameraNavMode('brush');
+                    setTool('terrain');
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black border-2 transition-colors ${
+                    cameraNavMode === 'brush'
+                      ? 'bg-[#F3C454] text-[#171C18] border-[#254230] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]'
+                      : 'bg-[#0D1E14] text-[#DCE8DF] border-[#2F533C] hover:text-white'
+                  }`}
+                >
+                  <DrawnBrushModeIcon size={17} />
+                  <span>Brush</span>
+                </button>
+              </SkeuoHoverTip>
+
+              <input
+                type="range"
+                min={4}
+                max={48}
+                step={2}
+                value={brushRadius}
+                onChange={(e) => {
+                  setCameraNavMode('brush');
+                  setBrushRadius(Number(e.target.value));
+                }}
+                aria-label="Sculpt brush size"
+                className="w-24 sm:w-32 h-3 accent-[#F3C454] cursor-pointer"
+              />
+              <span className="text-sm font-black tabular-nums text-[#F3C454] w-10 text-right">
+                {brushRadius}m
+              </span>
+
+              <div className="w-[2px] h-6 bg-[#3F6E51]/60 shrink-0" />
+
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0D1E14] border-2 border-[#2F533C]">
+                <SkeuoHoverTip
+                  title="Pan Camera"
+                  description="Click **PAN** to slide the camera sideways across your Land with left-click drag (or hold **SHIFT + DRAG** anytime)."
+                  placement="top"
+                >
+                  <button
+                    type="button"
+                    data-testid="bottom-mode-pan"
+                    onClick={() =>
+                      setCameraNavMode((prev) => (prev === 'pan' ? 'brush' : 'pan'))
+                    }
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black transition-colors ${
+                      cameraNavMode === 'pan'
+                        ? 'bg-[#F3C454] text-[#171C18]'
+                        : 'text-[#C8D6CD] hover:text-white'
+                    }`}
+                  >
+                    <DrawnPanModeIcon size={15} />
+                    <span>Pan</span>
+                  </button>
+                </SkeuoHoverTip>
+
+                <SkeuoHoverTip
+                  title="Rotate 3D Camera"
+                  description="Click **ROTATE** to orbit and spin around your 3D Land with left-click drag (or use **RIGHT-CLICK + DRAG** anytime)."
+                  placement="top"
+                >
+                  <button
+                    type="button"
+                    data-testid="bottom-mode-rotate"
+                    onClick={() =>
+                      setCameraNavMode((prev) => (prev === 'rotate' ? 'brush' : 'rotate'))
+                    }
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black transition-colors ${
+                      cameraNavMode === 'rotate'
+                        ? 'bg-[#F3C454] text-[#171C18]'
+                        : 'text-[#C8D6CD] hover:text-white'
+                    }`}
+                  >
+                    <DrawnRotateModeIcon size={15} />
+                    <span>Rotate</span>
+                  </button>
+                </SkeuoHoverTip>
+              </div>
+            </div>
+          )
         ) : (
-        <div className="shrink-0 space-y-1.5">
-          <div className={`flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-2xl ${EMBOSSED_PANEL_CLASS}`}>
-            {/* Transform & Drop Tools */}
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43]">
+          /* STEP 4: POPULATE YOUR LANDS BOTTOM TRANSFORM & SNAP BAR */
+          <div
+            className={`pointer-events-auto inline-flex items-center gap-3 px-3.5 py-2.5 rounded-2xl max-w-full ${SKEUO_CHROME_BAR}`}
+          >
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0D1E14] border-2 border-[#2F533C]">
               {(
                 [
-                  { id: 'move', label: 'Move', Icon: Move, hint: 'Click any prop, character, or building in the scene and drag to reposition it (hold Alt/Shift for height).' },
-                  { id: 'rotate', label: 'Turn', Icon: RotateCw, hint: 'Click an item and drag horizontally or adjust Yaw on the right to rotate it.' },
-                  { id: 'scale', label: 'Resize', Icon: Scaling, hint: 'Select an item and drag or use the right panel Size sliders to scale it up or down.' },
-                  { id: 'add', label: 'Drop', Icon: Plus, hint: 'Pick a quick item below or drag any asset from Props & Cast on the left, then click the scene to place.' },
+                  { id: 'move', label: 'Move', Icon: Move },
+                  { id: 'rotate', label: 'Turn', Icon: RotateCw },
+                  { id: 'scale', label: 'Resize', Icon: Scaling },
+                  { id: 'add', label: 'Drop', Icon: Plus },
                 ] as const
               ).map((t) => {
                 const Icon = t.Icon;
@@ -3839,409 +5260,52 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       } else {
                         setAddPaletteMode('entities');
                       }
-                      publishGuidanceHint({
-                        badge: 'Viewport Tool',
-                        title: `${t.label} Tool`,
-                        detail: t.hint,
-                      });
                     }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap ${EMBOSSED_TAB_BASE} ${
-                      active ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARKER
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[#F3C454] text-[#171C18]'
+                        : 'text-[#DCE8DF] hover:text-white hover:bg-white/10'
                     }`}
                   >
-                    <Icon size={13} />
+                    <Icon size={14} />
                     <span>{t.label}</span>
                   </button>
                 );
               })}
             </div>
 
-            {/* Active Brush Quick Size (when sculpting terrain) + Snap */}
-            <div className="flex flex-wrap items-center gap-2">
-              {activeTool === 'terrain' && (envType === 'openWorld' || isOrganicSideScroller) && (
-                <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] text-xs font-extrabold">
-                  <span className="text-slate-700 dark:text-[#9CB0A3]">Brush</span>
-                  <input
-                    type="range"
-                    min={4}
-                    max={48}
-                    step={2}
-                    value={brushRadius}
-                    onPointerDown={() =>
-                      publishGuidanceHint({
-                        badge: 'Brush Size',
-                        title: `Terrain Brush Radius (${brushRadius}m)`,
-                        detail: 'Slide left for fine paths and detail carving, or right for broad hills, lakes, and meadows.',
-                      })
-                    }
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
-                      setBrushRadius(val);
-                      publishGuidanceHint({
-                        badge: 'Brush Size',
-                        title: `Terrain Brush Radius (${val}m)`,
-                        detail: 'Slide left for fine paths and detail carving, or right for broad hills, lakes, and meadows.',
-                      });
-                    }}
-                    className="w-20 accent-[#F3C454]"
-                  />
-                  <span className="tabular-nums w-9 text-right text-amber-700 dark:text-[#F3C454]">
-                    {brushRadius}m
-                  </span>
-                </div>
-              )}
+            <div className="hidden sm:block w-[2px] h-6 bg-[#3F6E51]/60 shrink-0" />
 
-              <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43]">
-                <span className="px-2 text-[11px] font-extrabold text-slate-600 dark:text-[#9CB0A3]">Snap</span>
-                {([0, 0.5, 1, 2] as const).map((snapVal) => (
-                  <button
-                    key={snapVal}
-                    type="button"
-                    onClick={() => {
-                      store.setWorldGridSnap(snapVal);
-                      publishGuidanceHint({
-                        badge: 'Grid Snap',
-                        title: snapVal === 0 ? 'Free Placement (Snap Off)' : `Grid Snap: ${snapVal}m`,
-                        detail:
-                          snapVal === 0
-                            ? 'Place walls, props, and platforms smoothly anywhere without grid locking.'
-                            : `Snapping moved and dropped items every ${snapVal}m so structures align cleanly.`,
-                      });
-                    }}
-                    className={`px-2 py-1 rounded-lg text-[11px] font-extrabold transition-colors ${
-                      store.worldGridSnap === snapVal
-                        ? 'bg-[#F3C454] text-[#171C18]'
-                        : 'text-slate-600 dark:text-[#9CB0A3] hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    {snapVal === 0 ? 'Off' : `${snapVal}m`}
-                  </button>
-                ))}
-              </div>
+            <div className="hidden sm:inline-flex items-center gap-1">
+              <span className="px-1 text-xs font-black uppercase text-[#A4C7B0]">Snap</span>
+              {([0, 0.5, 1, 2] as const).map((snapVal) => (
+                <button
+                  key={snapVal}
+                  type="button"
+                  onClick={() => store.setWorldGridSnap(snapVal)}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-black transition-colors ${
+                    store.worldGridSnap === snapVal
+                      ? 'bg-[#F3C454] text-[#171C18]'
+                      : 'text-[#DCE8DF] hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  {snapVal === 0 ? 'Off' : `${snapVal}m`}
+                </button>
+              ))}
             </div>
           </div>
-
-          {/* Contextual Building Kit Tray (3D Land Edit mode only) */}
-          {!isWorldMapScope &&
-            store.worldViewMode === '3d' &&
-            (store.activeWorldDomain === 'buildings' ||
-              (activeTool === 'add' && addPaletteMode === 'blocks' && !activePlaceFxTemplate)) && (
-            <div className="rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] p-2 space-y-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <div className="flex flex-wrap items-center gap-1">
-                  {BUILDING_MATERIALS.map((mat) => (
-                    <button
-                      key={mat.id}
-                      type="button"
-                      onClick={() => setActiveBuildMaterial(mat.id)}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border-2 ${
-                        activeBuildMaterial === mat.id
-                          ? 'border-[#2F503B] bg-[#F3C454] text-[#171C18]'
-                          : 'border-[#365B43] bg-[#E6F0E4] dark:bg-[#1B2F23] text-[#3C5C47] dark:text-[#A4BFA9]'
-                      }`}
-                    >
-                      <span
-                        className="w-2.5 h-2.5 rounded-sm border border-black/25 shrink-0"
-                        style={{ backgroundColor: mat.swatch }}
-                      />
-                      <span>{mat.label}</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => toggleKeepToolAdjustments()}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-extrabold border-2 ${
-                      keepToolAdjustments
-                        ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
-                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#3C5C47] dark:text-[#A4BFA9]'
-                    }`}
-                  >
-                    <SlidersHorizontal size={11} />
-                    <span>Keep: {keepToolAdjustments ? 'ON' : 'OFF'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCurveGuideEnabled((v) => !v)}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-extrabold border-2 ${
-                      curveGuideEnabled
-                        ? 'bg-[#2BB673] border-[#264733] text-white'
-                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#3C5C47] dark:text-[#A4BFA9]'
-                    }`}
-                  >
-                    <Spline size={11} />
-                    <span>Curve ({Math.round(computeCurveLength(buildingCurve))}m)</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex gap-1 overflow-x-auto pb-0.5 maker-scroll">
-                {BUILDING_SHAPES.map((shape) => (
-                  <button
-                    key={shape.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveBuildShape(shape.id);
-                      setAddPaletteMode('blocks');
-                      setTool('add');
-                    }}
-                    className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold border-2 ${
-                      activeBuildShape === shape.id
-                        ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
-                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#17281E] dark:text-[#DCE8DC]'
-                    }`}
-                  >
-                    <Box size={11} />
-                    <span>{shape.label}</span>
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveBuildShape('rusticDoor');
-                    setAddPaletteMode('blocks');
-                    setTool('add');
-                  }}
-                  className={`shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-bold border-2 ${
-                    activeBuildShape === 'rusticDoor'
-                      ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
-                      : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#17281E] dark:text-[#DCE8DC]'
-                  }`}
-                >
-                  Rustic Door
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveBuildShape('door');
-                    setAddPaletteMode('blocks');
-                    setTool('add');
-                  }}
-                  className={`shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-bold border-2 ${
-                    activeBuildShape === 'door'
-                      ? 'bg-[#2BB673] text-white border-[#264733]'
-                      : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#17281E] dark:text-[#DCE8DC]'
-                  }`}
-                >
-                  Modular Door
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Contextual Entity Quick-Drop Strip */}
-          {!isWorldMapScope &&
-            activeTool === 'add' &&
-            addPaletteMode === 'entities' &&
-            !placePlatformerModuleId &&
-            !activePlaceFxTemplate &&
-            store.activeWorldDomain !== 'buildings' && (
-              <div className="rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] p-2 flex gap-1.5 overflow-x-auto maker-scroll">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDropCustomAssetId('');
-                    setActivePlacementAssetId(null);
-                    setDropPreset('heroStart');
-                  }}
-                  className={`shrink-0 inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-xl text-[11px] font-bold border-2 ${
-                    dropPreset === 'heroStart'
-                      ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
-                      : 'bg-[#F3C454]/15 text-[#8B5E00] dark:text-[#F3C454] border-[#F3C454]/45'
-                  }`}
-                >
-                  <AssetThumbnail
-                    customAsset={heroCustomAsset}
-                    hero={{
-                      body: currentProject.heroBody,
-                      colors: currentProject.heroColors,
-                    }}
-                    size={20}
-                    rounded="rounded-lg"
-                  />
-                  <span>Hero ({currentProject.heroName})</span>
-                </button>
-                {DropKinds.map((k) => {
-                  const meta = EntityKindMeta[k];
-                  const active = !dropCustomAssetId && !dropPreset && dropKind === k;
-                  return (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() => {
-                        setDropCustomAssetId('');
-                        setDropPreset(null);
-                        setActivePlacementAssetId(null);
-                        setDropKind(k);
-                      }}
-                      className={`shrink-0 inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-xl text-[11px] font-bold border-2 ${
-                        active
-                          ? 'bg-[#F3C454] text-[#171C18] border-[#2F503B]'
-                          : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#17281E] dark:text-[#DCE8DC]'
-                      }`}
-                    >
-                      <AssetThumbnail kind={k} size={20} rounded="rounded-lg" />
-                      <span>{meta.defaultName}</span>
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDropCustomAssetId('');
-                    setActivePlacementAssetId(null);
-                    setDropKind('checkpoint');
-                    setDropPreset('savePlinth');
-                  }}
-                  className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold border-2 ${
-                    dropPreset === 'savePlinth'
-                      ? 'bg-[#2BB673] text-white border-[#264733]'
-                      : 'bg-[#2BB673]/15 text-[#15803D] dark:text-[#6EE7B7] border-[#2BB673]/40'
-                  }`}
-                >
-                  <Compass size={13} />
-                  <span>Save Plinth</span>
-                </button>
-              </div>
-            )}
-
-          {!isWorldMapScope &&
-            envType !== 'sideScroller' &&
-            store.worldViewMode === '3d' &&
-            (store.activeWorldDomain === 'platformerKit' ||
-              (activeTool === 'add' && Boolean(placePlatformerModuleId))) && (
-            <PlatformerKitPanel
-              activeModuleId={placePlatformerModuleId}
-              onSelectPlaceModule={(spec) => {
-                if (spec) {
-                  setPlaceFxTemplateId(null);
-                  setActivePlacementAssetId(null);
-                  setDropPreset(null);
-                  setAddPaletteMode('entities');
-                  setPlacePlatformerModuleId(spec.id);
-                  setTool('add');
-                } else {
-                  setPlacePlatformerModuleId(null);
-                  setTool('move');
-                }
-              }}
-              onQuickPlaceCenter={(spec) => {
-                const bx = 0.44 + Math.random() * 0.12;
-                const bz = 0.44 + Math.random() * 0.12;
-                placePlatformerModuleAtPoint(spec.id, { x: bx, y: bz });
-              }}
-              onClose={() => {
-                setPlacePlatformerModuleId(null);
-                store.setActiveWorldDomain('select');
-                setTool('move');
-              }}
-            />
-          )}
-
-          {!isWorldMapScope && store.showingFxLibrary && (
-            <FxLibraryPanel
-              templates={allFxTemplates}
-              activePlaceTemplateId={placeFxTemplateId}
-              wideMode={!showLeftPanel}
-              onSelectPlaceTemplate={(tpl) => {
-                if (tpl) {
-                  setPlaceFxTemplateId(tpl.id);
-                  setTool('add');
-                } else {
-                  setPlaceFxTemplateId(null);
-                  setTool('move');
-                }
-              }}
-              onQuickPlaceCenter={(tpl) => {
-                store.addFxTemplateAtPoint(tpl, {
-                  x: 0.44 + Math.random() * 0.12,
-                  y: 0.44 + Math.random() * 0.12,
-                });
-                setPlaceFxTemplateId(null);
-                setTool('move');
-              }}
-              onDragStartTemplate={(tpl) => setDraggingFxTemplate(tpl)}
-              onDragEndTemplate={() => setDraggingFxTemplate(null)}
-              onDeleteCustomTemplate={handleDeleteCustomFxTemplate}
-              onClose={() => store.setShowingFxLibrary(false)}
-            />
-          )}
-        </div>
         )}
-      </main>
-
-      {/* Right Contextual World Domain / Entity Inspector */}
-      <WorldDomainInspector
-        store={store}
-        activeTool={activeTool}
-        setTool={setTool}
-        brush={brush}
-        setBrush={setBrush}
-        brushRadius={brushRadius}
-        setBrushRadius={setBrushRadius}
-        activeScatterAssetId={activeScatterAssetId}
-        setScatterAssetId={setScatterAssetId}
-        addPaletteMode={addPaletteMode}
-        activeBuildShape={activeBuildShape}
-        setActiveBuildShape={setActiveBuildShape}
-        activeBuildMaterial={activeBuildMaterial}
-        setActiveBuildMaterial={setActiveBuildMaterial}
-        keepToolAdjustments={keepToolAdjustments}
-        toggleKeepToolAdjustments={toggleKeepToolAdjustments}
-        activeBlockAdjustments={activeBlockAdjustments}
-        setActiveBlockAdjustments={setActiveBlockAdjustments}
-        captureEntityIntoActiveTool={captureEntityIntoActiveTool}
-        curveGuideEnabled={curveGuideEnabled}
-        setCurveGuideEnabled={setCurveGuideEnabled}
-        buildingCurve={buildingCurve}
-        setBuildingCurve={setBuildingCurve}
-        curveSpan={curveSpan}
-        setCurveSpan={setCurveSpan}
-        curveBend={curveBend}
-        setCurveBend={setCurveBend}
-        curvePickMode={curvePickMode}
-        setCurvePickMode={setCurvePickMode}
-        curveBlockCount={curveBlockCount}
-        setCurveBlockCount={setCurveBlockCount}
-        applyBuildingCurvePreset={applyBuildingCurvePreset}
-        handleStampBuildingCurveBlocks={handleStampBuildingCurveBlocks}
-        placementGhostSize={placementGhostSize}
-        onOpenChatBubbleForEntity={(entityId) => setChatBubbleTargetId(entityId)}
-        onTriggerFxBurst={triggerFxBurst}
-        onSaveEntityToFxLibrary={handleSaveEntityToFxLibrary}
-        onAddVistaItem={handleAddVistaItem}
-        atmosphereSection={atmosphereSection}
-        allFxTemplates={allFxTemplates}
-        placeFxTemplateId={placeFxTemplateId}
-        onSelectPlaceFxTemplate={(tpl) => {
-          if (tpl) {
-            setPlaceFxTemplateId(tpl.id);
-            setTool('add');
-          } else {
-            setPlaceFxTemplateId(null);
-            setTool('move');
-          }
-        }}
-        onQuickPlaceFxCenter={(tpl) => {
-          store.addFxTemplateAtPoint(tpl, {
-            x: 0.44 + Math.random() * 0.12,
-            y: 0.44 + Math.random() * 0.12,
-          });
-          setPlaceFxTemplateId(null);
-          setTool('move');
-        }}
-        onDragStartFxTemplate={(tpl) => setDraggingFxTemplate(tpl)}
-        onDragEndFxTemplate={() => setDraggingFxTemplate(null)}
-        isPlacingHero={activeTool === 'add' && dropPreset === 'heroStart'}
-        onStartPlaceHero={() => focusHeroStart(true)}
-      />
+      </div>
 
       {showingMap && (
         <LevelMapModal
           level={currentLevel}
           selectedEntityID={store.selectedEntityID}
-          onSelectEntity={(id) => store.setSelectedEntityID(id)}
+          onSelectEntity={(id) => {
+            store.setSelectedEntityID(id);
+            setRailPanelMode('inspector');
+            setRightSheetOpen(true);
+          }}
           onMoveEntity={(id, pos) => store.moveEntity(id, pos, true)}
           onClose={() => setShowingMap(false)}
         />

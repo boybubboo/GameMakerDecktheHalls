@@ -123,6 +123,10 @@ export class VolumetricAtmosphereSystem {
     if (this.isDungeon) {
       this.shaftsGroup.visible = false;
       this.dustMesh.visible = false;
+    } else {
+      this.shaftsGroup.visible =
+        this.uGodRaysEnabled.value > 0.5 && this.uGodRaysIntensity.value > 0.01;
+      this.dustMesh.visible = this.uDustIntensity.value > 0.02;
     }
   }
 
@@ -338,8 +342,15 @@ export class VolumetricAtmosphereSystem {
     this.qualityTier = tier;
     const isLow = tier === 'performance';
 
-    this.shaftsGroup.visible = !isLow || this.uGodRaysIntensity.value > 0.05;
-    this.dustMesh.visible = tier === 'ultra' || tier === 'balanced';
+    this.shaftsGroup.visible =
+      !this.isDungeon &&
+      this.uGodRaysEnabled.value > 0.5 &&
+      this.uGodRaysIntensity.value > 0.01 &&
+      (!isLow || this.uGodRaysIntensity.value > 0.05);
+    this.dustMesh.visible =
+      !this.isDungeon &&
+      this.uDustIntensity.value > 0.02 &&
+      (tier === 'ultra' || tier === 'balanced');
     this.dustMesh.count = tier === 'ultra' ? this.dustCount : Math.round(this.dustCount * 0.65);
   }
 

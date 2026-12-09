@@ -293,6 +293,10 @@ const _chunkGauss = [1, 4, 6, 4, 1];
 const _chunkAcc = new Float32Array(10);
 const _chunkWmScratch: WorldMapSample = { land: 0, regionCode: 0, isBorder: false };
 
+export type TerrainBrushArea =
+  | { x: number; z: number; radius: number }
+  | { minX: number; maxX: number; minZ: number; maxZ: number };
+
 export class ChunkedTerrainSystem {
   public readonly group: THREE.Group;
   public readonly worldRadius: number;
@@ -349,7 +353,7 @@ export class ChunkedTerrainSystem {
         const w1 = new Float32Array(TOTAL_CHUNK_VERTS * 3);
         const w2 = new Float32Array(TOTAL_CHUNK_VERTS * 3);
         const weather0 = new Float32Array(TOTAL_CHUNK_VERTS * 4);
-        const weather1 = new Float32Array(TOTAL_CHUNK_VERTS);
+        const weather1 = new Float32Array(TOTAL_CHUNK_VERTS * 2);
 
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -359,7 +363,7 @@ export class ChunkedTerrainSystem {
         geometry.setAttribute('aW1', new THREE.BufferAttribute(w1, 3));
         geometry.setAttribute('aW2', new THREE.BufferAttribute(w2, 3));
         geometry.setAttribute('aWeather0', new THREE.BufferAttribute(weather0, 4));
-        geometry.setAttribute('aWeather1', new THREE.BufferAttribute(weather1, 1));
+        geometry.setAttribute('aWeather1', new THREE.BufferAttribute(weather1, 2));
         geometry.setIndex(new THREE.BufferAttribute(this.sharedIndices.indexAttr.array as Uint16Array, 1));
         geometry.setDrawRange(this.sharedIndices.ranges[0].start, this.sharedIndices.ranges[0].count);
 
@@ -412,15 +416,26 @@ export class ChunkedTerrainSystem {
    */
   public updateFromTerrain(
     terrain: TerrainData,
-    brushArea?: { x: number; z: number; radius: number },
+    brushArea?: TerrainBrushArea,
     worldMapContext?: TerrainWorldMapContext
   ): number {
     this.isFreeform = Boolean(terrain.freeformWorld) || worldMapContext?.mode === 'worldMap';
-    const pad = brushArea ? brushArea.radius + 7.5 : 0;
-    const minBx = brushArea ? brushArea.x - pad : -Infinity;
-    const maxBx = brushArea ? brushArea.x + pad : Infinity;
-    const minBz = brushArea ? brushArea.z - pad : -Infinity;
-    const maxBz = brushArea ? brushArea.z + pad : Infinity;
+    // Generous pad so neighbor chunks participating in 5x5 Gaussian blur & normal finite difference always update
+    const pad = brushArea
+      ? ('radius' in brushArea ? brushArea.radius : 0) + (this.renderStep * 4) + 16.0
+      : 0;
+    const minBx = brushArea
+      ? ('minX' in brushArea ? brushArea.minX - pad : brushArea.x - pad)
+      : -Infinity;
+    const maxBx = brushArea
+      ? ('maxX' in brushArea ? brushArea.maxX + pad : brushArea.x + pad)
+      : Infinity;
+    const minBz = brushArea
+      ? ('minZ' in brushArea ? brushArea.minZ - pad : brushArea.z - pad)
+      : -Infinity;
+    const maxBz = brushArea
+      ? ('maxZ' in brushArea ? brushArea.maxZ + pad : brushArea.z + pad)
+      : Infinity;
 
     let updatedCount = 0;
     for (let i = 0; i < this.chunks.length; i++) {
@@ -535,6 +550,9 @@ export class ChunkedTerrainSystem {
     const step = this.renderStep;
     const hasWeathering =
       Boolean(terrain.weathering) && terrain.weathering!.length === srcWidth * srcWidth;
+    const selectMaskArr = terrain.selectedTextureMask;
+    const hasSelectMask =
+      Boolean(selectMaskArr) && selectMaskArr!.length === srcWidth * srcWidth;
 
     const wm = worldMapContext?.worldMap;
     const isWorldMap = worldMapContext?.mode === 'worldMap' && Boolean(wm);
@@ -616,17 +634,20 @@ export class ChunkedTerrainSystem {
         const cMin = baseC > 1 ? baseC - 2 : 0;
         const cMax = baseC + 2 < srcSize ? baseC + 2 : srcSize;
         const centerL = terrain.layers[baseR * srcWidth + baseC] ?? 0;
-        const isUniform =
-          centerL >= 0 &&
-          centerL < 10 &&
-          (terrain.layers[rMin * srcWidth + cMin] ?? 0) === centerL &&
-          (terrain.layers[rMin * srcWidth + cMax] ?? 0) === centerL &&
-          (terrain.layers[rMax * srcWidth + cMin] ?? 0) === centerL &&
-          (terrain.layers[rMax * srcWidth + cMax] ?? 0) === centerL &&
-          (terrain.layers[baseR * srcWidth + cMin] ?? 0) === centerL &&
-          (terrain.layers[baseR * srcWidth + cMax] ?? 0) === centerL &&
-          (terrain.layers[rMin * srcWidth + baseC] ?? 0) === centerL &&
-          (terrain.layers[rMax * srcWidth + baseC] ?? 0) === centerL;
+        let isUniform = centerL >= 0 && centerL < 10;
+        if (isUniform) {
+          for (let dr = -2; dr <= 2 && isUniform; dr++) {
+            const nr = Math.max(0, Math.min(srcSize, baseR + dr));
+            const rowOff = nr * srcWidth;
+            for (let dc = -2; dc <= 2; dc++) {
+              const nc = Math.max(0, Math.min(srcSize, baseC + dc));
+              if ((terrain.layers[rowOff + nc] ?? 0) !== centerL) {
+                isUniform = false;
+                break;
+              }
+            }
+          }
+        }
 
         if (isUniform) {
           w0[idx * 4 + 0] = centerL === 0 ? 1 : 0;
@@ -681,13 +702,21 @@ export class ChunkedTerrainSystem {
           colors[idx * 3 + 1] = _chunkTmpCol.g;
           colors[idx * 3 + 2] = _chunkTmpCol.b;
         } else if (checkOtherLand && wmSample) {
-          const isOther = wmSample.land === 1 && wmSample.regionCode !== activeRegionCode ? 1.0 : 0.0;
+          const distFromCenter = Math.hypot(vx, vz);
+          const isDefinitelyActiveLand = distFromCenter < worldRadius * 0.88 && h > IslandTerrain.waterLevel - 0.2;
+          const isOther =
+            !isDefinitelyActiveLand &&
+            wmSample.land === 1 &&
+            wmSample.regionCode > 0 &&
+            wmSample.regionCode !== activeRegionCode
+              ? 1.0
+              : 0.0;
           colors[idx * 3] = isOther;
           colors[idx * 3 + 1] = isOther;
           colors[idx * 3 + 2] = isOther;
         } else {
           const shade = THREE.MathUtils.clamp(0.92 + h * 0.017, 0.82, 1.14);
-          colors[idx * 3] = shade;
+          colors[idx * 3] = 0.0;
           colors[idx * 3 + 1] = shade;
           colors[idx * 3 + 2] = shade;
         }
@@ -698,13 +727,31 @@ export class ChunkedTerrainSystem {
           weather0[idx * 4 + 1] = ws.cracks;
           weather0[idx * 4 + 2] = ws.scorch;
           weather0[idx * 4 + 3] = ws.mud;
-          weather1[idx] = ws.frost;
+          weather1[idx * 2 + 0] = ws.frost;
         } else {
           weather0[idx * 4 + 0] = 0;
           weather0[idx * 4 + 1] = 0;
           weather0[idx * 4 + 2] = 0;
           weather0[idx * 4 + 3] = 0;
-          weather1[idx] = 0;
+          weather1[idx * 2 + 0] = 0;
+        }
+
+        if (hasSelectMask && selectMaskArr) {
+          const r0 = Math.max(0, Math.min(srcSize, Math.floor(srcFZ)));
+          const r1 = Math.min(srcSize, r0 + 1);
+          const c0 = Math.max(0, Math.min(srcSize, Math.floor(srcFX)));
+          const c1 = Math.min(srcSize, c0 + 1);
+          const ty = srcFZ - r0;
+          const tx = srcFX - c0;
+          const m00 = selectMaskArr[r0 * srcWidth + c0] ?? 0;
+          const m10 = selectMaskArr[r0 * srcWidth + c1] ?? 0;
+          const m01 = selectMaskArr[r1 * srcWidth + c0] ?? 0;
+          const m11 = selectMaskArr[r1 * srcWidth + c1] ?? 0;
+          const mTop = m00 + (m10 - m00) * tx;
+          const mBot = m01 + (m11 - m01) * tx;
+          weather1[idx * 2 + 1] = mTop + (mBot - mTop) * ty;
+        } else {
+          weather1[idx * 2 + 1] = 0;
         }
       }
     }
@@ -740,7 +787,8 @@ export class ChunkedTerrainSystem {
       weather0[dstIdx * 4 + 1] = weather0[srcIdx * 4 + 1];
       weather0[dstIdx * 4 + 2] = weather0[srcIdx * 4 + 2];
       weather0[dstIdx * 4 + 3] = weather0[srcIdx * 4 + 3];
-      weather1[dstIdx] = weather1[srcIdx];
+      weather1[dstIdx * 2 + 0] = weather1[srcIdx * 2 + 0];
+      weather1[dstIdx * 2 + 1] = weather1[srcIdx * 2 + 1];
     };
 
     const skirtTopStart = SURFACE_VERT_COUNT;

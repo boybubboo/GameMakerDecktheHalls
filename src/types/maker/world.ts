@@ -469,7 +469,9 @@ export type TerrainBrush =
   | 'proceduralRidge'
   | 'proceduralMesa'
   | 'proceduralCrag'
+  | 'sculptCracks'
   | 'hydraulicErosion'
+  | 'selectTexture'
   | 'scatterTree'
   | 'scatterRock'
   | 'scatterFlower'
@@ -477,6 +479,95 @@ export type TerrainBrush =
   | 'scatterCustom';
 
 export type TerrainBrushFalloff = 'smooth' | 'dome' | 'peak' | 'plateau';
+
+export type TerrainTextureSlotId =
+  | 'grass'
+  | 'dirt'
+  | 'soil'
+  | 'sand'
+  | 'rocks'
+  | 'snow'
+  | 'cracks'
+  | 'pebbles'
+  | 'moss'
+  | 'leaves';
+
+export type TerrainBrushEdgeStyle =
+  | 'auto'
+  | 'bladed'
+  | 'craggy'
+  | 'clumpy'
+  | 'feathered'
+  | 'sharp';
+
+export interface TerrainTexturePaletteSettings {
+  /** Which texture cards have their upper-right tick box checked for Magic Select Texture & altitude control */
+  tickedTextures: Partial<Record<TerrainTextureSlotId, boolean>>;
+  /** Outer brush edge organic shape (Auto matches active texture: bladed grass, craggy rock, clumpy moss/soil) */
+  brushEdgeStyle: TerrainBrushEdgeStyle;
+  /** 0..1 intensity of organic edge noise along the outer ring of the paint brush */
+  brushEdgeNoise: number;
+  /** 0..1 width/spread of the outer edge transition */
+  brushEdgeSpread: number;
+  /** -4.0..+4.0m live elevation offset applied ONLY to orange-highlighted selected texture cells */
+  selectedElevationOffset: number;
+  /** 0..1 outer boundary blend (0 = high contrast / crisp step, 1 = wide blurred feather into neighbors) */
+  selectedEdgeBlend: number;
+  /** 0..1 environment & neighbor awareness (protects competing textures, steep slopes & water edges) */
+  selectedEnvironmentGuard: number;
+
+  snow: {
+    finish: number; // 0 (powder) .. 0.5 (melted specular) .. 1 (icy crust)
+    sparkle: number; // 0..1
+    relief: number; // 0..1
+  };
+  moss: {
+    style: number; // 0 (velvet clumps) .. 0.5 (stained lichen) .. 1 (fuzzy carpet)
+    hueShift: number; // -0.5..0.5 (golden-olive to deep emerald-teal)
+    clumpSpread: number; // 0..1
+    fuzziness: number; // 0..1
+  };
+  rocks: {
+    style: number; // 0 (craggy alpine) .. 0.35 (smooth river) .. 0.7 (stratified) .. 1 (cartoon pattern)
+    reflectivity: number; // 0 (matte) .. 1 (wet/reflective)
+    relief: number; // 0..1
+  };
+  cracks: {
+    pattern: number; // 0 (hairline) .. 0.5 (deep chipped) .. 1 (spreading web)
+    depthDarkness: number; // 0..1
+    chipWidth: number; // 0..1
+  };
+  pebbles: {
+    smoothness: number; // 0 (crushed gravel) .. 1 (smooth river stones)
+    sizeUniformity: number; // 0 (random mixed) .. 1 (uniform size)
+    density: number; // 0.1..1.5
+    bump: number; // 0..1
+  };
+  sand: {
+    warmthHue: number; // 0 (pale shell) .. 0.5 (golden beach) .. 1 (warm desert ochre)
+    grainRipple: number; // 0..1
+    wetSheen: number; // 0..1
+  };
+  soil: {
+    earthTone: number; // 0 (dark fertile loam) .. 0.5 (rich garden brown) .. 1 (red clay earth)
+    clumpFurrow: number; // 0..1
+    gritRelief: number; // 0..1
+  };
+  dirt: {
+    warmthTone: number; // 0..1
+    trailGrit: number; // 0..1
+    bumpRelief: number; // 0..1
+  };
+  grass: {
+    hueVariation: number; // 0..1 (emerald to sunlit meadow gold-green)
+    bladeDetail: number; // 0..1 (up-close non-tiling blade & tuft grain)
+    patchDapple: number; // 0..1
+  };
+  leaves: {
+    autumnHueMix: number; // 0 (golden birch) .. 0.5 (amber oak) .. 1 (crisp russet)
+    crunchRelief: number; // 0..1
+  };
+}
 
 export type RockSizeClass = 'largeBoulder' | 'boulder' | 'rock' | 'pebble';
 export type RockPatternKind = 'solid' | 'speckled' | 'stratified' | 'marbled' | 'mossyCracks';
@@ -519,6 +610,7 @@ export interface TerrainBrushOptions {
   rockConfig?: RockScatterStyleConfig;
   botanicalVariantKey?: string;
   botanicalVariantKeys?: string[];
+  worldRadius?: number;
 }
 
 export interface ScatterItem {
@@ -774,6 +866,12 @@ export interface TerrainData {
   dirtAndRoadConfig?: DirtAndRoadConfig;
   roads?: RoadSpline[];
   floraScatterSettings?: FloraScatterSettings;
+  /** 0..1 per-vertex selection mask painted by the Magic Select Texture brush (renders faint orange highlight glow in 3D) */
+  selectedTextureMask?: number[];
+  /** Baseline height snapshot captured when selection is painted so the Texture Altitude slider adjusts non-destructively */
+  selectedTextureBaselineHeights?: number[];
+  /** Per-texture tactile material, brush edge style, tick boxes & selection altitude settings */
+  texturePaletteSettings?: TerrainTexturePaletteSettings;
   /** True when created from scratch or synced from WorldMapData (removes circular shore cutoff) */
   freeformWorld?: boolean;
   /** Half-extent in meters for Lands larger than the default 156m island window */

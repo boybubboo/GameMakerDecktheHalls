@@ -304,6 +304,7 @@ import {
   getRendererMaxTextureArrayLayers,
   isIOSDevice,
   isWebGPUFallbackAdapter,
+  safeGetRendererContext,
   sanitizeObjectMorphTargets,
 } from '../../three/rendering/webglUtils';
 import {
@@ -7248,10 +7249,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
       };
 
       function afterDraw(cb: () => void) {
-        const gl =
-          typeof renderer.getContext === 'function'
-            ? (renderer.getContext() as Partial<WebGL2RenderingContext> | null)
-            : null;
+        const gl = safeGetRendererContext(renderer) as Partial<WebGL2RenderingContext> | null;
         if (!gl || typeof gl.fenceSync !== 'function') {
           frameId = window.setTimeout(cb, 80);
           return;
@@ -24962,8 +24960,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
       scene.environment = null;
       scene.fog = null;
       scene.clear();
-      const preCapturedGl =
-        typeof renderer.getContext === 'function' ? renderer.getContext() : null;
+      const preCapturedGl = safeGetRendererContext(renderer);
       try {
         renderer.dispose();
       } catch {

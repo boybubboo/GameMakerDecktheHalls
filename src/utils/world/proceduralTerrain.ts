@@ -861,7 +861,12 @@ export function applyProceduralTerrainStamp(
 ): TerrainData {
   const size = terrain.size;
   const width = size + 1;
-  const worldRadius = terrain.worldRadius && terrain.worldRadius > 0 ? terrain.worldRadius : 156;
+  const worldRadius =
+    options?.worldRadius && options.worldRadius > 0
+      ? options.worldRadius
+      : terrain.worldRadius && terrain.worldRadius > 0
+      ? terrain.worldRadius
+      : 156;
   const step = (2 * worldRadius) / size;
   const strength = clamp(options?.strength ?? 0.65, 0.1, 1.5);
   const falloffMode: TerrainBrushFalloff = options?.falloff ?? 'smooth';
@@ -873,14 +878,9 @@ export function applyProceduralTerrainStamp(
   const maxRow = Math.min(size, Math.ceil(((z + radius + worldRadius) / (2 * worldRadius)) * size) + 1);
 
   const updatedHeights = [...terrain.heights];
-  const updatedLayers = [...terrain.layers];
-  const updatedWeather =
-    terrain.weathering && terrain.weathering.length === width * width
-      ? [...terrain.weathering]
-      : new Array<number>(width * width).fill(0);
 
   if (brush === 'hydraulicErosion') {
-    // Run real particle-based hydraulic rain-droplet + thermal scree erosion inside brush radius
+    // Run real particle-based hydraulic rain-droplet + thermal scree erosion inside brush radius (HEIGHTS ONLY, zero texture changes)
     const eroded = runTerrainErosion(terrain, {
       region: { x, z, radius },
       droplets: Math.round(520 + Math.min(45, radius) * 18),
@@ -891,11 +891,8 @@ export function applyProceduralTerrainStamp(
     for (let i = 0; i < updatedHeights.length && i < eroded.heights.length; i++) {
       updatedHeights[i] = eroded.heights[i];
     }
-    for (let i = 0; i < updatedLayers.length && i < eroded.layers.length; i++) {
-      updatedLayers[i] = eroded.layers[i];
-    }
 
-    // Add fine weathering cracks, silt & cliff exposure along newly carved gullies
+    // Carve natural gully rills into the heightfield without changing any painted textures
     for (let row = minRow; row <= maxRow; row++) {
       const vz = -worldRadius + row * step;
       const rowOff = row * width;
@@ -909,34 +906,12 @@ export function applyProceduralTerrainStamp(
         const gully = domainWarpedFbm2D(vx * 0.06, vz * 0.06, seed + 511, 0.9, 3, 2.1, 0.5);
         const rillCarve = (0.5 - gully) * 0.72 * soft * strength;
         updatedHeights[idx] = clamp(updatedHeights[idx] + rillCarve, -4.5, 24);
-
-        const cL = Math.max(0, col - 1);
-        const cR = Math.min(size, col + 1);
-        const rU = Math.max(0, row - 1);
-        const rD = Math.min(size, row + 1);
-        const gx = (updatedHeights[rowOff + cR] - updatedHeights[rowOff + cL]) / (2 * step);
-        const gz = (updatedHeights[rD * width + col] - updatedHeights[rU * width + col]) / (2 * step);
-        const slope = Math.hypot(gx, gz);
-
-        const cw = unpackWeather(updatedWeather[idx]);
-        const cracks = Math.min(1, cw.cracks + soft * (0.28 + slope * 0.45) * strength);
-        const mud =
-          slope < 0.25
-            ? Math.min(1, cw.mud + soft * 0.25 * strength)
-            : cw.mud;
-        updatedWeather[idx] = packWeather(cw.moss, cracks, cw.scorch, mud, cw.frost);
-
-        if (slope > 0.48 && soft > 0.22) {
-          updatedLayers[idx] = 2; // expose rock on eroded banks
-        }
       }
     }
 
     return {
       ...terrain,
       heights: updatedHeights,
-      layers: updatedLayers,
-      weathering: updatedWeather,
       revision: terrain.revision + 1,
     };
   }
@@ -951,48 +926,58 @@ export function applyProceduralTerrainStamp(
       const soft = evalFalloff(d / Math.max(0.01, radius), falloffMode);
       const idx = rowOff + col;
       const curH = terrain.heights[idx] ?? 1.15;
-      const cw = unpackWeather(updatedWeather[idx]);
 
       if (brush === 'proceduralRidge') {
         const ridge = ridgedMultifractal2D(vx * 0.045, vz * 0.045, seed + 17, 4, 2.15, 0.56);
         const lift = (0.35 + ridge * 1.45) * soft * 1.35 * strength;
         updatedHeights[idx] = clamp(curH + lift, -4.5, 24);
-        if (ridge > 0.52 && soft > 0.28) {
-          updatedLayers[idx] = updatedHeights[idx] > (terrain.mountainConfig?.snowStartHeight ?? 11) ? 3 : 2;
-        }
-        updatedWeather[idx] = packWeather(
-          cw.moss,
-          Math.min(1, cw.cracks + ridge * soft * 0.35),
-          cw.scorch,
-          cw.mud,
-          cw.frost
-        );
       } else if (brush === 'proceduralMesa') {
         const mesa = terracedMesa2D(vx * 0.04, vz * 0.04, seed + 73, 5, 3, 0.5);
         const targetLift = (0.55 + mesa * 1.15) * soft * 1.3 * strength;
         const rawTarget = curH + targetLift;
-        // Snap lightly toward clean shelf steps for crisp mesa risers
         const shelfH = Math.round(rawTarget / 1.65) * 1.65;
         updatedHeights[idx] = clamp(rawTarget * 0.55 + shelfH * 0.45, -4.5, 24);
-        if (soft > 0.22 && d > radius * 0.35) {
-          updatedLayers[idx] = 2; // rocky cliff rim
-        }
       } else if (brush === 'proceduralCrag') {
-        const crag = domainWarpedFbm2D(vx * 0.055, vz * 0.055, seed + 241, 1.05, 4, 2.08, 0.54);
-        const lift = (crag - 0.18) * 1.65 * soft * strength;
+        // Pure geometry BUMPY / CRAGS brush: works equally well on flat ground, rolling hills, and steep mountain faces (zero texture changes)
+        const cL = Math.max(0, col - 1);
+        const cR = Math.min(size, col + 1);
+        const rU = Math.max(0, row - 1);
+        const rD = Math.min(size, row + 1);
+        const gx = ((terrain.heights[rowOff + cR] ?? curH) - (terrain.heights[rowOff + cL] ?? curH)) / (2 * step);
+        const gz = ((terrain.heights[rD * width + col] ?? curH) - (terrain.heights[rU * width + col] ?? curH)) / (2 * step);
+        const slopeBoost = 1 + Math.min(0.65, Math.hypot(gx, gz) * 0.45);
+
+        const cragBroad = domainWarpedFbm2D(vx * 0.068, vz * 0.068, seed + 241, 1.15, 4, 2.12, 0.54);
+        const cragSharp = ridgedMultifractal2D(vx * 0.115, vz * 0.115, seed + 389, 3, 2.2, 0.55);
+        const bumpVal = cragBroad * 0.62 + cragSharp * 0.38;
+        const lift = (bumpVal - 0.32) * 2.15 * slopeBoost * soft * strength;
         updatedHeights[idx] = clamp(curH + lift, -4.5, 24);
-        if (crag > 0.58 && soft > 0.25) {
-          updatedLayers[idx] = 2;
-        } else if (crag < 0.35 && soft > 0.3) {
-          updatedLayers[idx] = 4; // mossy crag pocket
-          updatedWeather[idx] = packWeather(
-            Math.min(1, cw.moss + 0.32 * soft),
-            cw.cracks,
-            cw.scorch,
-            cw.mud,
-            cw.frost
-          );
-        }
+      } else if (brush === 'sculptCracks') {
+        // Pure geometry SCULPT CRACKS brush: carves real fine branching crevices directly into any ground or mountain surface (zero texture changes)
+        const w1 = domainWarpedFbm2D(vx * 0.095, vz * 0.095, seed + 613, 0.85, 3, 2.15, 0.52);
+        const rPrimary = ridgedMultifractal2D(
+          (vx + (w1 - 0.5) * 4.2) * 0.125,
+          (vz + (w1 - 0.5) * 4.2) * 0.125,
+          seed + 719,
+          3,
+          2.25,
+          0.55
+        );
+        const rFine = ridgedMultifractal2D(
+          vx * 0.24 - (w1 - 0.5) * 2.4,
+          vz * 0.24 + (w1 - 0.5) * 2.4,
+          seed + 827,
+          3,
+          2.3,
+          0.52
+        );
+        // Sharp V-crevice groove where the ridged network peaks
+        const primaryCrevice = Math.pow(Math.max(0, rPrimary - 0.36) / 0.64, 1.85);
+        const fineCrevice = Math.pow(Math.max(0, rFine - 0.42) / 0.58, 2.1);
+        const creviceDepth = (primaryCrevice * 1.35 + fineCrevice * 0.65) * 1.25 * soft * strength;
+        // Subtle raised lip along crack rims for crisp 3D shadow catch
+        const lipBoost = primaryCrevice > 0.08 && primaryCrevice < 0.32 ? 0.14 * soft * strength : 0;
+        updatedHeights[idx] = clamp(curH - creviceDepth + lipBoost, -4.5, 24);
       }
     }
   }
@@ -1000,8 +985,6 @@ export function applyProceduralTerrainStamp(
   return {
     ...terrain,
     heights: updatedHeights,
-    layers: updatedLayers,
-    weathering: updatedWeather,
     revision: terrain.revision + 1,
   };
 }

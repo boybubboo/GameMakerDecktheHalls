@@ -191,16 +191,47 @@ export function isIOSDevice(): boolean {
 }
 
 /**
+ * Safely retrieves the underlying rendering context without throwing when a
+ * WebGPURenderer has not finished async `init()` or has already been disposed.
+ */
+export function safeGetRendererContext(
+  renderer:
+    | {
+        getContext?: () => unknown;
+        backend?: unknown;
+      }
+    | null
+    | undefined
+): unknown {
+  if (!renderer || typeof renderer.getContext !== 'function') return null;
+  const backend = renderer.backend as { renderer?: unknown } | null | undefined;
+  if (backend && typeof backend === 'object' && 'renderer' in backend && !backend.renderer) {
+    return null;
+  }
+  try {
+    return renderer.getContext();
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Explicitly forces WebGL context loss and shrinks the backing canvas on iOS
  * so iOS Safari/WebKit releases GPU backing memory immediately on view transition.
  */
 export function forceReleaseRendererContext(
-  renderer: { getContext?: () => unknown; domElement?: HTMLCanvasElement } | null | undefined,
+  renderer:
+    | {
+        getContext?: () => unknown;
+        backend?: unknown;
+        domElement?: HTMLCanvasElement;
+      }
+    | null
+    | undefined,
   preCapturedGl?: unknown
 ): void {
   try {
-    const gl = (preCapturedGl ??
-      (typeof renderer?.getContext === 'function' ? renderer.getContext() : null)) as Partial<
+    const gl = (preCapturedGl ?? safeGetRendererContext(renderer)) as Partial<
       WebGL2RenderingContext | WebGLRenderingContext
     > | null;
     if (gl && typeof gl.getExtension === 'function') {
@@ -507,9 +538,7 @@ export function getRendererMaxTextureArrayLayers(
     return typeof limit === 'number' && limit > 0 ? limit : 256;
   }
   try {
-    const gl = (
-      typeof renderer?.getContext === 'function' ? renderer.getContext() : null
-    ) as WebGL2RenderingContext | null;
+    const gl = safeGetRendererContext(renderer) as WebGL2RenderingContext | null;
     if (gl && typeof gl.getParameter === 'function' && 'MAX_ARRAY_TEXTURE_LAYERS' in gl) {
       const val = Number(gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS));
       if (Number.isFinite(val) && val > 0) return val;

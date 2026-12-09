@@ -41,7 +41,7 @@ import {
   sampleWorldMapInto,
 } from '../../utils/world/worldMap';
 import { MAKER_ASSET_DRAG_MIME } from './LeftAssetsPanel';
-import { EMBOSSED_TAB_BASE, EMBOSSED_TAB_DARKER } from './DrawnWorldIcons';
+import { DrawnLocalViewIcon, EMBOSSED_TAB_BASE, EMBOSSED_TAB_DARKER } from './DrawnWorldIcons';
 import {
   MAKER_HERO_DRAG_MIME,
   drawCanvasEntityMarker,
@@ -124,6 +124,78 @@ export interface Overview2DPainterProps {
   syncedWorldMapSelectMode?: boolean;
   onWorldMapSelectModeChange?: (selectMode: boolean) => void;
   hideWorldMapToolbar?: boolean;
+  minimalChrome?: boolean;
+  syncedBrushRadius?: number;
+  onBrushRadiusChange?: (radius: number) => void;
+  syncedDensity?: number;
+  onDensityChange?: (density: number) => void;
+  /** Safe pixel insets occupied by floating chrome so landmasses center cleanly in the unobstructed area. */
+  viewportInsets?: { left: number; right: number; top: number; bottom: number };
+  /** Bottom bar camera navigation mode so left-click can directly pan the 2D map. */
+  cameraNavMode?: 'brush' | 'pan' | 'rotate';
+}
+
+function clampByte(v: number): number {
+  return v < 0 ? 0 : v > 255 ? 255 : Math.round(v);
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / Math.max(1e-6, edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+function blurScalarGrid(src: Float32Array, side: number, radius: number): Float32Array {
+  const tmp = new Float32Array(side * side);
+  const dst = new Float32Array(side * side);
+  const invSpan = 1 / (radius * 2 + 1);
+  // Horizontal pass
+  for (let r = 0; r < side; r++) {
+    const rowOff = r * side;
+    let sum = 0;
+    for (let k = -radius; k <= radius; k++) {
+      const c = Math.max(0, Math.min(side - 1, k));
+      sum += src[rowOff + c];
+    }
+    for (let c = 0; c < side; c++) {
+      tmp[rowOff + c] = sum * invSpan;
+      const outC = Math.max(0, c - radius);
+      const inC = Math.min(side - 1, c + radius + 1);
+      sum += src[rowOff + inC] - src[rowOff + outC];
+    }
+  }
+  // Vertical pass
+  for (let c = 0; c < side; c++) {
+    let sum = 0;
+    for (let k = -radius; k <= radius; k++) {
+      const r = Math.max(0, Math.min(side - 1, k));
+      sum += tmp[r * side + c];
+    }
+    for (let r = 0; r < side; r++) {
+      dst[r * side + c] = sum * invSpan;
+      const outR = Math.max(0, r - radius);
+      const inR = Math.min(side - 1, r + radius + 1);
+      sum += tmp[inR * side + c] - tmp[outR * side + c];
+    }
+  }
+  return dst;
+}
+
+function sampleBilinearGrid(grid: ArrayLike<number>, stride: number, maxIdx: number, fx: number, fz: number): number {
+  const cx = Math.max(0, Math.min(maxIdx, fx));
+  const cz = Math.max(0, Math.min(maxIdx, fz));
+  const x0 = Math.floor(cx);
+  const z0 = Math.floor(cz);
+  const x1 = Math.min(maxIdx, x0 + 1);
+  const z1 = Math.min(maxIdx, z0 + 1);
+  const tx = cx - x0;
+  const tz = cz - z0;
+  const v00 = grid[z0 * stride + x0];
+  const v10 = grid[z0 * stride + x1];
+  const v01 = grid[z1 * stride + x0];
+  const v11 = grid[z1 * stride + x1];
+  const top = v00 + (v10 - v00) * tx;
+  const bot = v01 + (v11 - v01) * tx;
+  return top + (bot - top) * tz;
 }
 
 export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
@@ -138,6 +210,13 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
   syncedWorldMapSelectMode,
   onWorldMapSelectModeChange,
   hideWorldMapToolbar = false,
+  minimalChrome = false,
+  syncedBrushRadius,
+  onBrushRadiusChange,
+  syncedDensity,
+  onDensityChange,
+  viewportInsets,
+  cameraNavMode = 'brush',
 }) => {
   const { currentLevel } = store;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -161,13 +240,34 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
     }
   }, [syncedLandTool]);
 
-  const [brushRadius, setBrushRadius] = useState<number>(11);
-  const [density, setDensity] = useState<number>(0.65);
+  const [internalBrushRadius, setInternalBrushRadius] = useState<number>(11);
+  const [internalDensity, setInternalDensity] = useState<number>(0.65);
+  const brushRadius = syncedBrushRadius ?? internalBrushRadius;
+  const setBrushRadius = useCallback(
+    (next: number) => {
+      setInternalBrushRadius(next);
+      onBrushRadiusChange?.(next);
+    },
+    [onBrushRadiusChange]
+  );
+  const density = syncedDensity ?? internalDensity;
+  const setDensity = useCallback(
+    (next: number) => {
+      setInternalDensity(next);
+      onDensityChange?.(next);
+    },
+    [onDensityChange]
+  );
+
   const [zoom, setZoom] = useState<number>(1);
   const [pan, setPan] = useState<[number, number]>([0, 0]);
   const [hoverWorld, setHoverWorld] = useState<[number, number] | null>(null);
   const [shiftHeld, setShiftHeld] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
+  const [isLocalView, setIsLocalView] = useState(false);
+  const isLocalViewRef = useRef(false);
+  isLocalViewRef.current = isLocalView;
+  const lastWorked2DPointRef = useRef<[number, number] | null>(null);
   const [viewportSize, setViewportSize] = useState<[number, number]>([640, 420]);
 
   const paintingRef = useRef(false);
@@ -177,6 +277,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
   );
   const lastStrokeMsRef = useRef(0);
   const lastLandClickRef = useRef<{ code: number; time: number } | null>(null);
+  const userAdjustedViewRef = useRef(false);
 
   const isWorldMapMode = store.worldEditorScope === 'worldMap';
   const worldMap = store.resolvedWorldMap;
@@ -189,7 +290,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
   );
   const landTerrainRadius = getTerrainRadius(terrain);
   const landShoreRadius = getTerrainShoreRadius(terrain);
-  const viewShoreRadius = isWorldMapMode ? worldMapRadius * 1.05 : landShoreRadius;
+  const viewShoreRadius = isWorldMapMode ? worldMapRadius * 1.04 : landShoreRadius;
   const activeBrushRadius = isWorldMapMode ? store.worldMapBrushRadius : brushRadius;
   const setActiveBrushRadius = isWorldMapMode ? store.setWorldMapBrushRadius : setBrushRadius;
   const worldMapCacheRef = useRef<OffscreenRasterCache | null>(null);
@@ -200,14 +301,59 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
   );
   const isFreeform = Boolean(terrain.freeformWorld || worldMap || isWorldMapMode);
 
-  const computeLandFit = useCallback((): { zoom: number; pan: [number, number] } => {
-    if (isWorldMapMode) {
-      return { zoom: 1, pan: [0, 0] };
-    }
+  const insetLeft = viewportInsets?.left ?? 0;
+  const insetRight = viewportInsets?.right ?? 0;
+  const insetTop = viewportInsets?.top ?? 0;
+  const insetBottom = viewportInsets?.bottom ?? 0;
 
+  const computeLandFit = useCallback((): { zoom: number; pan: [number, number] } => {
     const container = containerRef.current;
     const w = Math.max(240, container?.clientWidth || viewportSize[0]);
     const h = Math.max(200, container?.clientHeight || viewportSize[1]);
+    const safeW = Math.max(160, w - insetLeft - insetRight);
+    const safeH = Math.max(160, h - insetTop - insetBottom);
+    const safeCenterX = insetLeft + safeW * 0.5;
+    const safeCenterY = insetTop + safeH * 0.5;
+    const offsetX = safeCenterX - w * 0.5;
+    const offsetY = safeCenterY - h * 0.5;
+
+    if (isWorldMapMode) {
+      if (!worldMap) return { zoom: 1, pan: [offsetX, offsetY] };
+      const size = worldMap.gridSize;
+      const width = size + 1;
+      const step = (2 * worldMapRadius) / size;
+      const landMask = worldMap.landMask;
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minZ = Infinity;
+      let maxZ = -Infinity;
+      for (let row = 0; row <= size; row++) {
+        const vz = -worldMapRadius + row * step;
+        const rowOff = row * width;
+        for (let col = 0; col <= size; col++) {
+          if (landMask[rowOff + col] !== 1) continue;
+          const vx = -worldMapRadius + col * step;
+          if (vx < minX) minX = vx;
+          if (vx > maxX) maxX = vx;
+          if (vz < minZ) minZ = vz;
+          if (vz > maxZ) maxZ = vz;
+        }
+      }
+      if (!Number.isFinite(minX) || maxX <= minX || maxZ <= minZ) {
+        return { zoom: 1, pan: [offsetX, offsetY] };
+      }
+      const cxWorld = (minX + maxX) * 0.5;
+      const czWorld = (minZ + maxZ) * 0.5;
+      const spanX = Math.max(200, (maxX - minX) * 1.22);
+      const spanZ = Math.max(200, (maxZ - minZ) * 1.22);
+      const baseScale = (Math.min(w, h) * 0.45) / viewShoreRadius;
+      const targetScale = Math.min((safeW * 0.84) / spanX, (safeH * 0.82) / spanZ);
+      const fitZoom = Math.max(0.75, Math.min(4.2, targetScale / Math.max(0.0001, baseScale)));
+      const halfSpanFit = Math.min(w, h) * 0.45 * fitZoom;
+      const panX = offsetX - (cxWorld / viewShoreRadius) * halfSpanFit;
+      const panY = offsetY - (czWorld / viewShoreRadius) * halfSpanFit;
+      return { zoom: fitZoom, pan: [panX, panY] };
+    }
 
     let minX = Infinity;
     let maxX = -Infinity;
@@ -246,7 +392,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
     }
 
     if (!Number.isFinite(minX) || maxX <= minX || maxZ <= minZ) {
-      return { zoom: 1, pan: [0, 0] };
+      return { zoom: 1, pan: [offsetX, offsetY] };
     }
 
     const localCx = (minX + maxX) * 0.5;
@@ -254,15 +400,19 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
     const spanX = Math.max(24, maxX - minX);
     const spanZ = Math.max(24, maxZ - minZ);
     const baseScale = (Math.min(w, h) * 0.45) / viewShoreRadius;
-    const targetScale = Math.min((w * 0.84) / spanX, (h * 0.84) / spanZ);
-    const fitZoom = Math.max(0.95, Math.min(6, targetScale / Math.max(0.001, baseScale)));
+    const targetScale = Math.min((safeW * 0.84) / spanX, (safeH * 0.82) / spanZ);
+    const fitZoom = Math.max(0.75, Math.min(6, targetScale / Math.max(0.001, baseScale)));
     const halfSpanFit = Math.min(w, h) * 0.45 * fitZoom;
-    const panX = -(localCx / viewShoreRadius) * halfSpanFit;
-    const panY = -(localCz / viewShoreRadius) * halfSpanFit;
+    const panX = offsetX - (localCx / viewShoreRadius) * halfSpanFit;
+    const panY = offsetY - (localCz / viewShoreRadius) * halfSpanFit;
     return { zoom: fitZoom, pan: [panX, panY] };
   }, [
     activeRegionCode,
     activeRegionOrigin,
+    insetBottom,
+    insetLeft,
+    insetRight,
+    insetTop,
     isWorldMapMode,
     landTerrainRadius,
     terrain.heights,
@@ -270,17 +420,39 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
     viewShoreRadius,
     viewportSize,
     worldMap,
+    worldMapRadius,
   ]);
 
   const activeOriginX = activeRegionOrigin?.[0] ?? 0;
   const activeOriginZ = activeRegionOrigin?.[1] ?? 0;
   useEffect(() => {
+    userAdjustedViewRef.current = false;
     const fitted = computeLandFit();
     setZoom(fitted.zoom);
     setPan(fitted.pan);
-    // Re-fit only when switching between World Map and Lands or changing active Land / origin
+    // Re-fit when switching between World Map and Lands or changing active Land / origin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isWorldMapMode, currentLevel?.id, activeRegionCode, activeOriginX, activeOriginZ]);
+
+  // Re-center smoothly on container resize or when the floating right sheet opens/closes
+  const prevInsetsRef = useRef({ left: insetLeft, right: insetRight, top: insetTop, bottom: insetBottom });
+  useEffect(() => {
+    const prev = prevInsetsRef.current;
+    const prevOffsetX = (prev.left - prev.right) * 0.5;
+    const prevOffsetY = (prev.top - prev.bottom) * 0.5;
+    const nextOffsetX = (insetLeft - insetRight) * 0.5;
+    const nextOffsetY = (insetTop - insetBottom) * 0.5;
+    prevInsetsRef.current = { left: insetLeft, right: insetRight, top: insetTop, bottom: insetBottom };
+
+    if (!userAdjustedViewRef.current) {
+      const fitted = computeLandFit();
+      setZoom(fitted.zoom);
+      setPan(fitted.pan);
+    } else if (nextOffsetX !== prevOffsetX || nextOffsetY !== prevOffsetY) {
+      setPan((cur) => [cur[0] + (nextOffsetX - prevOffsetX), cur[1] + (nextOffsetY - prevOffsetY)]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewportSize[0], viewportSize[1], insetLeft, insetRight, insetTop, insetBottom]);
 
   const orderedCharacterIds = useMemo(() => {
     const ids: string[] = [];
@@ -315,13 +487,16 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
   useEffect(() => {
     const req = store.cameraFocusRequest;
     if (!req || isWorldMapMode) return;
+    userAdjustedViewRef.current = true;
     const [w, h] = viewportSize;
     const targetZoom = Math.min(6, Math.max(zoom, (req.distance ?? 24) <= 12 ? 4.2 : 2.6));
     const halfSpanTarget = Math.min(w, h) * 0.45 * targetZoom;
+    const offsetX = (insetLeft - insetRight) * 0.5;
+    const offsetY = (insetTop - insetBottom) * 0.5;
     setZoom(targetZoom);
     setPan([
-      -(req.x / Math.max(1, viewShoreRadius)) * halfSpanTarget,
-      -(req.z / Math.max(1, viewShoreRadius)) * halfSpanTarget,
+      offsetX - (req.x / Math.max(1, viewShoreRadius)) * halfSpanTarget,
+      offsetY - (req.z / Math.max(1, viewShoreRadius)) * halfSpanTarget,
     ]);
     // Only trigger when a new focus request nonce arrives
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -392,7 +567,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
     [pan, viewShoreRadius, zoom]
   );
 
-  // Render interactive top-down world map canvas
+  // Render interactive Cartographer's 2D Atlas canvas
   useEffect(() => {
     const canvas = canvasRef.current;
     const container = containerRef.current;
@@ -412,8 +587,21 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    // Deep ocean backdrop
-    ctx.fillStyle = '#0D2438';
+    // Rich nautical ocean gradient backdrop centered in the open workspace between toolbars
+    const safeCenterX = insetLeft + Math.max(160, w - insetLeft - insetRight) * 0.5;
+    const safeCenterY = insetTop + Math.max(160, h - insetTop - insetBottom) * 0.5;
+    const oceanGrad = ctx.createRadialGradient(
+      safeCenterX,
+      safeCenterY * 0.96,
+      Math.min(w, h) * 0.08,
+      safeCenterX,
+      safeCenterY,
+      Math.hypot(w, h) * 0.65
+    );
+    oceanGrad.addColorStop(0, '#123A56');
+    oceanGrad.addColorStop(0.55, '#0D2940');
+    oceanGrad.addColorStop(1, '#081B2C');
+    ctx.fillStyle = oceanGrad;
     ctx.fillRect(0, 0, w, h);
 
     const cx = w * 0.5 + pan[0];
@@ -426,20 +614,20 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
     const scaleM = halfSpan / viewShoreRadius;
 
     if (!isFreeform) {
-      // Classic circular ocean ripple rings & island base shadow
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
-      ctx.lineWidth = 1.5;
-      for (const rMul of [1.02, 1.12, 1.24]) {
+      // Classic circular ocean bathymetry rings & island base shadow
+      ctx.strokeStyle = 'rgba(72, 202, 228, 0.16)';
+      ctx.lineWidth = 1.4;
+      for (const rMul of [1.03, 1.12, 1.24]) {
         ctx.beginPath();
         ctx.arc(cx, cy, landShoreRadius * scaleM * rMul, 0, Math.PI * 2);
         ctx.stroke();
       }
-      ctx.fillStyle = '#18364A';
+      ctx.fillStyle = '#15425C';
       ctx.beginPath();
       ctx.arc(cx, cy, landShoreRadius * scaleM, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      // Subtle navigable world grid over open ocean
+      // Subtle cartographic latitude/longitude graticule
       const gridExtent = isWorldMapMode ? worldMapRadius : landTerrainRadius;
       const gridStep = isWorldMapMode
         ? 80
@@ -450,7 +638,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
         : 20;
       const worldHalfPx = gridExtent * scaleM;
       ctx.save();
-      ctx.strokeStyle = 'rgba(125, 211, 252, 0.08)';
+      ctx.strokeStyle = 'rgba(148, 224, 245, 0.065)';
       ctx.lineWidth = 1;
       for (let g = -gridExtent; g <= gridExtent; g += gridStep) {
         const [gx] = toPx(g, 0);
@@ -464,27 +652,66 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
         ctx.lineTo(cx + worldHalfPx, gy);
         ctx.stroke();
       }
-      ctx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
-      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = 'rgba(243, 196, 84, 0.22)';
+      ctx.setLineDash([6, 8]);
       ctx.strokeRect(cx - worldHalfPx, cy - worldHalfPx, worldHalfPx * 2, worldHalfPx * 2);
       ctx.setLineDash([]);
       ctx.restore();
     }
 
+    // Helper to draw subtle nautical compass rose in the lower-left corner (keeping upper-left clear for the guide card)
+    const drawCartographicCompass = () => {
+      const compX = minimalChrome ? Math.max(insetLeft + 26, 128) : w - 42;
+      const compY = minimalChrome ? Math.max(120, h - 84) : 42;
+      const r = minimalChrome ? 21 : 18;
+      ctx.save();
+      ctx.translate(compX, compY);
+      ctx.fillStyle = 'rgba(13, 33, 21, 0.82)';
+      ctx.strokeStyle = 'rgba(243, 196, 84, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // North needle
+      ctx.fillStyle = '#F3C454';
+      ctx.beginPath();
+      ctx.moveTo(0, -r + 3);
+      ctx.lineTo(4, 0);
+      ctx.lineTo(-4, 0);
+      ctx.closePath();
+      ctx.fill();
+      // South needle
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.5)';
+      ctx.beginPath();
+      ctx.moveTo(0, r - 3);
+      ctx.lineTo(3.5, 0);
+      ctx.lineTo(-3.5, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(243, 196, 84, 0.92)';
+      ctx.font = '800 8px ui-sans-serif, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('N', 0, -r - 7);
+      ctx.restore();
+    };
+
     if (isWorldMapMode && worldMap) {
       const size = worldMap.gridSize;
       const width = size + 1;
+      const rasterSize = Math.min(640, Math.max(400, size * 2));
       const paletteSig = worldMap.regions.map((r) => `${r.code}:${r.colorHex}`).join('|');
-      const cacheKey = `${worldMap.revision}:${size}:${paletteSig}`;
+      const cacheKey = `atlas:${worldMap.revision}:${size}:${rasterSize}:${paletteSig}`;
       let cacheEntry = worldMapCacheRef.current;
 
-      if (!cacheEntry || cacheEntry.key !== cacheKey || cacheEntry.canvas.width !== size) {
+      if (!cacheEntry || cacheEntry.key !== cacheKey || cacheEntry.canvas.width !== rasterSize) {
         const offCanvas =
-          cacheEntry && cacheEntry.canvas.width === size
+          cacheEntry && cacheEntry.canvas.width === rasterSize
             ? cacheEntry.canvas
             : document.createElement('canvas');
-        if (offCanvas.width !== size) offCanvas.width = size;
-        if (offCanvas.height !== size) offCanvas.height = size;
+        if (offCanvas.width !== rasterSize) offCanvas.width = rasterSize;
+        if (offCanvas.height !== rasterSize) offCanvas.height = rasterSize;
         const offCtx =
           cacheEntry && cacheEntry.canvas === offCanvas
             ? cacheEntry.ctx
@@ -495,57 +722,141 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
             regionRgbMap.set(r.code, hexToRgbBytes(r.colorHex, WORLD_YELLOW_RGB));
           }
 
-          const img =
-            cacheEntry?.img &&
-            cacheEntry.img.width === size &&
-            cacheEntry.img.height === size
-              ? cacheEntry.img
-              : offCtx.createImageData(size, size);
-          const data = img.data;
-          data.fill(0);
+          // Build normalized float land mask + multi-scale bathymetry / relief fields
+          const landFloat = new Float32Array(size * size);
           const landMask = worldMap.landMask;
           const regionGrid = worldMap.regionGrid;
-          for (let row = 0; row < size; row++) {
-            const rowOff = row * width;
-            const pRowOff = row * size;
-            for (let col = 0; col < size; col++) {
-              const idx = rowOff + col;
-              const pOff = (pRowOff + col) * 4;
-              const hasLand = landMask[idx] === 1;
-              if (!hasLand) {
-                const nearLand =
-                  (row > 0 && landMask[idx - width] === 1) ||
-                  (row < size && landMask[idx + width] === 1) ||
-                  (col > 0 && landMask[idx - 1] === 1) ||
-                  (col < size && landMask[idx + 1] === 1);
-                if (nearLand) {
-                  data[pOff] = 20;
-                  data[pOff + 1] = 75;
-                  data[pOff + 2] = 110;
-                  data[pOff + 3] = 255;
+          for (let r = 0; r < size; r++) {
+            const srcRow = r * width;
+            const dstRow = r * size;
+            for (let c = 0; c < size; c++) {
+              landFloat[dstRow + c] = landMask[srcRow + c] === 1 ? 1 : 0;
+            }
+          }
+          const nearShelf = blurScalarGrid(landFloat, size, 2);
+          const outerShelf = blurScalarGrid(landFloat, size, 6);
+          const reliefField = blurScalarGrid(nearShelf, size, 5);
+
+          const img =
+            cacheEntry?.img &&
+            cacheEntry.img.width === rasterSize &&
+            cacheEntry.img.height === rasterSize
+              ? cacheEntry.img
+              : offCtx.createImageData(rasterSize, rasterSize);
+          const data = img.data;
+          data.fill(0);
+
+          const scaleToGrid = (size - 1) / Math.max(1, rasterSize - 1);
+          const maxGridIdx = size - 1;
+
+          for (let py = 0; py < rasterSize; py++) {
+            const gz = py * scaleToGrid;
+            const rz = Math.min(maxGridIdx, Math.round(gz));
+            const rzRow = rz * width;
+            const pRowOff = py * rasterSize;
+            for (let px = 0; px < rasterSize; px++) {
+              const gx = px * scaleToGrid;
+              const pOff = (pRowOff + px) * 4;
+
+              const m = sampleBilinearGrid(landFloat, size, maxGridIdx, gx, gz);
+              const near = sampleBilinearGrid(nearShelf, size, maxGridIdx, gx, gz);
+              const outer = sampleBilinearGrid(outerShelf, size, maxGridIdx, gx, gz);
+
+              if (m < 0.48) {
+                // Smooth layered turquoise coastal shallows & reef bathymetry
+                const shallow = smoothstep(0.03, 0.56, near);
+                const deepShelf = smoothstep(0.02, 0.65, outer);
+                const alpha = Math.max(shallow * 0.92, deepShelf * 0.55);
+                if (alpha > 0.015) {
+                  // Foam / turquoise highlight right at the shoreline edge
+                  const foam = smoothstep(0.32, 0.48, m);
+                  const rCol = 18 + deepShelf * 14 + shallow * 30 + foam * 95;
+                  const gCol = 78 + deepShelf * 32 + shallow * 72 + foam * 85;
+                  const bCol = 112 + deepShelf * 32 + shallow * 58 + foam * 55;
+                  data[pOff] = clampByte(rCol);
+                  data[pOff + 1] = clampByte(gCol);
+                  data[pOff + 2] = clampByte(bCol);
+                  data[pOff + 3] = clampByte(Math.min(1, alpha + foam * 0.45) * 255);
                 }
                 continue;
               }
-              const code = regionGrid[idx] ?? 0;
+
+              // Resolve land region code (prefer nearest land cell)
+              const rx = Math.min(maxGridIdx, Math.round(gx));
+              let code = regionGrid[rzRow + rx] ?? 0;
+              if (landMask[rzRow + rx] !== 1) {
+                const c0 = Math.floor(gx);
+                const r0 = Math.floor(gz);
+                const c1 = Math.min(maxGridIdx, c0 + 1);
+                const r1 = Math.min(maxGridIdx, r0 + 1);
+                if (landMask[r0 * width + c0] === 1) code = regionGrid[r0 * width + c0];
+                else if (landMask[r0 * width + c1] === 1) code = regionGrid[r0 * width + c1];
+                else if (landMask[r1 * width + c0] === 1) code = regionGrid[r1 * width + c0];
+                else if (landMask[r1 * width + c1] === 1) code = regionGrid[r1 * width + c1];
+              }
+
               const rgb = (code > 0 ? regionRgbMap.get(code) : undefined) ?? WORLD_YELLOW_RGB;
-              const isEdge =
-                row === 0 ||
-                row >= size - 1 ||
-                col === 0 ||
-                col >= size - 1 ||
-                landMask[idx - width] === 0 ||
-                landMask[idx + width] === 0 ||
-                landMask[idx - 1] === 0 ||
-                landMask[idx + 1] === 0 ||
-                regionGrid[idx - width] !== code ||
-                regionGrid[idx + width] !== code ||
-                regionGrid[idx - 1] !== code ||
-                regionGrid[idx + 1] !== code;
-              const shade = isEdge ? 0.68 : 1;
-              data[pOff] = Math.round(rgb[0] * shade);
-              data[pOff + 1] = Math.round(rgb[1] * shade);
-              data[pOff + 2] = Math.round(rgb[2] * shade);
-              data[pOff + 3] = 255;
+
+              // Subtle inland relief & topographic contour bands based on coastal distance
+              const relief = sampleBilinearGrid(reliefField, size, maxGridIdx, gx, gz);
+              const reliefDx =
+                sampleBilinearGrid(reliefField, size, maxGridIdx, Math.min(maxGridIdx, gx + 1), gz) -
+                sampleBilinearGrid(reliefField, size, maxGridIdx, Math.max(0, gx - 1), gz);
+              const reliefDz =
+                sampleBilinearGrid(reliefField, size, maxGridIdx, gx, Math.min(maxGridIdx, gz + 1)) -
+                sampleBilinearGrid(reliefField, size, maxGridIdx, gx, Math.max(0, gz - 1));
+              const hillShade = 0.94 + Math.max(-0.14, Math.min(0.16, (-reliefDx - reliefDz) * 0.72));
+
+              // Warm sandy shoreline rim + crisp cartographic coast ink
+              const coastEdge = 1 - smoothstep(0.48, 0.62, m);
+              const innerBeach = (1 - smoothstep(0.54, 0.92, near)) * (1 - coastEdge);
+
+              // Subtle interior contour ring
+              const contourPhase = relief * 5.0;
+              const contourDist = Math.abs(contourPhase - Math.round(contourPhase));
+              const contourLine = relief > 0.35 && contourDist < 0.055 ? 0.91 : 1.0;
+
+              // Check territory border against adjacent region codes
+              const leftCode = rx > 0 ? regionGrid[rzRow + rx - 1] : code;
+              const rightCode = rx < maxGridIdx ? regionGrid[rzRow + rx + 1] : code;
+              const upCode = rz > 0 ? regionGrid[(rz - 1) * width + rx] : code;
+              const downCode = rz < maxGridIdx ? regionGrid[(rz + 1) * width + rx] : code;
+              const isRegionBorder =
+                (leftCode !== code && rx > 0 && landMask[rzRow + rx - 1] === 1) ||
+                (rightCode !== code && rx < maxGridIdx && landMask[rzRow + rx + 1] === 1) ||
+                (upCode !== code && rz > 0 && landMask[(rz - 1) * width + rx] === 1) ||
+                (downCode !== code && rz < maxGridIdx && landMask[(rz + 1) * width + rx] === 1);
+
+              let rCol = rgb[0] * hillShade * contourLine;
+              let gCol = rgb[1] * hillShade * contourLine;
+              let bCol = rgb[2] * hillShade * contourLine;
+
+              // Blend gentle warm sand glow near beaches
+              if (innerBeach > 0.02) {
+                const sb = innerBeach * 0.24;
+                rCol = rCol * (1 - sb) + 236 * sb;
+                gCol = gCol * (1 - sb) + 214 * sb;
+                bCol = bCol * (1 - sb) + 158 * sb;
+              }
+
+              // Crisp dark cartographic coast & territory border ink
+              if (coastEdge > 0.02) {
+                const ink = coastEdge * 0.45;
+                rCol = rCol * (1 - ink) + 22 * ink;
+                gCol = gCol * (1 - ink) + 46 * ink;
+                bCol = bCol * (1 - ink) + 56 * ink;
+              } else if (isRegionBorder) {
+                rCol *= 0.72;
+                gCol *= 0.72;
+                bCol *= 0.72;
+              }
+
+              // Soft anti-aliased alpha along the coastline edge
+              const landAlpha = smoothstep(0.47, 0.53, m);
+              data[pOff] = clampByte(rCol);
+              data[pOff + 1] = clampByte(gCol);
+              data[pOff + 2] = clampByte(bCol);
+              data[pOff + 3] = clampByte(Math.max(0.85, landAlpha) * 255);
             }
           }
           offCtx.putImageData(img, 0, 0);
@@ -559,14 +870,23 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
       const [leftPx, topPx] = toPx(-worldMapRadius, -worldMapRadius);
       const [rightPx, bottomPx] = toPx(worldMapRadius, worldMapRadius);
       ctx.save();
-      ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(cacheEntry.canvas, leftPx, topPx, rightPx - leftPx, bottomPx - topPx);
       ctx.restore();
 
-      // Region labels (no dashed footprint boxes over painted Lands)
+      // Detect hovered Land for warm interactive callout
+      let hoveredRegionCode: number | null = null;
+      if (hoverWorld) {
+        const hoverSample = sampleWorldMapAtWorld(worldMap, hoverWorld[0], hoverWorld[1]);
+        if (hoverSample.land === 1 && hoverSample.regionCode > 0) {
+          hoveredRegionCode = hoverSample.regionCode;
+        }
+      }
+
+      // Region labels (crisp atlas name plates with hover affordance)
       const centroids = regionCentroids;
       ctx.save();
-      ctx.font = '800 12px ui-sans-serif, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       for (const region of worldMap.regions) {
@@ -574,21 +894,47 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
         if (!c || c.cellCount === 0) continue;
         const [lx, ly] = toPx(c.x, c.z);
         const text = region.name || `Land ${region.code}`;
+        ctx.font = '800 12px "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif';
         const metrics = ctx.measureText(text);
-        const pillW = Math.max(48, metrics.width + 18);
-        const pillH = 22;
+        const pillW = Math.max(58, metrics.width + 24);
+        const pillH = 26;
         const selected = store.selectedWorldLandCode === region.code;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+        const hovered = hoveredRegionCode === region.code;
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(3, 12, 22, 0.55)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 3;
+        ctx.fillStyle = selected || hovered ? 'rgba(12, 32, 20, 0.94)' : 'rgba(13, 30, 42, 0.84)';
         ctx.beginPath();
-        ctx.roundRect(lx - pillW * 0.5, ly - pillH * 0.5, pillW, pillH, 8);
+        ctx.roundRect(lx - pillW * 0.5, ly - pillH * 0.5, pillW, pillH, 13);
         ctx.fill();
-        ctx.strokeStyle = selected ? '#FFFFFF' : region.colorHex;
-        ctx.lineWidth = selected ? 2.2 : 1.5;
+        ctx.restore();
+
+        ctx.strokeStyle = selected ? '#F3C454' : hovered ? '#FFFFFF' : region.colorHex;
+        ctx.lineWidth = selected ? 2.2 : hovered ? 1.8 : 1.4;
+        ctx.beginPath();
+        ctx.roundRect(lx - pillW * 0.5, ly - pillH * 0.5, pillW, pillH, 13);
         ctx.stroke();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(text, lx, ly + 0.5);
+
+        // Small color swatch dot
+        ctx.fillStyle = region.colorHex;
+        ctx.beginPath();
+        ctx.arc(lx - pillW * 0.5 + 11, ly, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fillText(text, lx + 4, ly + 0.5);
+
+        if (hovered && worldMapSelectMode) {
+          ctx.font = '700 10px "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif';
+          ctx.fillStyle = 'rgba(243, 196, 84, 0.95)';
+          ctx.fillText('Double-click to explore in 3D', lx, ly + pillH * 0.5 + 12);
+        }
       }
       ctx.restore();
+
+      drawCartographicCompass();
 
       // Hover brush ring in World Map mode
       if (hoverWorld && !worldMapSelectMode && !shiftHeld && !isPanning) {
@@ -604,7 +950,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
             : activeRegion?.colorHex ?? '#20B46A';
         ctx.strokeStyle = ringColor;
         ctx.lineWidth = 2.2;
-        ctx.setLineDash([4, 4]);
+        ctx.setLineDash([5, 4]);
         ctx.beginPath();
         ctx.arc(px, py, Math.max(6, activeBrushRadius * scaleM), 0, Math.PI * 2);
         ctx.stroke();
@@ -615,34 +961,36 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
       return;
     }
 
-    // LAND EDIT MODE: Cache offscreen terrain raster + turn bordering/other lands gray
+    // LAND EDIT MODE: High-res bilinear offscreen topographic atlas raster
     const size = terrain.size;
     const width = size + 1;
-    const stepM = (2 * landTerrainRadius) / size;
+    const rasterSize = Math.min(512, Math.max(320, size * 2));
     const originX = activeRegionOrigin?.[0] ?? 0;
     const originZ = activeRegionOrigin?.[1] ?? 0;
     const checkNeighborLands = Boolean(worldMap && activeRegionCode && activeRegionCode > 0);
     const snowStartHeight = terrain.mountainConfig?.snowStartHeight ?? 10.5;
     const rockStartHeight = terrain.mountainConfig?.rockStartHeight ?? 5.5;
-    const landCacheKey = `${currentLevel.id}:${terrain.revision}:${worldMap?.revision ?? 0}:${activeRegionCode ?? 0}:${originX}:${originZ}:${landTerrainRadius}:${isFreeform ? 1 : 0}:${snowStartHeight}:${rockStartHeight}:${size}`;
+    const landCacheKey = `landAtlas:${currentLevel.id}:${terrain.revision}:${worldMap?.revision ?? 0}:${activeRegionCode ?? 0}:${originX}:${originZ}:${landTerrainRadius}:${isFreeform ? 1 : 0}:${snowStartHeight}:${rockStartHeight}:${size}:${rasterSize}`;
 
     let landCache = landTerrainCacheRef.current;
-    if (!landCache || landCache.key !== landCacheKey || landCache.canvas.width !== size) {
+    if (!landCache || landCache.key !== landCacheKey || landCache.canvas.width !== rasterSize) {
       const offCanvas =
-        landCache && landCache.canvas.width === size
+        landCache && landCache.canvas.width === rasterSize
           ? landCache.canvas
           : document.createElement('canvas');
-      if (offCanvas.width !== size) offCanvas.width = size;
-      if (offCanvas.height !== size) offCanvas.height = size;
+      if (offCanvas.width !== rasterSize) offCanvas.width = rasterSize;
+      if (offCanvas.height !== rasterSize) offCanvas.height = rasterSize;
       const offCtx =
         landCache && landCache.canvas === offCanvas
           ? landCache.ctx
           : offCanvas.getContext('2d');
       if (offCtx) {
         const img =
-          landCache?.img && landCache.img.width === size && landCache.img.height === size
+          landCache?.img &&
+          landCache.img.width === rasterSize &&
+          landCache.img.height === rasterSize
             ? landCache.img
-            : offCtx.createImageData(size, size);
+            : offCtx.createImageData(rasterSize, rasterSize);
         const data = img.data;
         data.fill(0);
         const wmSample: WorldMapSample = { land: 0, regionCode: 0, isBorder: false };
@@ -650,17 +998,23 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
         const shoreMaxSq = shoreMax * shoreMax;
         const heights = terrain.heights;
         const layers = terrain.layers;
+        const waterLevel = IslandTerrain.waterLevel;
+        const scaleToGrid = size / Math.max(1, rasterSize - 1);
+        const worldStep = (2 * landTerrainRadius) / Math.max(1, rasterSize - 1);
 
-        for (let row = 0; row < size; row++) {
-          const vz = -landTerrainRadius + (row + 0.5) * stepM;
-          const rowOff = row * width;
-          const pRowOff = row * size;
+        for (let py = 0; py < rasterSize; py++) {
+          const vz = -landTerrainRadius + py * worldStep;
+          const gz = py * scaleToGrid;
+          const rNear = Math.min(size - 1, Math.max(0, Math.round(gz)));
+          const rNearOff = rNear * width;
+          const pRowOff = py * rasterSize;
           const vzSq = vz * vz;
-          for (let col = 0; col < size; col++) {
-            const vx = -landTerrainRadius + (col + 0.5) * stepM;
+
+          for (let px = 0; px < rasterSize; px++) {
+            const vx = -landTerrainRadius + px * worldStep;
             if (!isFreeform && vx * vx + vzSq > shoreMaxSq) continue;
-            const idx = rowOff + col;
-            const pOff = (pRowOff + col) * 4;
+            const gx = px * scaleToGrid;
+            const pOff = (pRowOff + px) * 4;
 
             if (checkNeighborLands && worldMap) {
               sampleWorldMapInto(worldMap, originX + vx, originZ + vz, wmSample);
@@ -668,49 +1022,102 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
             const isGrayNeighbor =
               checkNeighborLands && wmSample.land === 1 && wmSample.regionCode !== activeRegionCode;
 
-            const height = heights[idx];
-            const layer = layers[idx] ?? 0;
-
-            let rByte: number;
-            let gByte: number;
-            let bByte: number;
+            const height = sampleBilinearGrid(heights, width, size, gx, gz);
 
             if (isGrayNeighbor) {
-              rByte = GRAY_NEIGHBOR_RGB[0];
-              gByte = GRAY_NEIGHBOR_RGB[1];
-              bByte = GRAY_NEIGHBOR_RGB[2];
+              let rByte = GRAY_NEIGHBOR_RGB[0];
+              let gByte = GRAY_NEIGHBOR_RGB[1];
+              let bByte = GRAY_NEIGHBOR_RGB[2];
               if (wmSample.isBorder) {
                 rByte = Math.round(rByte * 0.72 + 15 * 0.28);
                 gByte = Math.round(gByte * 0.72 + 23 * 0.28);
                 bByte = Math.round(bByte * 0.72 + 42 * 0.28);
               }
-            } else {
-              let rgb: [number, number, number];
-              if (height <= IslandTerrain.waterLevel - 0.15) {
-                if (isFreeform) continue;
-                rgb = OCEAN_TILE_RGB;
-              } else if (height > snowStartHeight) {
-                rgb = SNOW_TILE_RGB;
-              } else if (height > rockStartHeight && layer === 0) {
-                rgb = ROCK_TILE_RGB;
-              } else {
-                rgb = LAYER_RGB[layer] ?? LAYER_RGB[0];
-              }
-              rByte = rgb[0];
-              gByte = rgb[1];
-              bByte = rgb[2];
-              if (height > 2.2 && height > IslandTerrain.waterLevel) {
-                const shadeAlpha = Math.min(0.32, (height - 2.2) * 0.025);
-                const inv = 1 - shadeAlpha;
-                rByte = Math.round(rByte * inv + 255 * shadeAlpha);
-                gByte = Math.round(gByte * inv + 255 * shadeAlpha);
-                bByte = Math.round(bByte * inv + 255 * shadeAlpha);
-              }
+              data[pOff] = rByte;
+              data[pOff + 1] = gByte;
+              data[pOff + 2] = bByte;
+              data[pOff + 3] = 255;
+              continue;
             }
 
-            data[pOff] = rByte;
-            data[pOff + 1] = gByte;
-            data[pOff + 2] = bByte;
+            if (height <= waterLevel - 0.14) {
+              // Smooth turquoise shallow coastal shelf around submerged shorelines
+              const shelf = smoothstep(waterLevel - 2.4, waterLevel - 0.14, height);
+              if (isFreeform) {
+                if (shelf > 0.04) {
+                  data[pOff] = clampByte(20 + shelf * 46);
+                  data[pOff + 1] = clampByte(96 + shelf * 88);
+                  data[pOff + 2] = clampByte(132 + shelf * 64);
+                  data[pOff + 3] = clampByte(shelf * 215);
+                }
+                continue;
+              }
+              data[pOff] = clampByte(OCEAN_TILE_RGB[0] + shelf * 36);
+              data[pOff + 1] = clampByte(OCEAN_TILE_RGB[1] + shelf * 64);
+              data[pOff + 2] = clampByte(OCEAN_TILE_RGB[2] + shelf * 42);
+              data[pOff + 3] = 255;
+              continue;
+            }
+
+            const cNear = Math.min(size - 1, Math.max(0, Math.round(gx)));
+            const layer = layers[rNearOff + cNear] ?? 0;
+
+            let rgb: [number, number, number];
+            if (height > snowStartHeight) {
+              rgb = SNOW_TILE_RGB;
+            } else if (height > rockStartHeight && layer === 0) {
+              rgb = ROCK_TILE_RGB;
+            } else {
+              rgb = LAYER_RGB[layer] ?? LAYER_RGB[0];
+            }
+
+            // NW directional sun hillshading from bilinear height gradient
+            const hL = sampleBilinearGrid(heights, width, size, Math.max(0, gx - 0.75), gz);
+            const hR = sampleBilinearGrid(heights, width, size, Math.min(size, gx + 0.75), gz);
+            const hU = sampleBilinearGrid(heights, width, size, gx, Math.max(0, gz - 0.75));
+            const hD = sampleBilinearGrid(heights, width, size, gx, Math.min(size, gz + 0.75));
+            const slopeShade = Math.max(
+              0.74,
+              Math.min(1.18, 0.96 + (-(hR - hL) * 0.55 - (hD - hU) * 0.55) * 0.22)
+            );
+
+            // Delicate topographic elevation contours every 2.5m
+            const contourPos = (height - waterLevel) / 2.5;
+            const contourDist = Math.abs(contourPos - Math.round(contourPos));
+            const contourMul = height > waterLevel + 1.0 && contourDist < 0.048 ? 0.87 : 1.0;
+
+            // Gentle shoreline foam/ink definition right at water edge
+            const shoreRim = 1 - smoothstep(waterLevel - 0.14, waterLevel + 0.22, height);
+
+            let rByte = rgb[0] * slopeShade * contourMul;
+            let gByte = rgb[1] * slopeShade * contourMul;
+            let bByte = rgb[2] * slopeShade * contourMul;
+
+            if (height > 2.2) {
+              const elevLift = Math.min(0.24, (height - 2.2) * 0.02);
+              rByte = rByte * (1 - elevLift) + 255 * elevLift;
+              gByte = gByte * (1 - elevLift) + 255 * elevLift;
+              bByte = bByte * (1 - elevLift) + 255 * elevLift;
+            }
+
+            if (shoreRim > 0.02) {
+              const rim = shoreRim * 0.32;
+              rByte = rByte * (1 - rim) + 236 * rim;
+              gByte = gByte * (1 - rim) + 220 * rim;
+              bByte = bByte * (1 - rim) + 178 * rim;
+            }
+
+            const selMask = terrain.selectedTextureMask?.[rNearOff + cNear] ?? 0;
+            if (selMask > 0.01) {
+              const glow = Math.min(0.62, selMask * 0.56);
+              rByte = rByte * (1 - glow) + 255 * glow;
+              gByte = gByte * (1 - glow) + 140 * glow;
+              bByte = bByte * (1 - glow) + 36 * glow;
+            }
+
+            data[pOff] = clampByte(rByte);
+            data[pOff + 1] = clampByte(gByte);
+            data[pOff + 2] = clampByte(bByte);
             data[pOff + 3] = 255;
           }
         }
@@ -725,7 +1132,8 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
     const [landLeftPx, landTopPx] = toPx(-landTerrainRadius, -landTerrainRadius);
     const [landRightPx, landBottomPx] = toPx(landTerrainRadius, landTerrainRadius);
     ctx.save();
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(
       landCache.canvas,
       landLeftPx,
@@ -734,6 +1142,8 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
       landBottomPx - landTopPx
     );
     ctx.restore();
+
+    drawCartographicCompass();
 
     // Dimmed labels on neighboring gray lands visible inside this Land's window
     if (worldMap && activeRegionCode && regionCentroids) {
@@ -923,7 +1333,13 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
     }
 
     // Hover brush ring
-    if (hoverWorld && (tool !== 'inspect' || isPlacingHero) && !shiftHeld && !isPanning) {
+    if (
+      hoverWorld &&
+      cameraNavMode === 'brush' &&
+      (tool !== 'inspect' || isPlacingHero) &&
+      !shiftHeld &&
+      !isPanning
+    ) {
       const [px, py] = toPx(hoverWorld[0], hoverWorld[1]);
       const activeMeta = PAINTER_2D_TOOLS.find((t) => t.id === tool);
       ctx.strokeStyle = isPlacingHero
@@ -968,6 +1384,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
     isPlacingHero,
     shiftHeld,
     isPanning,
+    cameraNavMode,
     store.playFromPoint,
     store.selectedEntityID,
     store.selectedWaterBodyId,
@@ -978,10 +1395,32 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
     viewportSize,
     orderedCharacterIds,
     customAssetMap,
+    minimalChrome,
+    insetLeft,
+    insetRight,
+    insetTop,
+    insetBottom,
   ]);
 
   const applyStrokeAtPoint = useCallback(
     (wx: number, wz: number, isStart: boolean) => {
+      lastWorked2DPointRef.current = [wx, wz];
+      if (isLocalViewRef.current) {
+        const container = containerRef.current;
+        const w = Math.max(240, container?.clientWidth || viewportSize[0]);
+        const h = Math.max(200, container?.clientHeight || viewportSize[1]);
+        const safeW = Math.max(160, w - insetLeft - insetRight);
+        const safeH = Math.max(160, h - insetTop - insetBottom);
+        const offsetX = insetLeft + safeW * 0.5 - w * 0.5;
+        const offsetY = insetTop + safeH * 0.5 - h * 0.5;
+        const halfSpanNow = Math.min(w, h) * 0.45 * zoom;
+        const targetPanX = offsetX - (wx / viewShoreRadius) * halfSpanNow;
+        const targetPanY = offsetY - (wz / viewShoreRadius) * halfSpanNow;
+        setPan((prev) => [
+          prev[0] + (targetPanX - prev[0]) * 0.22,
+          prev[1] + (targetPanY - prev[1]) * 0.22,
+        ]);
+      }
       if (isWorldMapMode) {
         if (worldMapSelectMode) {
           if (!isStart || !worldMap) return;
@@ -1121,13 +1560,13 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
   const maxZoom = 6;
 
   return (
-    <div className="w-full h-full flex flex-col bg-[#0D2438] select-none overflow-hidden">
-      {/* Upper Workspace: Unobstructed Map Canvas + Outside Side Rail */}
+    <div className="w-full h-full flex flex-col bg-[#081B2C] select-none overflow-hidden">
+      {/* Upper Workspace: Unobstructed Map Canvas + Optional Outside Side Rail */}
       <div className="flex-1 min-h-0 flex">
-        {/* Pure Map Canvas Area (zero overlays on top of the map) */}
+        {/* Map Canvas Area */}
         <div
           ref={containerRef}
-          className="flex-1 min-w-0 min-h-0 relative bg-[#0D2438] overflow-hidden"
+          className="flex-1 min-w-0 min-h-0 relative bg-[#081B2C] overflow-hidden"
           onDragOver={(e) => {
             if (isWorldMapMode) return;
             const hasAsset = e.dataTransfer.types.includes(MAKER_ASSET_DRAG_MIME);
@@ -1170,7 +1609,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
             style={{
               cursor: isPanning
                 ? 'grabbing'
-                : shiftHeld
+                : shiftHeld || cameraNavMode === 'pan' || cameraNavMode === 'rotate'
                 ? 'grab'
                 : (isWorldMapMode ? worldMapSelectMode : tool === 'inspect')
                 ? 'default'
@@ -1178,7 +1617,14 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
             }}
             onPointerDown={(e) => {
               setShiftHeld(e.shiftKey);
-              if (e.button === 1 || e.button === 2 || e.shiftKey) {
+              if (
+                e.button === 1 ||
+                e.button === 2 ||
+                e.shiftKey ||
+                cameraNavMode === 'pan' ||
+                cameraNavMode === 'rotate'
+              ) {
+                userAdjustedViewRef.current = true;
                 panningRef.current = {
                   startX: e.clientX,
                   startY: e.clientY,
@@ -1193,6 +1639,11 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
                 return;
               }
               paintingRef.current = true;
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                // ignore pointer capture fallback
+              }
               const [wx, wz] = screenToWorld(e.clientX, e.clientY);
               setHoverWorld([wx, wz]);
               applyStrokeAtPoint(wx, wz, true);
@@ -1234,8 +1685,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
               setIsPanning(false);
             }}
             onPointerLeave={() => {
-              if (!panningRef.current) {
-                paintingRef.current = false;
+              if (!panningRef.current && !paintingRef.current) {
                 draggingInspectIdRef.current = null;
                 setHoverWorld(null);
               }
@@ -1243,13 +1693,126 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
             onContextMenu={(e) => e.preventDefault()}
             onWheel={(e) => {
               e.preventDefault();
+              userAdjustedViewRef.current = true;
               const factor = e.deltaY < 0 ? 1.12 : 0.89;
               setZoom((z) => Math.max(0.65, Math.min(maxZoom, z * factor)));
             }}
           />
+
+          {/* Tactile skeuomorphic Zoom, Fit & Coords control in minimalChrome mode */}
+          {minimalChrome && (
+            <div className="pointer-events-none absolute left-4 bottom-3 z-10 flex flex-col items-start gap-2">
+              {(isPanning || shiftHeld) && (
+                <div
+                  className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#162C1E] border-[3px] border-[#F3C454] text-xs font-extrabold text-white shadow-[0_4px_0_rgba(10,20,14,0.5)]"
+                  data-testid="pan-hand-indicator"
+                >
+                  <Hand
+                    size={13}
+                    className={isPanning ? 'text-[#2BB673] shrink-0' : 'text-[#F3C454] shrink-0'}
+                  />
+                  <span>{isPanning ? 'Panning' : 'Shift · Pan'}</span>
+                </div>
+              )}
+              <div className="pointer-events-auto inline-flex items-center gap-1 px-2 py-1.5 rounded-2xl bg-[#162C1E] border-[3px] border-[#365B43] shadow-[inset_0_2px_0_rgba(255,255,255,0.18),inset_0_-3px_0_rgba(0,0,0,0.4),0_5px_0_rgba(10,20,14,0.55)] text-white">
+                <button
+                  type="button"
+                  onClick={() => {
+                    userAdjustedViewRef.current = true;
+                    setZoom((z) => Math.max(0.65, z * 0.85));
+                  }}
+                  className="w-7 h-7 rounded-xl inline-flex items-center justify-center text-[#C8D6CD] hover:text-white hover:bg-white/10 transition-colors"
+                  title="Zoom Out"
+                  aria-label="Zoom Out"
+                >
+                  <ZoomOut size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    userAdjustedViewRef.current = false;
+                    const fitted = computeLandFit();
+                    setZoom(fitted.zoom);
+                    setPan(fitted.pan);
+                  }}
+                  className="px-2 h-7 rounded-xl inline-flex items-center gap-1 text-[11px] font-bold tabular-nums text-[#F3C454] hover:bg-white/10 transition-colors whitespace-nowrap"
+                  title="Fit & Center Atlas"
+                  aria-label="Reset Pan & Zoom"
+                >
+                  <RotateCcw size={12} />
+                  <span>{zoomPercent}%</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    userAdjustedViewRef.current = true;
+                    setZoom((z) => Math.min(maxZoom, z * 1.15));
+                  }}
+                  className="w-7 h-7 rounded-xl inline-flex items-center justify-center text-[#C8D6CD] hover:text-white hover:bg-white/10 transition-colors"
+                  title="Zoom In"
+                  aria-label="Zoom In"
+                >
+                  <ZoomIn size={14} />
+                </button>
+                <div className="w-px h-4 bg-white/15 mx-0.5" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !isLocalView;
+                    setIsLocalView(next);
+                    isLocalViewRef.current = next;
+                    if (next) {
+                      userAdjustedViewRef.current = true;
+                      const fitted = computeLandFit();
+                      const closeZoom = Math.min(maxZoom, Math.max(2.35, fitted.zoom * 2.15));
+                      const pt = lastWorked2DPointRef.current ?? hoverWorld ?? [0, 0];
+                      const container = containerRef.current;
+                      const w = Math.max(240, container?.clientWidth || viewportSize[0]);
+                      const h = Math.max(200, container?.clientHeight || viewportSize[1]);
+                      const safeW = Math.max(160, w - insetLeft - insetRight);
+                      const safeH = Math.max(160, h - insetTop - insetBottom);
+                      const offsetX = insetLeft + safeW * 0.5 - w * 0.5;
+                      const offsetY = insetTop + safeH * 0.5 - h * 0.5;
+                      const halfSpanClose = Math.min(w, h) * 0.45 * closeZoom;
+                      setZoom(closeZoom);
+                      setPan([
+                        offsetX - (pt[0] / viewShoreRadius) * halfSpanClose,
+                        offsetY - (pt[1] / viewShoreRadius) * halfSpanClose,
+                      ]);
+                    } else {
+                      userAdjustedViewRef.current = false;
+                      const fitted = computeLandFit();
+                      setZoom(fitted.zoom);
+                      setPan(fitted.pan);
+                    }
+                  }}
+                  className={`h-7 px-2.5 rounded-xl inline-flex items-center gap-1.5 text-[11px] font-extrabold transition-all ${
+                    isLocalView
+                      ? 'bg-[#EFD170] text-[#17281E] border border-[#17281E] shadow-[0_2px_0_rgba(0,0,0,0.45)]'
+                      : 'text-[#C8D6CD] hover:text-white hover:bg-white/10'
+                  }`}
+                  title="LOCAL VIEW: Zoom in close to your active painting area and smoothly follow your brush!"
+                >
+                  <DrawnLocalViewIcon size={15} active={isLocalView} />
+                  <span>LOCAL VIEW</span>
+                </button>
+                {hoverWorld && (
+                  <>
+                    <div className="w-px h-4 bg-white/15 mx-0.5" />
+                    <span className="px-2 text-[10px] font-mono tabular-nums text-[#C8D6CD] whitespace-nowrap">
+                      {hoverWorld[0].toFixed(0)}, {hoverWorld[1].toFixed(0)}m
+                      {!isWorldMapMode &&
+                        ` · Y ${sampleTerrainHeight(terrain, hoverWorld[0], hoverWorld[1]).toFixed(1)}m`}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Outside Right Rail: Brush Size, Density, Magnify & Live Readout */}
+        {/* Outside Right Rail (only in legacy non-minimal mode) */}
+        {!minimalChrome && (
         <aside
           className={`w-[126px] shrink-0 flex flex-col justify-between p-2.5 gap-3 overflow-y-auto maker-scroll text-white ${
             isWorldMapMode
@@ -1267,7 +1830,10 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
               <div className="grid grid-cols-1 gap-2">
                 <button
                   type="button"
-                  onClick={() => setZoom((z) => Math.min(maxZoom, z * 1.15))}
+                  onClick={() => {
+                    userAdjustedViewRef.current = true;
+                    setZoom((z) => Math.min(maxZoom, z * 1.15));
+                  }}
                   className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-[11px] ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARKER}`}
                   title="Zoom In"
                   aria-label="Zoom In"
@@ -1277,7 +1843,10 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setZoom((z) => Math.max(0.65, z * 0.85))}
+                  onClick={() => {
+                    userAdjustedViewRef.current = true;
+                    setZoom((z) => Math.max(0.65, z * 0.85));
+                  }}
                   className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-[11px] ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARKER}`}
                   title="Zoom Out"
                   aria-label="Zoom Out"
@@ -1288,6 +1857,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    userAdjustedViewRef.current = false;
                     const fitted = computeLandFit();
                     setZoom(fitted.zoom);
                     setPan(fitted.pan);
@@ -1386,10 +1956,11 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
             )}
           </div>
         </aside>
+        )}
       </div>
 
-      {/* Flush Bottom Toolbar Under the Map Border (Hidden in World Map mode when Left Panel handles brushes) */}
-      {!(isWorldMapMode && hideWorldMapToolbar) && (
+      {/* Flush Bottom Toolbar Under the Map Border (Hidden in minimalChrome or when Left Panel handles brushes) */}
+      {!minimalChrome && !(isWorldMapMode && hideWorldMapToolbar) && (
       <div className="shrink-0 bg-[#121725] border-t border-white/[0.1] px-2.5 py-2">
         {isWorldMapMode && worldMap ? (
           <div className="flex flex-wrap items-center justify-between gap-1.5">

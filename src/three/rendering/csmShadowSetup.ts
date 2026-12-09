@@ -140,9 +140,10 @@ export function attachSunCSM(
         const shadow = lwLight.shadow;
         if (!shadow) continue;
         const init = cascadeInitialized[i];
+        const forced = !init || cascadeForceDirty[i] || shadow.needsUpdate;
 
-        // Stagger cascade renders: once initialized, render at most ONE cascade per frame
-        if (init && updatedThisFrame) continue;
+        // Stagger cascade renders: once initialized, render at most ONE non-forced cascade per frame
+        if (!forced && updatedThisFrame) continue;
 
         const framesSince = frameCounter - cascadeLastFrame[i];
         const posDeltaSq = init ? camPos.distanceToSquared(cascadeLastCamPos[i]) : Infinity;
@@ -151,7 +152,7 @@ export function attachSunCSM(
           ? Infinity
           : _lightDir.distanceToSquared(cascadeLastSunDir[i]);
 
-        let shouldUpdate = !init || cascadeForceDirty[i] || shadow.needsUpdate;
+        let shouldUpdate = forced;
         if (!shouldUpdate) {
           if (i === 0) {
             // Near cascade (hero & near trees): smooth 30Hz tracking when moving, and subtle micro-step
@@ -214,7 +215,9 @@ export function attachSunCSM(
         cascadeLastCamQuat[i].copy(camQuat);
         cascadeLastSunDir[i].copy(_lightDir);
         if (i === 0) dynamicNearDirty = false;
-        updatedThisFrame = true;
+        if (!forced) {
+          updatedThisFrame = true;
+        }
       }
     };
 
@@ -241,20 +244,8 @@ export function attachSunCSM(
 
     const setQualityTier = (tier: TerrainQualityTier) => {
       const targetFar = tier === 'performance' ? 92 : tier === 'ultra' ? 165 : 112;
-      const targetSize = tier === 'performance' ? 512 : tier === 'ultra' ? 1024 : 768;
       const changedFar = Math.abs(csm.maxFar - targetFar) > 1;
       csm.maxFar = targetFar;
-      if (sunLight.shadow.mapSize.x !== targetSize) {
-        sunLight.shadow.mapSize.set(targetSize, targetSize);
-        for (const lw of csm.lights) {
-          if (lw.shadow) {
-            lw.shadow.mapSize.set(targetSize, targetSize);
-            lw.shadow.map?.dispose();
-            lw.shadow.map = null;
-          }
-        }
-        flagAllCascadesDirty();
-      }
       if (changedFar) {
         updateFrustums();
       }

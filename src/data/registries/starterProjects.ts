@@ -93,9 +93,16 @@ export function createBlankLevel(
     environmentType,
     cameraMode: environmentType === 'sideScroller' ? 'sideScroll' : 'front',
     biome,
-    sky: environmentType === 'openWorld' ? 'golden' : 'sunny',
-    sunAngle: environmentType === 'openWorld' ? 32 : 45,
+    sky: 'sunny',
+    sunAngle: 45,
+    timeOfDay: environmentType === 'openWorld' ? 11.5 : undefined,
+    autoCycleTime: false,
+    autoCycleSeasons: false,
     fog: 0,
+    cloudDensity: environmentType === 'openWorld' ? 0 : undefined,
+    cloudOpacity: environmentType === 'openWorld' ? 0 : undefined,
+    godRaysEnabled: environmentType === 'openWorld' ? false : undefined,
+    atmosphericDust: environmentType === 'openWorld' ? 0 : undefined,
     hasStart: true,
     hasPortal: true,
     completeCondition: 'reachPortal',
@@ -104,12 +111,13 @@ export function createBlankLevel(
     entities: [],
     terrain: createInitialTerrain(),
     audio: defaultLevelAudio('calm'),
-    weather: environmentType === 'openWorld' ? 'fireflies' : 'none',
-    vistaPreset: environmentType === 'openWorld' || environmentType === 'castle' ? 'alpineValley' : 'none',
-    vistaDensity: 0.85,
+    weather: 'none',
+    vistaPreset: environmentType === 'castle' ? 'alpineValley' : 'none',
+    vistaDensity: environmentType === 'castle' ? 0.85 : 0,
+    vistaTreeDensity: environmentType === 'castle' ? 0.85 : 0,
     vistaItems: [],
     canopyEngine: buildCanopyConfigFromUserDefaults(undefined),
-    wind: 0.3,
+    wind: 0.25,
     canSwim: true,
     volumetricFogEnabled: false,
     notes: '',
@@ -375,6 +383,64 @@ function buildThemedProject(
     difficulty: 'Easy',
     published: false,
   };
+}
+
+/**
+ * Builds the Floating Island Sanctuary terrain & natural environment with zero entities/buildings/NPCs
+ * so players can load an unpopulated demo world from the Step 1 World Builder guide.
+ */
+export function buildUnpopulatedFloatingIslandLevel(id?: string): GameLevel {
+  const worldR = 640;
+  const skyIsland = createBlankLevel('Floating Island Sanctuary', 'meadow', 'openWorld');
+  if (id) skyIsland.id = id;
+  skyIsland.worldRadius = worldR;
+  skyIsland.sky = 'sunny';
+  skyIsland.sunAngle = 48;
+  skyIsland.timeOfDay = 10.25;
+  skyIsland.autoCycleTime = true;
+  skyIsland.dayCycleSpeed = 0.018;
+  skyIsland.season = 'spring';
+  skyIsland.autoCycleSeasons = true;
+  skyIsland.seasonDurationSec = 1800;
+  skyIsland.fog = 0.12;
+  skyIsland.weather = 'none';
+  skyIsland.cloudDensity = 0.62;
+  skyIsland.cloudSoftness = 0.74;
+  skyIsland.vistaHeightFog = 1.15;
+  skyIsland.volumetricFogEnabled = true;
+  skyIsland.volumetricFogDensity = 0.92;
+  skyIsland.volumetricFogHeight = 2.4;
+  skyIsland.volumetricFogSoftness = 9.5;
+  skyIsland.godRaysEnabled = true;
+  skyIsland.godRaysIntensity = 0.45;
+  skyIsland.atmosphericDust = 0.65;
+  skyIsland.vistaPreset = 'coastalArchipelago';
+  skyIsland.vistaDensity = 1.25;
+  skyIsland.vistaTreeDensity = 1.45;
+  skyIsland.grass = {
+    enabled: true,
+    quality: 'lush',
+    grassCoverage: 1.15,
+    viewDistance: 76,
+    bladeHeight: 0.46,
+    bladeWidth: 0.078,
+    windWaveStrength: 1.05,
+    tipGlow: 0.72,
+    interactiveParting: true,
+    primaryColor: '#54B049',
+    secondaryColor: '#98D954',
+    mixNoiseScale: 1.0,
+    carexMix: 0.38,
+    tuftClumpiness: 0.58,
+  };
+  skyIsland.terrain = createFloatingIslandTerrain();
+  skyIsland.promotedVillagePieces = [];
+  skyIsland.audio = defaultLevelAudio('adventure');
+  skyIsland.startPoint = levelWorldToBoard(skyIsland, -106, 84);
+  skyIsland.portalPoint = levelWorldToBoard(skyIsland, 86, -242);
+  skyIsland.objectives = [];
+  skyIsland.entities = [];
+  return skyIsland;
 }
 
 function buildFloatingIslandProject(name: string): GameProject {

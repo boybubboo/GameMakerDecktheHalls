@@ -36,6 +36,7 @@ import type {
 import {
   ChunkedTerrainSystem,
   TERRAIN_RENDER_SIZE,
+  type TerrainBrushArea,
 } from './world/chunkedTerrainSystem';
 import {
   getWorldMapRadius,
@@ -282,9 +283,18 @@ export function buildIslandMesh(
   const worldMapContext = options?.worldMapContext;
   const isWorldMapMode = worldMapContext?.mode === 'worldMap';
   const isFreeform = Boolean(terrain.freeformWorld || worldMapContext?.worldMap);
+  const effectiveLandRadius =
+    terrain.worldRadius && terrain.worldRadius > 0
+      ? terrain.worldRadius
+      : (level.worldRadius && level.worldRadius > 0 ? level.worldRadius : getTerrainRadius(terrain));
+  if (!terrain.worldRadius || terrain.worldRadius !== effectiveLandRadius) {
+    terrain.worldRadius = effectiveLandRadius;
+  }
+  level.worldRadius = effectiveLandRadius;
+
   const worldRadius = isWorldMapMode
     ? getWorldMapRadius(worldMapContext?.worldMap)
-    : (level.worldRadius && level.worldRadius > 0 ? level.worldRadius : getTerrainRadius(terrain));
+    : effectiveLandRadius;
 
   const renderSize = TERRAIN_RENDER_SIZE;
   const waterDepthTexSize = worldRadius > 300 ? 768 : 384;
@@ -307,7 +317,8 @@ export function buildIslandMesh(
     initialQuality,
     0.92,
     regionalClimateTex,
-    worldRadius
+    worldRadius,
+    terrain.texturePaletteSettings
   );
   terrainMatBundle.updateUnderlayerUniforms(level.grass?.underlayerContrast ?? 0.92);
 
@@ -452,6 +463,7 @@ export function buildIslandMesh(
         syncTerrainAtmosphereQuality(tier);
       },
       updateDirtUniforms: (cfg) => terrainMatBundle.updateDirtUniforms(cfg),
+      updateTexturePaletteUniforms: (cfg) => terrainMatBundle.updateTexturePaletteUniforms(cfg),
       updateUnderlayerUniforms: (contrast) => terrainMatBundle.updateUnderlayerUniforms(contrast),
       setCaveXRayMode: (enabled) => terrainMatBundle.setCaveXRayMode(enabled),
       updateWorldMapUniforms: (ctx) => terrainMatBundle.updateWorldMapUniforms(ctx),
@@ -625,6 +637,7 @@ export function buildIslandMesh(
       syncTerrainAtmosphereQuality(tier);
     },
     updateDirtUniforms: (cfg) => terrainMatBundle.updateDirtUniforms(cfg),
+    updateTexturePaletteUniforms: (cfg) => terrainMatBundle.updateTexturePaletteUniforms(cfg),
     updateUnderlayerUniforms: (contrast) => terrainMatBundle.updateUnderlayerUniforms(contrast),
     setCaveXRayMode: (enabled) => {
       if (enabled === activeCaveXRayMode) return;
@@ -1045,7 +1058,8 @@ export function buildIslandMesh(
         options?.terrainQuality ?? 'balanced',
         level.grass?.underlayerContrast ?? 0.92,
         regionalClimateTex,
-        worldRadius
+        worldRadius,
+        terrain.texturePaletteSettings
       );
       chunkedTerrain.setMaterial(refreshedBundle.material);
       handles.updateMountainUniforms = refreshedBundle.updateMountainUniforms;
@@ -1055,6 +1069,7 @@ export function buildIslandMesh(
         syncTerrainAtmosphereQuality(tier);
       };
       handles.updateDirtUniforms = refreshedBundle.updateDirtUniforms;
+      handles.updateTexturePaletteUniforms = refreshedBundle.updateTexturePaletteUniforms;
       handles.updateWorldMapUniforms = refreshedBundle.updateWorldMapUniforms;
       handles.updateTallGrassColor = (hex) => refreshedBundle.updateTallGrassColor(hex);
       prevTerrainMat.dispose();
@@ -1261,7 +1276,7 @@ export function buildIslandMesh(
 export function updateIslandTerrainGeometryInPlace(
   handles: IslandSceneHandles | null | undefined,
   rawTerrain: TerrainData | undefined,
-  brushArea?: { x: number; z: number; radius: number },
+  brushArea?: TerrainBrushArea,
   worldMapContext?: WorldMapRenderContext
 ): boolean {
   if (!handles?.chunkedTerrain || !rawTerrain) return false;
@@ -1270,11 +1285,12 @@ export function updateIslandTerrainGeometryInPlace(
     handles.terrainWorldRadius ??
     (worldMapContext?.mode === 'worldMap'
       ? getWorldMapRadius(worldMapContext.worldMap)
-      : getTerrainRadius(terrain));
+      : (terrain.worldRadius && terrain.worldRadius > 0 ? terrain.worldRadius : getTerrainRadius(terrain)));
 
   handles.chunkedTerrain.updateFromTerrain(terrain, brushArea, worldMapContext);
   handles.updateWorldMapUniforms?.(worldMapContext);
   handles.updateProceduralUniforms?.(terrain.proceduralConfig);
+  handles.updateTexturePaletteUniforms?.(terrain.texturePaletteSettings);
 
   if (worldMapContext?.mode === 'worldMap' && worldMapContext.worldMap) {
     if (handles.waterDepthTex && handles.waterDepthTexData && handles.waterDepthTexSize) {

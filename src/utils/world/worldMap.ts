@@ -108,7 +108,11 @@ export function createScratchOceanTerrain(): TerrainData {
     caves: [],
     mountainConfig: createDefaultMountainConfig(),
     waterBodies: [],
-    dirtAndRoadConfig: createDefaultDirtAndRoadConfig(),
+    dirtAndRoadConfig: {
+      ...createDefaultDirtAndRoadConfig(),
+      pebbleDensity: 0,
+      puddleDensity: 0,
+    },
     roads: [],
     freeformWorld: true,
     revision: 1,
@@ -552,7 +556,8 @@ export function hasManualTerrainEdits(terrain?: TerrainData | null): boolean {
     if (terrain.heights[i] > IslandTerrain.baseTop + 0.35) return true;
   }
   for (let i = 0; i < terrain.layers.length; i++) {
-    if ((terrain.layers[i] ?? 0) >= 2) return true;
+    const l = terrain.layers[i] ?? 0;
+    if (l !== 0 && l !== 1 && l !== 6) return true;
   }
   return false;
 }
@@ -700,14 +705,18 @@ export function syncLevelTerrainWithWorldMap(
           heights[idx] = isCoast ? 0.25 : IslandTerrain.baseTop;
         }
       } else {
-        // Active land: preserve sculpted height above sea, raise newly added terrain cells
+        // Active land: preserve sculpted height above sea, raise newly added terrain cells as bare earth (zero grass until painted)
         if (heights[idx] < IslandTerrain.waterLevel - 0.15) {
           heights[idx] = isCoast ? 0.3 : IslandTerrain.baseTop;
-          layers[idx] = isCoast ? 1 : 0;
+          layers[idx] = isCoast ? 1 : 6;
         } else if (!isCoast && Math.abs(heights[idx] - 0.3) < 0.05 && layers[idx] === 1) {
           heights[idx] = IslandTerrain.baseTop;
-          layers[idx] = 0;
-        } else if (isCoast && Math.abs(heights[idx] - IslandTerrain.baseTop) < 0.05 && layers[idx] === 0) {
+          layers[idx] = 6;
+        } else if (
+          isCoast &&
+          Math.abs(heights[idx] - IslandTerrain.baseTop) < 0.05 &&
+          (layers[idx] === 0 || layers[idx] === 6)
+        ) {
           heights[idx] = 0.3;
           layers[idx] = 1;
         }
@@ -910,32 +919,36 @@ export function createLandLevelFromTemplate(
     style: 'openWorld',
     environmentType: 'openWorld',
     visualStyle: baseLevel?.visualStyle ?? 'painterlyPBR',
-    biome: baseLevel?.biome ?? 'meadow',
-    sky: baseLevel?.sky ?? 'sunny',
-    sunAngle: baseLevel?.sunAngle ?? 38,
-    timeOfDay: baseLevel?.timeOfDay,
-    fog: baseLevel?.fog ?? 0.25,
+    biome: 'island',
+    sky: 'sunny',
+    sunAngle: 45,
+    timeOfDay: 11.5,
+    autoCycleTime: false,
+    autoCycleSeasons: false,
+    fog: 0,
+    cloudDensity: 0,
+    cloudOpacity: 0,
+    volumetricFogEnabled: false,
+    godRaysEnabled: false,
+    atmosphericDust: 0,
     hasStart: true,
     hasPortal: true,
     completeCondition: 'reachPortal',
     requiredCount: 0,
-    objectives: [
-      { id: uid(), text: `Explore ${name}`, isOptional: false },
-    ],
+    objectives: [],
     entities: [],
+    promotedVillagePieces: [],
     terrain,
-    grass: baseLevel?.grass
-      ? { ...baseLevel.grass }
-      : {
-          enabled: true,
-          quality: 'lush',
-          viewDistance: 55,
-          bladeHeight: 0.72,
-          bladeWidth: 0.09,
-          windWaveStrength: 0.85,
-          tipGlow: 0.22,
-          interactiveParting: true,
-        },
+    grass: {
+      enabled: true,
+      quality: 'ultra',
+      viewDistance: 72,
+      bladeHeight: 0.27,
+      bladeWidth: 0.042,
+      windWaveStrength: 0.9,
+      tipGlow: 0.55,
+      interactiveParting: true,
+    },
     audio: baseLevel?.audio
       ? { ...baseLevel.audio }
       : {
@@ -948,12 +961,14 @@ export function createLandLevelFromTemplate(
           step: 'step',
         },
     weather: 'none',
-    vistaPreset: 'coastalArchipelago',
-    vistaDensity: 0.7,
+    vistaPreset: 'none',
+    vistaDensity: 0,
+    vistaTreeDensity: 0,
+    vistaItems: [],
     canopyEngine: baseLevel?.canopyEngine?.enabled
       ? buildCanopyConfigFromUserDefaults(JSON.parse(JSON.stringify(baseLevel.canopyEngine)))
       : buildCanopyConfigFromUserDefaults(baseLevel?.canopyEngine),
-    wind: baseLevel?.wind ?? 0.45,
+    wind: 0.25,
     canSwim: true,
     notes: '',
     startPoint: { x: 0.5, y: 0.55 },

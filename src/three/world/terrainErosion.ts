@@ -380,18 +380,9 @@ export function runTerrainErosion(
     }
   }
 
-  // Expose rock layer along strongly eroded mountain ridges/gullies (without overwriting snow/cobble)
-  const updatedLayers = [...terrain.layers];
-  for (let i = 0; i < carvedAmount.length; i++) {
-    if (carvedAmount[i] > 0.14 && heights[i] > 4.2 && updatedLayers[i] === 0) {
-      updatedLayers[i] = 2; // rock
-    }
-  }
-
   return {
     ...terrain,
     heights: Array.from(heights),
-    layers: updatedLayers,
     revision: (terrain.revision ?? 0) + 1,
   };
 }

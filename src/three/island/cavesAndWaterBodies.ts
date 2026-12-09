@@ -1391,6 +1391,8 @@ export function buildRiverFishGroup(
   islandGroup: THREE.Group,
   _timeUniform: { value: number }
 ): RiverFishHandle[] {
+  // User-created freeform worlds start completely depopulated (no automatic wildlife/fish)
+  if (terrain.freeformWorld) return [];
   const handles: RiverFishHandle[] = [];
   const waterBodies = terrain.waterBodies ?? [];
   const riverSplines: { spline: RiverSwimSpline; pts: [number, number][] }[] = [];
@@ -1682,8 +1684,8 @@ export function buildRiverbedEcosystemGroup(
         IslandTerrain.waterLevel + (wb.waterLevelOffset ?? 0)
       );
     }
-  } else {
-    // Fallback default main island river channel
+  } else if (!terrain.freeformWorld) {
+    // Fallback default main island river channel (classic template only)
     addRibbonSamples(
       [
         [-58, -12],

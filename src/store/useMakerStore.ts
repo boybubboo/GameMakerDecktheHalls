@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActionRegistry,
+  buildUnpopulatedFloatingIslandLevel,
   createBlankLevel,
   createEntity,
   createStarterOpenWorldPickups,
@@ -1166,14 +1167,52 @@ export function useMakerStore() {
 
   const createProject = useCallback((name: string, template: GameTemplate) => {
     hasUserMutatedProjectsRef.current = true;
-    const next = mergeMotionVaultIntoProject(
+    const baseNext = mergeMotionVaultIntoProject(
       projectFromTemplate(name, template),
       loadMotionVaultSync()
     );
+    const firstLevelRaw = baseNext.levels[0] ?? null;
+    const firstEnv = firstLevelRaw ? getEnvironmentType(firstLevelRaw) : 'openWorld';
+    const next: GameProject =
+      (template.id === 'blank' || template.id === 'floatingIsland') &&
+      firstEnv === 'openWorld' &&
+      firstLevelRaw
+        ? {
+            ...baseNext,
+            worldMap: createEmptyWorldMap(),
+            levels: [
+              {
+                ...firstLevelRaw,
+                name: 'Land 1',
+                biome: 'island',
+                sky: 'sunny',
+                sunAngle: 45,
+                timeOfDay: 11.5,
+                autoCycleTime: false,
+                autoCycleSeasons: false,
+                fog: 0,
+                cloudDensity: 0,
+                cloudOpacity: 0,
+                volumetricFogEnabled: false,
+                godRaysEnabled: false,
+                atmosphericDust: 0,
+                weather: 'none',
+                vistaPreset: 'none',
+                vistaDensity: 0,
+                vistaTreeDensity: 0,
+                vistaItems: [],
+                sceneryTextures: undefined,
+                entities: [],
+                promotedVillagePieces: [],
+                objectives: [],
+                terrain: createScratchOceanTerrain(),
+              },
+            ],
+          }
+        : baseNext;
+    const firstLevel = next.levels[0] ?? null;
     setProjects((prev) => [next, ...prev]);
     setCurrentProjectID(next.id);
-    const firstLevel = next.levels[0] ?? null;
-    const firstEnv = firstLevel ? getEnvironmentType(firstLevel) : 'openWorld';
     setSelectedLevelID(firstLevel?.id ?? null);
     setSelectedEntityID(firstLevel?.entities[0]?.id ?? null);
     setSelectedWidgetID(next.hud.widgets[0]?.id ?? null);
@@ -2224,9 +2263,21 @@ export function useMakerStore() {
               levels: proj.levels.map((lvl) => {
                 if (lvl.id !== currentLevel.id) return lvl;
                 const base = lvl.terrain ?? createInitialTerrain();
+                const effectiveRadius =
+                  base.worldRadius && base.worldRadius > 0
+                    ? base.worldRadius
+                    : (lvl.worldRadius && lvl.worldRadius > 0 ? lvl.worldRadius : IslandTerrain.radius);
+                const synchronizedBase =
+                  (base.worldRadius ?? 0) !== effectiveRadius
+                    ? { ...base, worldRadius: effectiveRadius }
+                    : base;
                 return {
                   ...lvl,
-                  terrain: applyTerrainBrush(base, 'terrain', x, z, radius, customAssetId, options),
+                  worldRadius: effectiveRadius,
+                  terrain: applyTerrainBrush(synchronizedBase, 'terrain', x, z, radius, customAssetId, {
+                    ...options,
+                    worldRadius: effectiveRadius,
+                  }),
                 };
               }),
             };
@@ -2239,14 +2290,26 @@ export function useMakerStore() {
         'sculpt terrain',
         (lvl) => {
           const base = lvl.terrain ?? createInitialTerrain();
+          const effectiveRadius =
+            base.worldRadius && base.worldRadius > 0
+              ? base.worldRadius
+              : (lvl.worldRadius && lvl.worldRadius > 0 ? lvl.worldRadius : IslandTerrain.radius);
+          const synchronizedBase =
+            (base.worldRadius ?? 0) !== effectiveRadius
+              ? { ...base, worldRadius: effectiveRadius }
+              : base;
           const shouldAttachDefaults =
             brush === 'scatterTree' && !lvl.canopyEngine && hasCustomDefaultTreeStyles();
           return {
             ...lvl,
+            worldRadius: effectiveRadius,
             ...(shouldAttachDefaults
               ? { canopyEngine: buildCanopyConfigFromUserDefaults(undefined) }
               : {}),
-            terrain: applyTerrainBrush(base, brush, x, z, radius, customAssetId, options),
+            terrain: applyTerrainBrush(synchronizedBase, brush, x, z, radius, customAssetId, {
+              ...options,
+              worldRadius: effectiveRadius,
+            }),
           };
         },
         recordUndo
@@ -2609,11 +2672,29 @@ export function useMakerStore() {
         targetLevel = {
           ...firstOpenLvl,
           name,
+          biome: 'island',
+          sky: 'sunny',
+          sunAngle: 45,
+          timeOfDay: 11.5,
+          autoCycleTime: false,
+          autoCycleSeasons: false,
+          fog: 0,
+          cloudDensity: 0,
+          cloudOpacity: 0,
+          volumetricFogEnabled: false,
+          godRaysEnabled: false,
+          atmosphericDust: 0,
+          weather: 'none',
+          vistaPreset: 'none',
+          vistaDensity: 0,
+          vistaTreeDensity: 0,
+          vistaItems: [],
           canopyEngine: firstOpenLvl.canopyEngine?.enabled
             ? firstOpenLvl.canopyEngine
             : buildCanopyConfigFromUserDefaults(firstOpenLvl.canopyEngine),
           terrain: syncLevelTerrainWithWorldMap(cleanBaseTerrain, baseWm, nextCode),
         };
+        targetLevel.worldRadius = targetLevel.terrain?.worldRadius ?? 156;
       } else {
         targetLevel = createLandLevelFromTemplate(
           currentLevel ?? currentProject.levels[0],
@@ -2621,6 +2702,7 @@ export function useMakerStore() {
           baseWm,
           nextCode
         );
+        targetLevel.worldRadius = targetLevel.terrain?.worldRadius ?? 156;
       }
 
       const newRegion: WorldLandRegion = {
@@ -2955,14 +3037,25 @@ export function useMakerStore() {
           name: 'Land 1',
           biome: 'island',
           sky: 'sunny',
+          sunAngle: 45,
+          timeOfDay: 11.5,
+          autoCycleTime: false,
+          autoCycleSeasons: false,
           weather: 'none',
-          fog: 0.14,
+          fog: 0,
+          cloudDensity: 0,
+          cloudOpacity: 0,
+          volumetricFogEnabled: false,
+          godRaysEnabled: false,
+          atmosphericDust: 0,
           vistaPreset: 'none',
+          vistaDensity: 0,
+          vistaTreeDensity: 0,
           vistaItems: [],
           sceneryTextures: undefined,
-          timeOfDay: undefined,
-          grass: undefined,
           entities: [],
+          promotedVillagePieces: [],
+          objectives: [],
           terrain: createScratchOceanTerrain(),
         };
         updateProject('start world from scratch', (proj) => ({
@@ -2997,15 +3090,26 @@ export function useMakerStore() {
               l.id === currentLevel.id
                 ? {
                     ...l,
-                    biome: l.biome === 'snow' ? 'island' : l.biome,
-                    sky: l.sky === 'storm' || l.sky === 'cave' ? 'sunny' : l.sky,
+                    biome: 'island',
+                    sky: 'sunny',
+                    sunAngle: 45,
+                    timeOfDay: 11.5,
+                    autoCycleTime: false,
+                    autoCycleSeasons: false,
                     weather: 'none',
-                    fog: 0.14,
+                    fog: 0,
+                    cloudDensity: 0,
+                    cloudOpacity: 0,
+                    volumetricFogEnabled: false,
+                    godRaysEnabled: false,
+                    atmosphericDust: 0,
                     vistaPreset: 'none',
+                    vistaDensity: 0,
+                    vistaTreeDensity: 0,
                     vistaItems: [],
                     sceneryTextures: undefined,
-                    timeOfDay: undefined,
                     entities: [],
+                    promotedVillagePieces: [],
                     terrain: reg
                       ? syncLevelTerrainWithWorldMap(
                           createScratchOceanTerrain(),
@@ -3027,6 +3131,31 @@ export function useMakerStore() {
     },
     [currentLevel, currentProject, updateProject]
   );
+
+  const loadDemoFloatingIslandWorld = useCallback(() => {
+    if (!currentProject) return;
+    const demoLevel = buildUnpopulatedFloatingIslandLevel(currentLevel?.id ?? uid());
+    const demoWm = ensureWorldMapForProject({
+      ...currentProject,
+      worldMap: undefined,
+      levels: [demoLevel],
+    });
+    updateProject('load demo floating island world', (proj) => ({
+      ...proj,
+      worldMap: demoWm,
+      levels: [demoLevel],
+    }));
+    setSelectedLevelID(demoLevel.id);
+    setSelectedEntityID(null);
+    setSelectedWaterBodyId(null);
+    setSelectedCaveId(null);
+    setSelectedRoadId(null);
+    setWorldEditorScope('worldMap');
+    setWorldViewMode('2d');
+    setSelectedWorldLandCode(demoWm.regions[0]?.code ?? null);
+    setWorldMapBrushMode('terrain');
+    setActiveWorldDomain('select');
+  }, [currentLevel, currentProject, updateProject]);
 
   const addEntity = useCallback(
     (
@@ -4872,6 +5001,7 @@ export function useMakerStore() {
     enterWorldEditorScope,
     applyWorldMapBrushStroke,
     startWorldFromScratch,
+    loadDemoFloatingIslandWorld,
     activeWorldDomain,
     setActiveWorldDomain,
     cameraAngleLocked,

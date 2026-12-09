@@ -11,6 +11,7 @@ import type {
   RockSizeClass,
   TerrainData,
   TerrainQualityTier,
+  TerrainTexturePaletteSettings,
   WaterBodyConfig,
   WorldMapData,
 } from '../../types/maker';
@@ -205,6 +206,7 @@ export interface IslandSceneHandles {
   updateProceduralUniforms?: (cfg?: ProceduralTerrainConfig) => void;
   updateTerrainQualityUniforms?: (tier: TerrainQualityTier) => void;
   updateDirtUniforms?: (cfg?: DirtAndRoadConfig) => void;
+  updateTexturePaletteUniforms?: (cfg?: TerrainTexturePaletteSettings) => void;
   updateUnderlayerUniforms?: (contrast?: number) => void;
   setCaveXRayMode?: (enabled: boolean) => void;
   updateCavesInPlace?: (level: GameLevel) => void;

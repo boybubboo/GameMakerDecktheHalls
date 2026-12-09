@@ -15,6 +15,7 @@ import type {
   SideScrollerThemeId,
   TerrainBrushFalloff,
   TerrainData,
+  TerrainTexturePaletteSettings,
   VistaPresetId,
   WaterBodyConfig,
 } from '../../types/maker';
@@ -22,6 +23,91 @@ import {
   createDefaultProceduralConfig,
   normalizeProceduralConfig,
 } from '../world/proceduralTerrain';
+
+export function createDefaultTexturePaletteSettings(): TerrainTexturePaletteSettings {
+  return {
+    tickedTextures: {},
+    brushEdgeStyle: 'auto',
+    brushEdgeNoise: 0.65,
+    brushEdgeSpread: 0.52,
+    selectedElevationOffset: 0,
+    selectedEdgeBlend: 0.55,
+    selectedEnvironmentGuard: 0.65,
+    snow: {
+      finish: 0.35,
+      sparkle: 0.65,
+      relief: 0.55,
+    },
+    moss: {
+      style: 0.25,
+      hueShift: 0,
+      clumpSpread: 0.62,
+      fuzziness: 0.68,
+    },
+    rocks: {
+      style: 0.25,
+      reflectivity: 0.25,
+      relief: 0.72,
+    },
+    cracks: {
+      pattern: 0.5,
+      depthDarkness: 0.78,
+      chipWidth: 0.56,
+    },
+    pebbles: {
+      smoothness: 0.72,
+      sizeUniformity: 0.42,
+      density: 0.75,
+      bump: 0.7,
+    },
+    sand: {
+      warmthHue: 0.52,
+      grainRipple: 0.6,
+      wetSheen: 0.28,
+    },
+    soil: {
+      earthTone: 0.32,
+      clumpFurrow: 0.68,
+      gritRelief: 0.74,
+    },
+    dirt: {
+      warmthTone: 0.48,
+      trailGrit: 0.62,
+      bumpRelief: 0.65,
+    },
+    grass: {
+      hueVariation: 0.58,
+      bladeDetail: 0.75,
+      patchDapple: 0.55,
+    },
+    leaves: {
+      autumnHueMix: 0.52,
+      crunchRelief: 0.68,
+    },
+  };
+}
+
+export function resolveTexturePaletteSettings(
+  raw?: Partial<TerrainTexturePaletteSettings> | null
+): TerrainTexturePaletteSettings {
+  const def = createDefaultTexturePaletteSettings();
+  if (!raw) return def;
+  return {
+    ...def,
+    ...raw,
+    tickedTextures: { ...def.tickedTextures, ...(raw.tickedTextures ?? {}) },
+    snow: { ...def.snow, ...(raw.snow ?? {}) },
+    moss: { ...def.moss, ...(raw.moss ?? {}) },
+    rocks: { ...def.rocks, ...(raw.rocks ?? {}) },
+    cracks: { ...def.cracks, ...(raw.cracks ?? {}) },
+    pebbles: { ...def.pebbles, ...(raw.pebbles ?? {}) },
+    sand: { ...def.sand, ...(raw.sand ?? {}) },
+    soil: { ...def.soil, ...(raw.soil ?? {}) },
+    dirt: { ...def.dirt, ...(raw.dirt ?? {}) },
+    grass: { ...def.grass, ...(raw.grass ?? {}) },
+    leaves: { ...def.leaves, ...(raw.leaves ?? {}) },
+  };
+}
 
 export function createDefaultMountainConfig(): MountainProfileConfig {
   return {
@@ -45,7 +131,7 @@ export function createDefaultDirtAndRoadConfig(): DirtAndRoadConfig {
     noiseContrast: 0.56,
     bumpStrength: 0.65,
     degradeAmount: 0.34,
-    puddleDensity: 0.48,
+    puddleDensity: 0,
     puddleScale: 1.0,
     pebbleDensity: 0.68,
     pebbleSpread: 0.68,

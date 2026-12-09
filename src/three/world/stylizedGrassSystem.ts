@@ -44,6 +44,7 @@ import type {
   VisualStyleId,
   WorldMapData,
 } from '../../types/maker';
+import type { TerrainBrushArea } from './chunkedTerrainSystem';
 import {
   type BotwFogUniformBundle,
   createDriftingCloudShadowNode,
@@ -467,7 +468,10 @@ function populateTerrainAndColorTextures(
       let colB = 0;
       let roadW = 0;
 
-      const isFloatingIsland = worldRadius >= 580 && Boolean(terrain.freeformWorld);
+      const isFloatingIsland =
+        worldRadius >= 580 &&
+        Boolean(terrain.freeformWorld) &&
+        ((terrain.waterBodies?.length ?? 0) > 0 || (terrain.caves?.length ?? 0) > 0);
       const dSwamp = isFloatingIsland
         ? Math.hypot((wx + 372) / 168, (wz - 226) / 182)
         : 999;
@@ -1905,12 +1909,16 @@ export class StylizedGrassSystem {
     this.group.visible = resolved.enabled && resolved.quality !== 'off';
   }
 
-  private recomputeChunkBounds(brushArea?: { x: number; z: number; radius: number }): void {
+  private recomputeChunkBounds(brushArea?: TerrainBrushArea): void {
     const worldRadius = this.terrainWorldRadius;
     const texSize = this.terrainTexSize;
     const gridMax = texSize - 1;
     const data = this.terrainTexData;
-    const brushPad = brushArea ? brushArea.radius + 5.5 : 0;
+    const brushPad = brushArea ? ('radius' in brushArea ? brushArea.radius : 0) + 12.0 : 0;
+    const minBx = brushArea ? ('minX' in brushArea ? brushArea.minX - brushPad : brushArea.x - brushPad) : -Infinity;
+    const maxBx = brushArea ? ('maxX' in brushArea ? brushArea.maxX + brushPad : brushArea.x + brushPad) : Infinity;
+    const minBz = brushArea ? ('minZ' in brushArea ? brushArea.minZ - brushPad : brushArea.z - brushPad) : -Infinity;
+    const maxBz = brushArea ? ('maxZ' in brushArea ? brushArea.maxZ + brushPad : brushArea.z + brushPad) : Infinity;
 
     let grassCells = 0;
 
@@ -1934,10 +1942,10 @@ export class StylizedGrassSystem {
 
         if (brushArea) {
           const outsideBrush =
-            maxX < brushArea.x - brushPad ||
-            minX > brushArea.x + brushPad ||
-            maxZ < brushArea.z - brushPad ||
-            minZ > brushArea.z + brushPad;
+            maxX < minBx ||
+            minX > maxBx ||
+            maxZ < minBz ||
+            minZ > maxBz;
           if (outsideBrush) {
             if (this.worldCellHasGrass[cellIdx]) grassCells++;
             continue;
@@ -1994,7 +2002,7 @@ export class StylizedGrassSystem {
 
   public updateTerrainData(
     rawTerrain: TerrainData,
-    brushArea?: { x: number; z: number; radius: number },
+    brushArea?: TerrainBrushArea,
     worldMapCtx?: GrassWorldMapMaskContext
   ): void {
     if (worldMapCtx) {
@@ -2018,13 +2026,17 @@ export class StylizedGrassSystem {
     let bounds: { minRow: number; maxRow: number; minCol: number; maxCol: number } | undefined;
     if (brushArea) {
       const worldRadius = getTerrainRadius(terrain);
-      const pad = brushArea.radius + 5.0;
+      const pad = ('radius' in brushArea ? brushArea.radius : 0) + 12.0;
+      const minX = 'minX' in brushArea ? brushArea.minX : brushArea.x;
+      const maxX = 'maxX' in brushArea ? brushArea.maxX : brushArea.x;
+      const minZ = 'minZ' in brushArea ? brushArea.minZ : brushArea.z;
+      const maxZ = 'maxZ' in brushArea ? brushArea.maxZ : brushArea.z;
       const size = terrain.size;
       bounds = {
-        minCol: Math.floor(((brushArea.x - pad + worldRadius) / (2 * worldRadius)) * size),
-        maxCol: Math.ceil(((brushArea.x + pad + worldRadius) / (2 * worldRadius)) * size),
-        minRow: Math.floor(((brushArea.z - pad + worldRadius) / (2 * worldRadius)) * size),
-        maxRow: Math.ceil(((brushArea.z + pad + worldRadius) / (2 * worldRadius)) * size),
+        minCol: Math.max(0, Math.floor(((minX - pad + worldRadius) / (2 * worldRadius)) * size)),
+        maxCol: Math.min(size, Math.ceil(((maxX + pad + worldRadius) / (2 * worldRadius)) * size)),
+        minRow: Math.max(0, Math.floor(((minZ - pad + worldRadius) / (2 * worldRadius)) * size)),
+        maxRow: Math.min(size, Math.ceil(((maxZ + pad + worldRadius) / (2 * worldRadius)) * size)),
       };
     }
 

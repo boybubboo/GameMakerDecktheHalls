@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Hand } from 'lucide-react';
+import { Hand, ZoomIn, ZoomOut } from 'lucide-react';
 import * as THREE from 'three';
+import { DrawnLocalViewIcon } from './DrawnWorldIcons';
 import type { WebGPURenderer } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -88,11 +89,13 @@ import {
   type IslandSceneHandles,
   type WorldMapRenderContext,
 } from '../../three/islandScene';
+import type { TerrainBrushArea } from '../../three/world/chunkedTerrainSystem';
 import {
   forceReleaseRendererContext,
   getRendererMaxTextureArrayLayers,
   isIOSDevice,
   isWebGPUFallbackAdapter,
+  safeGetRendererContext,
   sanitizeObjectMorphTargets,
 } from '../../three/rendering/webglUtils';
 import { createDefaultFxEmitterConfig } from '../../data/fxEmitterPresets';
@@ -173,6 +176,7 @@ const HEIGHT_MODIFYING_BRUSHES = new Set<TerrainBrush>([
   'proceduralRidge',
   'proceduralMesa',
   'proceduralCrag',
+  'sculptCracks',
   'hydraulicErosion',
   'weatherErode',
   'paintWaterLake',
@@ -219,6 +223,10 @@ function getBrushAccentHex(brush: TerrainBrush): string {
       return '#D97706';
     case 'proceduralCrag':
       return '#9333EA';
+    case 'sculptCracks':
+      return '#D97706';
+    case 'selectTexture':
+      return '#FF8C24';
     case 'hydraulicErosion':
       return '#0284C7';
     case 'paintGrass':
@@ -339,6 +347,12 @@ interface WorldViewport3DProps {
   onDropHero?: (pos: { x: number; y: number }) => void;
   onDropPlatformerModule?: (moduleId: PlatformerModuleId, pos: { x: number; y: number }, elevationY?: number) => void;
   onPickBuildingCurvePoint?: (worldXZ: [number, number]) => void;
+  /** Safe pixel insets occupied by floating chrome so the 3D landmass centers between toolbars. */
+  viewportInsets?: { left: number; right: number; top: number; bottom: number };
+  /** Hide the developer FPS/telemetry HUD badge for clean kid-friendly workspaces. */
+  hidePerfHud?: boolean;
+  /** Bottom bar camera navigation mode so left-click can directly pan or rotate the view. */
+  cameraNavMode?: 'brush' | 'pan' | 'rotate';
 }
 
 export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
@@ -392,6 +406,9 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
   onDropHero,
   onDropPlatformerModule,
   onPickBuildingCurvePoint,
+  viewportInsets,
+  hidePerfHud = false,
+  cameraNavMode = 'brush',
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const defaultTreePrefs = useDefaultTreeStyles();
@@ -423,8 +440,14 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
   const caveDrawHudTextRef = useRef<HTMLSpanElement | null>(null);
   const latestPerfSnapshotRef = useRef(perfStats);
 
-  const lastSculptAreaRef = useRef<{ x: number; z: number; radius: number } | null>(null);
+  const lastSculptAreaRef = useRef<TerrainBrushArea | null>(null);
+  const strokeAabbRef = useRef<{ minX: number; maxX: number; minZ: number; maxZ: number } | null>(null);
   const isSculptDraggingRef = useRef(false);
+  const [isLocalView, setIsLocalView] = useState(false);
+  const isLocalViewRef = useRef(false);
+  isLocalViewRef.current = isLocalView;
+  const localViewSavedDistRef = useRef<number>(85);
+  const lastWorkedWorldPointRef = useRef<{ x: number; y: number; z: number } | null>(null);
   const lastIslandStructKeyRef = useRef<string>('');
   const lastCavesSigRef = useRef<string>('');
   const lastTerrainRevRef = useRef<number>(-1);
@@ -440,6 +463,28 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     sideScrollerPlane: THREE.Plane;
     hitPt: THREE.Vector3;
   } | null>(null);
+
+  const followLocalViewAtPoint = (wx: number, wy: number, wz: number) => {
+    lastWorkedWorldPointRef.current = { x: wx, y: wy, z: wz };
+    const refs = sceneRefs.current;
+    if (!isLocalViewRef.current || !refs) return;
+    const dx = refs.camera.position.x - refs.controls.target.x;
+    const dy = refs.camera.position.y - refs.controls.target.y;
+    const dz = refs.camera.position.z - refs.controls.target.z;
+    const curDist = Math.max(0.001, Math.hypot(dx, dy, dz));
+    const closeDist =
+      propsRef.current.worldEditorScope === 'worldMap'
+        ? 110
+        : Math.max(13, Math.min(26, curDist < 36 ? curDist : 20));
+    const lookY = wy + 0.85;
+    refs.flyTargetLook.set(wx, lookY, wz);
+    refs.flyTargetPos.set(
+      wx + (dx / curDist) * closeDist,
+      Math.max(lookY + 5.2, lookY + (dy / curDist) * closeDist),
+      wz + (dz / curDist) * closeDist
+    );
+    refs.flyActive = true;
+  };
 
   useEffect(() => {
     return subscribeCustomTextureInvalidation(() => setTexInvalidationTick((t) => t + 1));
@@ -494,6 +539,8 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     selectedWorldLandCode,
     onSelectWaterBody,
     onSelectCave,
+    viewportInsets,
+    cameraNavMode,
   });
   propsRef.current = {
     project,
@@ -542,6 +589,8 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     selectedWorldLandCode,
     onSelectWaterBody,
     onSelectCave,
+    viewportInsets,
+    cameraNavMode,
   };
 
   const sceneRefs = useRef<{
@@ -611,21 +660,45 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     const scene = new THREE.Scene();
     ensureSkyDome(scene);
 
-    const camera = new THREE.PerspectiveCamera(
-      48,
-      (container.clientWidth || 640) / Math.max(1, container.clientHeight || 420),
-      0.2,
-      5200
-    );
+    const initW = container.clientWidth || 640;
+    const initH = Math.max(1, container.clientHeight || 420);
+    const camera = new THREE.PerspectiveCamera(48, initW / initH, 0.2, 5200);
+    const applyCameraViewportOffset = (w: number, h: number) => {
+      const insets = propsRef.current.viewportInsets;
+      const safeW = Math.max(1, w);
+      const safeH = Math.max(1, h);
+      const rawDx = ((insets?.right ?? 0) - (insets?.left ?? 0)) * 0.5;
+      const rawDy = ((insets?.bottom ?? 0) - (insets?.top ?? 0)) * 0.5;
+      const dx = Math.max(-safeW * 0.28, Math.min(safeW * 0.28, rawDx));
+      const dy = Math.max(-safeH * 0.2, Math.min(safeH * 0.2, rawDy));
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) {
+        if (camera.view) camera.clearViewOffset();
+      } else {
+        camera.setViewOffset(safeW, safeH, dx, dy, safeW, safeH);
+      }
+    };
+    applyCameraViewportOffset(initW, initH);
     camera.position.set(68, 52, 88);
 
     let controls = new OrbitControls(camera, renderer.domElement);
+    const syncControlsNavState = (ctrl: OrbitControls, shiftNow: boolean) => {
+      const navMode = propsRef.current.cameraNavMode ?? 'brush';
+      const isPanMode = navMode === 'pan' || shiftNow;
+      const isRotateMode = navMode === 'rotate';
+      const locked = Boolean(propsRef.current.cameraAngleLocked);
+      ctrl.enabled = true;
+      ctrl.mouseButtons.LEFT = isPanMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+      ctrl.mouseButtons.RIGHT = isPanMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+      ctrl.enableRotate = isPanMode ? false : isRotateMode ? true : !locked;
+      ctrl.enablePan = isPanMode || isRotateMode || !locked;
+    };
     controls.target.set(0, 1.2, 0);
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.08;
     controls.minDistance = 8;
     controls.maxDistance = propsRef.current.worldEditorScope === 'worldMap' ? 1600 : 360;
     controls.maxPolarAngle = Math.PI * 0.47;
+    syncControlsNavState(controls, shiftHeldRef.current);
     controls.update();
 
     const saveCurrentCameraPose = () => {
@@ -675,6 +748,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
 
     let envTex: THREE.Texture | null = null;
     let postPipeline: PostProcessingPipeline | null = null;
+    let postPipelineReady = false;
     const _sunDirScratch = new THREE.Vector3();
     const _volFogColorScratch = new THREE.Color('#B8CDE0');
     const _volFogInscatterScratch = new THREE.Color('#FFE8BC');
@@ -1528,15 +1602,14 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       shiftHeldRef.current = e.shiftKey;
       setShiftHeld(e.shiftKey);
 
-      // Shift+drag always pans in 3D view regardless of active tool or angle lock
-      if (e.shiftKey) {
+      // Shift+drag or Pan/Rotate bottom bar mode navigates the camera with left-click
+      const navMode = propsRef.current.cameraNavMode ?? 'brush';
+      if (e.shiftKey || navMode === 'pan' || navMode === 'rotate') {
         activeMode = 'none';
         activeEntityId = null;
         isPanDragRef.current = true;
         setIsPanning(true);
-        controls.enabled = true;
-        controls.enablePan = true;
-        controls.enableRotate = false;
+        syncControlsNavState(controls, e.shiftKey);
         if (sceneRefs.current) {
           sceneRefs.current.brushGroup.visible = false;
           sceneRefs.current.snapGhostGroup.visible = false;
@@ -1571,6 +1644,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
 
       // Left-click sculpts terrain, draws live 3D cave spline, or paints World Map; right/middle-click still orbits smoothly
       if (curTool === 'terrain' && e.button === 0) {
+        controls.enabled = false;
         // Fast 60 FPS Live Spline Cave Carver: ZERO React state updates or heavy rebuilds during drag!
         if (propsRef.current.worldEditorScope !== 'worldMap' && curBrush === 'carveCave') {
           const existingHit = findExistingCaveHitOnPlane(e.clientX, e.clientY);
@@ -1627,6 +1701,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
               },
             ];
             caveDrawLastTip = { x: startX, z: startZ };
+            followLocalViewAtPoint(startX, lockedCaveFloorY, startZ);
             updateLiveCavePreview(
               caveDrawPoints,
               lockedCaveFloorY,
@@ -1645,6 +1720,13 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
           isSculptDraggingRef.current = true;
           controls.enabled = false;
           syncSculptSceneryVisibility(true);
+          followLocalViewAtPoint(hit.x, hit.y, hit.z);
+          strokeAabbRef.current = {
+            minX: hit.x - r,
+            maxX: hit.x + r,
+            minZ: hit.z - r,
+            maxZ: hit.z + r,
+          };
           if (propsRef.current.worldEditorScope === 'worldMap') {
             strokeSampledHeight = IslandTerrain.waterLevel;
             strokeModifiedHeight = false;
@@ -1741,7 +1823,8 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       } = propsRef.current;
       const refs = sceneRefs.current;
 
-      if (e.shiftKey || isPanDragRef.current) {
+      const navMode = propsRef.current.cameraNavMode ?? 'brush';
+      if (e.shiftKey || isPanDragRef.current || navMode === 'pan' || navMode === 'rotate') {
         if (refs) {
           refs.brushGroup.visible = false;
           refs.snapGhostGroup.visible = false;
@@ -1770,6 +1853,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
             });
           }
           caveDrawLastTip = { x: planeHit.x, z: planeHit.z };
+          followLocalViewAtPoint(planeHit.x, lockedCaveFloorY, planeHit.z);
           updateLiveCavePreview(
             caveDrawPoints,
             lockedCaveFloorY,
@@ -1816,8 +1900,16 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
           if (activeMode === 'brush') {
             const now = performance.now();
             if (now - lastStrokeTimeMs >= 22) {
-              lastStrokeTimeMs = now;
-              lastSculptAreaRef.current = { x: hit.x, z: hit.z, radius: r };
+              if (strokeAabbRef.current) {
+                strokeAabbRef.current.minX = Math.min(strokeAabbRef.current.minX, hit.x - r);
+                strokeAabbRef.current.maxX = Math.max(strokeAabbRef.current.maxX, hit.x + r);
+                strokeAabbRef.current.minZ = Math.min(strokeAabbRef.current.minZ, hit.z - r);
+                strokeAabbRef.current.maxZ = Math.max(strokeAabbRef.current.maxZ, hit.z + r);
+                lastSculptAreaRef.current = { ...strokeAabbRef.current };
+              } else {
+                lastSculptAreaRef.current = { x: hit.x, z: hit.z, radius: r };
+              }
+              followLocalViewAtPoint(hit.x, hit.y, hit.z);
               if (isWorldMapEdit) {
                 propsRef.current.onWorldMapBrushStroke?.(hit.x, hit.z, { isStart: false });
                 return;
@@ -1928,9 +2020,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       setShiftHeld(e.shiftKey);
       activeMode = 'none';
       activeEntityId = null;
-      controls.enabled = true;
-      controls.enableRotate = !propsRef.current.cameraAngleLocked && !e.shiftKey;
-      controls.enablePan = !propsRef.current.cameraAngleLocked || e.shiftKey;
+      syncControlsNavState(controls, e.shiftKey);
       if (sceneRefs.current) {
         sceneRefs.current.snapGhostGroup.visible = false;
       }
@@ -1989,7 +2079,10 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
           // Finalize scatter/trees/caves seating once after live sculpt drag completes
           setSculptFinalizeNonce((n) => n + 1);
         }
+        // Invalidate terrain revision ref so the final stroke state guarantees a complete, seamless chunk synchronization
+        lastTerrainRevRef.current = -1;
         lastSculptAreaRef.current = null;
+        strokeAabbRef.current = null;
         return;
       }
 
@@ -2080,8 +2173,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       if (e.key === 'Shift' || e.shiftKey) {
         shiftHeldRef.current = true;
         setShiftHeld(true);
-        controls.enablePan = true;
-        controls.enableRotate = false;
+        syncControlsNavState(controls, true);
         if (sceneRefs.current) {
           sceneRefs.current.brushGroup.visible = false;
         }
@@ -2116,8 +2208,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         shiftHeldRef.current = nextShift;
         setShiftHeld(nextShift);
         if (!isPanDragRef.current) {
-          controls.enableRotate = !propsRef.current.cameraAngleLocked && !nextShift;
-          controls.enablePan = !propsRef.current.cameraAngleLocked || nextShift;
+          syncControlsNavState(controls, nextShift);
         }
       }
     };
@@ -2133,12 +2224,11 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       isPanDragRef.current = false;
       setShiftHeld(false);
       setIsPanning(false);
-      controls.enableRotate = !propsRef.current.cameraAngleLocked;
-      controls.enablePan = !propsRef.current.cameraAngleLocked;
+      syncControlsNavState(controls, false);
     };
 
     let dom = renderer.domElement;
-    dom.addEventListener('pointerdown', onPointerDown);
+    dom.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onWindowBlur);
@@ -2152,6 +2242,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
 
     const applyContainerResize = (w: number, h: number) => {
       camera.aspect = w / h;
+      applyCameraViewportOffset(w, h);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
       postPipeline?.setSize(w, h);
@@ -2188,10 +2279,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     let highFpsStreak = 0;
 
     function afterDraw(cb: () => void) {
-      const gl =
-        typeof renderer.getContext === 'function'
-          ? (renderer.getContext() as Partial<WebGL2RenderingContext> | null)
-          : null;
+      const gl = safeGetRendererContext(renderer) as Partial<WebGL2RenderingContext> | null;
       if (!gl || typeof gl.fenceSync !== 'function') {
         frameId = window.setTimeout(cb, 80);
         return;
@@ -2519,7 +2607,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         }
         syncSkyDomeToCamera(scene, camera.position);
         try {
-          if (postPipeline) {
+          if (postPipeline && postPipelineReady) {
             _sunDirScratch.copy(sun.position).sub(sun.target.position);
             if (scene.fog instanceof THREE.FogExp2) {
               _volFogColorScratch.copy(scene.fog.color);
@@ -2665,7 +2753,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       loopScheduled = false;
-      dom.removeEventListener('pointerdown', onPointerDown);
+      dom.removeEventListener('pointerdown', onPointerDown, true);
       controls.removeEventListener('change', saveCurrentCameraPose);
       controls.dispose();
       sunCsm?.dispose();
@@ -2685,15 +2773,14 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       container.appendChild(renderer.domElement);
       dom = renderer.domElement;
       controls = new OrbitControls(camera, dom);
-      dom.addEventListener('pointerdown', onPointerDown);
+      dom.addEventListener('pointerdown', onPointerDown, true);
       controls.target.set(0, 1.2, 0);
       controls.enableDamping = !isSoftwareGl;
       controls.dampingFactor = 0.08;
       controls.minDistance = 8;
       controls.maxDistance = propsRef.current.worldEditorScope === 'worldMap' ? 1600 : 360;
       controls.maxPolarAngle = Math.PI * 0.47;
-      controls.enableRotate = !propsRef.current.cameraAngleLocked && !shiftHeldRef.current;
-      controls.enablePan = !propsRef.current.cameraAngleLocked || shiftHeldRef.current;
+      syncControlsNavState(controls, shiftHeldRef.current);
       controls.update();
       controls.addEventListener('change', saveCurrentCameraPose);
       controls.addEventListener('start', cancelCameraFly);
@@ -2818,17 +2905,31 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
           sceneRefs.current.rendererInitialized = true;
           sceneRefs.current.markShadowDirty();
         }
-        try {
-          await postPipeline.precompileAsync(propsRef.current.project.postProcessing);
-        } catch {
-          // ignore precompile errors on fallback adapters
+        // Start rendering Frame 1 IMMEDIATELY so entering a Land never stalls on shader precompile;
+        // compile PostProcessing asynchronously in the background after the first frames appear.
+        resumeLoopRef.current = scheduleTick;
+        if (!propsRef.current.renderPaused) {
+          tick();
         }
-        if (disposed) return;
-        const nextResize = pendingResizeRef.current;
-        if (nextResize) {
-          pendingResizeRef.current = null;
-          applyContainerResize(nextResize.w, nextResize.h);
-        }
+        const activePipeline = postPipeline;
+        window.setTimeout(() => {
+          if (disposed || activePipeline !== postPipeline) return;
+          void activePipeline
+            .precompileAsync(propsRef.current.project.postProcessing)
+            .catch(() => {
+              // ignore precompile errors on fallback adapters
+            })
+            .finally(() => {
+              if (disposed || activePipeline !== postPipeline) return;
+              postPipelineReady = true;
+              const nextResize = pendingResizeRef.current;
+              if (nextResize) {
+                pendingResizeRef.current = null;
+                applyContainerResize(nextResize.w, nextResize.h);
+              }
+            });
+        }, 120);
+        return;
       }
       resumeLoopRef.current = scheduleTick;
       if (!propsRef.current.renderPaused) {
@@ -2849,7 +2950,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       clearTimeout(frameId);
       saveCurrentCameraPose();
       ro.disconnect();
-      dom.removeEventListener('pointerdown', onPointerDown);
+      dom.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onWindowBlur);
@@ -2895,8 +2996,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       scene.environment = null;
       scene.fog = null;
       scene.clear();
-      const preCapturedGl =
-        typeof renderer.getContext === 'function' ? renderer.getContext() : null;
+      const preCapturedGl = safeGetRendererContext(renderer);
       try {
         renderer.dispose();
       } catch {
@@ -2913,6 +3013,25 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       resumeLoopRef.current?.();
     }
   }, [renderPaused]);
+
+  // Keep 3D camera visual center aligned between left and right floating toolbars when panels toggle
+  useEffect(() => {
+    const refs = sceneRefs.current;
+    const container = mountRef.current;
+    if (!refs || !container) return;
+    const w = Math.max(1, container.clientWidth || 640);
+    const h = Math.max(1, container.clientHeight || 420);
+    const rawDx = ((viewportInsets?.right ?? 0) - (viewportInsets?.left ?? 0)) * 0.5;
+    const rawDy = ((viewportInsets?.bottom ?? 0) - (viewportInsets?.top ?? 0)) * 0.5;
+    const dx = Math.max(-w * 0.28, Math.min(w * 0.28, rawDx));
+    const dy = Math.max(-h * 0.2, Math.min(h * 0.2, rawDy));
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) {
+      if (refs.camera.view) refs.camera.clearViewOffset();
+    } else {
+      refs.camera.setViewOffset(w, h, dx, dy, w, h);
+    }
+    refs.camera.updateProjectionMatrix();
+  }, [viewportInsets?.left, viewportInsets?.right, viewportInsets?.top, viewportInsets?.bottom]);
 
   // Register live 3D camera capture & preview bridge for Story Director
   useEffect(() => {
@@ -3009,6 +3128,10 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     applyAtmosphere(refs.scene, refs.sun, refs.hemi, level, refs.renderer, undefined, {
       isWorldMapMode: isWmMode,
     });
+    const clouds = refs.scene.getObjectByName('maker-clouds');
+    if (clouds && (isWmMode || level.cloudDensity === 0 || level.cloudOpacity === 0)) {
+      clouds.visible = false;
+    }
     applyAtmosphereQualityToScene(refs.scene, propsRef.current.terrainQuality ?? 'balanced');
     refs.markShadowDirty();
   }, [
@@ -3361,6 +3484,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         if (updated) {
           refs.islandHandles.updateMountainUniforms?.(liveTerrain.mountainConfig);
           refs.islandHandles.updateDirtUniforms?.(liveTerrain.dirtAndRoadConfig);
+          refs.islandHandles.updateTexturePaletteUniforms?.(liveTerrain.texturePaletteSettings);
           lastTerrainRevRef.current = curTerrainRev;
           lastWorldMapRevRef.current = curWorldMapRev;
           refs.markShadowDirty();
@@ -3380,6 +3504,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         );
         refs.islandHandles.updateMountainUniforms?.(liveTerrain.mountainConfig);
         refs.islandHandles.updateDirtUniforms?.(liveTerrain.dirtAndRoadConfig);
+        refs.islandHandles.updateTexturePaletteUniforms?.(liveTerrain.texturePaletteSettings);
         lastTerrainRevRef.current = curTerrainRev;
         lastWorldMapRevRef.current = curWorldMapRev;
         didInPlaceUpdate = true;
@@ -3433,16 +3558,13 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       const atmo = computeAtmosphereState(level);
       handles.volumetricAtmosphere.syncAtmosphere(atmo, level);
     }
-    if (!refs.isSoftwareGl && getEnvironmentType(level) !== 'dungeon') {
-      const wildlife = new WildlifeFlockingSystem(level, 0.85);
-      refs.wildlifeSystem = wildlife;
-      refs.islandContainer.add(wildlife.group);
-    }
+    // Depopulated wildlife (birds and fish) in World Creator so users start cleanly from scratch
     handles.updateWaterBodiesUniforms?.(level.terrain?.waterBodies, propsRef.current.selectedWaterBodyId);
     handles.updateMountainUniforms?.(liveTerrain.mountainConfig);
     handles.updateProceduralUniforms?.(liveTerrain.proceduralConfig);
     handles.updateTerrainQualityUniforms?.(propsRef.current.terrainQuality ?? 'balanced');
     handles.updateDirtUniforms?.(liveTerrain.dirtAndRoadConfig);
+    handles.updateTexturePaletteUniforms?.(liveTerrain.texturePaletteSettings);
     handles.updateUnderlayerUniforms?.(level.grass?.underlayerContrast ?? 0.92);
     handles.setCaveXRayMode?.(
       propsRef.current.activeWorldDomain === 'caves' && winSculptFlags.__makerDisableCaveXRay !== true
@@ -3536,13 +3658,22 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       });
   }, [sculptFinalizeNonce]);
 
-  // Camera angle lock & Shift pan sync
+  // Camera angle lock, Shift pan & bottom-bar Pan/Rotate mode sync
   useEffect(() => {
     const refs = sceneRefs.current;
     if (!refs) return;
-    refs.controls.enableRotate = !cameraAngleLocked && !shiftHeld;
-    refs.controls.enablePan = !cameraAngleLocked || shiftHeld;
-  }, [cameraAngleLocked, shiftHeld]);
+    const isPanMode = cameraNavMode === 'pan' || shiftHeld;
+    const isRotateMode = cameraNavMode === 'rotate';
+    refs.controls.enabled = true;
+    refs.controls.mouseButtons.LEFT = isPanMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    refs.controls.mouseButtons.RIGHT = isPanMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+    refs.controls.enableRotate = isPanMode ? false : isRotateMode ? true : !cameraAngleLocked;
+    refs.controls.enablePan = isPanMode || isRotateMode || !cameraAngleLocked;
+    if (isPanMode || isRotateMode) {
+      refs.brushGroup.visible = false;
+      refs.snapGhostGroup.visible = false;
+    }
+  }, [cameraAngleLocked, shiftHeld, cameraNavMode]);
 
   // Sync live cursor directly onto Three.js canvas element
   useEffect(() => {
@@ -3550,13 +3681,13 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     if (!refs) return;
     const nextCursor = isPanning
       ? 'grabbing'
-      : shiftHeld
+      : shiftHeld || cameraNavMode === 'pan' || cameraNavMode === 'rotate'
       ? 'grab'
       : tool === 'terrain' || tool === 'add'
       ? 'crosshair'
       : 'default';
     refs.renderer.domElement.style.cursor = nextCursor;
-  }, [isPanning, shiftHeld, tool]);
+  }, [isPanning, shiftHeld, tool, cameraNavMode]);
 
   // Smooth fly-to camera focus when clicking items in Left Contents or Inspector
   useEffect(() => {
@@ -3625,6 +3756,12 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
   useEffect(() => {
     sceneRefs.current?.islandHandles?.updateDirtUniforms?.(level.terrain?.dirtAndRoadConfig);
   }, [level.terrain?.dirtAndRoadConfig]);
+
+  useEffect(() => {
+    sceneRefs.current?.islandHandles?.updateTexturePaletteUniforms?.(
+      level.terrain?.texturePaletteSettings
+    );
+  }, [level.terrain?.texturePaletteSettings]);
 
   useEffect(() => {
     sceneRefs.current?.islandHandles?.updateWaterBodiesUniforms?.(
@@ -4506,31 +4643,43 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         style={{
           cursor: isPanning
             ? 'grabbing'
-            : shiftHeld
+            : shiftHeld || cameraNavMode === 'pan' || cameraNavMode === 'rotate'
             ? 'grab'
             : tool === 'terrain' || tool === 'add'
             ? 'crosshair'
             : 'default',
         }}
       />
-      {(isPanning || shiftHeld) && (
+      {(isPanning || shiftHeld || cameraNavMode === 'pan' || cameraNavMode === 'rotate') && (
         <div
-          className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/82 text-white text-[11px] font-bold border border-white/20 shadow-lg"
+          className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/82 text-white text-[11px] font-bold border border-white/20 shadow-lg"
           data-testid="pan-hand-indicator"
         >
           <Hand
             size={14}
-            className={isPanning ? 'text-[#20B46A] scale-95' : 'text-amber-300'}
+            className={isPanning ? 'text-[#20B46A] scale-95' : 'text-[#EFD170]'}
           />
-          <span>{isPanning ? 'Panning' : 'Shift · Drag to Pan'}</span>
+          <span>
+            {cameraNavMode === 'pan'
+              ? isPanning
+                ? 'PANNING LAND · Drag to Move'
+                : 'PAN MODE · Click & Drag to Move Land'
+              : cameraNavMode === 'rotate'
+              ? isPanning
+                ? 'ROTATING LAND · Drag to Orbit'
+                : 'ROTATE MODE · Click & Drag to Spin Land'
+              : isPanning
+              ? 'Panning'
+              : 'Shift · Drag to Pan'}
+          </span>
         </div>
       )}
-      {/* Compact Framerate Viewer & Expandable Performance HUD */}
+      {/* Bottom-Left Skeuomorphic Zoom (- / +) & LOCAL VIEW Close-Up Follow Bar */}
       <div
-        className="absolute bottom-3 left-3 z-10 flex flex-col items-start gap-1.5"
+        className="absolute bottom-3 left-3 z-20 flex flex-col items-start gap-1.5"
         onPointerDown={(e) => e.stopPropagation()}
       >
-        {showPerfHud && (
+        {!hidePerfHud && showPerfHud && (
           <div className="px-3 py-2 rounded-xl bg-black/82 text-white text-[11px] font-mono border border-white/15 shadow-lg space-y-0.5 tabular-nums">
             <div className="flex items-center justify-between gap-4 pb-1 mb-1 border-b border-white/10">
               <span className="font-sans font-bold text-[10px] uppercase tracking-wider text-slate-300">
@@ -4577,32 +4726,147 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
             )}
           </div>
         )}
-        <button
-          type="button"
-          onClick={() =>
-            setShowPerfHud((v) => {
-              if (!v) setPerfStats({ ...latestPerfSnapshotRef.current });
-              return !v;
-            })
-          }
-          className="px-2.5 py-1 rounded-lg bg-black/75 hover:bg-black/90 text-white text-[11px] font-mono font-semibold border border-white/15 inline-flex items-center gap-1.5 tabular-nums"
-          title="Toggle detailed framerate, frame time, draw calls, triangle count, and heap usage"
-        >
-          <span
-            ref={compactFpsDotRef}
-            className={`w-2 h-2 rounded-full ${
-              perfStats.fps >= 50
-                ? 'bg-emerald-400'
-                : perfStats.fps >= 30
-                ? 'bg-amber-300'
-                : 'bg-rose-400'
-            }`}
-          />
-          <span ref={compactFpsTextRef}>{perfStats.fps > 0 ? `${perfStats.fps} FPS` : '-- FPS'}</span>
-          <span ref={compactMsTextRef} className="text-white/50 font-sans text-[10px]">
-            {showPerfHud ? '▲' : `${perfStats.frameMs.toFixed(0)}ms`}
-          </span>
-        </button>
+        <div className="flex items-center gap-2">
+          <div className="inline-flex items-center gap-1 px-2 py-1.5 rounded-2xl bg-[#162C1E] border-[3px] border-[#365B43] shadow-[inset_0_2px_0_rgba(255,255,255,0.18),inset_0_-3px_0_rgba(0,0,0,0.4),0_5px_0_rgba(10,20,14,0.55)] text-white">
+            <button
+              type="button"
+              onClick={() => {
+                const refs = sceneRefs.current;
+                if (!refs) return;
+                const dx = refs.camera.position.x - refs.controls.target.x;
+                const dy = refs.camera.position.y - refs.controls.target.y;
+                const dz = refs.camera.position.z - refs.controls.target.z;
+                const curDist = Math.max(0.001, Math.hypot(dx, dy, dz));
+                const maxD = propsRef.current.worldEditorScope === 'worldMap' ? 1400 : 340;
+                const nextDist = Math.min(maxD, curDist * 1.24);
+                refs.flyTargetLook.copy(refs.controls.target);
+                refs.flyTargetPos.set(
+                  refs.controls.target.x + (dx / curDist) * nextDist,
+                  refs.controls.target.y + (dy / curDist) * nextDist,
+                  refs.controls.target.z + (dz / curDist) * nextDist
+                );
+                refs.flyActive = true;
+              }}
+              className="w-7 h-7 rounded-xl inline-flex items-center justify-center text-[#C8D6CD] hover:text-white hover:bg-white/10 transition-colors"
+              title="Zoom Out (-)"
+              aria-label="Zoom Out"
+            >
+              <ZoomOut size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const refs = sceneRefs.current;
+                if (!refs) return;
+                const dx = refs.camera.position.x - refs.controls.target.x;
+                const dy = refs.camera.position.y - refs.controls.target.y;
+                const dz = refs.camera.position.z - refs.controls.target.z;
+                const curDist = Math.max(0.001, Math.hypot(dx, dy, dz));
+                const nextDist = Math.max(9, curDist * 0.78);
+                refs.flyTargetLook.copy(refs.controls.target);
+                refs.flyTargetPos.set(
+                  refs.controls.target.x + (dx / curDist) * nextDist,
+                  refs.controls.target.y + (dy / curDist) * nextDist,
+                  refs.controls.target.z + (dz / curDist) * nextDist
+                );
+                refs.flyActive = true;
+              }}
+              className="w-7 h-7 rounded-xl inline-flex items-center justify-center text-[#C8D6CD] hover:text-white hover:bg-white/10 transition-colors"
+              title="Zoom In (+)"
+              aria-label="Zoom In"
+            >
+              <ZoomIn size={14} />
+            </button>
+            <div className="w-px h-4 bg-white/15 mx-0.5" />
+            <button
+              type="button"
+              onClick={() => {
+                const next = !isLocalView;
+                setIsLocalView(next);
+                isLocalViewRef.current = next;
+                const refs = sceneRefs.current;
+                if (!refs) return;
+                const dx = refs.camera.position.x - refs.controls.target.x;
+                const dy = refs.camera.position.y - refs.controls.target.y;
+                const dz = refs.camera.position.z - refs.controls.target.z;
+                const curDist = Math.max(0.001, Math.hypot(dx, dy, dz));
+                if (next) {
+                  localViewSavedDistRef.current = Math.max(48, curDist);
+                  const pt = lastWorkedWorldPointRef.current ?? {
+                    x: refs.controls.target.x,
+                    y: sampleLevelHeight(
+                      propsRef.current.level,
+                      refs.controls.target.x,
+                      refs.controls.target.z
+                    ),
+                    z: refs.controls.target.z,
+                  };
+                  const closeDist =
+                    propsRef.current.worldEditorScope === 'worldMap' ? 110 : 21;
+                  const lookY = pt.y + 0.85;
+                  refs.flyTargetLook.set(pt.x, lookY, pt.z);
+                  refs.flyTargetPos.set(
+                    pt.x + (dx / curDist) * closeDist,
+                    Math.max(lookY + 5.2, lookY + (dy / curDist) * closeDist),
+                    pt.z + (dz / curDist) * closeDist
+                  );
+                  refs.flyActive = true;
+                } else {
+                  const restoreDist = Math.max(52, localViewSavedDistRef.current || 85);
+                  refs.flyTargetLook.copy(refs.controls.target);
+                  refs.flyTargetPos.set(
+                    refs.controls.target.x + (dx / curDist) * restoreDist,
+                    Math.max(
+                      refs.controls.target.y + 18,
+                      refs.controls.target.y + (dy / curDist) * restoreDist
+                    ),
+                    refs.controls.target.z + (dz / curDist) * restoreDist
+                  );
+                  refs.flyActive = true;
+                }
+              }}
+              className={`h-7 px-2.5 rounded-xl inline-flex items-center gap-1.5 text-[11px] font-extrabold transition-all ${
+                isLocalView
+                  ? 'bg-[#EFD170] text-[#17281E] border border-[#17281E] shadow-[0_2px_0_rgba(0,0,0,0.45)]'
+                  : 'text-[#C8D6CD] hover:text-white hover:bg-white/10'
+              }`}
+              title="LOCAL VIEW: Zoom in close to the area you are sculpting or painting and smoothly follow your brush!"
+            >
+              <DrawnLocalViewIcon size={15} active={isLocalView} />
+              <span>LOCAL VIEW</span>
+            </button>
+          </div>
+          {!hidePerfHud && (
+            <button
+              type="button"
+              onClick={() =>
+                setShowPerfHud((v) => {
+                  if (!v) setPerfStats({ ...latestPerfSnapshotRef.current });
+                  return !v;
+                })
+              }
+              className="px-2.5 py-1 rounded-lg bg-black/75 hover:bg-black/90 text-white text-[11px] font-mono font-semibold border border-white/15 inline-flex items-center gap-1.5 tabular-nums"
+              title="Toggle detailed framerate, frame time, draw calls, triangle count, and heap usage"
+            >
+              <span
+                ref={compactFpsDotRef}
+                className={`w-2 h-2 rounded-full ${
+                  perfStats.fps >= 50
+                    ? 'bg-emerald-400'
+                    : perfStats.fps >= 30
+                    ? 'bg-amber-300'
+                    : 'bg-rose-400'
+                }`}
+              />
+              <span ref={compactFpsTextRef}>
+                {perfStats.fps > 0 ? `${perfStats.fps} FPS` : '-- FPS'}
+              </span>
+              <span ref={compactMsTextRef} className="text-white/50 font-sans text-[10px]">
+                {showPerfHud ? '▲' : `${perfStats.frameMs.toFixed(0)}ms`}
+              </span>
+            </button>
+          )}
+        </div>
       </div>
 
       <div
