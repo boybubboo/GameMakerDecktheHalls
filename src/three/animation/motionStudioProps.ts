@@ -29,6 +29,7 @@ import {
   createOrganicTrunkGeometry,
   createSculptedCanopyLobeGeometry,
 } from '../foliage/treeGeometry';
+import { buildStudioRidingHorseMesh } from '../procedural/rpgBuildings';
 import type { StudioActorRuntime } from './universalMotionAdapter';
 
 export type StudioHeldObjectId =
@@ -74,7 +75,8 @@ export type StudioInteractedObjectId =
   | 'bed'
   | 'heavyCrate'
   | 'boulder'
-  | 'rock';
+  | 'rock'
+  | 'ridingHorse';
 
 export const STUDIO_HELD_OBJECT_OPTIONS: { id: StudioHeldObjectId; label: string }[] = [
   { id: 'none', label: 'None (Empty)' },
@@ -124,6 +126,7 @@ export const STUDIO_INTERACTED_OBJECT_OPTIONS: {
   { id: 'fruitTree', label: 'Fruit Tree' },
   { id: 'gardenPatch', label: 'Garden Patch' },
   { id: 'leapingFish', label: 'Water & Leaping Fish' },
+  { id: 'ridingHorse', label: 'Riding Horse (Saddle)' },
 ];
 
 export function getRecommendedPropsForSlot(slot: CustomClipSlot): {
@@ -204,6 +207,8 @@ export function getRecommendedPropsForSlot(slot: CustomClipSlot): {
       return { heldObjectId: 'fruit', interactedObjectId: 'gardenPatch' };
     case 'hold':
       return { heldObjectId: 'torch', interactedObjectId: 'none' };
+    case 'rideHorse':
+      return { heldObjectId: 'none', interactedObjectId: 'ridingHorse' };
     default:
       return { heldObjectId: 'none', interactedObjectId: 'none' };
   }
@@ -1962,6 +1967,18 @@ function buildStandInCharacterProp(previewSlot: CustomClipSlot): THREE.Group {
   return g;
 }
 
+function buildRidingHorseProp(): THREE.Group {
+  const g = new THREE.Group();
+  const horse = buildStudioRidingHorseMesh();
+  g.add(horse.root);
+  g.userData.ridingHorseRig = {
+    headPivot: horse.headPivot,
+    tailPivot: horse.tailPivot,
+  };
+  enableShadows(g, true, true);
+  return g;
+}
+
 export function buildStudioInteractedObjectGroup(opts: {
   interactedObjectId?: string;
   charScale: number;
@@ -2027,6 +2044,9 @@ export function buildStudioInteractedObjectGroup(opts: {
     case 'leapingFish':
       group = buildLeapingFishStageProp();
       break;
+    case 'ridingHorse':
+      group = buildRidingHorseProp();
+      break;
   }
 
   if (!group) return null;
@@ -2071,6 +2091,16 @@ export function updateStudioPropsTick(
       npcRig.armR.rotation.x = 0.04 - Math.sin(elapsedSec * 1.4) * 0.04;
       npcRig.armL.rotation.z = 0.14;
       npcRig.armR.rotation.z = -0.14;
+    }
+
+    const ridingHorse = child.userData.ridingHorseRig as
+      | { headPivot: THREE.Object3D; tailPivot: THREE.Object3D }
+      | undefined;
+    if (ridingHorse) {
+      ridingHorse.headPivot.rotation.x = Math.sin(elapsedSec * 1.45) * 0.04;
+      ridingHorse.headPivot.rotation.y = Math.sin(elapsedSec * 0.85) * 0.06;
+      ridingHorse.tailPivot.rotation.z = Math.sin(elapsedSec * 2.1) * 0.14;
+      ridingHorse.tailPivot.rotation.x = 0.06 + Math.cos(elapsedSec * 1.6) * 0.04;
     }
   }
 

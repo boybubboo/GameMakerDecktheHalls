@@ -476,6 +476,11 @@ function compilePrimitives(
   };
 }
 
+export interface SdfFieldOptions {
+  /** Core body partIdx values allowed to smoothly bridge with limb sockets (Character Maker defaults to arms->5, legs->7). */
+  coreBridgePartIndices?: number[];
+}
+
 export class SdfFieldEvaluator {
   private readonly addPrims: CompiledPrimitive[];
   private readonly addPrimsByGroup: CompiledPrimitive[][];
@@ -494,9 +499,10 @@ export class SdfFieldEvaluator {
   public readonly groupBounds: THREE.Box3[];
   private readonly _bridgeMinD: Float32Array;
   private readonly hasSkinGroups: boolean;
+  private readonly coreBridgePartSet: Set<number> | null;
   public readonly bounds: THREE.Box3;
 
-  constructor(primitives: SdfPrimitive[], blendK: number) {
+  constructor(primitives: SdfPrimitive[], blendK: number, options?: SdfFieldOptions) {
     this.blendK = Math.max(0.005, blendK);
     const compiled = compilePrimitives(primitives, this.blendK);
     this.addPrims = compiled.addPrims;
@@ -521,6 +527,10 @@ export class SdfFieldEvaluator {
     this._sdfGroupD = new Float64Array(compiled.maxSdfGroup + 1);
     this.hasSkinGroups = maxSkinGroup > 0;
     this._bridgeMinD = new Float32Array(maxSkinGroup + 1);
+    this.coreBridgePartSet =
+      options?.coreBridgePartIndices && options.coreBridgePartIndices.length > 0
+        ? new Set(options.coreBridgePartIndices)
+        : null;
   }
 
   public hasGroupPrimitives(groupId: number): boolean {
@@ -872,6 +882,34 @@ export class SdfFieldEvaluator {
               colorGate = prox;
               skinGate = prox * midlineSep;
             }
+          }
+        } else if (this.coreBridgePartSet) {
+          // Generalized creature/animal island bridging: every limb island (pg >= 1) isolates cleanly
+          // from other limbs while bridging smoothly into its own chest/torso/hips socket.
+          if (wg === 0 && pg >= 1) {
+            if (
+              p.skinJointBridgeGroup === 0 &&
+              pg === bestCoreBridgeGroup &&
+              (this.coreBridgePartSet.has(winnerPartIdx) || winnerIsBridgeSocket)
+            ) {
+              const bd = bridgeMinD[pg];
+              const prox = bd < 50 ? 1 - THREE.MathUtils.smoothstep(bd, bridgeStart, bridgeEnd) : 0;
+              const midlineSep = THREE.MathUtils.clamp((secondCoreBridgeD - bd) / 0.018, 0, 1);
+              colorGate = prox;
+              skinGate = prox * midlineSep;
+            } else {
+              colorGate = 0;
+              skinGate = 0;
+            }
+          } else if (wg >= 1 && pg === 0) {
+            const bd = bridgeMinD[wg];
+            const prox = bd < 50 ? 1 - THREE.MathUtils.smoothstep(bd, bridgeStart, bridgeEnd) : 0;
+            colorGate =
+              p.skinJointBridgeGroup === wg || this.coreBridgePartSet.has(p.partIdx) ? prox : 0;
+            skinGate = p.skinJointBridgeGroup === wg ? prox * 0.55 : 0;
+          } else {
+            colorGate = 0;
+            skinGate = 0;
           }
         } else {
           const pIsArm = pg >= 1 && pg <= 4;

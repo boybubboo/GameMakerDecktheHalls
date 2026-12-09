@@ -30,6 +30,10 @@ import {
   createPlantPartMaterial,
   isPlantShape,
 } from '../foliage/plantMakerBuilder';
+import {
+  buildOrganicGarmentAssembly,
+  DEFAULT_GARMENT_METRICS,
+} from '../clothing/organicGarmentBuilder';
 import { uid } from '../../utils/terrain';
 
 export interface ObjectPrimitiveMeta {
@@ -1230,6 +1234,12 @@ export function buildObjectMakerSceneGroup(
     partMeshes.set(part.id, mesh);
   }
 
+  if (doc.garmentConfig) {
+    const garmentBuilt = buildOrganicGarmentAssembly(doc.garmentConfig, DEFAULT_GARMENT_METRICS);
+    garmentBuilt.root.name = 'Garment_Preview_Root';
+    root.add(garmentBuilt.root);
+  }
+
   enableShadows(root);
   return { root, partMeshes, groupNodes };
 }
@@ -1280,6 +1290,9 @@ export function centerAndGroundObjectDoc(doc: ObjectMakerDoc): {
   doc: ObjectMakerDoc;
   shift: [number, number, number];
 } {
+  if (doc.parts.length === 0 && doc.garmentConfig) {
+    return { doc, shift: [0, 0, 0] };
+  }
   const { root } = buildObjectMakerSceneGroup(doc, false);
   root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root);

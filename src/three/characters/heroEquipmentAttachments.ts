@@ -14,6 +14,11 @@ import { buildPickupItemMesh, type BaddieRig, type HeroRig } from '../procedural
 import type { QuadrupedMonsterRig } from '../quadrupedMonsterBuilder';
 import { buildStylizedFireAssembly } from '../rendering/stylizedVfxMaterials';
 import { buildGrapplingHookHandProp } from '../gameplay/grapplingHookSystem';
+import {
+  buildOrganicGarmentAssembly,
+  DEFAULT_GARMENT_METRICS,
+} from '../clothing/organicGarmentBuilder';
+import { resolveTailoringSpec } from '../clothing/clothingCatalog';
 
 export interface HeroEquipmentHandles {
   handGripL?: THREE.Object3D;
@@ -413,42 +418,29 @@ function collectRegionSamples(
 function buildWearableHatGroup(fitRx: number, fitRz: number, heroScale: number): THREE.Group {
   const hat = new THREE.Group();
   hat.name = 'HeroEquip_WearHeadHat';
-  const sx = fitRx / 0.24;
-  const sz = fitRz / 0.24;
-  const sy = (sx + sz) * 0.5;
-  hat.scale.set(sx, sy, sz);
 
-  const feltMat = new THREE.MeshStandardMaterial({
-    color: '#9A5B2F',
-    roughness: 0.76,
-    flatShading: true,
+  const assembly = buildOrganicGarmentAssembly(
+    resolveTailoringSpec('wideBrimHat', {
+      primaryColor: '#9A5B2F',
+      secondaryColor: '#2F855A',
+      trimColor: '#F59E0B',
+      hasFeather: true,
+    }),
+    {
+      ...DEFAULT_GARMENT_METRICS,
+      headRx: Math.max(0.11, fitRx * 0.96),
+      headRz: Math.max(0.11, fitRz * 0.96),
+      headHeight: 0.29 * heroScale,
+    }
+  );
+  const piece = assembly.pieces[0]?.group ?? assembly.root;
+  hat.add(piece);
+  const tintMeshes: THREE.Mesh[] = [];
+  piece.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && tintMeshes.length === 0) tintMeshes.push(m);
   });
-  const bandMat = new THREE.MeshStandardMaterial({
-    color: '#2F855A',
-    roughness: 0.65,
-  });
-  const featherMat = new THREE.MeshStandardMaterial({
-    color: '#F59E0B',
-    roughness: 0.55,
-  });
-
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.048, 16), feltMat);
-  brim.position.y = 0.015;
-  brim.castShadow = true;
-
-  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.258, 0.23, 14), feltMat);
-  crown.position.y = 0.135;
-  crown.castShadow = true;
-
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.246, 0.256, 0.052, 14), bandMat);
-  band.position.y = 0.058;
-
-  const feather = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.21, 5), featherMat);
-  feather.position.set(0.22, 0.18, 0.02);
-  feather.rotation.z = -0.36;
-
-  hat.add(brim, crown, band, feather);
-  hat.userData.tintMeshes = [brim, crown];
+  hat.userData.tintMeshes = tintMeshes;
   hat.userData.defaultHex = '#9A5B2F';
   hat.userData.heroScale = heroScale;
   hat.visible = false;
@@ -458,44 +450,27 @@ function buildWearableHatGroup(fitRx: number, fitRz: number, heroScale: number):
 function buildWearableCrownGroup(fitRx: number, fitRz: number): THREE.Group {
   const crown = new THREE.Group();
   crown.name = 'HeroEquip_WearHeadCrown';
-  const sx = fitRx / 0.22;
-  const sz = fitRz / 0.22;
-  const sy = (sx + sz) * 0.5;
-  crown.scale.set(sx, sy, sz);
 
-  const goldMat = new THREE.MeshStandardMaterial({
-    color: '#F2C230',
-    roughness: 0.28,
-    metalness: 0.85,
-  });
-  const gemMat = new THREE.MeshStandardMaterial({
-    color: '#EF4444',
-    emissive: '#991B1B',
-    emissiveIntensity: 0.35,
-    roughness: 0.2,
-  });
-
-  const band = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.23, 0.205, 0.12, 14, 1, false),
-    goldMat
+  const assembly = buildOrganicGarmentAssembly(
+    resolveTailoringSpec('thickCrown', {
+      primaryColor: '#F2C230',
+      secondaryColor: '#EF4444',
+    }),
+    {
+      ...DEFAULT_GARMENT_METRICS,
+      headRx: Math.max(0.10, fitRx * 0.95),
+      headRz: Math.max(0.10, fitRz * 0.95),
+      headHeight: 0.29 * Math.max(0.6, fitRx / 0.17),
+    }
   );
-  band.position.y = 0.055;
-  band.castShadow = true;
-  crown.add(band);
-
-  for (let i = 0; i < 5; i++) {
-    const ang = (i / 5) * Math.PI * 2;
-    const pt = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.13, 4), goldMat);
-    pt.position.set(Math.cos(ang) * 0.19, 0.155, Math.sin(ang) * 0.19);
-    pt.castShadow = true;
-    crown.add(pt);
-
-    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.024, 0), gemMat);
-    gem.position.set(Math.cos(ang) * 0.22, 0.06, Math.sin(ang) * 0.22);
-    crown.add(gem);
-  }
-
-  crown.userData.tintMeshes = crown.children.filter((_, idx) => idx === 0 || idx % 2 === 1);
+  const piece = assembly.pieces[0]?.group ?? assembly.root;
+  crown.add(piece);
+  const crownMeshes: THREE.Mesh[] = [];
+  piece.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh) crownMeshes.push(m);
+  });
+  crown.userData.tintMeshes = crownMeshes.slice(0, Math.max(1, crownMeshes.length));
   crown.userData.defaultHex = '#F2C230';
   crown.visible = false;
   return crown;
@@ -510,67 +485,42 @@ function buildWearableCloakGroup(
   const cloakGroup = new THREE.Group();
   cloakGroup.name = 'HeroEquip_WearBodyCloak';
 
-  const cloakMat = new THREE.MeshStandardMaterial({
-    color: '#256F3E',
-    roughness: 0.78,
-    flatShading: true,
-    side: THREE.DoubleSide,
+  const targetTotalH = Math.max(0.32, capeLen);
+  const chestRz = Math.max(0.08, torsoHalfD);
+  const chestRx = Math.max(0.12, torsoHalfW);
+  const torsoH = targetTotalH * 0.62;
+  const pelvisH = targetTotalH * 0.28;
+
+  const assembly = buildOrganicGarmentAssembly(
+    resolveTailoringSpec('drapedCape', {
+      primaryColor: '#256F3E',
+      secondaryColor: '#F2C230',
+      hemLength: 0.82,
+      hemFlare: 0.36,
+      hasCollar: true,
+    }),
+    {
+      ...DEFAULT_GARMENT_METRICS,
+      chestRx,
+      chestRz,
+      hipRx: chestRx * 1.05,
+      hipRz: chestRz * 1.1,
+      neckRadius: chestRx * 0.42,
+      torsoHeight: torsoH,
+      pelvisHeight: pelvisH,
+    }
+  );
+  const piece = assembly.pieces[0]?.group ?? assembly.root;
+  cloakGroup.add(piece);
+
+  const tintMeshes: THREE.Mesh[] = [];
+  piece.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && tintMeshes.length < 2) tintMeshes.push(m);
   });
-  const claspMat = new THREE.MeshStandardMaterial({
-    color: '#F2C230',
-    roughness: 0.32,
-    metalness: 0.82,
-  });
-
-  const depthScale = THREE.MathUtils.clamp(
-    torsoHalfD / Math.max(0.08, torsoHalfW * 0.92),
-    0.72,
-    1.35
-  );
-
-  // Draped back cape wrapping smoothly around back (-Z) & sides without clipping into torso
-  const topR = torsoHalfW * 1.07;
-  const botR = torsoHalfW * 1.32;
-  const capeGeo = new THREE.CylinderGeometry(
-    topR,
-    botR,
-    capeLen,
-    16,
-    2,
-    true,
-    Math.PI * 0.60,
-    Math.PI * 0.80
-  );
-  const capeMesh = new THREE.Mesh(capeGeo, cloakMat);
-  capeMesh.scale.set(1, 1, depthScale);
-  capeMesh.position.set(0, -capeLen * 0.48, -0.02 * heroScale);
-  capeMesh.rotation.x = 0.11;
-  capeMesh.castShadow = true;
-
-  // Shoulder mantle collar hugging upper shoulders & leaving V-opening in front
-  const collarH = Math.max(0.085, 0.11 * heroScale);
-  const collarGeo = new THREE.CylinderGeometry(
-    torsoHalfW * 0.82,
-    torsoHalfW * 1.09,
-    collarH,
-    16,
-    1,
-    true,
-    Math.PI * 0.28,
-    Math.PI * 1.44
-  );
-  const collarMesh = new THREE.Mesh(collarGeo, cloakMat);
-  collarMesh.scale.set(1, 1, depthScale);
-  collarMesh.position.set(0, -collarH * 0.36, 0);
-  collarMesh.castShadow = true;
-
-  // Front clasp resting against upper collarbone
-  const clasp = new THREE.Mesh(new THREE.OctahedronGeometry(0.032 * heroScale, 0), claspMat);
-  clasp.position.set(0, -collarH * 0.55, torsoHalfD + 0.018 * heroScale);
-
-  cloakGroup.add(capeMesh, collarMesh, clasp);
-  cloakGroup.userData.tintMeshes = [capeMesh, collarMesh];
+  cloakGroup.userData.tintMeshes = tintMeshes;
   cloakGroup.userData.defaultHex = '#256F3E';
+  cloakGroup.userData.heroScale = heroScale;
   cloakGroup.visible = false;
   return cloakGroup;
 }
@@ -970,9 +920,10 @@ export function attachEquipmentToCustomModel(
     }
   }
 
+  // Hollow hat cavity allows skull apex to sit cleanly inside the hat rim rather than perching on top!
   const hatSeatPos = new THREE.Vector3(
     headCenterX,
-    skullTopY + hairLift - 0.02 * heroScale,
+    skullTopY + hairLift - 0.082 * heroScale,
     headCenterZ
   );
   const headAnchor = mountOnBoneInHolderSpace(
@@ -983,7 +934,7 @@ export function attachEquipmentToCustomModel(
   );
   const wearHeadHat = buildWearableHatGroup(fitRx, fitRz, heroScale);
   const wearHeadCrown = buildWearableCrownGroup(fitRx * 0.94, fitRz * 0.94);
-  wearHeadCrown.position.y = 0.005 * heroScale;
+  wearHeadCrown.position.y = 0.042 * heroScale;
   headAnchor.add(wearHeadHat, wearHeadCrown);
 
   // 2. Torso Anchors (Woodland Cloak & Chest Amulet conformed to chest/back/front)

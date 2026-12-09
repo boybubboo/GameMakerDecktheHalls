@@ -6,6 +6,7 @@ export type CustomClipSlot =
   | 'run'
   | 'jump'
   | 'swim'
+  | 'rideHorse'
   | 'attack'
   | 'interact'
   | 'sit'

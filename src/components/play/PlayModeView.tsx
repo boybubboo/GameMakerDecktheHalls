@@ -82,6 +82,11 @@ import {
   resolveVoiceClipForLine,
 } from '../../data/chatBubblePresets';
 import { createDefaultFxEmitterConfig } from '../../data/fxEmitterPresets';
+import { BUILTIN_FX_EFFECT_LIBRARY } from '../../data/fxEffectLibrary';
+import {
+  resolveProjectStartingEquipment,
+  resolveProjectStartingInventory,
+} from '../../data/castHelpers';
 import {
   EntityKindMeta,
   findCraftingRecipe,
@@ -236,6 +241,11 @@ import {
   instantiateSavedStandardHumanoidHero,
   shouldUseFloatingIslandHumanoidForEntity,
 } from '../../three/characters/floatingIslandHumanoidCast';
+import {
+  mountWardrobeOnTarget,
+  type WardrobeAttachmentHandle,
+} from '../../three/clothing/garmentAutoFit';
+import type { CharacterWardrobe } from '../../types/clothing';
 import { useDefaultCharacterPresetsVersion } from '../../utils/vaults/defaultCharacterPresets';
 import {
   isStorybookBluebirdHero,
@@ -572,13 +582,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
     distanceMeters: 0,
     colorHex: '#94A3B8',
   });
-  const [inventoryStacks, setInventoryStacks] = useState<InventoryStack[]>([
-    { itemId: 'iron_sword', qty: 1, durability: 100, maxDurability: 100 },
-    { itemId: 'oak_shield', qty: 1, durability: 120, maxDurability: 120 },
-    { itemId: 'wood_axe', qty: 1, durability: 90, maxDurability: 90 },
-    { itemId: 'grappling_hook', qty: 1, durability: 120, maxDurability: 120 },
-    { itemId: 'parachute_blanket', qty: 1, durability: 100, maxDurability: 100 },
-  ]);
+  const [inventoryStacks, setInventoryStacks] = useState<InventoryStack[]>(() =>
+    resolveProjectStartingInventory(currentProject)
+  );
   const [heroStatusBanner, setHeroStatusBanner] = useState<{
     label: string;
     kind: HeroStatusEffectKind | 'knockdown';
@@ -929,13 +935,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
       openWorldBuilderLauncher();
     }
   }, [closeAllWorldBuilders, openWorldBuilderLauncher]);
-  const [equipment, setEquipment] = useState<HeroEquipment>({
-    heldItemId: null,
-    offhandItemId: null,
-    headItemId: null,
-    bodyItemId: null,
-    accessoryItemId: null,
-  });
+  const [equipment, setEquipment] = useState<HeroEquipment>(() =>
+    resolveProjectStartingEquipment(currentProject)
+  );
   const [stickOffset, setStickOffset] = useState({ x: 0, y: 0 });
   const [viewSize, setViewSize] = useState(() => ({
     w: typeof window !== 'undefined' ? window.innerWidth : 1000,
@@ -1969,6 +1971,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
 
   const inputRef = useRef({
     keys: new Set<string>(),
+    pressedKeyCodes: new Set<string>(),
     lastForwardTapAt: 0,
     doubleTapRunActive: false,
     joyX: 0,
@@ -2761,6 +2764,9 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
         }
         inputRef.current.lastForwardTapAt = nowTap;
       }
+      if (!e.repeat && !typingInField) {
+        inputRef.current.pressedKeyCodes.add(e.code);
+      }
       inputRef.current.keys.add(e.code);
     };
 
@@ -3388,6 +3394,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
     const _grappleLookTarget = new THREE.Vector3();
     const _grappleAimDir = new THREE.Vector3();
     let activeRuntimeEntities: RuntimeEntity[] = [];
+    let heroWardrobeHandle: WardrobeAttachmentHandle | null = null;
     const scentPuffGeo = new THREE.SphereGeometry(0.42, 10, 10);
     const sonarRingGeo = new THREE.RingGeometry(0.75, 1.08, 36);
     sonarRingGeo.rotateX(-Math.PI / 2);
@@ -3610,6 +3617,21 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           preloadTasks.push(loadCustomAssetToCache(invItem.customAssetId, meta?.category ?? 'prop'));
         }
       }
+      const queueWardrobeAssets = (wardrobe?: CharacterWardrobe | null) => {
+        if (!wardrobe) return;
+        for (const entry of Object.values(wardrobe)) {
+          if (entry?.customAssetId && entry.source !== 'library') {
+            const meta = activeAssets.find((a) => a.id === entry.customAssetId);
+            if (!meta?.objectRecipe?.garmentConfig && !meta?.garmentConfig && !meta?.objectRecipe?.parts?.length) {
+              preloadTasks.push(loadCustomAssetToCache(entry.customAssetId, meta?.category ?? 'prop'));
+            }
+          }
+        }
+      };
+      queueWardrobeAssets(activeProject.heroWardrobe);
+      for (const ent of activeLevel.entities) {
+        queueWardrobeAssets(ent.wardrobe);
+      }
       for (const texId of collectReferencedTextureIds(
         activeLevel.sceneryTextures,
         activeLevel.canopyEngine,
@@ -3800,6 +3822,24 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
         heroRig.group.position.y = activeProject.heroModelOffsetY ?? 0;
         applyVisualStyleToObject(heroRig.group, style);
         heroRoot = heroRig.group;
+      }
+
+      if (activeProject.heroWardrobe && Object.values(activeProject.heroWardrobe).some(Boolean)) {
+        heroWardrobeHandle = mountWardrobeOnTarget({
+          targetRoot: heroRoot,
+          customInstance: heroCustom,
+          wardrobe: activeProject.heroWardrobe,
+          customAssets: activeAssets,
+        });
+        for (const node of heroWardrobeHandle.mountedNodes) {
+          node.traverse((ch) => {
+            if ((ch as THREE.Mesh).isMesh) {
+              ch.castShadow = true;
+              ch.receiveShadow = true;
+            }
+          });
+          applyVisualStyleToObject(node, style);
+        }
       }
 
       const blanketDef = itemByIdRef.current.get('parachute_blanket');
@@ -4258,6 +4298,31 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           ent.canopyTree
             ? ((mesh.userData.rootSinkLocal as number | undefined) ?? 0) * ent.scale
             : 0;
+        let entWardrobeHandle: WardrobeAttachmentHandle | null = null;
+        if (
+          ent.wardrobe &&
+          Object.values(ent.wardrobe).some(Boolean) &&
+          ent.kind !== 'fxEmitter' &&
+          ent.kind !== 'light' &&
+          !ent.canopyTree
+        ) {
+          entWardrobeHandle = mountWardrobeOnTarget({
+            targetRoot: mesh,
+            customInstance: customInst,
+            wardrobe: ent.wardrobe,
+            customAssets: activeAssets,
+          });
+          for (const node of entWardrobeHandle.mountedNodes) {
+            node.traverse((ch) => {
+              if ((ch as THREE.Mesh).isMesh) {
+                ch.castShadow = true;
+                ch.receiveShadow = true;
+              }
+            });
+            applyVisualStyleToObject(node, style);
+          }
+        }
+
         mesh.position.set(wx, wy + extraY + elevY - treeRootSink, wz);
         scene.add(mesh);
 
@@ -4464,6 +4529,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           name: ent.name,
           mesh,
           customInst,
+          wardrobeHandle: entWardrobeHandle,
           baddieRig,
           quadrupedRig,
           npcRig,
@@ -11339,6 +11405,17 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
 
           const activeHeroEquipment: HeroEquipmentHandles | null = heroRig ?? heroCustomEquipment;
           if (activeHeroEquipment) {
+            const activeHeroSlotForGrip =
+              heroLogicAnimName && activeProject.heroPropGrips?.[heroLogicAnimName as CustomClipSlot]
+                ? (heroLogicAnimName as CustomClipSlot)
+                : heldDefNow?.toolKind === 'fishingPole'
+                ? 'fishing'
+                : heldDefNow?.toolKind === 'bow'
+                ? 'bowPull'
+                : heldDefNow?.toolKind === 'axe'
+                ? 'swing'
+                : 'attack';
+            const heroGripForSlot = activeProject.heroPropGrips?.[activeHeroSlotForGrip] ?? null;
             syncHeroEquipmentVisuals(activeHeroEquipment, {
               heldDef: mountedHorseRt ? null : heldDefNow,
               offhandDef: mountedHorseRt ? null : activeOffhandDefNow,
@@ -11353,6 +11430,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               isRiding: Boolean(mountedHorseRt),
               customAssets: activeAssets,
               visualStyle: activeLevel.visualStyle ?? 'painterlyPBR',
+              motionPropPlacement: heroGripForSlot,
             });
             setHeroBowDrawVisual(
               activeHeroEquipment,
@@ -12034,6 +12112,13 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   project: activeProject,
                 })
               : null;
+            const customRideHorsePreset = mountedHorseRt
+              ? resolveMotionPresetForRuntime({
+                  slot: 'rideHorse',
+                  actorCategory: 'hero',
+                  project: activeProject,
+                })
+              : null;
             const heroRightBusy =
               Boolean(heldDefNow && heldDefNow.toolKind !== 'bow') ||
               attackAnimTimer > 0 ||
@@ -12078,7 +12163,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               wasBlockingCustom = false;
             } else {
               heroCustom.setRuntimeLogicPreset(null);
-              if (mountedHorseRt) {
+              if (mountedHorseRt && !customRideHorsePreset) {
                 heroCustom.setTestOverride({
                   kind: 'rideHorse',
                   speedNorm: THREE.MathUtils.clamp(Math.abs(mountedHorseSpeed) / 9.5, 0, 1.35),
@@ -12086,6 +12171,10 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   steer: mountedHorseSteerVis,
                   pitch: mountedHorseRt.horsePitch ?? 0,
                 });
+                wasGlidingCustom = false;
+                wasBlockingCustom = false;
+              } else if (mountedHorseRt && customRideHorsePreset) {
+                heroCustom.setTestOverride(null);
                 wasGlidingCustom = false;
                 wasBlockingCustom = false;
               } else if (heldDogState) {
@@ -12140,7 +12229,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   : 'knockdown'
                 : 'sit';
               heroCustom.setAction(kdSlot, 0.1);
-            } else if (isSleeping) heroCustom.setAction('sleep', 0.14);
+            } else if (mountedHorseRt) heroCustom.setAction('rideHorse', 0.14);
+            else if (isSleeping) heroCustom.setAction('sleep', 0.14);
             else if (isSitting) heroCustom.setAction('sit', 0.12);
             else if (isWarmingHearth) heroCustom.setAction('idle', 0.14);
             else if (isClimbing) heroCustom.setAction('climbVertical', 0.12);
@@ -21654,6 +21744,15 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   } else if (act.key === 'patrol') {
                     rt.behaviorChaseOrdered = false;
                     rt.behaviorFleeOrdered = false;
+                  } else if (act.key === 'spawnFx') {
+                    const query = (act.detail || 'Magic Sparkles').trim().toLowerCase();
+                    const fxTpl =
+                      BUILTIN_FX_EFFECT_LIBRARY.find(
+                        (f) => f.id.toLowerCase() === query || f.name.toLowerCase() === query
+                      ) ?? BUILTIN_FX_EFFECT_LIBRARY[0];
+                    if (fxTpl) {
+                      worldBuilderRef.current?.spawnFxTemplateAtWorld(fxTpl, rt.x, rt.z);
+                    }
                   } else if (act.key === 'destroySelf') {
                     rt.alive = false;
                     rt.mesh.visible = false;
@@ -21661,6 +21760,94 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 }
               }
             }
+
+            // 2a. Evaluate Hero Cast custom key bindings & heroCards
+            const pressedNow = inputRef.current.pressedKeyCodes;
+            if (pressedNow.size > 0 && activeProject.heroMotionBindings) {
+              for (const [slotKey, boundCode] of Object.entries(activeProject.heroMotionBindings)) {
+                if (!boundCode || boundCode === 'Auto' || !pressedNow.has(boundCode)) continue;
+                const slotCast = slotKey as CustomClipSlot;
+                if (slotCast === 'jump') {
+                  inputRef.current.jumpQueued = true;
+                } else if (slotCast === 'attack' || slotCast === 'swing') {
+                  inputRef.current.attackQueued = true;
+                } else if (slotCast === 'interact') {
+                  inputRef.current.interactQueued = true;
+                } else if (slotCast !== 'idle' && slotCast !== 'walk' && slotCast !== 'run') {
+                  heroLogicAnimName = slotCast;
+                  heroLogicAnimDuration = 2.0;
+                  heroLogicAnimTimer = 2.0;
+                  if (heroCustom) {
+                    heroCustom.setAction(slotCast, 0.1);
+                  }
+                }
+              }
+            }
+
+            const heroCards = activeProject.heroCards ?? [];
+            if (heroCards.length > 0) {
+              for (const card of heroCards) {
+                if (!card.isEnabled) continue;
+                if (card.isOnce && firedCardIds.has(card.id)) continue;
+                const wk = card.when?.key;
+                let whenMatched = false;
+                if (wk === 'levelStarts') {
+                  whenMatched = !levelStartSkitsChecked && gameElapsed > 0.25;
+                } else if (wk === 'heroKeyPress') {
+                  const wantCode = (card.when?.detail || '').trim();
+                  whenMatched = Boolean(wantCode && pressedNow.has(wantCode));
+                } else if (wk === 'playerUses') {
+                  whenMatched = didInteract && !interactConsumed;
+                } else if (wk === 'healthLow') {
+                  whenMatched = health <= Math.max(1, Math.ceil(maxHealth * 0.35));
+                } else if (wk === 'timer') {
+                  const rawSec = parseFloat((card.when?.detail || '').replace(/[^0-9.]/g, ''));
+                  const intervalSec = Number.isFinite(rawSec) && rawSec >= 1.5 ? rawSec : 12;
+                  const nextAt = cardTimerNextAt.get(card.id) ?? (gameElapsed + intervalSec * 0.5);
+                  if (gameElapsed >= nextAt) {
+                    whenMatched = true;
+                    cardTimerNextAt.set(card.id, gameElapsed + intervalSec);
+                  } else if (!cardTimerNextAt.has(card.id)) {
+                    cardTimerNextAt.set(card.id, nextAt);
+                  }
+                }
+                if (!whenMatched) continue;
+
+                firedCardIds.add(card.id);
+                for (const act of card.actions ?? []) {
+                  if (act.key === 'playHeroMotion' || act.key === 'playAnimation') {
+                    const animSlot = (act.detail || 'celebrate').trim() as CustomClipSlot;
+                    heroLogicAnimName = animSlot;
+                    heroLogicAnimDuration = 2.2;
+                    heroLogicAnimTimer = 2.2;
+                    if (heroCustom) {
+                      heroCustom.setAction(animSlot, 0.1);
+                    }
+                  } else if (act.key === 'say' && act.detail?.trim()) {
+                    keyCallbacksRef.current.triggerHeroSpeech(act.detail.trim(), 2800);
+                  } else if (act.key === 'showMessage' && act.detail?.trim()) {
+                    showToast(act.detail.trim());
+                  } else if (act.key === 'heal') {
+                    const amt = Math.max(1, parseInt(act.detail || '2', 10) || 2);
+                    health = Math.min(maxHealth, health + amt);
+                  } else if (act.key === 'spawnFx') {
+                    const query = (act.detail || 'Magic Sparkles').trim().toLowerCase();
+                    const fxTpl =
+                      BUILTIN_FX_EFFECT_LIBRARY.find(
+                        (f) => f.id.toLowerCase() === query || f.name.toLowerCase() === query
+                      ) ?? BUILTIN_FX_EFFECT_LIBRARY[0];
+                    if (fxTpl) {
+                      worldBuilderRef.current?.spawnFxTemplateAtWorld(fxTpl, heroX, heroZ);
+                    }
+                  } else if (act.key === 'setFlag' && act.detail?.trim()) {
+                    gameFlags.add(act.detail.trim());
+                  } else if (act.key === 'playSound') {
+                    AudioEngine.playSound(resolveSynthSoundEffect(act.detail));
+                  }
+                }
+              }
+            }
+            if (pressedNow.size > 0) pressedNow.clear();
           }
           recentMisfitUsed = null;
           recentSolvedPuzzleIds.clear();
@@ -24420,6 +24607,16 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           }
         }
 
+        heroWardrobeHandle?.update(dt);
+        for (const rt of runtimeEntities) {
+          if (!rt.wardrobeHandle || !rt.alive) continue;
+          const dxCam = rt.mesh.position.x - camera.position.x;
+          const dzCam = rt.mesh.position.z - camera.position.z;
+          if (dxCam * dxCam + dzCam * dzCam < 2304) {
+            rt.wardrobeHandle.update(dt);
+          }
+        }
+
         const _profRenderStart = performance.now();
         try {
           if (postPipeline && _diag.postProcessing) {
@@ -24736,7 +24933,10 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
       monsterVfx.dispose();
       heroEffects.dispose();
       grapplingHook.dispose();
+      heroWardrobeHandle?.dispose();
+      heroWardrobeHandle = null;
       for (const rt of activeRuntimeEntities) {
+        rt.wardrobeHandle?.dispose();
         rt.hpBar?.tex.dispose();
       }
       activeRuntimeEntities.length = 0;
@@ -24897,19 +25097,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
     setHeroStatusBanner(null);
     setBossVictoryBanner(null);
     store.resetRuntimeDurability();
-    setInventoryStacks([
-      { itemId: 'iron_sword', qty: 1, durability: 100, maxDurability: 100 },
-      { itemId: 'oak_shield', qty: 1, durability: 120, maxDurability: 120 },
-      { itemId: 'wood_axe', qty: 1, durability: 90, maxDurability: 90 },
-      { itemId: 'parachute_blanket', qty: 1, durability: 100, maxDurability: 100 },
-    ]);
-    setEquipment({
-      heldItemId: null,
-      offhandItemId: null,
-      headItemId: null,
-      bodyItemId: null,
-      accessoryItemId: null,
-    });
+    setInventoryStacks(resolveProjectStartingInventory(currentProject));
+    setEquipment(resolveProjectStartingEquipment(currentProject));
     setResetTick((t) => t + 1);
   };
 

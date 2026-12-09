@@ -1,5 +1,6 @@
 import type { CustomClipSlot, CustomMotionPreset, CustomRigSettings, MotionEasing, SavedPosePreset } from '../motion';
 import type { ObjectAttachBodyPart } from '../inventory';
+import type { GarmentTailoringSpec } from '../clothing';
 import type { BoardPoint } from './world';
 import type { CharacterMakerDoc } from './character';
 
@@ -205,6 +206,8 @@ export interface CustomAssetMeta {
   flowerRecipe?: FlowerMakerRecipe;
   /** Parametric bush recipe when authored via Bush Maker */
   bushRecipe?: BushMakerRecipe;
+  /** Parametric clothing/wardrobe tailoring recipe authored via Object Maker */
+  garmentConfig?: GarmentTailoringSpec;
   createdAt: string;
 }
 
@@ -541,6 +544,8 @@ export interface ObjectMakerDoc {
   interactionCalibrations?: Partial<Record<ObjectInteractionAttributeId, ObjectInteractionCalibration>>;
   attachBodyPart?: ObjectAttachBodyPart;
   linkedInventoryItemId?: string;
+  /** Parametric organic garment configuration when authoring wearable outfits */
+  garmentConfig?: GarmentTailoringSpec;
 }
 
 export interface ExportedAssetBundle {
@@ -756,7 +761,8 @@ export type StageTab =
   | 'motion'
   | 'logic'
   | 'audio'
-  | 'interface';
+  | 'interface'
+  | 'vfx';
 
 export type MotionStudioSection = 'gait' | 'pose' | 'chain' | 'actions' | 'contexts';
 export type LogicWorkspaceMode = 'rules' | 'flow';
@@ -1205,7 +1211,10 @@ export type FxEmitterCategory =
   | 'burstArc'
   | 'weather'
   | 'critter'
-  | 'arcane';
+  | 'arcane'
+  | 'combat'
+  | 'magic'
+  | 'environment';
 
 export type FxEmitterPresetId =
   | 'smoke'
@@ -1231,10 +1240,45 @@ export type FxEmitterPresetId =
   | 'crystalEruption'
   | 'energyPillar'
   | 'voidVortex'
-  | 'meteorStrike';
+  | 'meteorStrike'
+  | 'combatSparks'
+  | 'horseGallopDust'
+  | 'coffeeSteam'
+  | 'dragonFireBreath'
+  | 'iceSpellCast'
+  | 'electricSpellCast'
+  | 'waterSpellCast'
+  | 'poisonBadSmellCloud'
+  | 'magicSparkleDust'
+  | 'beesHive'
+  | 'healGlowRing'
+  | 'swordTrail'
+  | 'bloodMagicHit'
+  | 'dandelionFluff'
+  | 'cherryBlossoms'
+  | 'clouds'
+  | 'starfield'
+  | 'shootingStars'
+  | 'whirlpool'
+  | 'waterfall'
+  | 'iceShards'
+  | 'plasmaRay'
+  | 'frostMist'
+  | 'beesChasing'
+  | 'forestSpores'
+  | 'walkingDust'
+  | 'auroraWisps';
 
 export type BirdFlightPattern = 'wander' | 'vFormation' | 'flock' | 'circle';
 export type BirdFlightMode = 'random' | 'directional';
+export type FxEmitterSocket =
+  | 'none'
+  | 'rightPalm'
+  | 'leftPalm'
+  | 'head'
+  | 'feet'
+  | 'weaponTip'
+  | 'ground';
 
 export interface FxEmitterConfig {
   enabled: boolean;
@@ -1243,6 +1287,18 @@ export interface FxEmitterConfig {
   elevationY: number;
   /** Hard per-emitter pool cap for performance */
   maxParticles: number;
+
+  // Precision local placement, aim & socket hints
+  offsetX?: number;
+  offsetZ?: number;
+  emitYaw?: number; // degrees -180..180
+  emitPitch?: number; // degrees -90..90
+  attachSocket?: FxEmitterSocket;
+
+  // Timing & emission envelope (seconds; emitDuration 0 = continuous)
+  startDelay?: number;
+  emitDuration?: number;
+  cyclePause?: number;
 
   // Classic & shared ballistic controls
   spawnRate: number;
@@ -1259,7 +1315,7 @@ export interface FxEmitterConfig {
   fadeIn: number; // 0..0.5 normalized life fraction
   fadeOut: number; // 0..0.8 normalized life fraction
 
-  // Custom-object particle controls (Falling Leaves)
+  // Custom-object particle controls (Falling Leaves, Petals, Dandelion, Shards)
   customMeshAssetId?: string;
   fallSpeed: number;
   windDrift: number;
@@ -1307,6 +1363,7 @@ export interface FxEmitterConfig {
   landingEnabled?: boolean;
   /** Probability/frequency of landing (0..1) */
   landingFrequency?: number;
+  seed?: number;
 }
 
 export type CanopyCrownSilhouette = 'dome' | 'umbrella' | 'cypress' | 'tiered' | 'windswept';

@@ -30,6 +30,7 @@ import {
 import {
   BUILTIN_FX_EFFECT_LIBRARY,
   createCustomFxTemplate,
+  FX_LIBRARY_UPDATED_EVENT,
   loadCustomFxTemplates,
   saveCustomFxTemplates,
   type FxLibraryTemplate,
@@ -334,6 +335,11 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const [customFxTemplates, setCustomFxTemplates] = useState<FxLibraryTemplate[]>(
     loadCustomFxTemplates
   );
+  useEffect(() => {
+    const syncCustomFx = () => setCustomFxTemplates(loadCustomFxTemplates());
+    window.addEventListener(FX_LIBRARY_UPDATED_EVENT, syncCustomFx);
+    return () => window.removeEventListener(FX_LIBRARY_UPDATED_EVENT, syncCustomFx);
+  }, []);
   const [draggingFxTemplate, setDraggingFxTemplate] = useState<FxLibraryTemplate | null>(null);
   const [placeFxTemplateId, setPlaceFxTemplateId] = useState<string | null>(null);
   const [placePlatformerModuleId, setPlacePlatformerModuleId] = useState<PlatformerModuleId | null>(null);

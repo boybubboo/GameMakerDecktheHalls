@@ -1376,6 +1376,7 @@ const VALID_CLIP_SLOTS: CustomClipSlot[] = [
   'run',
   'jump',
   'swim',
+  'rideHorse',
   'attack',
   'interact',
   'sit',

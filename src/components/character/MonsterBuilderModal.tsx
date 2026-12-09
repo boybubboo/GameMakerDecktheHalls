@@ -1140,12 +1140,12 @@ export const MonsterBuilderModal: React.FC<MonsterBuilderModalProps> = ({
     if (!st) return;
 
     const targetRes = isSliderActive
-      ? 28
+      ? 32
       : bp.sculptData?.enabled
-      ? Math.max(crispResMode ? 48 : 36, Math.min(72, bp.sculptData.resolution))
+      ? Math.max(crispResMode ? Math.min(56, bp.sculptData.resolution) : 40, Math.min(72, bp.sculptData.resolution))
       : crispResMode
-      ? 48
-      : 36;
+      ? 56
+      : 40;
     const delayMs = isSliderActive ? 14 : 40;
 
     const timer = window.setTimeout(() => {

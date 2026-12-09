@@ -16,6 +16,7 @@ import type {
   CustomMotionPreset,
   CustomRigSettings,
   FlowerMakerRecipe,
+  GarmentTailoringSpec,
   HeldHandKind,
   ObjectInteractionAttributeId,
   ObjectInteractionCalibration,
@@ -652,6 +653,7 @@ export async function registerGeneratedGlbAsset(opts: {
   plantSubKind?: 'plant' | 'flower' | 'bush';
   flowerRecipe?: FlowerMakerRecipe;
   bushRecipe?: BushMakerRecipe;
+  garmentConfig?: GarmentTailoringSpec;
   rigSettings?: CustomRigSettings;
 }): Promise<{ meta: CustomAssetMeta; buffer: ArrayBuffer }> {
   const gltf = await loader.parseAsync(opts.buffer, '');
@@ -744,6 +746,7 @@ export async function registerGeneratedGlbAsset(opts: {
     plantSubKind: opts.plantSubKind ?? opts.existingMeta?.plantSubKind,
     flowerRecipe: opts.flowerRecipe ?? opts.existingMeta?.flowerRecipe,
     bushRecipe: opts.bushRecipe ?? opts.existingMeta?.bushRecipe,
+    garmentConfig: opts.garmentConfig ?? opts.objectRecipe?.garmentConfig ?? opts.existingMeta?.garmentConfig,
     createdAt: opts.existingMeta?.createdAt ?? new Date().toISOString(),
   };
 

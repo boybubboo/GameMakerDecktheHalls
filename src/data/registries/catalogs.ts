@@ -508,6 +508,7 @@ export const BehaviorVocabulary = {
     { key: 'misfitPowerUsed', label: 'a misfit power is used', needsDetail: true, detailHint: 'skunkScent', symbol: 'sparkles' },
     { key: 'puzzleSolved', label: 'this puzzle is solved', needsDetail: false, detailHint: '', symbol: 'checkmark.circle.fill' },
     { key: 'timer', label: 'a timer ticks', needsDetail: true, detailHint: 'every 3 seconds', symbol: 'timer' },
+    { key: 'heroKeyPress', label: 'the player presses button', needsDetail: true, detailHint: 'Digit1 / KeyG / KeyF', symbol: 'hand.tap.fill' },
   ] as ClauseDefinition[],
 
   conditions: [
@@ -566,6 +567,7 @@ export const BehaviorVocabulary = {
     { key: 'unlockPortal', label: 'open the portal', needsDetail: false, detailHint: '', symbol: 'sparkles' },
     { key: 'playSkit', label: 'play a story skit', needsDetail: true, detailHint: 'Skit name', symbol: 'film' },
     { key: 'cutawayCamera', label: 'swoop camera to shot', needsDetail: true, detailHint: 'Camera shot name', symbol: 'eye.fill' },
+    { key: 'spawnFx', label: 'spawn magic / dust VFX burst', needsDetail: true, detailHint: 'Magic Sparkles', symbol: 'sparkles' },
     { key: 'destroySelf', label: 'disappear', needsDetail: false, detailHint: '', symbol: 'xmark.circle.fill' },
   ] as ClauseDefinition[],
 };

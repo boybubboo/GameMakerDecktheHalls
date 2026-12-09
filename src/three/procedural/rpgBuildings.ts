@@ -4005,6 +4005,30 @@ function populateOrganicSdfHorse(
   };
 }
 
+/**
+ * Builds the exact organic SDF saddled horse mesh (with leather saddle, stirrups, bridle & reins)
+ * for Motion Maker preview when authoring the Hero's `rideHorse` posture.
+ */
+export function buildStudioRidingHorseMesh(): {
+  root: THREE.Group;
+  headPivot: THREE.Group;
+  tailPivot: THREE.Group;
+} {
+  const root = new THREE.Group();
+  const res = populateOrganicSdfHorse(root, {
+    coatHex: '#7A3E1D',
+    maneHex: '#24140B',
+    saddleHex: '#4B2816',
+    hasBlaze: true,
+    hasSock: true,
+    phase: 0,
+    showEquipment: true,
+    mode: 'pasture',
+  });
+  root.scale.setScalar(1.04);
+  return res;
+}
+
 // ------------------------------------------------------------------------------------------------
 // ORGANIC SDF VILLAGE DOG (7-bone Marching Cubes SkinnedMesh for Collie, Terrier, Golden & Pomeranian)
 // ------------------------------------------------------------------------------------------------

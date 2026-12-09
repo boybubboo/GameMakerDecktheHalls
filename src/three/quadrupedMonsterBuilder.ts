@@ -26,25 +26,32 @@ import type {
 } from './quadruped/types';
 import { MONSTER_SDF_PART_INDEX, resolveMonsterBlueprint } from './quadruped/presetsAndResolve';
 import {
-  buildMonsterSurfaceCoat,
-  createMonsterClayMaterial,
-  createMonsterCoatTextures,
-  hexToRgbTuple,
-  tupleVec,
-} from './quadruped/surfaceCoat';
-import {
+  appendDorsalSpikesSdfPrimitives,
+  appendEarSocketSdfPrimitives,
+  appendHornSdfPrimitives,
   buildDorsalSpikes,
   buildEarAttachment,
   buildHornAttachment,
   buildMonsterBeakAttachment,
   buildMonsterBrowRidgeAttachment,
   buildMonsterWingSide,
+  computeEarSkullHit,
   createConformingDiscGeo,
   createConformingStarGeo,
   createSculptedPinGeometry,
   getCachedOrganicSdfSphereGeo,
+  isUnifiedSdfSpikeStyle,
   snapToSdfSurface,
+  type SdfSnapResult,
 } from './quadruped/attachments';
+import {
+  buildMonsterSurfaceCoat,
+  createMonsterClayMaterial,
+  createMonsterCoatTextures,
+  hexToRgbTuple,
+  tupleVec,
+  type ExtraMonsterFurHost,
+} from './quadruped/surfaceCoat';
 import {
   applyVertexPaintStrokesToObject,
   prepareObjectForVertexPainting,
@@ -186,7 +193,8 @@ export function buildQuadrupedMonsterMesh(
     boneA: number,
     boneB?: number,
     boneLerp = 0,
-    seamZone?: number
+    seamZone?: number,
+    groupOpts?: { sdfGroup?: number; skinGroup?: number; skinJointBridgeGroup?: number }
   ) => {
     const partIndex = MONSTER_SDF_PART_INDEX[partKey];
     prims.push({
@@ -205,6 +213,9 @@ export function buildQuadrupedMonsterMesh(
       boneLerp,
       partIndex,
       seamZone: seamZone ?? partIndex,
+      sdfGroup: groupOpts?.sdfGroup ?? 0,
+      skinGroup: groupOpts?.skinGroup ?? 0,
+      skinJointBridgeGroup: groupOpts?.skinJointBridgeGroup,
     });
     if (options?.includeGuides) {
       const axisVec = b.clone().sub(a);
@@ -284,8 +295,10 @@ export function buildQuadrupedMonsterMesh(
   interface HeadBuildInfo {
     headBone: THREE.Bone;
     jawBone: THREE.Bone;
+    headIdx: number;
     headCenter: THREE.Vector3;
     headFwd: THREE.Vector3;
+    sideRight: THREE.Vector3;
     muzzleStart: THREE.Vector3 | null;
     muzzleTip: THREE.Vector3;
     muzzleDir: THREE.Vector3;
@@ -477,8 +490,10 @@ export function buildQuadrupedMonsterMesh(
     headInfos.push({
       headBone,
       jawBone,
+      headIdx,
       headCenter: headAnchorPos,
       headFwd,
+      sideRight: new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)).normalize(),
       muzzleStart,
       muzzleTip,
       muzzleDir,
@@ -563,9 +578,46 @@ export function buildQuadrupedMonsterMesh(
       const hipIdx = bones.indexOf(hipBone);
       const kneeIdx = bones.indexOf(kneeBone);
       const pawIdx = bones.indexOf(pawBone);
+      const legGroup = 1 + p * 2 + (side > 0 ? 1 : 0);
 
-      addCapsuleWithGuide(partKey, hipPos, kneePos, legCfg.upper, hipIdx, kneeIdx, 0.72);
-      addCapsuleWithGuide(partKey, kneePos, pawPos, legCfg.lower, kneeIdx, pawIdx, 0.65);
+      // Hip/shoulder socket pad inside core body island (sdfGroup: 0) bridges skinning & clay smoothly into isolated legGroup
+      const parentPartKey: MonsterPartKey =
+        p === 0 ? 'chest' : p === legPairs - 1 ? 'hips' : 'torso';
+      const parentBoneIdx = bones.indexOf(parentBodyBone);
+      const hipSocketR = Math.max(0.02, Math.min(legCfg.upper.startRadius * 0.9, 0.22));
+      const hipSocketIn = hipPos.clone().lerp(new THREE.Vector3(0, hipPos.y, hipPos.z), 0.35);
+      const hipSocketOut = hipPos
+        .clone()
+        .addScaledVector(upperDir, Math.min(0.032, legCfg.upper.length * 0.22));
+      prims.push({
+        kind: 'capsule',
+        a: tupleVec(hipSocketIn),
+        b: tupleVec(hipSocketOut),
+        startRadius: hipSocketR * 0.96,
+        midRadius: hipSocketR,
+        endRadius: hipSocketR * 0.98,
+        curvature: 0,
+        blendScale: 0.45,
+        color: hexToRgbTuple(bp[parentPartKey].color),
+        boneA: parentBoneIdx,
+        boneB: hipIdx,
+        boneLerp: 0.65,
+        partIndex: MONSTER_SDF_PART_INDEX[parentPartKey],
+        seamZone: MONSTER_SDF_PART_INDEX[partKey],
+        sdfGroup: 0,
+        skinGroup: 0,
+        skinJointBridgeGroup: legGroup,
+      });
+
+      addCapsuleWithGuide(partKey, hipPos, kneePos, legCfg.upper, hipIdx, kneeIdx, 0.72, undefined, {
+        sdfGroup: legGroup,
+        skinGroup: legGroup,
+        skinJointBridgeGroup: 0,
+      });
+      addCapsuleWithGuide(partKey, kneePos, pawPos, legCfg.lower, kneeIdx, pawIdx, 0.65, undefined, {
+        sdfGroup: legGroup,
+        skinGroup: legGroup,
+      });
 
       // Sculpted Paws / Hooves / Claws / Arachnid Tarsi integrated into SDF clay
       const ps = legCfg.pawScale;
@@ -588,6 +640,8 @@ export function buildQuadrupedMonsterMesh(
           color: hexToRgbTuple(legCfg.clawColor),
           boneA: pawIdx,
           partIndex: MONSTER_SDF_PART_INDEX[partKey],
+          sdfGroup: legGroup,
+          skinGroup: legGroup,
         });
       } else if (legCfg.pawStyle === 'arachnid') {
         const tipPt = pawPos.clone().add(new THREE.Vector3(side * footR * 2.2 * pawLen, -footR * 0.75 * pawHgt, 0));
@@ -604,6 +658,8 @@ export function buildQuadrupedMonsterMesh(
           color: clawColorRgb,
           boneA: pawIdx,
           partIndex: MONSTER_SDF_PART_INDEX[partKey],
+          sdfGroup: legGroup,
+          skinGroup: legGroup,
         });
       } else if (legCfg.pawStyle !== 'stump') {
         const pawFront = pawPos.clone().add(new THREE.Vector3(0, -footR * 0.18 * pawHgt, footR * 1.35 * pawLen));
@@ -620,6 +676,8 @@ export function buildQuadrupedMonsterMesh(
           color: hexToRgbTuple(legCfg.lower.color),
           boneA: pawIdx,
           partIndex: MONSTER_SDF_PART_INDEX[partKey],
+          sdfGroup: legGroup,
+          skinGroup: legGroup,
         });
 
         // Sculpted Claws / Toes
@@ -639,6 +697,8 @@ export function buildQuadrupedMonsterMesh(
               color: hexToRgbTuple(legCfg.clawColor),
               boneA: pawIdx,
               partIndex: MONSTER_SDF_PART_INDEX[partKey],
+              sdfGroup: legGroup,
+              skinGroup: legGroup,
             });
           }
         }
@@ -769,10 +829,130 @@ export function buildQuadrupedMonsterMesh(
   }
 
   // ---------------------------------------------------------------------------
-  // 5 & 6. Polygonize Unified SDF Clay Mesh + Surface-Anchored Wing Bones + Bind Skeleton
+  // 5 & 6. Unified SDF Appendages (Horns, Ear Sockets, Dorsal Spikes, Carved Nostrils) & Polygonize
   // ---------------------------------------------------------------------------
   root.updateMatrixWorld(true);
-  const evaluator = new SdfFieldEvaluator(prims, bp.blendSmoothness);
+  const sdfOptions = { coreBridgePartIndices: [0, 1, 2] };
+  const preEval = new SdfFieldEvaluator(prims, bp.blendSmoothness, sdfOptions);
+  const earHitsByHead: (Record<-1 | 1, SdfSnapResult> | null)[] = [];
+  const worldUpRef = new THREE.Vector3(0, 1, 0);
+
+  for (let h = 0; h < headInfos.length; h++) {
+    const hi = headInfos[h];
+    const muzzleTopAnchor = hi.muzzleStart
+      ? hi.muzzleStart.clone().lerp(hi.muzzleTip, 0.55)
+      : hi.headCenter.clone().addScaledVector(hi.headFwd, bp.head.length * 0.3);
+    appendHornSdfPrimitives(
+      prims,
+      bp,
+      preEval,
+      hi.headIdx,
+      hi.headCenter,
+      hi.headFwd,
+      hi.sideRight,
+      muzzleTopAnchor,
+      hi.yawRad
+    );
+    earHitsByHead.push(
+      appendEarSocketSdfPrimitives(
+        prims,
+        bp,
+        preEval,
+        hi.headIdx,
+        hi.headCenter,
+        hi.headFwd,
+        hi.sideRight
+      )
+    );
+
+    if (bp.nose.enabled && bp.nose.style === 'nostrilsOnly') {
+      const nc = bp.nose;
+      const fwdDir = new THREE.Vector3(Math.sin(hi.yawRad), 0, Math.cos(hi.yawRad)).normalize();
+      let noseOrigin =
+        bp.muzzle.enabled && hi.muzzleStart
+          ? hi.muzzleStart.clone().lerp(hi.muzzleTip, 0.56)
+          : hi.headCenter.clone().addScaledVector(hi.headFwd, bp.head.length * 0.14);
+      if (nc.posZ < -0.01) {
+        noseOrigin = noseOrigin.clone().lerp(hi.headCenter, THREE.MathUtils.clamp(-nc.posZ * 4.5, 0, 0.92));
+      }
+      if (preEval.evaluate(noseOrigin.x, noseOrigin.y, noseOrigin.z) >= -0.004) {
+        noseOrigin = hi.headCenter.clone();
+      }
+      const baseNoseRay = (bp.muzzle.enabled ? hi.muzzleDir : fwdDir)
+        .clone()
+        .multiplyScalar(0.86)
+        .addScaledVector(worldUpRef, bp.muzzle.enabled ? 0.36 : 0.06)
+        .normalize();
+      const baseNoseFb = (
+        bp.muzzle.enabled
+          ? hi.muzzleTip
+          : hi.headCenter.clone().addScaledVector(fwdDir, bp.head.midRadius * 0.92)
+      )
+        .clone()
+        .addScaledVector(worldUpRef, bp.muzzle.enabled ? bp.muzzle.height * bp.muzzle.taper * 0.32 : 0.01);
+      const baseNoseHit = snapToSdfSurface(preEval, noseOrigin, baseNoseRay, baseNoseFb, 0.72);
+      const shiftedHint = baseNoseHit.point
+        .clone()
+        .addScaledVector(hi.sideRight, nc.posX)
+        .addScaledVector(worldUpRef, nc.posY)
+        .addScaledVector(fwdDir, nc.posZ);
+      const noseHit = snapToSdfSurface(
+        preEval,
+        noseOrigin,
+        shiftedHint.clone().sub(noseOrigin),
+        shiftedHint,
+        0.8
+      );
+      const nNormal = noseHit.normal.clone().normalize();
+      const nUp = worldUpRef.clone().addScaledVector(nNormal, -worldUpRef.dot(nNormal));
+      if (nUp.lengthSq() < 1e-6) nUp.copy(fwdDir);
+      nUp.normalize();
+      const nRight = new THREE.Vector3().crossVectors(nUp, nNormal).normalize();
+      const nw = THREE.MathUtils.clamp(nc.width, 0.01, 0.14);
+      const ns = THREE.MathUtils.clamp(nc.nostrilScale, 0.4, 1.8);
+      const embed = THREE.MathUtils.clamp(nc.embed, -0.03, 0.05);
+      ([-1, 1] as const).forEach((s) => {
+        const target = noseHit.point.clone().addScaledVector(nRight, s * nw * 0.52);
+        const sHit = snapToSdfSurface(preEval, noseOrigin, target.clone().sub(noseOrigin), target, 0.78);
+        const pitRx = Math.max(0.012, 0.013 * ns);
+        const pitRy = Math.max(0.014, 0.016 * ns);
+        const pitRz = Math.max(0.016, 0.02 * ns * THREE.MathUtils.clamp(nc.depth3D, 0.55, 1.35));
+        const pitCenter = sHit.point.clone().addScaledVector(sHit.normal, 0.002 + embed * 0.25);
+        const qPit = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), sHit.normal);
+        prims.push({
+          kind: 'ellipsoid',
+          op: 'sub',
+          a: tupleVec(pitCenter),
+          b: [pitRx, pitRy, pitRz],
+          quat: [qPit.x, qPit.y, qPit.z, qPit.w],
+          startRadius: pitRx,
+          midRadius: pitRx,
+          endRadius: pitRx,
+          curvature: 0,
+          blendScale: 0.14,
+          color: hexToRgbTuple(nc.nostrilColor),
+          boneA: hi.headIdx,
+          partIndex: MONSTER_SDF_PART_INDEX.muzzle,
+          sdfGroup: 0,
+          skinGroup: 0,
+        });
+      });
+    }
+  }
+
+  appendDorsalSpikesSdfPrimitives(
+    prims,
+    bp,
+    chestPos,
+    torsoPos,
+    hipsPos,
+    bones.indexOf(chestBone),
+    bones.indexOf(torsoBone),
+    bones.indexOf(hipsBone),
+    preEval
+  );
+
+  const evaluator = new SdfFieldEvaluator(prims, bp.blendSmoothness, sdfOptions);
 
   let wingL: QuadrupedWingRig | undefined;
   let wingR: QuadrupedWingRig | undefined;
@@ -819,8 +999,12 @@ export function buildQuadrupedMonsterMesh(
     wingR = makeWingBones(1);
   }
 
-  const res = THREE.MathUtils.clamp(Math.round(options?.resolution ?? 36), 24, 72);
-  const sdfResult = polygonizeSdfToGeometry(evaluator, bones.length, res, Boolean(options?.includeGuides));
+  const res = THREE.MathUtils.clamp(Math.round(options?.resolution ?? 44), 24, 72);
+  const needPartMasks =
+    Boolean(options?.includeGuides) ||
+    bp.surfaceCoat.mode.startsWith('fur') ||
+    bp.surfaceCoat.mode.startsWith('feathers');
+  const sdfResult = polygonizeSdfToGeometry(evaluator, bones.length, res, needPartMasks);
 
   if (bp.sculptData?.enabled) {
     applyMonsterSculptData(sdfResult.geometry, bp.sculptData, res);
@@ -878,16 +1062,7 @@ export function buildQuadrupedMonsterMesh(
   skeleton.calculateInverses();
   skinnedMesh.bind(skeleton);
 
-  // 3D Physical contour-flowing fur and plumage coat
-  buildMonsterSurfaceCoat(
-    root,
-    skeleton,
-    bones,
-    sdfResult.geometry,
-    sdfResult.partWeights,
-    bp.surfaceCoat,
-    chestPos.y
-  );
+  const extraEarHosts: ExtraMonsterFurHost[] = [];
 
   // ---------------------------------------------------------------------------
   // 7. Surface-Projected Eyes, Eyebrows, Mouths, Ears, Horns, Wings, Spikes
@@ -1371,7 +1546,7 @@ export function buildQuadrupedMonsterMesh(
       partMeshes.horns?.push(hornGrp);
     }
 
-    // Surface-Conformed Ears on this head
+    // Surface-Conformed Ears on this head (seated cleanly into SDF ear socket + hosted for fur coat)
     if (bp.ears.style !== 'none') {
       ([-1, 1] as const).forEach((s) => {
         const earPivot = new THREE.Group();
@@ -1380,23 +1555,26 @@ export function buildQuadrupedMonsterMesh(
         const tilt = THREE.MathUtils.degToRad(bp.ears.tiltDeg);
         const spread = THREE.MathUtils.degToRad(bp.ears.spreadDeg);
 
-        const earRay = sideRight
-          .clone()
-          .multiplyScalar(s * (0.78 + (bp.ears.offsetX ?? 0) * 3.5))
-          .addScaledVector(worldUp, 0.64 + bp.ears.offsetY * 3.5)
-          .addScaledVector(fwdDir, -0.22 + bp.ears.offsetZ * 3.5);
-        const earFallback = hi.headCenter
-          .clone()
-          .addScaledVector(sideRight, s * (bp.head.midRadius * 0.78 + (bp.ears.offsetX ?? 0)))
-          .addScaledVector(worldUp, bp.head.midRadius * 0.65 + bp.ears.offsetY)
-          .addScaledVector(fwdDir, -bp.head.length * 0.12 + bp.ears.offsetZ);
-        const earHit = snapToSdfSurface(evaluator, hi.headCenter, earRay, earFallback, 0.82);
-        // Slightly seat ear base into skull (-0.012) so animated twitches never reveal gaps
+        const earHit =
+          earHitsByHead[h]?.[s] ??
+          computeEarSkullHit(bp, evaluator, hi.headCenter, hi.headFwd, sideRight, s);
+        // Slightly seat ear base into skull SDF socket (-0.012) so animated twitches never reveal gaps
         const earWorld = earHit.point.clone().addScaledVector(earHit.normal, -0.012);
         earPivot.position.copy(worldToHeadLocal(hi.headBone, earWorld));
         earPivot.rotation.order = 'YXZ';
         earPivot.rotation.set(tilt, hi.yawRad, -s * spread);
         hi.headBone.add(earPivot);
+        earPivot.updateMatrixWorld(true);
+        earMesh.traverse((child) => {
+          if (child instanceof THREE.Mesh && child.userData?.isOuterEar) {
+            extraEarHosts.push({
+              geometry: child.geometry,
+              boneIndex: hi.headIdx,
+              worldMatrix: child.matrixWorld.clone(),
+              colorHex: bp.ears.color,
+            });
+          }
+        });
         rigHead.ears.push({ side: s, pivot: earPivot, baseRotX: tilt, baseRotZ: -s * spread });
         partMeshes.ears?.push(earPivot);
       });
@@ -1509,25 +1687,7 @@ export function buildQuadrupedMonsterMesh(
       };
 
       if (nc.style === 'nostrilsOnly') {
-        const ns = THREE.MathUtils.clamp(nc.nostrilScale, 0.4, 1.8);
-        ([-1, 1] as const).forEach((s) => {
-          const proj = projectNosePt(s * nw * 0.52, 0, 0.8);
-          const worldTarget = noseHit.point
-            .clone()
-            .addScaledVector(nRight, s * nw * 0.52)
-            .addScaledVector(nUp, 0);
-          const sHit = snapToSdfSurface(evaluator, noseOrigin, worldTarget.clone().sub(noseOrigin), worldTarget, 0.78);
-          const pit = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), nostrilMat);
-          const pitR = 0.011 * ns;
-          pit.scale.set(pitR * 0.84, pitR * 1.15, pitR * THREE.MathUtils.clamp(depth3D * 0.65, 0.18, 0.65));
-          pit.position.copy(
-            nosePivot.worldToLocal(sHit.point.clone().addScaledVector(sHit.normal, 0.0018 + embed))
-          );
-          void proj;
-          const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), sHit.normal);
-          pit.quaternion.copy(q);
-          nosePivot.add(pit);
-        });
+        // Nostrils are carved directly into the SDF snout via subtractive primitives above
       } else {
         const angSegs = 24;
         const radRings = 6;
@@ -2161,9 +2321,32 @@ export function buildQuadrupedMonsterMesh(
     partMeshes.wings?.push(...wLeft, ...wRight);
   }
 
-  // Attach Dorsal Spikes / Fins / Crystals / Armor Plates conformed to spine SDF surface
-  const spikeMeshes = buildDorsalSpikes(bp, chestPos, torsoPos, hipsPos, bodyPivot, evaluator, spikeMat, spikeTipMat);
+  // Attach crisp crystal dorsal spikes onto spine bones (all other spike styles are unified SDF)
+  const spikeMeshes = buildDorsalSpikes(
+    bp,
+    chestPos,
+    torsoPos,
+    hipsPos,
+    bodyPivot,
+    evaluator,
+    spikeMat,
+    spikeTipMat,
+    { chestBone, torsoBone, hipsBone }
+  );
   partMeshes.spikes?.push(...spikeMeshes);
+
+  // 3D Physical contour-flowing fur and plumage coat (including outer ears, excluding horns/non-mane spikes)
+  buildMonsterSurfaceCoat(
+    root,
+    skeleton,
+    bones,
+    sdfResult.geometry,
+    sdfResult.partWeights,
+    bp.surfaceCoat,
+    chestPos.y,
+    extraEarHosts,
+    bp.spikes.style === 'maneTufts' && isUnifiedSdfSpikeStyle(bp)
+  );
 
   // Chest & Tail-Tip Anchors for Ground Pound / Tail Smash VFX
   const chestAnchor = new THREE.Object3D();
@@ -2208,7 +2391,8 @@ export function buildQuadrupedMonsterMesh(
   // Measure actual bounds topHeight
   root.updateMatrixWorld(true);
   const bbox = sdfResult.geometry.boundingBox ?? new THREE.Box3();
-  const topHeight = Math.max(1.2, (bbox.max.y + bp.horns.length * 0.7) * scale);
+  const extraHornTop = bp.hornStyle === 'crystalCrown' ? bp.horns.length * 0.5 : 0.15;
+  const topHeight = Math.max(1.2, (bbox.max.y + extraHornTop) * scale);
 
   const rig: QuadrupedMonsterRig = {
     root,

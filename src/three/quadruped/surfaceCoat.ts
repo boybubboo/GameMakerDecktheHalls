@@ -190,8 +190,16 @@ export function createMonsterCoatTextures(coat: CharacterSurfaceCoatConfig): {
   };
 }
 
+export interface ExtraMonsterFurHost {
+  geometry: THREE.BufferGeometry;
+  boneIndex: number;
+  worldMatrix: THREE.Matrix4;
+  colorHex?: string;
+}
+
 /**
- * Builds bone-skinned 3D contour-flowing fur tuft clusters & feathers across the quadruped monster body.
+ * Builds bone-skinned 3D contour-flowing fur tuft clusters & feathers across the quadruped monster body
+ * and optional articulated outer ear meshes.
  */
 export function buildMonsterSurfaceCoat(
   root: THREE.Group,
@@ -200,8 +208,11 @@ export function buildMonsterSurfaceCoat(
   bodyGeo: THREE.BufferGeometry,
   partWeights: Uint8Array | undefined,
   coat: CharacterSurfaceCoatConfig,
-  bodyCenterY: number
+  bodyCenterY: number,
+  extraHosts?: ExtraMonsterFurHost[],
+  allowSpikeFur = false
 ): void {
+  void bodyCenterY;
   const wantCoat =
     coat.mode !== 'none' &&
     (coat.mode.startsWith('fur') || coat.mode.startsWith('feathers')) &&
@@ -319,13 +330,19 @@ export function buildMonsterSurfaceCoat(
     const wLegs = (partWeights[base + 7] + partWeights[base + 8] + partWeights[base + 9]) / 255;
     const wTail = partWeights[base + 10] / 255;
     const wHeadExtra = (partWeights[base + 11] + partWeights[base + 12]) / 255;
+    const wHorns = partWeights[base + 13] / 255;
+    const wSpikes = partWeights[base + 14] / 255;
+
+    if (wHorns > 0.35 || (!allowSpikeFur && wSpikes > 0.35)) {
+      return { lenMult: faceLenScale * 0.5, thickMult: 0.7, densityMult: 0 };
+    }
 
     const totalW = Math.max(
       1e-4,
-      wChest + wTorso + wHips + wBelly + wNeck + wHead + wMuzzle + wLegs + wTail + wHeadExtra
+      wChest + wTorso + wHips + wBelly + wNeck + wHead + wMuzzle + wLegs + wTail + wHeadExtra + (allowSpikeFur ? wSpikes : 0)
     );
     const nHead = (wHead + wMuzzle + wHeadExtra) / totalW;
-    const nBody = (wChest + wTorso + wHips + wBelly + wNeck) / totalW;
+    const nBody = (wChest + wTorso + wHips + wBelly + wNeck + (allowSpikeFur ? wSpikes : 0)) / totalW;
     const nBelly = wBelly / totalW;
     const nLegs = wLegs / totalW;
     const nTail = wTail / totalW;
@@ -358,6 +375,7 @@ export function buildMonsterSurfaceCoat(
     weight: number;
     lenMult: number;
     thickMult: number;
+    hostIdx: number;
   }
   const candidates: QuadTri[] = [];
   let totalAreaWeight = 0;
@@ -383,6 +401,7 @@ export function buildMonsterSurfaceCoat(
     const m1 = getQuadrupedRegionMetrics(i1);
     const m2 = getQuadrupedRegionMetrics(i2);
     const regDens = (m0.densityMult + m1.densityMult + m2.densityMult) / 3;
+    if (regDens <= 0.01) continue;
     let mapMult = 1.0;
     if (hasDensityMap) {
       const cx = (pA.x + pB.x + pC.x) / 3;
@@ -405,7 +424,72 @@ export function buildMonsterSurfaceCoat(
       weight,
       lenMult: (m0.lenMult + m1.lenMult + m2.lenMult) / 3,
       thickMult: (m0.thickMult + m1.thickMult + m2.thickMult) / 3,
+      hostIdx: -1,
     });
+  }
+
+  interface PreparedHostData {
+    pos: Float32Array;
+    norm: Float32Array;
+    col: THREE.Color;
+    boneIndex: number;
+  }
+  const preparedHosts: PreparedHostData[] = [];
+  if (extraHosts && extraHosts.length > 0) {
+    const tmpP = new THREE.Vector3();
+    const tmpN = new THREE.Vector3();
+    const nMat = new THREE.Matrix3();
+    for (const host of extraHosts) {
+      const hPos = host.geometry.attributes.position as THREE.BufferAttribute | undefined;
+      const hNorm = host.geometry.attributes.normal as THREE.BufferAttribute | undefined;
+      const hIdx = host.geometry.index;
+      if (!hPos || !hNorm) continue;
+      nMat.getNormalMatrix(host.worldMatrix);
+      const posArr = new Float32Array(hPos.count * 3);
+      const normArr = new Float32Array(hPos.count * 3);
+      for (let vi = 0; vi < hPos.count; vi++) {
+        tmpP.fromBufferAttribute(hPos, vi).applyMatrix4(host.worldMatrix);
+        tmpN.fromBufferAttribute(hNorm, vi).applyMatrix3(nMat).normalize();
+        posArr[vi * 3] = tmpP.x;
+        posArr[vi * 3 + 1] = tmpP.y;
+        posArr[vi * 3 + 2] = tmpP.z;
+        normArr[vi * 3] = tmpN.x;
+        normArr[vi * 3 + 1] = tmpN.y;
+        normArr[vi * 3 + 2] = tmpN.z;
+      }
+      const hostIdx = preparedHosts.length;
+      preparedHosts.push({
+        pos: posArr,
+        norm: normArr,
+        col: new THREE.Color(host.colorHex || '#9CA3AF'),
+        boneIndex: host.boneIndex,
+      });
+      const hTriCount = hIdx ? hIdx.count / 3 : hPos.count / 3;
+      for (let t = 0; t < hTriCount; t++) {
+        const i0 = hIdx ? hIdx.getX(t * 3) : t * 3;
+        const i1 = hIdx ? hIdx.getX(t * 3 + 1) : t * 3 + 1;
+        const i2 = hIdx ? hIdx.getX(t * 3 + 2) : t * 3 + 2;
+        pA.set(posArr[i0 * 3], posArr[i0 * 3 + 1], posArr[i0 * 3 + 2]);
+        pB.set(posArr[i1 * 3], posArr[i1 * 3 + 1], posArr[i1 * 3 + 2]);
+        pC.set(posArr[i2 * 3], posArr[i2 * 3 + 1], posArr[i2 * 3 + 2]);
+        edge1.subVectors(pB, pA);
+        edge2.subVectors(pC, pA);
+        crossVec.crossVectors(edge1, edge2);
+        const area = crossVec.length() * 0.5;
+        if (area < 1e-7) continue;
+        const weight = area * 0.85;
+        totalAreaWeight += weight;
+        candidates.push({
+          i0,
+          i1,
+          i2,
+          weight,
+          lenMult: faceLenScale * 0.72,
+          thickMult: 0.68,
+          hostIdx,
+        });
+      }
+    }
   }
 
   if (candidates.length === 0 || totalAreaWeight <= 0) return;
@@ -458,17 +542,32 @@ export function buildMonsterSurfaceCoat(
     const countHere = Math.min(4, Math.floor(acc / stepWeight));
     acc -= countHere * stepWeight;
 
-    pA.fromBufferAttribute(posAttr, tri.i0);
-    pB.fromBufferAttribute(posAttr, tri.i1);
-    pC.fromBufferAttribute(posAttr, tri.i2);
+    const host = tri.hostIdx >= 0 ? preparedHosts[tri.hostIdx] : null;
+    if (host) {
+      pA.set(host.pos[tri.i0 * 3], host.pos[tri.i0 * 3 + 1], host.pos[tri.i0 * 3 + 2]);
+      pB.set(host.pos[tri.i1 * 3], host.pos[tri.i1 * 3 + 1], host.pos[tri.i1 * 3 + 2]);
+      pC.set(host.pos[tri.i2 * 3], host.pos[tri.i2 * 3 + 1], host.pos[tri.i2 * 3 + 2]);
 
-    nA.fromBufferAttribute(normAttr, tri.i0);
-    nB.fromBufferAttribute(normAttr, tri.i1);
-    nC.fromBufferAttribute(normAttr, tri.i2);
+      nA.set(host.norm[tri.i0 * 3], host.norm[tri.i0 * 3 + 1], host.norm[tri.i0 * 3 + 2]);
+      nB.set(host.norm[tri.i1 * 3], host.norm[tri.i1 * 3 + 1], host.norm[tri.i1 * 3 + 2]);
+      nC.set(host.norm[tri.i2 * 3], host.norm[tri.i2 * 3 + 1], host.norm[tri.i2 * 3 + 2]);
 
-    cA.setRGB(colAttr.getX(tri.i0), colAttr.getY(tri.i0), colAttr.getZ(tri.i0));
-    cB.setRGB(colAttr.getX(tri.i1), colAttr.getY(tri.i1), colAttr.getZ(tri.i1));
-    cC.setRGB(colAttr.getX(tri.i2), colAttr.getY(tri.i2), colAttr.getZ(tri.i2));
+      cA.copy(host.col);
+      cB.copy(host.col);
+      cC.copy(host.col);
+    } else {
+      pA.fromBufferAttribute(posAttr, tri.i0);
+      pB.fromBufferAttribute(posAttr, tri.i1);
+      pC.fromBufferAttribute(posAttr, tri.i2);
+
+      nA.fromBufferAttribute(normAttr, tri.i0);
+      nB.fromBufferAttribute(normAttr, tri.i1);
+      nC.fromBufferAttribute(normAttr, tri.i2);
+
+      cA.setRGB(colAttr.getX(tri.i0), colAttr.getY(tri.i0), colAttr.getZ(tri.i0));
+      cB.setRGB(colAttr.getX(tri.i1), colAttr.getY(tri.i1), colAttr.getZ(tri.i1));
+      cC.setRGB(colAttr.getX(tri.i2), colAttr.getY(tri.i2), colAttr.getZ(tri.i2));
+    }
 
     for (let k = 0; k < countHere; k++) {
       sampleCounter++;
@@ -485,15 +584,15 @@ export function buildMonsterSurfaceCoat(
       sampleNorm.set(0, 0, 0).addScaledVector(nA, u).addScaledVector(nB, v).addScaledVector(nC, w).normalize();
 
       const domVert = u >= v && u >= w ? tri.i0 : v >= w ? tri.i1 : tri.i2;
-      const domBone = skinIdxAttr.getX(domVert);
-      const si0 = skinIdxAttr.getX(domVert);
-      const si1 = skinIdxAttr.getY(domVert);
-      const si2 = skinIdxAttr.getZ(domVert);
-      const si3 = skinIdxAttr.getW(domVert);
-      const sw0 = skinWAttr.getX(domVert);
-      const sw1 = skinWAttr.getY(domVert);
-      const sw2 = skinWAttr.getZ(domVert);
-      const sw3 = skinWAttr.getW(domVert);
+      const domBone = host ? host.boneIndex : skinIdxAttr.getX(domVert);
+      const si0 = host ? host.boneIndex : skinIdxAttr.getX(domVert);
+      const si1 = host ? 0 : skinIdxAttr.getY(domVert);
+      const si2 = host ? 0 : skinIdxAttr.getZ(domVert);
+      const si3 = host ? 0 : skinIdxAttr.getW(domVert);
+      const sw0 = host ? 1 : skinWAttr.getX(domVert);
+      const sw1 = host ? 0 : skinWAttr.getY(domVert);
+      const sw2 = host ? 0 : skinWAttr.getZ(domVert);
+      const sw3 = host ? 0 : skinWAttr.getW(domVert);
 
       const baseBoneFlow = boneFlowDirs[domBone] ?? new THREE.Vector3(0, -1, 0);
       flowDir.copy(baseBoneFlow);

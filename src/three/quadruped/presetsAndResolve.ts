@@ -47,6 +47,8 @@ export const MONSTER_SDF_PART_INDEX: Partial<Record<MonsterPartKey, number>> = {
   tail: 10,
   headCrown: 11,
   headJaw: 12,
+  horns: 13,
+  spikes: 14,
 };
 
 export const MONSTER_PRESETS: MonsterPresetDef[] = [

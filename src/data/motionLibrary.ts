@@ -226,6 +226,7 @@ export const STANDARD_MOTION_SLOTS: StandardMotionSlotOption[] = [
   { slot: 'run', label: 'Run Cycle', group: 'core', hint: 'Energetic sprint cycle' },
   { slot: 'jump', label: 'Jump', group: 'core', hint: 'Airborne leap / springboard jump' },
   { slot: 'swim', label: 'Swim', group: 'core', hint: 'Water stroke and kick' },
+  { slot: 'rideHorse', label: 'Ride Horse (Saddle)', group: 'core', hint: 'Seated astride horse saddle holding the reins' },
   { slot: 'attack', label: 'Attack (Sword Swing)', group: 'core', hint: 'Primary forehand melee strike' },
   { slot: 'block', label: 'Shield Lift (Block)', group: 'core', hint: 'Hold shield up defensively in front of torso' },
   { slot: 'interact', label: 'Interact / Inspect', group: 'core', hint: 'General hand interaction / use emote' },
@@ -298,6 +299,7 @@ export const MOTION_SLOT_METADATA: MotionSlotMetadata[] = [
   { slot: 'run', label: 'Run / Charge Cycle', roleCategory: 'locomotion', categories: ['hero', 'npc', 'buddy', 'enemy'], recommendedDurationSec: [0.35, 1.05], defaultDuration: 0.62, loop: true, description: 'Energetic forward sprint or bounding gallop.' },
   { slot: 'jump', label: 'Jump / Leap', roleCategory: 'locomotion', categories: ['hero', 'npc', 'buddy'], recommendedDurationSec: [0.45, 1.3], defaultDuration: 0.78, loop: false, description: 'Spring takeoff, mid-air tuck, and landing absorb.' },
   { slot: 'swim', label: 'Swim Stroke', roleCategory: 'locomotion', categories: ['hero', 'npc', 'buddy'], recommendedDurationSec: [0.6, 1.6], defaultDuration: 1.0, loop: true, description: 'Alternating water strokes and flutter kick.' },
+  { slot: 'rideHorse', label: 'Ride Horse (Saddle)', roleCategory: 'locomotion', categories: ['hero', 'npc'], recommendedDurationSec: [0.55, 1.6], defaultDuration: 0.9, loop: true, description: 'Straddled comfortably in the saddle with hands forward gripping the reins.' },
   { slot: 'fly', label: 'Fly / Hover Flap', roleCategory: 'locomotion', categories: ['buddy', 'enemy'], recommendedDurationSec: [0.45, 1.4], defaultDuration: 0.78, loop: true, description: 'Sweeping aerial wingbeat hover for flying creatures.' },
 
   // Hero combat & defense
@@ -433,8 +435,10 @@ type RolePoseMap = Partial<
     | 'rightLowerArm'
     | 'leftUpperLeg'
     | 'leftLowerLeg'
+    | 'leftFoot'
     | 'rightUpperLeg'
-    | 'rightLowerLeg',
+    | 'rightLowerLeg'
+    | 'rightFoot',
     BonePoseAngles
   >
 >;
@@ -1811,6 +1815,63 @@ export function buildStandardMotionPresetTemplate(
       ];
       break;
 
+    case 'rideHorse': {
+      // Straddled comfortably in the horse saddle with hands forward gripping the reins over the withers
+      duration = 0.9;
+      loop = true;
+      const reinGrip: KeyframeHandPoses = {
+        right: { fingerBend: 0.78, thumbBend: 0.68, indexBend: 0.78, preset: 'grip' },
+        left: { fingerBend: 0.78, thumbBend: 0.68, indexBend: 0.78, preset: 'grip' },
+      };
+      keyframes = [
+        mkFrame(
+          0,
+          {
+            hips: [4, 0, 0],
+            spine: [11, 0, 0],
+            chest: [8, 0, 0],
+            head: [-6, 0, 0],
+            leftUpperArm: [-34, 16, -14],
+            rightUpperArm: [-34, -16, 14],
+            leftLowerArm: [-48, 30, -44],
+            rightLowerArm: [-48, -30, 44],
+            leftUpperLeg: [-42, 10, 32],
+            rightUpperLeg: [-42, -10, -32],
+            leftLowerLeg: [76, -6, -18],
+            rightLowerLeg: [76, 6, 18],
+            leftFoot: [-16, 6, 6],
+            rightFoot: [-16, -6, -6],
+          },
+          -0.04,
+          'smooth',
+          reinGrip
+        ),
+        mkFrame(
+          0.5,
+          {
+            hips: [6, 0, 0],
+            spine: [13, 0, 0],
+            chest: [9, 0, 0],
+            head: [-8, 0, 0],
+            leftUpperArm: [-37, 16, -14],
+            rightUpperArm: [-37, -16, 14],
+            leftLowerArm: [-45, 30, -44],
+            rightLowerArm: [-45, -30, 44],
+            leftUpperLeg: [-40, 10, 32],
+            rightUpperLeg: [-40, -10, -32],
+            leftLowerLeg: [74, -6, -18],
+            rightLowerLeg: [74, 6, 18],
+            leftFoot: [-15, 6, 6],
+            rightFoot: [-15, -6, -6],
+          },
+          -0.055,
+          'smooth',
+          reinGrip
+        ),
+      ];
+      break;
+    }
+
     case 'attack':
       duration = 0.52;
       loop = false;
@@ -3009,6 +3070,15 @@ const MOTION_GUIDE_OVERRIDES: Partial<Record<CustomClipSlot, Omit<MotionGuideInf
     recommendedChainNext: ['sitObserve', 'drink', 'idle'],
     timingTip: '1.2s–2.0s calm breathing seat loop with ~ -0.34 hips height drop.',
   },
+  rideHorse: {
+    preActionState: 'Hero standing beside a rideable pasture horse.',
+    triggerAndBlend:
+      'Press E near a horse to mount into the saddle. Saving a custom Ride Horse preset here overrides the live riding posture in Play Mode.',
+    reactiveObjects: ['Rideable Pasture Horse (Saddle, Stirrups & Leather Reins)'],
+    recommendedChainPrev: ['idle', 'walk'],
+    recommendedChainNext: ['idle', 'walk'],
+    timingTip: '0.7s–1.2s looping saddle bounce with both hands forward holding the reins.',
+  },
   sitObserve: {
     preActionState: 'Seated calmly on a stump, log, or cliffside boulder.',
     triggerAndBlend:
@@ -3093,6 +3163,8 @@ function getRecommendedPropsForSlotHint(slot: CustomClipSlot): string[] {
     case 'fishingBite':
     case 'fishingReel':
       return ['Bamboo Fishing Pole', 'River / Ocean Shoreline'];
+    case 'rideHorse':
+      return ['Rideable Saddle Horse (Reins & Stirrups)'];
     default:
       return ['Works with any character skeleton, NPC routine, or Logic Rule trigger'];
   }

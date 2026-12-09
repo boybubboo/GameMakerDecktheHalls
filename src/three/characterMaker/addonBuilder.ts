@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import type { CharacterAddonConfig, CharacterMakerDoc } from '../../types/maker';
 import type { ResolvedCharacterExtras } from './types';
+import {
+  buildOrganicGarmentAssembly,
+  DEFAULT_GARMENT_METRICS,
+} from '../clothing/organicGarmentBuilder';
+import { resolveTailoringSpec } from '../clothing/clothingCatalog';
 
 /**
  * Builds classic keyhole-bridge wayfarer/panto glasses with a beveled ExtrudeGeometry
@@ -360,52 +365,57 @@ export function buildLayeredAddons(
     const r = Math.max(0.11, doc.head.midRadius);
 
     if (addons.headGear === 'adventurerCap') {
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(r * 1.05, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), primMat);
-      dome.position.y = -r * 0.32;
-      dome.castShadow = true;
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.98, r * 1.06, 0.018, 18, 1, false, -0.95, 1.9), accMat);
-      brim.position.set(0, -r * 0.24, r * 0.52);
-      brim.rotation.x = 0.14;
-      hg.add(dome, brim);
+      const built = buildOrganicGarmentAssembly(
+        resolveTailoringSpec('baseballCap', {
+          primaryColor: addons.headGearColor,
+          secondaryColor: addons.headGearAccentColor,
+          trimColor: addons.headGearAccentColor,
+        }),
+        { ...DEFAULT_GARMENT_METRICS, headRx: r * 1.02, headRz: r * 1.04, headHeight: r * 2.0 }
+      );
+      const hatNode = built.pieces[0]?.group ?? built.root;
+      hatNode.position.y = -r * 0.42;
+      hg.add(hatNode);
     } else if (addons.headGear === 'wizardHat') {
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.75, r * 1.85, 0.022, 22), primMat);
-      brim.position.y = -r * 0.18;
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.04, r * 1.08, 0.045, 18), accMat);
-      band.position.y = -r * 0.14;
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(r * 1.06, 0.34, 18), primMat);
-      cone.position.set(0, r * 0.55, -0.02);
-      cone.rotation.x = -0.15;
-      cone.castShadow = true;
-      hg.add(brim, band, cone);
+      const built = buildOrganicGarmentAssembly(
+        resolveTailoringSpec('wizardHat', {
+          primaryColor: addons.headGearColor,
+          secondaryColor: addons.headGearAccentColor,
+          trimColor: addons.headGearAccentColor,
+          hatBrimWidth: 1.05,
+        }),
+        { ...DEFAULT_GARMENT_METRICS, headRx: r * 1.02, headRz: r * 1.02, headHeight: r * 2.0 }
+      );
+      const hatNode = built.pieces[0]?.group ?? built.root;
+      hatNode.position.y = -r * 0.36;
+      hg.add(hatNode);
     } else if (addons.headGear === 'witchHat') {
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.92, r * 2.02, 0.02, 24), primMat);
-      brim.position.y = -r * 0.2;
-      brim.rotation.x = -0.06;
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.08, 0.048, 20), accMat);
-      band.position.y = -r * 0.15;
-      const buckleMat = new THREE.MeshStandardMaterial({ color: '#D4AF37', roughness: 0.28, metalness: 0.85 });
-      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.046, 0.018), buckleMat);
-      buckle.position.set(0, -r * 0.15, r * 1.06);
-      const lowerCone = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.54, r * 1.04, 0.2, 18), primMat);
-      lowerCone.position.set(0, r * 0.28, -0.015);
-      lowerCone.rotation.x = -0.12;
-      lowerCone.castShadow = true;
-      const upperTip = new THREE.Mesh(new THREE.ConeGeometry(r * 0.54, 0.22, 16), primMat);
-      upperTip.position.set(0.025, r * 0.94, -0.08);
-      upperTip.rotation.set(-0.42, 0, -0.22);
-      upperTip.castShadow = true;
-      hg.add(brim, band, buckle, lowerCone, upperTip);
+      const built = buildOrganicGarmentAssembly(
+        resolveTailoringSpec('wizardHat', {
+          primaryColor: addons.headGearColor,
+          secondaryColor: addons.headGearAccentColor,
+          trimColor: '#D4AF37',
+          hatBrimWidth: 1.12,
+        }),
+        { ...DEFAULT_GARMENT_METRICS, headRx: r * 1.02, headRz: r * 1.02, headHeight: r * 2.15 }
+      );
+      const hatNode = built.pieces[0]?.group ?? built.root;
+      hatNode.position.y = -r * 0.36;
+      hg.add(hatNode);
     } else if (addons.headGear === 'strawHat') {
-      const strawMat = new THREE.MeshStandardMaterial({ color: addons.headGearColor || '#DFC27D', roughness: 0.84 });
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.88, r * 1.96, 0.022, 24), strawMat);
-      brim.position.y = -r * 0.22;
-      brim.rotation.x = -0.05;
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.94, r * 1.04, 0.13, 20), strawMat);
-      crown.position.y = r * 0.05;
-      crown.castShadow = true;
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.03, r * 1.05, 0.036, 20), accMat);
-      band.position.y = -r * 0.12;
-      hg.add(brim, crown, band);
+      const built = buildOrganicGarmentAssembly(
+        resolveTailoringSpec('wideBrimHat', {
+          primaryColor: addons.headGearColor || '#DFC27D',
+          secondaryColor: addons.headGearAccentColor,
+          trimColor: addons.headGearAccentColor,
+          hatBrimWidth: 1.1,
+          hasFeather: false,
+        }),
+        { ...DEFAULT_GARMENT_METRICS, headRx: r * 1.02, headRz: r * 1.02, headHeight: r * 1.9 }
+      );
+      const hatNode = built.pieces[0]?.group ?? built.root;
+      hatNode.position.y = -r * 0.36;
+      hg.add(hatNode);
     } else if (addons.headGear === 'beret') {
       const crown = new THREE.Mesh(new THREE.SphereGeometry(r * 1.12, 18, 12), primMat);
       crown.scale.set(1.16, 0.42, 1.12);
@@ -417,18 +427,16 @@ export function buildLayeredAddons(
       stem.rotation.z = -0.22;
       hg.add(crown, stem);
     } else if (addons.headGear === 'crown') {
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.78, r * 0.72, 0.06, 16, 1, true), accMat);
-      band.material.side = THREE.DoubleSide;
-      band.position.y = -r * 0.04;
-      hg.add(band);
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        const prong = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.075, 5), accMat);
-        prong.position.set(Math.sin(a) * r * 0.75, r * 0.18, Math.cos(a) * r * 0.75);
-        const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.014, 0), primMat);
-        gem.position.set(Math.sin(a) * r * 0.78, -r * 0.02, Math.cos(a) * r * 0.78);
-        hg.add(prong, gem);
-      }
+      const built = buildOrganicGarmentAssembly(
+        resolveTailoringSpec('thickCrown', {
+          primaryColor: addons.headGearAccentColor || '#F2C230',
+          secondaryColor: addons.headGearColor || '#EF4444',
+        }),
+        { ...DEFAULT_GARMENT_METRICS, headRx: r * 0.92, headRz: r * 0.92, headHeight: r * 1.9 }
+      );
+      const crownNode = built.pieces[0]?.group ?? built.root;
+      crownNode.position.y = -r * 0.22;
+      hg.add(crownNode);
     } else if (addons.headGear === 'halo') {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.92, 0.016, 10, 28), accMat);
       ring.rotation.x = Math.PI * 0.5;
@@ -484,14 +492,28 @@ export function buildLayeredAddons(
       }
       chestB.add(bg);
     } else if (addons.bodyGear === 'cape') {
-      const capeGeo = new THREE.CylinderGeometry(0.16, 0.28, doc.torso.length + doc.belly.length + 0.18, 12, 1, true, Math.PI * 0.62, Math.PI * 0.76);
-      const capeMat = new THREE.MeshStandardMaterial({ color: addons.bodyGearColor, roughness: 0.75, side: THREE.DoubleSide });
-      const cape = new THREE.Mesh(capeGeo, capeMat);
-      cape.position.set(0, torsoTopY * 0.36, -0.02);
-      cape.castShadow = true;
-      const clasp = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), accMat);
-      clasp.position.set(0, torsoTopY * 0.94, doc.torso.midRadius * 0.78);
-      bg.add(cape, clasp);
+      const capeBuilt = buildOrganicGarmentAssembly(
+        resolveTailoringSpec('drapedCape', {
+          primaryColor: addons.bodyGearColor,
+          secondaryColor: addons.bodyGearAccentColor,
+          hemLength: 0.75,
+          hemFlare: 0.34,
+          hasCollar: true,
+        }),
+        {
+          ...DEFAULT_GARMENT_METRICS,
+          chestRx: Math.max(0.14, doc.torso.midRadius),
+          chestRz: Math.max(0.10, doc.torso.midRadius * (doc.torso.squashZ ?? 0.88)),
+          hipRx: Math.max(0.14, doc.hips.midRadius),
+          hipRz: Math.max(0.10, doc.hips.midRadius * 0.88),
+          neckRadius: Math.max(0.055, doc.neck.startRadius),
+          torsoHeight: doc.torso.length,
+          pelvisHeight: doc.belly.length,
+        }
+      );
+      const capeNode = capeBuilt.pieces[0]?.group ?? capeBuilt.root;
+      capeNode.position.set(0, torsoTopY * 0.94, 0);
+      bg.add(capeNode);
       chestB.add(bg);
     } else if (addons.bodyGear === 'scarf') {
       const collar = new THREE.Mesh(new THREE.TorusGeometry(doc.neck.startRadius * 1.45, 0.038, 10, 20), primMat);

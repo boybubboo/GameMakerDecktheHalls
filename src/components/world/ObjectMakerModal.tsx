@@ -35,6 +35,7 @@ import {
   Scissors,
   Search,
   Shapes,
+  Shirt,
   SlidersHorizontal,
   Sparkles,
   Spline,
@@ -45,6 +46,11 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import {
+  ObjectMakerClothingLibraryPicker,
+  ObjectMakerClothingTailorInspector,
+} from './ObjectMakerClothingPanel';
+import type { ClothingPresetMeta } from '../../three/clothing/clothingCatalog';
 import {
   requestOpenContextualAiModal,
   useRegisterStudioAiBridge,
@@ -887,9 +893,16 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
       }
       setGeometryDirty(false);
 
-      if (asset.objectRecipe && asset.objectRecipe.parts.length > 0) {
+      const savedGarment = asset.objectRecipe?.garmentConfig ?? asset.garmentConfig;
+      if (
+        asset.objectRecipe &&
+        (asset.objectRecipe.parts.length > 0 || Boolean(savedGarment))
+      ) {
         setExternalGlbMode(false);
         const clonedDoc = JSON.parse(JSON.stringify(asset.objectRecipe)) as ObjectMakerDoc;
+        if (savedGarment && !clonedDoc.garmentConfig) {
+          clonedDoc.garmentConfig = JSON.parse(JSON.stringify(savedGarment));
+        }
         const clonedMechs = JSON.parse(
           JSON.stringify(asset.mechanisms ?? [])
         ) as ObjectMechanism[];
@@ -986,6 +999,33 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
       setRedoStack([]);
     },
     []
+  );
+
+  const loadClothingPreset = useCallback(
+    (preset: ClothingPresetMeta, keepEditingId = false) => {
+      if (!keepEditingId) setEditingAssetId(null);
+      setExternalGlbMode(false);
+      setObjectName(preset.label);
+      setAssetCategory('prop');
+      setAttachBodyPart(preset.attachBodyPart);
+      setPlaceOnSave(false);
+      setSelectedPartIds([]);
+      setSelectedGroupId(null);
+      setMechanisms([]);
+      setPaintStrokes([]);
+      setDoc({
+        version: 1,
+        parts: [],
+        groups: [],
+        garmentConfig: JSON.parse(JSON.stringify(preset.defaults)),
+        attachBodyPart: preset.attachBodyPart,
+      });
+      setInspectorTab('shape');
+      setShowLoadMenu(false);
+      setGeometryDirty(true);
+      flashToast(`Tailoring "${preset.label}"`);
+    },
+    [flashToast]
   );
 
   const commitDoc = useCallback(
@@ -1946,6 +1986,7 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
           interactionAttributes,
           interactionCalibrations,
           objectRecipe: docWithPaint,
+          garmentConfig: docWithPaint.garmentConfig,
           vertexPaintStrokes: shiftedStrokes.length > 0 ? shiftedStrokes : undefined,
           keepMetricScale: true,
           attachBodyPart,
@@ -1991,7 +2032,10 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                 : inventoryCategory === 'wearable'
                 ? 'shield'
                 : 'gem',
-            colorHex: doc.parts[0]?.material.color || '#7C5CFF',
+            colorHex:
+              doc.garmentConfig?.primaryColor ||
+              doc.parts[0]?.material.color ||
+              '#7C5CFF',
             description: 'Custom object created in Object Editor.',
             customAssetId: meta.id,
             attachBodyPart: attachBodyPart ?? undefined,
@@ -3774,6 +3818,17 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                     )}
 
                     <div className="pt-2 border-t border-slate-200/80 dark:border-white/[0.08]">
+                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#20B46A] px-1 mb-1.5 flex items-center gap-1">
+                        <Shirt size={11} />
+                        <span>Clothing &amp; Armor Library (38)</span>
+                      </div>
+                      <ObjectMakerClothingLibraryPicker
+                        activeKind={doc.garmentConfig?.kind}
+                        onSelectPreset={(preset) => loadClothingPreset(preset)}
+                      />
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-200/80 dark:border-white/[0.08]">
                       <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#949BB0] px-1 mb-1">
                         Editable Mechanical &amp; Prop Starters
                       </div>
@@ -3928,8 +3983,23 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
             <aside className="w-[232px] shrink-0 border-r-[3px] border-[#365B43] bg-[#D3E3D0] dark:bg-[#111F16] flex flex-col min-h-0">
               {!externalGlbMode ? (
                 <>
+                  {/* Clothing & Outfit Library Quick Entry */}
+                  <div className="p-2.5 border-b border-slate-200/80 dark:border-white/[0.08] space-y-2 max-h-[42%] overflow-y-auto maker-scroll">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#17874E] dark:text-[#6EE7B7] inline-flex items-center gap-1">
+                        <Shirt size={12} />
+                        <span>Outfits &amp; Clothes</span>
+                      </span>
+                      <span className="text-[10px] font-bold text-slate-500 dark:text-[#8E9B92]">38</span>
+                    </div>
+                    <ObjectMakerClothingLibraryPicker
+                      activeKind={doc.garmentConfig?.kind}
+                      onSelectPreset={(preset) => loadClothingPreset(preset)}
+                    />
+                  </div>
+
                   {/* Primitives & Architectural Shapes */}
-                  <div className="p-2.5 border-b border-slate-200/80 dark:border-white/[0.08] space-y-2 max-h-[46%] overflow-y-auto maker-scroll">
+                  <div className="p-2.5 border-b border-slate-200/80 dark:border-white/[0.08] space-y-2 max-h-[34%] overflow-y-auto maker-scroll">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-[#8E96AB]">
                         Add Shapes
@@ -4495,6 +4565,23 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
               {/* TAB 1: SHAPE, MODIFIERS, CSG HOLES & CURVE GUIDE */}
               {inspectorTab === 'shape' && (
                 <>
+                  {doc.garmentConfig && (
+                    <ObjectMakerClothingTailorInspector
+                      spec={doc.garmentConfig}
+                      onSelectNewGarment={(preset) => loadClothingPreset(preset, Boolean(editingAssetId))}
+                      onChangeSpec={(updater, recordHistory = false) =>
+                        commitDoc(
+                          (prev) => ({
+                            ...prev,
+                            garmentConfig: prev.garmentConfig
+                              ? updater(prev.garmentConfig)
+                              : undefined,
+                          }),
+                          recordHistory
+                        )
+                      }
+                    />
+                  )}
                   {externalGlbMode ? (
                     <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.14] p-4 text-center space-y-2">
                       <div className="text-xs font-extrabold">Imported GLB Geometry</div>
@@ -5157,11 +5244,11 @@ export const ObjectMakerModal: React.FC<ObjectMakerModalProps> = ({
                         </div>
                       )}
                     </div>
-                  ) : (
+                  ) : !doc.garmentConfig ? (
                     <div className="rounded-xl border border-dashed border-slate-300 dark:border-white/[0.14] p-4 text-center text-xs text-slate-500 dark:text-[#8E96AB]">
                       Click a part in the 3D viewport or drag a Marquee box to edit dimensions, bevels, holes, and booleans.
                     </div>
-                  )}
+                  ) : null}
 
                   {/* Curve Guide Panel */}
                   <div className="space-y-2.5 pt-3 border-t border-slate-200/80 dark:border-white/[0.08]">

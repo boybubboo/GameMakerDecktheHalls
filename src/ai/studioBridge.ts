@@ -319,5 +319,6 @@ export function resolveContextFromStage(selectedTab: StageTab): AiStudioContextI
   if (selectedTab === 'motion') return 'motion';
   if (selectedTab === 'logic') return 'logic';
   if (selectedTab === 'audio') return 'audio';
+  if (selectedTab === 'vfx') return 'interface';
   return 'interface';
 }

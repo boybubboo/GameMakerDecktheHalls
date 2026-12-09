@@ -29,6 +29,7 @@ import { CastStage } from '../stages/CastStage';
 import { InterfaceStage } from '../stages/InterfaceStage';
 import { LogicStage } from '../stages/LogicStage';
 import { MotionStage } from '../stages/MotionStage';
+import { ParticleStudioStage } from '../stages/ParticleStudioStage';
 import { PublishModal } from '../stages/PublishStage';
 import { WorldStage } from '../stages/WorldStage';
 import { AtmosphereDrawer } from '../world/AtmosphereDrawer';
@@ -97,6 +98,7 @@ const STAGE_TABS: {
   { id: 'logic', title: 'Logic', subtitle: 'Game rules', symbol: 'arrow.triangle.branch', accent: '#F3C454', DrawnIcon: DrawnLogicIcon },
   { id: 'audio', title: 'Audio', subtitle: 'Sounds & music', symbol: 'speaker.wave.2.fill', accent: '#F3C454', DrawnIcon: DrawnAudioIcon },
   { id: 'interface', title: 'HUD', subtitle: 'Hearts & score', symbol: 'slider.horizontal.3', accent: '#F3C454', DrawnIcon: DrawnInterfaceIcon },
+  { id: 'vfx', title: 'VFX', subtitle: 'Magic & particles', symbol: 'sparkles', accent: '#38BDF8', DrawnIcon: DrawnMotionIcon },
 ];
 
 const AUTO_SAVE_META_DEBOUNCE_MS = 2500;
@@ -170,7 +172,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
     <div className="h-dvh min-h-0 flex flex-col bg-[#B7D0B2] dark:bg-[#0A160E] text-slate-900 dark:text-[#F4EFE4] overflow-hidden transition-colors">
       {/* Studio Header: Brand + Bold-Bordered Stage Tabs + Actions */}
       <Profiler id="EditorShell.Header" onRender={onEditorProfilerRender}>
-        <header className="shrink-0 bg-[#AFC9AA] dark:bg-[#0A160E] border-b-[3px] border-[#365B43] px-3 sm:px-4 py-3 sm:py-3.5 flex items-center justify-between gap-3 z-30">
+        <header className="shrink-0 bg-[#AFC9AA] dark:bg-[#0A160E] border-b-[3px] border-[#365B43] px-3 sm:px-4 py-3 sm:py-3.5 flex items-center justify-between gap-3 z-30 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {/* Left: Back + Studio Emblem + Project Title */}
           <div className="flex items-center gap-2.5 shrink-0 min-w-0">
             <button
@@ -617,6 +619,19 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
         </header>
       </Profiler>
 
+      {/* Floating Mobile Play Button for iPhone & Narrow Viewports */}
+      <button
+        type="button"
+        onClick={() => {
+          store.setPlayFromPoint(null);
+          store.setIsPlaying(true);
+        }}
+        className={`sm:hidden fixed bottom-5 right-5 z-50 h-14 px-5 rounded-2xl flex items-center gap-2 text-sm font-black text-[#171C18] ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW} shadow-[0_8px_0_rgba(10,20,14,0.45)]`}
+      >
+        <DrawnRocketPlayIcon size={22} />
+        <span>Play!</span>
+      </button>
+
       {/* Main Stage */}
       <Profiler id={`EditorShell.Stage.${store.selectedTab}`} onRender={onEditorProfilerRender}>
         <div className="flex-1 min-h-0 overflow-hidden">
@@ -626,6 +641,7 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
           {store.selectedTab === 'logic' && <LogicStage store={store} />}
           {store.selectedTab === 'audio' && <AudioStage store={store} />}
           {store.selectedTab === 'interface' && <InterfaceStage store={store} />}
+          {store.selectedTab === 'vfx' && <ParticleStudioStage store={store} />}
         </div>
       </Profiler>
 

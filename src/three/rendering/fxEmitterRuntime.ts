@@ -30,7 +30,20 @@ import {
   type SdfPrimitive,
 } from '../world/sdfMarchingCubes';
 
-type SpriteKind = 'puff' | 'flame' | 'spark' | 'star' | 'glow' | 'droplet' | 'snowflake';
+type SpriteKind =
+  | 'puff'
+  | 'flame'
+  | 'spark'
+  | 'star'
+  | 'glow'
+  | 'droplet'
+  | 'snowflake'
+  | 'steam'
+  | 'fume'
+  | 'cloud'
+  | 'shard'
+  | 'ring'
+  | 'dust';
 
 const spriteTextureCache = new Map<SpriteKind, THREE.CanvasTexture>();
 
@@ -48,7 +61,7 @@ function getSpriteTexture(kind: SpriteKind): THREE.CanvasTexture {
   ctx.clearRect(0, 0, size, size);
 
   if (kind === 'puff') {
-    // Soft multi-lobe billowy cloud puff for smoke, dust, and volumetric mist cards
+    // Soft multi-lobe billowy cloud puff for smoke and volumetric mist cards
     const lobes: [number, number, number, number][] = [
       [0, 0, half * 0.92, 0.72],
       [-14, -8, half * 0.62, 0.42],
@@ -66,6 +79,111 @@ function getSpriteTexture(kind: SpriteKind): THREE.CanvasTexture {
       ctx.arc(half + ox, half + oy, rad, 0, Math.PI * 2);
       ctx.fill();
     }
+  } else if (kind === 'steam') {
+    // Airy curling translucent vapor curl for coffee/kettle/geyser steam
+    const curls: [number, number, number, number][] = [
+      [-6, -12, half * 0.62, 0.48],
+      [10, -2, half * 0.54, 0.38],
+      [-10, 12, half * 0.56, 0.34],
+      [4, 2, half * 0.72, 0.32],
+    ];
+    for (const [ox, oy, rad, alpha] of curls) {
+      const grad = ctx.createRadialGradient(half + ox, half + oy, 1, half + ox, half + oy, rad);
+      grad.addColorStop(0, `rgba(255,255,255,${alpha})`);
+      grad.addColorStop(0.45, `rgba(255,255,255,${alpha * 0.4})`);
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(half + ox, half + oy, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (kind === 'fume') {
+    // Swirling ethereal gaseous pockets for poison / bad-smell clouds
+    const pockets: [number, number, number, number][] = [
+      [0, -4, half * 0.84, 0.58],
+      [-18, 6, half * 0.52, 0.46],
+      [18, -10, half * 0.5, 0.44],
+      [8, 16, half * 0.46, 0.4],
+    ];
+    for (const [ox, oy, rad, alpha] of pockets) {
+      const grad = ctx.createRadialGradient(half + ox, half + oy, 4, half + ox, half + oy, rad);
+      grad.addColorStop(0, `rgba(255,255,255,${alpha})`);
+      grad.addColorStop(0.55, `rgba(255,255,255,${alpha * 0.32})`);
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(half + ox, half + oy, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (kind === 'cloud') {
+    // Fluffy cumulus cluster with sunlit crown and soft flat underside
+    const puffs: [number, number, number, number][] = [
+      [0, -10, half * 0.58, 0.86],
+      [-24, 4, half * 0.46, 0.78],
+      [24, 5, half * 0.46, 0.78],
+      [0, 10, half * 0.64, 0.72],
+    ];
+    for (const [ox, oy, rad, alpha] of puffs) {
+      const grad = ctx.createRadialGradient(half + ox, half + oy - 6, 4, half + ox, half + oy, rad);
+      grad.addColorStop(0, `rgba(255,255,255,${alpha})`);
+      grad.addColorStop(0.62, `rgba(245,250,255,${alpha * 0.55})`);
+      grad.addColorStop(1, 'rgba(235,245,255,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(half + ox, half + oy, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (kind === 'dust') {
+    // Soft aerated earth/pollen cloudlet with suspended grit motes
+    const main = ctx.createRadialGradient(half, half, 2, half, half, half * 0.88);
+    main.addColorStop(0, 'rgba(255,255,255,0.68)');
+    main.addColorStop(0.48, 'rgba(255,255,255,0.34)');
+    main.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = main;
+    ctx.beginPath();
+    ctx.arc(half, half, half * 0.88, 0, Math.PI * 2);
+    ctx.fill();
+    const specs: [number, number, number][] = [
+      [-18, -14, 4], [20, -10, 3.5], [-12, 18, 4], [15, 16, 3], [2, -24, 3],
+    ];
+    for (const [sx, sy, sr] of specs) {
+      const g = ctx.createRadialGradient(half + sx, half + sy, 0, half + sx, half + sy, sr * 2.2);
+      g.addColorStop(0, 'rgba(255,255,255,0.75)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(half + sx, half + sy, sr * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (kind === 'ring') {
+    // Luminous radial healing / shockwave halo ring
+    const ringGrad = ctx.createRadialGradient(half, half, half * 0.42, half, half, half * 0.94);
+    ringGrad.addColorStop(0, 'rgba(255,255,255,0)');
+    ringGrad.addColorStop(0.42, 'rgba(255,255,255,0.28)');
+    ringGrad.addColorStop(0.68, 'rgba(255,255,255,0.98)');
+    ringGrad.addColorStop(0.84, 'rgba(255,255,255,0.42)');
+    ringGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = ringGrad;
+    ctx.beginPath();
+    ctx.arc(half, half, half * 0.94, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === 'shard') {
+    // Crisp diamond frost/crystal glint with radial halo
+    const aura = ctx.createRadialGradient(half, half, 2, half, half, half * 0.85);
+    aura.addColorStop(0, 'rgba(255,255,255,0.85)');
+    aura.addColorStop(0.4, 'rgba(200,245,255,0.3)');
+    aura.addColorStop(1, 'rgba(200,245,255,0)');
+    ctx.fillStyle = aura;
+    ctx.fillRect(0, 0, size, size);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.96)';
+    ctx.beginPath();
+    ctx.moveTo(half, half - half * 0.82);
+    ctx.lineTo(half + half * 0.38, half);
+    ctx.lineTo(half, half + half * 0.82);
+    ctx.lineTo(half - half * 0.38, half);
+    ctx.closePath();
+    ctx.fill();
   } else if (kind === 'flame') {
     const grad = ctx.createRadialGradient(half, half * 1.05, 4, half, half, half * 0.96);
     grad.addColorStop(0, 'rgba(255,255,255,1)');
@@ -167,8 +285,12 @@ function getSpriteTexture(kind: SpriteKind): THREE.CanvasTexture {
   return tex;
 }
 
-// Reusable procedural sculpted 3D leaf geometry (fallback for Falling Leaves)
+// Reusable procedural sculpted 3D leaf, petal, dandelion seed, and ice shard geometries
 let cachedLeafGeo: THREE.BufferGeometry | null = null;
+let cachedPetalGeo: THREE.BufferGeometry | null = null;
+let cachedDandelionGeo: THREE.BufferGeometry | null = null;
+let cachedIceShardGeo: THREE.BufferGeometry | null = null;
+
 function getFallbackLeafGeometry(): THREE.BufferGeometry {
   if (cachedLeafGeo) return cachedLeafGeo;
   const shape = new THREE.Shape();
@@ -178,7 +300,6 @@ function getFallbackLeafGeometry(): THREE.BufferGeometry {
   shape.quadraticCurveTo(-0.18, 0.38, -0.3, 0.14);
   shape.quadraticCurveTo(-0.36, -0.18, 0, -0.5);
   const geo = new THREE.ShapeGeometry(shape, 5);
-  // Subtle natural curl along the blade
   const pos = geo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
@@ -189,6 +310,82 @@ function getFallbackLeafGeometry(): THREE.BufferGeometry {
   geo.computeVertexNormals();
   cachedLeafGeo = geo;
   return geo;
+}
+
+function getCherryBlossomPetalGeometry(): THREE.BufferGeometry {
+  if (cachedPetalGeo) return cachedPetalGeo;
+  const shape = new THREE.Shape();
+  shape.moveTo(0, -0.34);
+  shape.bezierCurveTo(0.32, -0.22, 0.38, 0.22, 0.16, 0.4);
+  shape.lineTo(0, 0.28); // characteristic sakura tip notch
+  shape.lineTo(-0.16, 0.4);
+  shape.bezierCurveTo(-0.38, 0.22, -0.32, -0.22, 0, -0.34);
+  const geo = new THREE.ShapeGeometry(shape, 5);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    pos.setZ(i, (x * x + y * y) * 0.26);
+  }
+  geo.computeVertexNormals();
+  cachedPetalGeo = geo;
+  return geo;
+}
+
+function getDandelionSeedGeometry(): THREE.BufferGeometry {
+  if (cachedDandelionGeo) return cachedDandelionGeo;
+  // Crossed delicate parachute tuft + slender downward seed stem
+  const positions: number[] = [];
+  const pushTri = (
+    ax: number, ay: number, az: number,
+    bx: number, by: number, bz: number,
+    cx: number, cy: number, cz: number
+  ) => {
+    positions.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+  };
+  // Stem
+  pushTri(-0.025, -0.42, 0, 0.025, -0.42, 0, 0, 0.16, 0);
+  pushTri(0, -0.42, -0.025, 0, -0.42, 0.025, 0, 0.16, 0);
+  // Pappus filaments radiating upward like a parachute crown
+  const spokes = 8;
+  for (let i = 0; i < spokes; i++) {
+    const a = (i / spokes) * Math.PI * 2;
+    const tx = Math.cos(a) * 0.38;
+    const tz = Math.sin(a) * 0.38;
+    const px = -Math.sin(a) * 0.032;
+    const pz = Math.cos(a) * 0.032;
+    pushTri(0, 0.14, 0, tx - px, 0.36, tz - pz, tx + px, 0.36, tz + pz);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.computeVertexNormals();
+  cachedDandelionGeo = geo;
+  return geo;
+}
+
+function getIceCrystalShardGeometry(): THREE.BufferGeometry {
+  if (cachedIceShardGeo) return cachedIceShardGeo;
+  const geo = new THREE.OctahedronGeometry(0.45, 0);
+  geo.scale(0.42, 1.15, 0.42);
+  geo.computeVertexNormals();
+  cachedIceShardGeo = geo;
+  return geo;
+}
+
+function getCustomShapeGeometryForPreset(preset: FxEmitterPresetId): THREE.BufferGeometry {
+  if (preset === 'cherryBlossoms') return getCherryBlossomPetalGeometry();
+  if (preset === 'dandelionFluff') return getDandelionSeedGeometry();
+  if (preset === 'iceShards') return getIceCrystalShardGeometry();
+  return getFallbackLeafGeometry();
+}
+
+function isSharedCustomShapeGeo(geo: THREE.BufferGeometry): boolean {
+  return (
+    geo === cachedLeafGeo ||
+    geo === cachedPetalGeo ||
+    geo === cachedDandelionGeo ||
+    geo === cachedIceShardGeo
+  );
 }
 
 // Pre-allocated scratch math helpers (zero per-frame allocations)
@@ -208,29 +405,99 @@ const _colEnd = new THREE.Color();
 const _colMix = new THREE.Color();
 const _camPosLocal = new THREE.Vector3();
 const _invRootMat = new THREE.Matrix4();
+const _emitConeLocal = new THREE.Vector3();
+const _emitConeWorld = new THREE.Vector3();
+const _aimQuat = new THREE.Quaternion();
+const _aimEuler = new THREE.Euler();
 
 function spriteForPreset(preset: FxEmitterPresetId): SpriteKind {
   switch (preset) {
     case 'fire':
+    case 'dragonFireBreath':
       return 'flame';
     case 'sparks':
+    case 'combatSparks':
+    case 'electricSpellCast':
+    case 'plasmaRay':
+    case 'swordTrail':
+    case 'shootingStars':
       return 'spark';
     case 'magic':
-      return 'star';
+    case 'magicSparkleDust':
+    case 'starfield':
     case 'fireflies':
-      return 'glow';
+      return preset === 'fireflies' ? 'glow' : 'star';
     case 'waterSplash':
     case 'rain':
+    case 'waterfall':
+    case 'whirlpool':
+    case 'waterSpellCast':
       return 'droplet';
     case 'snow':
       return 'snowflake';
+    case 'coffeeSteam':
+      return 'steam';
+    case 'poisonBadSmellCloud':
+      return 'fume';
+    case 'clouds':
+      return 'cloud';
+    case 'iceSpellCast':
+      return 'shard';
+    case 'healGlowRing':
+    case 'bloodMagicHit':
+      return preset === 'healGlowRing' ? 'ring' : 'spark';
+    case 'horseGallopDust':
+    case 'walkingDust':
+    case 'dust':
+      return 'dust';
+    case 'forestSpores':
+      return 'glow';
     default:
       return 'puff';
   }
 }
 
 function isAdditivePreset(preset: FxEmitterPresetId): boolean {
-  return preset === 'fire' || preset === 'sparks' || preset === 'magic';
+  return (
+    preset === 'fire' ||
+    preset === 'dragonFireBreath' ||
+    preset === 'sparks' ||
+    preset === 'combatSparks' ||
+    preset === 'magic' ||
+    preset === 'magicSparkleDust' ||
+    preset === 'electricSpellCast' ||
+    preset === 'plasmaRay' ||
+    preset === 'healGlowRing' ||
+    preset === 'swordTrail' ||
+    preset === 'bloodMagicHit' ||
+    preset === 'iceSpellCast' ||
+    preset === 'starfield' ||
+    preset === 'shootingStars' ||
+    preset === 'auroraWisps' ||
+    preset === 'forestSpores'
+  );
+}
+
+function stretchForPreset(preset: FxEmitterPresetId): number {
+  switch (preset) {
+    case 'shootingStars':
+      return 1.15;
+    case 'plasmaRay':
+      return 0.85;
+    case 'combatSparks':
+    case 'electricSpellCast':
+      return 0.72;
+    case 'swordTrail':
+      return 0.68;
+    case 'rain':
+      return 0.62;
+    case 'sparks':
+      return 0.55;
+    case 'waterfall':
+      return 0.42;
+    default:
+      return 0.0;
+  }
 }
 
 interface BillboardMaterialHandle {
@@ -423,10 +690,19 @@ function getCategoryForPreset(
   preset: FxEmitterPresetId
 ): 'billboard' | 'customMesh' | 'lightning' | 'critter' | 'arcane' {
   if (isArcanePreset(preset)) return 'arcane';
-  if (preset === 'fallingLeaves') return 'customMesh';
+  if (
+    preset === 'fallingLeaves' ||
+    preset === 'cherryBlossoms' ||
+    preset === 'dandelionFluff' ||
+    preset === 'iceShards'
+  ) {
+    return 'customMesh';
+  }
   if (preset === 'lightning') return 'lightning';
   if (
     preset === 'bees' ||
+    preset === 'beesHive' ||
+    preset === 'beesChasing' ||
     preset === 'flies' ||
     preset === 'butterflies' ||
     preset === 'dragonflies' ||
@@ -693,6 +969,53 @@ function buildFireflyBodyGeometry(): THREE.BufferGeometry {
   return polygonizeSdfToGeometry(new SdfFieldEvaluator(prims, 0.032), 1, 22, false).geometry;
 }
 
+function buildBeeBodyGeometry(): THREE.BufferGeometry {
+  // Organic SDF plump honeybee / hoverfly: compact head (+Z) -> fuzzy thorax -> striped rounded abdomen (-Z)
+  const headCol: [number, number, number] = [0.16, 0.14, 0.14];
+  const thoraxCol: [number, number, number] = [0.92, 0.68, 0.12];
+  const bandCol: [number, number, number] = [0.18, 0.14, 0.12];
+  const prims: SdfPrimitive[] = [
+    {
+      kind: 'ellipsoid',
+      a: [0, 0.015, 0.16],
+      b: [0.078, 0.068, 0.065],
+      startRadius: 0.07,
+      midRadius: 0.07,
+      endRadius: 0.07,
+      curvature: 0,
+      blendScale: 0.2,
+      color: headCol,
+      boneA: 0,
+    },
+    {
+      kind: 'ellipsoid',
+      a: [0, 0.02, 0.03],
+      b: [0.105, 0.095, 0.095],
+      startRadius: 0.095,
+      midRadius: 0.095,
+      endRadius: 0.095,
+      curvature: 0,
+      blendScale: 0.25,
+      color: thoraxCol,
+      boneA: 0,
+    },
+    {
+      kind: 'capsule',
+      a: [0, 0.0, -0.07],
+      b: [0, -0.015, -0.28],
+      oval: [1.05, 0.96],
+      startRadius: 0.1,
+      midRadius: 0.115,
+      endRadius: 0.032,
+      curvature: -0.02,
+      blendScale: 0.22,
+      color: bandCol,
+      boneA: 0,
+    },
+  ];
+  return polygonizeSdfToGeometry(new SdfFieldEvaluator(prims, 0.034), 1, 20, false).geometry;
+}
+
 function buildButterflyRightWingGeometry(): THREE.BufferGeometry {
   // Two-lobed butterfly forewing (+Z) + scalloped hindwing (-Z) extending along +X, vertex-colored veins/margins
   const ws = new THREE.Shape();
@@ -858,7 +1181,11 @@ export class FxEmitterRuntime {
     this.group.userData.isFxEmitter = true;
 
     this.fxRoot = new THREE.Group();
-    this.fxRoot.position.y = config.elevationY ?? 0.3;
+    this.fxRoot.position.set(
+      config.offsetX ?? 0,
+      config.elevationY ?? 0.3,
+      config.offsetZ ?? 0
+    );
     this.group.add(this.fxRoot);
 
     if (isEditor) {
@@ -880,6 +1207,26 @@ export class FxEmitterRuntime {
     this.paused = p;
   }
 
+  public resetTimeline(): void {
+    this.elapsed = 0;
+    this.spawnAccum = 0;
+    this.burstTimer = 0;
+  }
+
+  public isWithinEmissionWindow(): boolean {
+    const delay = Math.max(0, this.config.startDelay ?? 0);
+    if (this.elapsed < delay) return false;
+    const activeDur = Math.max(0, this.config.emitDuration ?? 0);
+    if (activeDur <= 0.001) return true;
+    const pause = Math.max(0, this.config.cyclePause ?? 0);
+    const activeTime = this.elapsed - delay;
+    if (pause <= 0.001) {
+      return activeTime <= activeDur;
+    }
+    const cycleLen = activeDur + pause;
+    return (activeTime % cycleLen) <= activeDur;
+  }
+
   public updateConfig(next: FxEmitterConfig): void {
     const prev = this.config;
     const prevMode = getCategoryForPreset(prev.preset);
@@ -899,7 +1246,11 @@ export class FxEmitterRuntime {
         Math.abs((prev.areaHeight || 3) - (next.areaHeight || 3)) > 0.01);
 
     this.config = { ...next, targetOffset: [...next.targetOffset] as [number, number, number] };
-    this.fxRoot.position.y = next.elevationY ?? 0;
+    this.fxRoot.position.set(
+      next.offsetX ?? 0,
+      next.elevationY ?? 0,
+      next.offsetZ ?? 0
+    );
 
     if (
       prevMode !== nextMode ||
@@ -981,7 +1332,7 @@ export class FxEmitterRuntime {
       this.fxRoot.remove(ch);
       ch.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
-        if (mesh.geometry && mesh.geometry !== cachedLeafGeo) {
+        if (mesh.geometry && !isSharedCustomShapeGeo(mesh.geometry)) {
           mesh.geometry.dispose();
         }
         if (mesh.material) {
@@ -1075,8 +1426,7 @@ export class FxEmitterRuntime {
     geo.setAttribute('aRoll', this.aRoll);
     geo.setAttribute('aVel', this.aVel);
 
-    const stretch =
-      cfg.preset === 'sparks' ? 0.55 : cfg.preset === 'rain' ? 0.62 : 0.0;
+    const stretch = stretchForPreset(cfg.preset);
     const handle = createBillboardShaderMaterial(
       spriteForPreset(cfg.preset),
       isAdditivePreset(cfg.preset),
@@ -1088,7 +1438,7 @@ export class FxEmitterRuntime {
 
     const mesh = new THREE.Mesh(geo, handle.material);
     mesh.frustumCulled = false;
-    mesh.renderOrder = cfg.preset === 'fog' ? 4 : 8;
+    mesh.renderOrder = cfg.preset === 'fog' || cfg.preset === 'clouds' ? 4 : 8;
     this.billboardMesh = mesh;
     this.fxRoot.add(mesh);
 
@@ -1111,18 +1461,24 @@ export class FxEmitterRuntime {
       });
     }
 
-    // Pre-warm weather volumes (rain, snow, fog) & initial splash so they appear right away
-    if (cfg.preset === 'rain' || cfg.preset === 'snow' || cfg.preset === 'fog') {
+    // Pre-warm weather volumes (rain, snow, fog, clouds, starfield) & splash so they appear right away
+    if (
+      cfg.preset === 'rain' ||
+      cfg.preset === 'snow' ||
+      cfg.preset === 'fog' ||
+      cfg.preset === 'clouds' ||
+      cfg.preset === 'starfield'
+    ) {
       const targetCount = Math.min(cap, Math.max(4, Math.round(cfg.density)));
       for (let i = 0; i < targetCount; i++) {
         this.spawnWeatherParticle(this.particles[i], true);
       }
-    } else if (cfg.preset === 'waterSplash') {
+    } else if (cfg.preset === 'waterSplash' || cfg.preset === 'bloodMagicHit') {
       const count = Math.min(cap, Math.max(8, Math.round(cfg.burstCount)));
       for (let i = 0; i < count; i++) {
         this.spawnClassicParticle(true);
       }
-    } else {
+    } else if ((cfg.startDelay ?? 0) <= 0.01) {
       // Pre-seed a few classic particles mid-life so editor shows FX immediately
       const prewarm = Math.min(cap, Math.max(6, Math.round(cfg.spawnRate * cfg.lifetime * 0.4)));
       for (let i = 0; i < prewarm; i++) {
@@ -1143,11 +1499,16 @@ export class FxEmitterRuntime {
     const cap = this.activeCap;
     this.loadedCustomAssetId = cfg.customMeshAssetId;
 
-    let meshGeo: THREE.BufferGeometry = getFallbackLeafGeometry();
+    let meshGeo: THREE.BufferGeometry = getCustomShapeGeometryForPreset(cfg.preset);
+    const isIceShard = cfg.preset === 'iceShards';
     let meshMat: THREE.Material = new THREE.MeshStandardMaterial({
       color: '#FFFFFF',
-      roughness: 0.68,
-      metalness: 0.05,
+      roughness: isIceShard ? 0.15 : 0.68,
+      metalness: isIceShard ? 0.25 : 0.05,
+      emissive: isIceShard ? '#0EA5E9' : '#000000',
+      emissiveIntensity: isIceShard ? 0.45 : 0,
+      transparent: isIceShard,
+      opacity: isIceShard ? 0.88 : 1.0,
       side: THREE.DoubleSide,
     });
     let useInstanceColors = true;
@@ -1295,8 +1656,9 @@ export class FxEmitterRuntime {
     const isBird = preset === 'birds';
     const isDragonfly = preset === 'dragonflies';
     const isFirefly = preset === 'fireflies';
+    const isBeeOrFly = preset === 'bees' || preset === 'beesHive' || preset === 'beesChasing' || preset === 'flies';
     const isBroadWing = preset === 'butterflies' || preset === 'moths';
-    const hasVertexColorBody = isDragonfly || isBroadWing || isFirefly;
+    const hasVertexColorBody = isDragonfly || isBroadWing || isFirefly || isBeeOrFly;
     const hasVertexColorWing = isDragonfly || isBroadWing;
 
     // Body geometry (faces +Z)
@@ -1304,6 +1666,8 @@ export class FxEmitterRuntime {
       ? buildSculptedBirdBodyGeometry()
       : isDragonfly
       ? buildDragonflyBodyGeometry()
+      : isBeeOrFly
+      ? buildBeeBodyGeometry()
       : isBroadWing
       ? buildButterflyBodyGeometry()
       : isFirefly
@@ -1451,10 +1815,10 @@ export class FxEmitterRuntime {
         .copy(_colStart)
         .lerp(
           _colEnd,
-          preset === 'bees'
+          preset === 'bees' || preset === 'beesHive' || preset === 'beesChasing'
             ? i % 2 === 0
-              ? 0.1
-              : 0.35
+              ? 0.05
+              : 0.2
             : isBird
             ? mix * 0.32
             : isDragonfly
@@ -1537,18 +1901,74 @@ export class FxEmitterRuntime {
     const sinPhi = Math.sin(phi);
     const spd = cfg.speed * (0.65 + Math.random() * 0.7) * (isBurst && cfg.preset !== 'waterSplash' ? 1.25 : 1);
 
-    const originR = cfg.preset === 'magic' ? 0.55 : cfg.preset === 'dust' ? 0.75 : 0.16;
+    const originR =
+      cfg.preset === 'magic' || cfg.preset === 'magicSparkleDust' || cfg.preset === 'forestSpores'
+        ? 0.58
+        : cfg.preset === 'dust' || cfg.preset === 'horseGallopDust' || cfg.preset === 'walkingDust'
+        ? 0.55
+        : cfg.preset === 'whirlpool'
+        ? Math.max(0.6, cfg.areaRadius || 2.2)
+        : cfg.preset === 'waterfall'
+        ? Math.max(0.4, cfg.areaRadius || 1.0)
+        : cfg.preset === 'auroraWisps'
+        ? 3.2
+        : cfg.preset === 'shootingStars'
+        ? 3.6
+        : 0.16;
     slot.alive = true;
     slot.age = 0;
     slot.life = Math.max(0.18, cfg.lifetime * (0.72 + Math.random() * 0.56));
-    slot.x = Math.cos(theta) * Math.random() * originR;
-    slot.y = Math.random() * 0.12;
-    slot.z = Math.sin(theta) * Math.random() * originR;
-    slot.vx = Math.cos(theta) * sinPhi * spd;
-    slot.vy = Math.cos(phi) * spd;
-    slot.vz = Math.sin(theta) * sinPhi * spd;
+    const rPos = cfg.preset === 'whirlpool' ? (0.45 + Math.random() * 0.55) * originR : Math.random() * originR;
+    slot.x = Math.cos(theta) * rPos;
+    slot.y = cfg.preset === 'shootingStars' ? (Math.random() - 0.5) * 1.4 : Math.random() * 0.12;
+    slot.z = Math.sin(theta) * rPos;
+
+    if (cfg.preset === 'whirlpool') {
+      // Tangential spiral velocity inward
+      const tangX = -Math.sin(theta);
+      const tangZ = Math.cos(theta);
+      slot.vx = (tangX * 0.9 - Math.cos(theta) * 0.35) * spd;
+      slot.vy = (Math.random() - 0.4) * spd * 0.18;
+      slot.vz = (tangZ * 0.9 - Math.sin(theta) * 0.35) * spd;
+    } else if (cfg.preset === 'healGlowRing') {
+      slot.x = (Math.random() - 0.5) * 0.12;
+      slot.y = 0.04;
+      slot.z = (Math.random() - 0.5) * 0.12;
+      slot.vx = 0;
+      slot.vy = spd * (0.85 + Math.random() * 0.3);
+      slot.vz = 0;
+    } else {
+      _emitConeLocal.set(
+        Math.cos(theta) * sinPhi * spd,
+        Math.cos(phi) * spd,
+        Math.sin(theta) * sinPhi * spd
+      );
+      const pitchRad = THREE.MathUtils.degToRad(cfg.emitPitch ?? 0);
+      const yawRad = THREE.MathUtils.degToRad(cfg.emitYaw ?? 0);
+      if (Math.abs(pitchRad) > 0.001 || Math.abs(yawRad) > 0.001) {
+        _aimEuler.set(pitchRad, yawRad, 0, 'YXZ');
+        _aimQuat.setFromEuler(_aimEuler);
+        _emitConeWorld.copy(_emitConeLocal).applyQuaternion(_aimQuat);
+        slot.vx = _emitConeWorld.x;
+        slot.vy = _emitConeWorld.y;
+        slot.vz = _emitConeWorld.z;
+      } else {
+        slot.vx = _emitConeLocal.x;
+        slot.vy = _emitConeLocal.y;
+        slot.vz = _emitConeLocal.z;
+      }
+    }
+
     slot.roll = Math.random() * Math.PI * 2;
-    slot.rollSpeed = (Math.random() - 0.5) * (cfg.preset === 'smoke' || cfg.preset === 'dust' ? 0.85 : 2.2);
+    slot.rollSpeed =
+      cfg.preset === 'smoke' ||
+      cfg.preset === 'dust' ||
+      cfg.preset === 'coffeeSteam' ||
+      cfg.preset === 'poisonBadSmellCloud' ||
+      cfg.preset === 'horseGallopDust' ||
+      cfg.preset === 'walkingDust'
+        ? (Math.random() - 0.5) * 0.85
+        : (Math.random() - 0.5) * 2.2;
     slot.seed = Math.random() * 100;
     slot.sizeMul = 0.72 + Math.random() * 0.58;
     return slot;
@@ -1565,15 +1985,29 @@ export class FxEmitterRuntime {
 
     slot.alive = true;
     slot.age = randomHeight ? Math.random() * 4 : 0;
-    slot.life = cfg.preset === 'fog' ? 7 + Math.random() * 5 : 4 + Math.random() * 3;
+    slot.life =
+      cfg.preset === 'fog' || cfg.preset === 'clouds'
+        ? 7 + Math.random() * 5
+        : cfg.preset === 'starfield'
+        ? 3.5 + Math.random() * 3.5
+        : 4 + Math.random() * 3;
     slot.x = Math.cos(a) * r;
     slot.z = Math.sin(a) * r;
-    slot.y = randomHeight ? Math.random() * h : cfg.preset === 'fog' ? Math.random() * h : h;
-    slot.vx = wx + (Math.random() - 0.5) * 0.25;
-    slot.vy = cfg.preset === 'fog' ? (Math.random() - 0.5) * 0.08 : -Math.max(0.2, cfg.fallSpeed) * (0.8 + Math.random() * 0.4);
-    slot.vz = wz + (Math.random() - 0.5) * 0.25;
+    slot.y =
+      randomHeight || cfg.preset === 'fog' || cfg.preset === 'clouds' || cfg.preset === 'starfield'
+        ? Math.random() * h
+        : h;
+    slot.vx = wx + (Math.random() - 0.5) * (cfg.preset === 'starfield' ? 0.04 : 0.25);
+    slot.vy =
+      cfg.preset === 'fog' || cfg.preset === 'clouds' || cfg.preset === 'starfield'
+        ? (Math.random() - 0.5) * 0.05
+        : -Math.max(0.2, cfg.fallSpeed) * (0.8 + Math.random() * 0.4);
+    slot.vz = wz + (Math.random() - 0.5) * (cfg.preset === 'starfield' ? 0.04 : 0.25);
     slot.roll = Math.random() * Math.PI * 2;
-    slot.rollSpeed = cfg.preset === 'fog' ? (Math.random() - 0.5) * 0.14 : (Math.random() - 0.5) * 1.1;
+    slot.rollSpeed =
+      cfg.preset === 'fog' || cfg.preset === 'clouds'
+        ? (Math.random() - 0.5) * 0.1
+        : (Math.random() - 0.5) * 1.1;
     slot.seed = Math.random() * 100;
     slot.sizeMul = 0.75 + Math.random() * 0.5;
   }
@@ -1787,36 +2221,44 @@ export class FxEmitterRuntime {
   private stepBillboardPool(dt: number): void {
     if (!this.aOffset || !this.aScale || !this.aColor || !this.aRoll || !this.aVel) return;
     const cfg = this.config;
-    const isWeather = cfg.preset === 'rain' || cfg.preset === 'snow' || cfg.preset === 'fog';
-    const isSplash = cfg.preset === 'waterSplash';
+    const isWeather =
+      cfg.preset === 'rain' ||
+      cfg.preset === 'snow' ||
+      cfg.preset === 'fog' ||
+      cfg.preset === 'clouds' ||
+      cfg.preset === 'starfield';
+    const isSplash = cfg.preset === 'waterSplash' || cfg.preset === 'bloodMagicHit';
+    const canEmit = this.isWithinEmissionWindow();
 
-    if (isSplash) {
-      if (cfg.burstInterval > 0.05) {
-        this.burstTimer += dt;
-        if (this.burstTimer >= cfg.burstInterval) {
-          this.burstTimer = 0;
-          const cnt = Math.min(this.activeCap, Math.max(4, Math.round(cfg.burstCount)));
-          for (let i = 0; i < cnt; i++) this.spawnClassicParticle(true);
+    if (canEmit) {
+      if (isSplash) {
+        if (cfg.burstInterval > 0.05) {
+          this.burstTimer += dt;
+          if (this.burstTimer >= cfg.burstInterval) {
+            this.burstTimer = 0;
+            const cnt = Math.min(this.activeCap, Math.max(4, Math.round(cfg.burstCount)));
+            for (let i = 0; i < cnt; i++) this.spawnClassicParticle(true);
+          }
         }
-      }
-    } else if (isWeather) {
-      const desired = Math.min(this.activeCap, Math.max(2, Math.round(cfg.density)));
-      let activeCount = 0;
-      for (let i = 0; i < this.particles.length; i++) {
-        if (this.particles[i].alive) activeCount++;
-      }
-      for (let i = 0; i < this.particles.length && activeCount < desired; i++) {
-        if (!this.particles[i].alive) {
-          this.spawnWeatherParticle(this.particles[i], false);
-          activeCount++;
+      } else if (isWeather) {
+        const desired = Math.min(this.activeCap, Math.max(2, Math.round(cfg.density)));
+        let activeCount = 0;
+        for (let i = 0; i < this.particles.length; i++) {
+          if (this.particles[i].alive) activeCount++;
         }
-      }
-    } else {
-      this.spawnAccum += cfg.spawnRate * dt;
-      let toSpawn = Math.min(12, Math.floor(this.spawnAccum));
-      this.spawnAccum -= toSpawn;
-      while (toSpawn-- > 0) {
-        this.spawnClassicParticle(false);
+        for (let i = 0; i < this.particles.length && activeCount < desired; i++) {
+          if (!this.particles[i].alive) {
+            this.spawnWeatherParticle(this.particles[i], false);
+            activeCount++;
+          }
+        }
+      } else {
+        this.spawnAccum += cfg.spawnRate * dt;
+        let toSpawn = Math.min(16, Math.floor(this.spawnAccum));
+        this.spawnAccum -= toSpawn;
+        while (toSpawn-- > 0) {
+          this.spawnClassicParticle(false);
+        }
       }
     }
 
@@ -1847,16 +2289,24 @@ export class FxEmitterRuntime {
 
       p.age += dt;
       if (isWeather) {
-        const h = Math.max(1.2, cfg.areaHeight);
         const rad = Math.max(0.8, cfg.areaRadius);
-        if (cfg.preset === 'fog') {
-          p.x += (windX * 0.45 + Math.sin(this.elapsed * 0.35 + p.seed) * 0.2) * dt;
-          p.z += (windZ * 0.45 + Math.cos(this.elapsed * 0.3 + p.seed) * 0.2) * dt;
-          p.y += Math.sin(this.elapsed * 0.4 + p.seed) * 0.08 * dt;
-          p.roll += p.rollSpeed * dt;
+        if (cfg.preset === 'fog' || cfg.preset === 'clouds' || cfg.preset === 'starfield') {
+          if (cfg.preset === 'starfield') {
+            p.x += Math.sin(this.elapsed * 0.1 + p.seed) * 0.02 * dt;
+            p.z += Math.cos(this.elapsed * 0.1 + p.seed) * 0.02 * dt;
+          } else {
+            p.x += (windX * 0.45 + Math.sin(this.elapsed * 0.35 + p.seed) * 0.18) * dt;
+            p.z += (windZ * 0.45 + Math.cos(this.elapsed * 0.3 + p.seed) * 0.18) * dt;
+            p.y += Math.sin(this.elapsed * 0.4 + p.seed) * 0.06 * dt;
+            p.roll += p.rollSpeed * dt;
+          }
           if (p.age >= p.life || Math.hypot(p.x, p.z) > rad * 1.45) {
-            this.spawnWeatherParticle(p, true);
-            p.age = 0;
+            if (canEmit) {
+              this.spawnWeatherParticle(p, true);
+              p.age = 0;
+            } else {
+              p.alive = false;
+            }
           }
         } else {
           const swirl = cfg.preset === 'snow' ? cfg.turbulence * 0.85 : 0;
@@ -1869,28 +2319,44 @@ export class FxEmitterRuntime {
           p.roll += p.rollSpeed * dt;
 
           if (p.y < -0.2 || Math.hypot(p.x, p.z) > rad * 1.55) {
-            this.spawnWeatherParticle(p, false);
+            if (canEmit) {
+              this.spawnWeatherParticle(p, false);
+            } else {
+              p.alive = false;
+            }
           }
         }
 
         const t = Math.min(1, p.age / Math.max(0.1, p.life));
-        let alpha = cfg.preset === 'fog' ? 0.22 : cfg.preset === 'rain' ? 0.72 : 0.88;
-        if (cfg.preset === 'fog') {
+        let alpha =
+          cfg.preset === 'fog'
+            ? 0.22
+            : cfg.preset === 'clouds'
+            ? 0.56
+            : cfg.preset === 'starfield'
+            ? 0.45 + 0.55 * Math.pow(Math.max(0, Math.sin(this.elapsed * 2.8 + p.seed * 3.1)), 2)
+            : cfg.preset === 'rain'
+            ? 0.72
+            : 0.88;
+        if (cfg.preset === 'fog' || cfg.preset === 'clouds' || cfg.preset === 'starfield') {
           const fIn = Math.max(0.05, cfg.fadeIn);
           const fOut = Math.max(0.05, cfg.fadeOut);
           if (t < fIn) alpha *= t / fIn;
           else if (t > 1 - fOut) alpha *= (1 - t) / fOut;
         }
         const sz =
-          THREE.MathUtils.lerp(cfg.startSize, cfg.endSize, cfg.preset === 'fog' ? t : 0) *
-          p.sizeMul;
+          THREE.MathUtils.lerp(
+            cfg.startSize,
+            cfg.endSize,
+            cfg.preset === 'fog' || cfg.preset === 'clouds' ? t : 0
+          ) * p.sizeMul;
 
-        _colMix.copy(_colStart).lerp(_colEnd, cfg.preset === 'fog' ? t : 0.35);
+        _colMix.copy(_colStart).lerp(_colEnd, cfg.preset === 'fog' || cfg.preset === 'clouds' ? t : 0.35);
         offsets[o3] = p.x;
         offsets[o3 + 1] = p.y;
         offsets[o3 + 2] = p.z;
-        scales[o2] = sz;
-        scales[o2 + 1] = cfg.preset === 'rain' ? sz * 2.2 : sz;
+        scales[o2] = cfg.preset === 'clouds' ? sz * 1.35 : sz;
+        scales[o2 + 1] = cfg.preset === 'rain' ? sz * 2.2 : cfg.preset === 'clouds' ? sz * 0.78 : sz;
         colors[o4] = _colMix.r;
         colors[o4 + 1] = _colMix.g;
         colors[o4 + 2] = _colMix.b;
@@ -1915,19 +2381,38 @@ export class FxEmitterRuntime {
       if (cfg.turbulence > 0.01) {
         const turb = cfg.turbulence;
         const phase = this.elapsed * 2.6 + p.seed;
-        if (cfg.preset === 'magic') {
-          // Swirl orbit around Y axis
-          p.vx += (-p.z * 1.4 + Math.sin(phase) * 0.9) * turb * dt;
-          p.vz += (p.x * 1.4 + Math.cos(phase) * 0.9) * turb * dt;
+        if (
+          cfg.preset === 'magic' ||
+          cfg.preset === 'whirlpool' ||
+          cfg.preset === 'waterSpellCast' ||
+          cfg.preset === 'iceSpellCast'
+        ) {
+          // Cohesive inward spiral vortex around Y axis
+          const pullStrength = cfg.preset === 'whirlpool' ? 2.6 : 1.5;
+          const swirlFactor = cfg.preset === 'whirlpool' ? 3.2 : 1.4;
+          p.vx += (-p.z * swirlFactor - p.x * (cfg.preset === 'whirlpool' ? pullStrength * 0.45 : 0) + Math.sin(phase) * 0.7) * turb * dt;
+          p.vz += (p.x * swirlFactor - p.z * (cfg.preset === 'whirlpool' ? pullStrength * 0.45 : 0) + Math.cos(phase) * 0.7) * turb * dt;
+        } else if (cfg.preset === 'coffeeSteam') {
+          // Graceful laminar S-wave ribbon curl
+          p.vx += Math.sin(p.age * 3.4 + p.seed) * turb * 0.65 * dt;
+          p.vz += Math.cos(p.age * 2.9 + p.seed * 1.3) * turb * 0.65 * dt;
         } else {
           p.vx += Math.sin(phase) * turb * 1.6 * dt;
           p.vz += Math.cos(phase * 0.85) * turb * 1.6 * dt;
         }
       }
 
-      // Gentle air drag for smoke/dust
-      if (cfg.preset === 'smoke' || cfg.preset === 'dust') {
-        const drag = Math.max(0, 1 - dt * 0.75);
+      // Gentle air drag for smoke, dust, steam, and fumes
+      if (
+        cfg.preset === 'smoke' ||
+        cfg.preset === 'dust' ||
+        cfg.preset === 'horseGallopDust' ||
+        cfg.preset === 'walkingDust' ||
+        cfg.preset === 'coffeeSteam' ||
+        cfg.preset === 'poisonBadSmellCloud' ||
+        cfg.preset === 'frostMist'
+      ) {
+        const drag = Math.max(0, 1 - dt * 0.8);
         p.vx *= drag;
         p.vz *= drag;
       }
@@ -1937,12 +2422,20 @@ export class FxEmitterRuntime {
       p.z += p.vz * dt;
       p.roll += p.rollSpeed * dt;
 
-      // Ground bounce for sparks & droplets
-      if ((cfg.preset === 'sparks' || isSplash) && p.y < -cfg.elevationY) {
+      // Ground bounce for sparks, droplets, dust & impact hits
+      if (
+        (cfg.preset === 'sparks' ||
+          cfg.preset === 'combatSparks' ||
+          cfg.preset === 'horseGallopDust' ||
+          cfg.preset === 'walkingDust' ||
+          cfg.preset === 'waterfall' ||
+          isSplash) &&
+        p.y < -cfg.elevationY
+      ) {
         p.y = -cfg.elevationY;
-        p.vy = Math.abs(p.vy) * 0.28;
-        p.vx *= 0.6;
-        p.vz *= 0.6;
+        p.vy = Math.abs(p.vy) * (cfg.preset === 'horseGallopDust' || cfg.preset === 'walkingDust' ? 0.12 : 0.3);
+        p.vx *= 0.65;
+        p.vz *= 0.65;
       }
 
       const lifeT = p.age / p.life;
@@ -1953,9 +2446,12 @@ export class FxEmitterRuntime {
       else if (lifeT > 1 - fOut) alpha = (1 - lifeT) / fOut;
 
       if (cfg.preset === 'smoke') alpha *= 0.56;
-      else if (cfg.preset === 'dust') alpha *= 0.52;
-      else if (cfg.preset === 'magic') {
-        // Twinkle shimmer on magic sparkles
+      else if (cfg.preset === 'dust' || cfg.preset === 'horseGallopDust' || cfg.preset === 'walkingDust') alpha *= 0.52;
+      else if (cfg.preset === 'coffeeSteam') alpha *= 0.42;
+      else if (cfg.preset === 'poisonBadSmellCloud') alpha *= 0.54;
+      else if (cfg.preset === 'frostMist' || cfg.preset === 'auroraWisps') alpha *= 0.48;
+      else if (cfg.preset === 'magic' || cfg.preset === 'magicSparkleDust' || cfg.preset === 'forestSpores') {
+        // Twinkle shimmer on magic sparkles & spores
         alpha *= 0.72 + Math.sin(this.elapsed * 12 + p.seed) * 0.28;
       }
 
@@ -1968,8 +2464,8 @@ export class FxEmitterRuntime {
       offsets[o3] = p.x;
       offsets[o3 + 1] = p.y;
       offsets[o3 + 2] = p.z;
-      scales[o2] = sz;
-      scales[o2 + 1] = sz;
+      scales[o2] = cfg.preset === 'auroraWisps' ? sz * 1.9 : sz;
+      scales[o2 + 1] = cfg.preset === 'auroraWisps' ? sz * 0.55 : sz;
       colors[o4] = _colMix.r;
       colors[o4 + 1] = _colMix.g;
       colors[o4 + 2] = _colMix.b;
@@ -1991,17 +2487,21 @@ export class FxEmitterRuntime {
     if (!this.leafMesh) return;
     const cfg = this.config;
 
-    this.spawnAccum += cfg.spawnRate * dt;
-    let toSpawn = Math.min(6, Math.floor(this.spawnAccum));
-    this.spawnAccum -= toSpawn;
-    while (toSpawn-- > 0) {
-      this.spawnLeafParticle(false);
+    if (this.isWithinEmissionWindow()) {
+      this.spawnAccum += cfg.spawnRate * dt;
+      let toSpawn = Math.min(8, Math.floor(this.spawnAccum));
+      this.spawnAccum -= toSpawn;
+      while (toSpawn-- > 0) {
+        this.spawnLeafParticle(false);
+      }
     }
 
     const windRad = THREE.MathUtils.degToRad(cfg.windAngle);
     const windX = Math.cos(windRad) * cfg.windDrift;
     const windZ = Math.sin(windRad) * cfg.windDrift;
     const floorY = -(cfg.elevationY ?? 0) + 0.04;
+    const isIceShards = cfg.preset === 'iceShards';
+    const isDandelion = cfg.preset === 'dandelionFluff';
 
     for (let i = 0; i < this.leafParticles.length; i++) {
       const lp = this.leafParticles[i];
@@ -2020,13 +2520,22 @@ export class FxEmitterRuntime {
       }
 
       const lifeT = lp.age / lp.life;
-      if (lp.y > floorY) {
+      if (lp.y > floorY || isDandelion) {
         const swayPhase = this.elapsed * cfg.swayFrequency + lp.seed;
         const swayX = Math.cos(swayPhase) * cfg.swayAmplitude;
         const swayZ = Math.sin(swayPhase * 0.78) * cfg.swayAmplitude * 0.65;
-        lp.x += (windX + swayX) * dt;
-        lp.z += (windZ + swayZ) * dt;
-        lp.y -= cfg.fallSpeed * (0.85 + Math.sin(swayPhase * 2) * 0.2) * dt;
+        if (isIceShards) {
+          // Explosive outward radial burst + gravity settle
+          const ang = lp.seed * 2.3;
+          lp.x += Math.cos(ang) * cfg.speed * (1 - lifeT * 0.5) * 0.45 * dt;
+          lp.z += Math.sin(ang) * cfg.speed * (1 - lifeT * 0.5) * 0.45 * dt;
+          lp.y += (cfg.speed * 0.35 - cfg.fallSpeed * 2.2 * lifeT) * dt;
+        } else {
+          lp.x += (windX + swayX) * dt;
+          lp.z += (windZ + swayZ) * dt;
+          lp.y -= cfg.fallSpeed * (0.85 + Math.sin(swayPhase * 2) * 0.2) * dt;
+          if (lp.y < floorY) lp.y = floorY;
+        }
         lp.rx += lp.vrx * dt;
         lp.ry += lp.vry * dt;
         lp.rz += lp.vrz * dt;
@@ -2523,6 +3032,18 @@ export class FxEmitterRuntime {
           a.vx += Math.sin(this.elapsed * 2.7 + a.phase * 2.1) * maxSpeed * 1.15 * dt;
           a.vz += Math.cos(this.elapsed * 2.3 + a.phase * 1.7) * maxSpeed * 1.15 * dt;
           a.vy += Math.sin(this.elapsed * 3.2 + a.phase) * maxSpeed * 0.55 * dt;
+        } else if (cfg.preset === 'beesChasing') {
+          // Aggressive surging chase pulses toward outer perimeter & back
+          const lunge = Math.sin(this.elapsed * 2.4 + a.phase * 1.3);
+          a.vx += (Math.cos(a.orbitAngle + this.elapsed * 1.6) * lunge + Math.sin(this.elapsed * 7.2 + a.phase) * erratic) * maxSpeed * 2.6 * dt;
+          a.vz += (Math.sin(a.orbitAngle + this.elapsed * 1.6) * lunge + Math.cos(this.elapsed * 6.8 + a.phase) * erratic) * maxSpeed * 2.6 * dt;
+          a.vy += Math.sin(this.elapsed * 5.2 + a.phase) * maxSpeed * 1.4 * dt;
+        } else if (cfg.preset === 'beesHive') {
+          // Cohesive swirling orbit tightly centered around the hive
+          const orbitSpeed = 2.4;
+          a.vx += (-a.z * orbitSpeed + Math.sin(this.elapsed * 5.0 + a.phase) * erratic) * dt;
+          a.vz += (a.x * orbitSpeed + Math.cos(this.elapsed * 4.7 + a.phase) * erratic) * dt;
+          a.vy += Math.sin(this.elapsed * 3.8 + a.phase) * 0.9 * dt;
         } else if (erratic > 0.05) {
           a.vx += Math.sin(this.elapsed * 5.7 + a.phase * 3.1) * erratic * maxSpeed * 2.2 * dt;
           a.vy += Math.cos(this.elapsed * 6.3 + a.phase * 2.3) * erratic * maxSpeed * 1.4 * dt;

@@ -13,8 +13,9 @@ import {
   buildSculptedBrowRidgeMesh,
   createLoftedMandibleGeometry,
 } from '../characterMaker/faceGeometry';
+import { MONSTER_SDF_PART_INDEX } from './presetsAndResolve';
 import type { ResolvedMonsterBlueprint } from './types';
-import { hashInt01 } from './surfaceCoat';
+import { hashInt01, hexToRgbTuple, tupleVec } from './surfaceCoat';
 
 let cachedOrganicSdfSphereGeo: THREE.BufferGeometry | null = null;
 export function getCachedOrganicSdfSphereGeo(): THREE.BufferGeometry {
@@ -32,7 +33,7 @@ export function getCachedOrganicSdfSphereGeo(): THREE.BufferGeometry {
     boneA: 0,
   };
   const evaluator = new SdfFieldEvaluator([prim], 0.04);
-  const res = polygonizeSdfToGeometry(evaluator, 1, 14, false);
+  const res = polygonizeSdfToGeometry(evaluator, 1, 26, false);
   const geo = res.geometry;
   geo.computeBoundingBox();
   const bb = geo.boundingBox;
@@ -49,57 +50,6 @@ export function getCachedOrganicSdfSphereGeo(): THREE.BufferGeometry {
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
   cachedOrganicSdfSphereGeo = geo;
-  return geo;
-}
-
-let cachedAntlerBurrSdfGeo: THREE.BufferGeometry | null = null;
-function getCachedAntlerBurrSdfGeo(): THREE.BufferGeometry {
-  if (cachedAntlerBurrSdfGeo) return cachedAntlerBurrSdfGeo;
-  const prims: SdfPrimitive[] = [
-    {
-      kind: 'ellipsoid',
-      a: [0, 0, 0],
-      b: [0.44, 0.24, 0.44],
-      startRadius: 0.35,
-      midRadius: 0.35,
-      endRadius: 0.35,
-      curvature: 0,
-      blendScale: 0.5,
-      color: [1, 1, 1],
-      boneA: 0,
-    },
-  ];
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    prims.push({
-      kind: 'ellipsoid',
-      a: [Math.cos(a) * 0.34, 0.02, Math.sin(a) * 0.34],
-      b: [0.16, 0.13, 0.16],
-      startRadius: 0.15,
-      midRadius: 0.15,
-      endRadius: 0.15,
-      curvature: 0,
-      blendScale: 0.4,
-      color: [1, 1, 1],
-      boneA: 0,
-    });
-  }
-  const evaluator = new SdfFieldEvaluator(prims, 0.05);
-  const geo = polygonizeSdfToGeometry(evaluator, 1, 14, false).geometry;
-  geo.computeBoundingBox();
-  const bb = geo.boundingBox;
-  if (bb) {
-    const c = new THREE.Vector3();
-    bb.getCenter(c);
-    const s = new THREE.Vector3();
-    bb.getSize(s);
-    const rxz = Math.max(0.001, Math.max(s.x, s.z) * 0.5);
-    const ry = Math.max(0.001, s.y * 0.5);
-    geo.translate(-c.x, -c.y, -c.z);
-    geo.scale(1 / rxz, 1 / ry, 1 / rxz);
-  }
-  geo.computeVertexNormals();
-  cachedAntlerBurrSdfGeo = geo;
   return geo;
 }
 
@@ -135,7 +85,7 @@ function getCachedCrystalSdfGeo(): THREE.BufferGeometry {
     },
   ];
   const evaluator = new SdfFieldEvaluator(prims, 0.03);
-  const geo = polygonizeSdfToGeometry(evaluator, 1, 14, false).geometry;
+  const geo = polygonizeSdfToGeometry(evaluator, 1, 26, false).geometry;
   geo.computeBoundingBox();
   const bb = geo.boundingBox;
   if (bb) {
@@ -151,61 +101,6 @@ function getCachedCrystalSdfGeo(): THREE.BufferGeometry {
   }
   geo.computeVertexNormals();
   cachedCrystalSdfGeo = geo;
-  return geo;
-}
-
-const cachedArmorPlateSdfGeo: Record<'soft' | 'crisp', THREE.BufferGeometry | null> = {
-  soft: null,
-  crisp: null,
-};
-function getCachedArmorPlateSdfGeo(rounded: boolean): THREE.BufferGeometry {
-  const key = rounded ? 'soft' : 'crisp';
-  const existing = cachedArmorPlateSdfGeo[key];
-  if (existing) return existing;
-  const prims: SdfPrimitive[] = [
-    {
-      kind: 'ellipsoid',
-      a: [0, 0.25, 0],
-      b: [0.46, 0.26, 0.48],
-      startRadius: 0.36,
-      midRadius: 0.36,
-      endRadius: 0.36,
-      curvature: 0,
-      blendScale: rounded ? 0.55 : 0.28,
-      color: [1, 1, 1],
-      boneA: 0,
-    },
-    {
-      kind: 'capsule',
-      a: [0, 0.32, 0.14],
-      b: [0, 0.44, -0.34],
-      oval: [rounded ? 1.15 : 0.92, 0.55],
-      startRadius: 0.24,
-      midRadius: 0.22,
-      endRadius: 0.12,
-      curvature: 0.06,
-      blendScale: rounded ? 0.45 : 0.22,
-      color: [1, 1, 1],
-      boneA: 0,
-    },
-  ];
-  const evaluator = new SdfFieldEvaluator(prims, rounded ? 0.06 : 0.03);
-  const geo = polygonizeSdfToGeometry(evaluator, 1, 14, false).geometry;
-  geo.computeBoundingBox();
-  const bb = geo.boundingBox;
-  if (bb) {
-    const c = new THREE.Vector3();
-    bb.getCenter(c);
-    const s = new THREE.Vector3();
-    bb.getSize(s);
-    const rx = Math.max(0.001, s.x * 0.5);
-    const rz = Math.max(0.001, s.z * 0.5);
-    const h = Math.max(0.001, s.y);
-    geo.translate(-c.x, -bb.min.y, -c.z);
-    geo.scale(1 / rx, 1 / h, 1 / rz);
-  }
-  geo.computeVertexNormals();
-  cachedArmorPlateSdfGeo[key] = geo;
   return geo;
 }
 
@@ -479,6 +374,628 @@ export function snapToSdfSurface(
   return evaluator.projectPointToSurface(fallbackWorldPt, dir, 24);
 }
 
+export function isUnifiedSdfHornStyle(style: ResolvedMonsterBlueprint['hornStyle']): boolean {
+  return style !== 'none' && style !== 'crystalCrown';
+}
+
+export function isUnifiedSdfSpikeStyle(bp: ResolvedMonsterBlueprint): boolean {
+  if (!bp.spikes.enabled) return false;
+  const soft = THREE.MathUtils.clamp(bp.spikes.softness ?? 0.2, 0, 1);
+  return bp.spikes.style !== 'crystalSpines' || soft > 0.35;
+}
+
+function computeHornAnchorOnSkull(
+  bp: ResolvedMonsterBlueprint,
+  evaluator: SdfFieldEvaluator,
+  originWorld: THREE.Vector3,
+  headFwd: THREE.Vector3,
+  sideRight: THREE.Vector3,
+  lateralOffset: number,
+  upDirWeight: number,
+  fwdDirWeight: number,
+  embed: number
+): THREE.Vector3 {
+  const hc = bp.horns;
+  const upVec = new THREE.Vector3(0, 1, 0);
+  const ray = upVec
+    .clone()
+    .multiplyScalar(upDirWeight)
+    .addScaledVector(sideRight, lateralOffset)
+    .addScaledVector(headFwd, fwdDirWeight)
+    .add(new THREE.Vector3(0, hc.offsetY * 0.45, hc.offsetZ * 0.45));
+  const fallback = originWorld
+    .clone()
+    .addScaledVector(sideRight, lateralOffset * bp.head.midRadius)
+    .addScaledVector(upVec, bp.head.midRadius * 0.72 + bp.head.crownHeight + hc.offsetY)
+    .addScaledVector(headFwd, fwdDirWeight * bp.head.length * 0.25 + hc.offsetZ);
+  const hit = snapToSdfSurface(evaluator, originWorld, ray, fallback, 0.85);
+  return hit.point.clone().addScaledVector(hit.normal, -embed);
+}
+
+/**
+ * Emits unified skull-fused SDF horn/antler primitives (matching Character Maker horn parity)
+ * so horns fillet seamlessly out of the skull clay and deform cleanly with the head bone.
+ * Crystal crowns still receive an SDF skull-seat socket pad while keeping crystalline shards separate.
+ */
+export function appendHornSdfPrimitives(
+  prims: SdfPrimitive[],
+  bp: ResolvedMonsterBlueprint,
+  evaluatorPre: SdfFieldEvaluator,
+  headIdx: number,
+  headCenter: THREE.Vector3,
+  headFwd: THREE.Vector3,
+  sideRight: THREE.Vector3,
+  muzzleTopAnchor: THREE.Vector3,
+  yawRad: number
+): void {
+  const style = bp.hornStyle;
+  if (style === 'none') return;
+  const hc = bp.horns;
+  const L = THREE.MathUtils.clamp(hc.length, 0.08, 0.9);
+  const T = THREE.MathUtils.clamp(hc.thickness, 0.4, 2.2);
+  const soft = THREE.MathUtils.clamp(hc.softness ?? 0.14, 0, 1);
+  const sweepRad = THREE.MathUtils.degToRad(hc.sweepDeg);
+  const spreadDirScale = hc.spreadX / Math.max(0.06, bp.head.midRadius);
+  const hCol = hexToRgbTuple(hc.color);
+  const skullCol = hexToRgbTuple(bp.head.color);
+  const hornBlend = THREE.MathUtils.lerp(0.24, 0.42, soft);
+
+  const pushHornChain = (
+    anchorWorld: THREE.Vector3,
+    localPts: THREE.Vector3[],
+    localEuler: THREE.Euler | null,
+    rStart: number,
+    rEnd: number,
+    blendScale = hornBlend,
+    curvature = -0.04
+  ) => {
+    const qRot = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(0, yawRad, 0, 'YXZ')
+    );
+    if (localEuler) {
+      qRot.multiply(new THREE.Quaternion().setFromEuler(localEuler));
+    }
+    const worldPts = localPts.map((p) => p.clone().applyQuaternion(qRot).add(anchorWorld));
+    const segs = worldPts.length - 1;
+    for (let i = 0; i < segs; i++) {
+      const f0 = i / segs;
+      const f1 = (i + 1) / segs;
+      const sharp0 = THREE.MathUtils.lerp(rStart, rEnd, f0);
+      const soft0 = THREE.MathUtils.lerp(rEnd, rStart, Math.pow(Math.max(0, 1 - Math.pow(f0, 1.85)), 0.52));
+      const sharp1 = THREE.MathUtils.lerp(rStart, rEnd, f1);
+      const soft1 = THREE.MathUtils.lerp(rEnd, rStart, Math.pow(Math.max(0, 1 - Math.pow(f1, 1.85)), 0.52));
+      const ra = Math.max(0.005, THREE.MathUtils.lerp(sharp0, soft0, soft));
+      const rb = Math.max(0.004, THREE.MathUtils.lerp(sharp1, soft1, soft));
+      prims.push({
+        kind: 'capsule',
+        a: tupleVec(worldPts[i]),
+        b: tupleVec(worldPts[i + 1]),
+        startRadius: ra,
+        midRadius: (ra + rb) * 0.52,
+        endRadius: rb,
+        curvature,
+        blendScale: i === 0 ? Math.max(blendScale, 0.32) : blendScale,
+        color: hCol,
+        boneA: headIdx,
+        partIndex: MONSTER_SDF_PART_INDEX.horns,
+        seamZone: 13,
+        sdfGroup: 0,
+        skinGroup: 0,
+      });
+    }
+  };
+
+  if (style === 'crystalCrown') {
+    const count = 5;
+    for (let i = 0; i < count; i++) {
+      const frac = i / (count - 1) - 0.5;
+      const anchor = computeHornAnchorOnSkull(
+        bp,
+        evaluatorPre,
+        headCenter,
+        headFwd,
+        sideRight,
+        frac * spreadDirScale * 1.4,
+        1.0,
+        -0.24 - Math.abs(frac) * 0.35 + hc.offsetZ * 2.0,
+        0.008
+      );
+      const padR = Math.max(0.014, 0.03 * T);
+      prims.push({
+        kind: 'ellipsoid',
+        a: tupleVec(anchor),
+        b: [padR * 1.15, padR * 0.65, padR * 1.15],
+        startRadius: padR,
+        midRadius: padR,
+        endRadius: padR,
+        curvature: 0,
+        blendScale: 0.34,
+        color: skullCol,
+        boneA: headIdx,
+        partIndex: MONSTER_SDF_PART_INDEX.horns,
+        seamZone: 13,
+        sdfGroup: 0,
+        skinGroup: 0,
+      });
+    }
+    return;
+  }
+
+  if (style === 'twinHorns' || style === 'devilSweep') {
+    const curlScale = style === 'devilSweep' ? 1.6 : 0.7;
+    const baseR = 0.036 * T;
+    const tipR = Math.max(0.004, baseR * THREE.MathUtils.lerp(0.14, 0.38, soft));
+    ([-1, 1] as const).forEach((s) => {
+      const anchor = computeHornAnchorOnSkull(
+        bp,
+        evaluatorPre,
+        headCenter,
+        headFwd,
+        sideRight,
+        s * spreadDirScale * 0.72,
+        1.0,
+        -0.18 + hc.offsetZ * 2.2,
+        0.016
+      );
+      const pts: THREE.Vector3[] = [];
+      const steps = 4;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = s * (t * 0.06 + Math.sin(t * Math.PI) * 0.04 * curlScale);
+        const y = t * L * Math.cos(sweepRad * 0.55) + Math.sin(t * Math.PI) * 0.03 * curlScale;
+        const z = -t * L * Math.sin(sweepRad) * 0.85 + Math.cos(t * Math.PI * 1.4) * 0.03 * curlScale - 0.03 * curlScale;
+        pts.push(new THREE.Vector3(x, y, z));
+      }
+      pushHornChain(anchor, pts, new THREE.Euler(0, 0, -s * 0.28, 'YXZ'), baseR, tipR);
+    });
+  } else if (style === 'ramCurl') {
+    const baseR = 0.044 * T;
+    const tipR = Math.max(0.008, baseR * THREE.MathUtils.lerp(0.55, 0.78, soft));
+    ([-1, 1] as const).forEach((s) => {
+      const anchor = computeHornAnchorOnSkull(
+        bp,
+        evaluatorPre,
+        headCenter,
+        headFwd,
+        sideRight,
+        s * spreadDirScale * 0.85,
+        0.82,
+        -0.15 + hc.offsetZ * 2.0,
+        0.018
+      );
+      const pts: THREE.Vector3[] = [];
+      const steps = 6;
+      for (let i = 0; i <= steps; i++) {
+        const f = i / steps;
+        const ang = f * Math.PI * 1.55;
+        pts.push(
+          new THREE.Vector3(
+            s * (0.01 + f * 0.11 * T),
+            Math.sin(ang) * L * 0.48,
+            -Math.cos(ang) * L * 0.42 + L * 0.42
+          )
+        );
+      }
+      pushHornChain(anchor, pts, null, baseR, tipR, Math.max(hornBlend, 0.3), 0.02);
+    });
+  } else if (style === 'stagAntlers') {
+    const baseR = 0.032 * T;
+    const tipR = Math.max(0.004, 0.005 * T);
+    ([-1, 1] as const).forEach((s) => {
+      const anchor = computeHornAnchorOnSkull(
+        bp,
+        evaluatorPre,
+        headCenter,
+        headFwd,
+        sideRight,
+        s * spreadDirScale * 0.7,
+        1.0,
+        -0.22 + hc.offsetZ * 2.0,
+        0.016
+      );
+      // Coronet burr ring at skull root
+      prims.push({
+        kind: 'ellipsoid',
+        a: tupleVec(anchor.clone().add(new THREE.Vector3(0, 0.012, 0))),
+        b: [baseR * 1.38, baseR * 0.68, baseR * 1.38],
+        startRadius: baseR * 1.25,
+        midRadius: baseR * 1.25,
+        endRadius: baseR * 1.25,
+        curvature: 0,
+        blendScale: 0.34,
+        color: hCol,
+        boneA: headIdx,
+        partIndex: MONSTER_SDF_PART_INDEX.horns,
+        seamZone: 13,
+        sdfGroup: 0,
+        skinGroup: 0,
+      });
+
+      const beamPts = [
+        new THREE.Vector3(0, -0.006, 0),
+        new THREE.Vector3(s * 0.035, L * 0.34, -L * 0.06 * Math.sin(sweepRad)),
+        new THREE.Vector3(s * 0.11, L * 0.72, -L * 0.14 * Math.sin(sweepRad)),
+        new THREE.Vector3(s * 0.17, L * 1.12, -L * 0.08 * Math.sin(sweepRad)),
+        new THREE.Vector3(s * 0.15, L * 1.38, L * 0.04),
+      ];
+      pushHornChain(anchor, beamPts, null, baseR, tipR, 0.28, 0.03);
+
+      const beamCurve = new THREE.CatmullRomCurve3(beamPts);
+      const addTine = (tFork: number, offMid: THREE.Vector3, offTip: THREE.Vector3, rScale: number) => {
+        const rootPt = beamCurve.getPointAt(tFork);
+        const tangent = beamCurve.getTangentAt(tFork).normalize();
+        const rFork = THREE.MathUtils.lerp(baseR, tipR, tFork) * 0.9 * rScale;
+        const p1 = rootPt.clone().addScaledVector(tangent, L * 0.045).addScaledVector(offMid, 0.35);
+        const p2 = rootPt.clone().add(offMid);
+        const p3 = rootPt.clone().add(offTip);
+        pushHornChain(anchor, [rootPt, p1, p2, p3], null, rFork, tipR * 0.9, 0.24, 0.02);
+      };
+
+      addTine(0.24, new THREE.Vector3(s * 0.03, L * 0.14, L * 0.14), new THREE.Vector3(s * 0.055, L * 0.32, L * 0.24), 0.92);
+      addTine(0.52, new THREE.Vector3(s * 0.05, L * 0.18, L * 0.11), new THREE.Vector3(s * 0.08, L * 0.42, L * 0.19), 0.88);
+      addTine(0.74, new THREE.Vector3(s * 0.075, L * 0.16, -L * 0.04), new THREE.Vector3(s * 0.13, L * 0.36, -L * 0.07), 0.82);
+    });
+  } else if (style === 'crownSpikes') {
+    const count = 5;
+    const baseR = 0.034 * T;
+    const tipR = Math.max(0.004, baseR * THREE.MathUtils.lerp(0.12, 0.35, soft));
+    for (let i = 0; i < count; i++) {
+      const frac = i / (count - 1) - 0.5;
+      const len = L * (1.0 - Math.abs(frac) * 0.35);
+      const anchor = computeHornAnchorOnSkull(
+        bp,
+        evaluatorPre,
+        headCenter,
+        headFwd,
+        sideRight,
+        frac * spreadDirScale * 1.4,
+        1.0,
+        -0.24 - Math.abs(frac) * 0.35 + hc.offsetZ * 2.0,
+        0.015
+      );
+      const pts = [
+        new THREE.Vector3(0, -0.006, 0),
+        new THREE.Vector3(0, len * 0.52, -0.04 * len),
+        new THREE.Vector3(0, len, -0.12 * len),
+      ];
+      pushHornChain(anchor, pts, new THREE.Euler(-sweepRad * 0.8, 0, -frac * 0.72, 'YXZ'), baseR, tipR);
+    }
+  } else if (style === 'rhinoHorn' || style === 'unicorn') {
+    const isUni = style === 'unicorn';
+    const len = L * (isUni ? 1.35 : 0.95);
+    const thick = T * (isUni ? 0.85 : 1.35);
+    const baseR = 0.035 * thick;
+    const tipR = Math.max(0.004, baseR * THREE.MathUtils.lerp(0.14, 0.36, soft));
+    const useAnchor = style === 'rhinoHorn' ? muzzleTopAnchor : headCenter;
+    const anchor = computeHornAnchorOnSkull(
+      bp,
+      evaluatorPre,
+      useAnchor,
+      headFwd,
+      sideRight,
+      0,
+      style === 'rhinoHorn' ? 0.75 : 0.92,
+      style === 'rhinoHorn' ? 0.72 : 0.45 + hc.offsetZ * 2.0,
+      0.018
+    );
+    const pts: THREE.Vector3[] = [];
+    const steps = 4;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      pts.push(
+        new THREE.Vector3(
+          isUni ? 0 : Math.sin(t * Math.PI) * 0.005,
+          t * len * Math.cos(sweepRad * 0.35) + Math.sin(t * Math.PI) * 0.01,
+          -t * len * Math.sin(sweepRad * 0.45) * 0.35
+        )
+      );
+    }
+    pushHornChain(anchor, pts, new THREE.Euler(isUni ? 0.35 : 0.65, 0, 0, 'YXZ'), baseR, tipR, hornBlend, isUni ? 0.0 : -0.1);
+  }
+}
+
+export function computeEarSkullHit(
+  bp: ResolvedMonsterBlueprint,
+  evaluator: SdfFieldEvaluator,
+  headCenter: THREE.Vector3,
+  headFwd: THREE.Vector3,
+  sideRight: THREE.Vector3,
+  side: -1 | 1
+): SdfSnapResult {
+  const worldUp = new THREE.Vector3(0, 1, 0);
+  const earRay = sideRight
+    .clone()
+    .multiplyScalar(side * (0.78 + (bp.ears.offsetX ?? 0) * 3.5))
+    .addScaledVector(worldUp, 0.64 + bp.ears.offsetY * 3.5)
+    .addScaledVector(headFwd, -0.22 + bp.ears.offsetZ * 3.5);
+  const earFallback = headCenter
+    .clone()
+    .addScaledVector(sideRight, side * (bp.head.midRadius * 0.78 + (bp.ears.offsetX ?? 0)))
+    .addScaledVector(worldUp, bp.head.midRadius * 0.65 + bp.ears.offsetY)
+    .addScaledVector(headFwd, -bp.head.length * 0.12 + bp.ears.offsetZ);
+  return snapToSdfSurface(evaluator, headCenter, earRay, earFallback, 0.82);
+}
+
+/**
+ * Adds a compact SDF ear-socket root blend inside the skull so articulated curved outer/inner
+ * ear blades fillet seamlessly into the head clay without visible pinna insertion gaps.
+ */
+export function appendEarSocketSdfPrimitives(
+  prims: SdfPrimitive[],
+  bp: ResolvedMonsterBlueprint,
+  evaluatorPre: SdfFieldEvaluator,
+  headIdx: number,
+  headCenter: THREE.Vector3,
+  headFwd: THREE.Vector3,
+  sideRight: THREE.Vector3
+): Record<-1 | 1, SdfSnapResult> | null {
+  if (bp.ears.style === 'none') return null;
+  const earCol = hexToRgbTuple(bp.ears.color);
+  const earBaseR = THREE.MathUtils.clamp(0.024 * bp.ears.size * (bp.ears.baseScale ?? 1.0), 0.012, 0.065);
+  const hits: Record<-1 | 1, SdfSnapResult> = {} as Record<-1 | 1, SdfSnapResult>;
+  ([-1, 1] as const).forEach((s) => {
+    const hit = computeEarSkullHit(bp, evaluatorPre, headCenter, headFwd, sideRight, s);
+    hits[s] = hit;
+    const socketPos = hit.point.clone().addScaledVector(hit.normal, -0.008);
+    prims.push({
+      kind: 'ellipsoid',
+      a: tupleVec(socketPos),
+      b: [earBaseR * 0.92, earBaseR * 0.86, earBaseR * 0.88],
+      startRadius: earBaseR,
+      midRadius: earBaseR,
+      endRadius: earBaseR,
+      curvature: 0,
+      blendScale: 0.32,
+      color: earCol,
+      boneA: headIdx,
+      partIndex: MONSTER_SDF_PART_INDEX.head,
+      seamZone: 88,
+      sdfGroup: 0,
+      skinGroup: 0,
+    });
+  });
+  return hits;
+}
+
+/**
+ * Emits unified spine-skinned SDF dorsal spikes/fins/plates/mane tufts onto chest/torso/hips
+ * so dorsal formations fillet smoothly out of the spine and flex with spine motion.
+ */
+export function appendDorsalSpikesSdfPrimitives(
+  prims: SdfPrimitive[],
+  bp: ResolvedMonsterBlueprint,
+  chestPos: THREE.Vector3,
+  torsoPos: THREE.Vector3,
+  hipsPos: THREE.Vector3,
+  chestIdx: number,
+  torsoIdx: number,
+  hipsIdx: number,
+  evaluatorPre: SdfFieldEvaluator
+): void {
+  if (!bp.spikes.enabled) return;
+  const sc = bp.spikes;
+  const count = THREE.MathUtils.clamp(Math.round(sc.count), 2, 14);
+  const soft = THREE.MathUtils.clamp(sc.softness ?? 0.2, 0, 1);
+  const sinkDepth = THREE.MathUtils.clamp(sc.sinkDepth ?? 0.016, 0, 0.14);
+  const sweepRad = THREE.MathUtils.degToRad(sc.sweepDeg);
+  const zFront = chestPos.z + bp.chest.length * 0.35;
+  const zBack = hipsPos.z - bp.hips.length * 0.3;
+  const totalSpineSpan = Math.abs(zFront - zBack) * Math.max(0.1, sc.endFrac - sc.startFrac);
+  const stepZ = totalSpineSpan / Math.max(1, count - 1);
+  const upAxis = new THREE.Vector3(0, 1, 0);
+  const xAxis = new THREE.Vector3(1, 0, 0);
+  const baseCol = hexToRgbTuple(sc.color);
+  const tipCol = hexToRgbTuple(sc.tipColor);
+  const unifiedSdf = isUnifiedSdfSpikeStyle(bp);
+
+  for (let i = 0; i < count; i++) {
+    const f = count === 1 ? 0.5 : i / (count - 1);
+    const t = THREE.MathUtils.lerp(sc.startFrac, sc.endFrac, f);
+    const zPos = THREE.MathUtils.lerp(zFront, zBack, t);
+    const bodyR = THREE.MathUtils.lerp(bp.chest.midRadius, bp.hips.midRadius, t);
+    const arch = Math.sin(t * Math.PI) * bp.torso.archY;
+    const spineY =
+      t < 0.5
+        ? THREE.MathUtils.lerp(chestPos.y, torsoPos.y, t * 2)
+        : THREE.MathUtils.lerp(torsoPos.y, hipsPos.y, (t - 0.5) * 2);
+    const spineOrigin = new THREE.Vector3(0, spineY, zPos);
+
+    const hMult = 0.72 + Math.sin(f * Math.PI) * 0.45;
+    const sLen = sc.length * hMult;
+    const thickMult = THREE.MathUtils.clamp(sc.thickness, 0.4, 2.8);
+    const sRadX = 0.034 * thickMult * hMult;
+    const sRadZ = Math.min(0.034 * thickMult * hMult, stepZ * 0.43);
+
+    const boneA = t < 0.34 ? chestIdx : t < 0.68 ? torsoIdx : hipsIdx;
+    const boneB = t < 0.5 ? torsoIdx : hipsIdx;
+    const boneLerp = t < 0.34 ? t * 1.4 : t < 0.68 ? 0.25 : (t - 0.68) * 1.5;
+
+    const fallbackTop = new THREE.Vector3(0, spineY + bodyR * 0.8 + arch, zPos);
+    const upHit = snapToSdfSurface(evaluatorPre, spineOrigin, upAxis, fallbackTop, 0.75);
+
+    if (!unifiedSdf) {
+      // Crystal spikes keep emissive shader mesh, anchored smoothly via an SDF base socket
+      const sockR = Math.max(0.012, Math.min(sRadX, sRadZ) * 0.85);
+      const sockPos = upHit.point.clone().addScaledVector(upHit.normal, -sinkDepth * 0.5);
+      prims.push({
+        kind: 'ellipsoid',
+        a: tupleVec(sockPos),
+        b: [sockR * 1.15, sockR * 0.55, sockR * 1.15],
+        startRadius: sockR,
+        midRadius: sockR,
+        endRadius: sockR,
+        curvature: 0,
+        blendScale: 0.28,
+        color: baseCol,
+        boneA,
+        boneB,
+        boneLerp: THREE.MathUtils.clamp(boneLerp, 0, 0.5),
+        partIndex: MONSTER_SDF_PART_INDEX.spikes,
+        seamZone: 14,
+        sdfGroup: 0,
+        skinGroup: 0,
+      });
+      continue;
+    }
+
+    const qFlush = new THREE.Quaternion().setFromUnitVectors(upAxis, upHit.normal);
+    const qSweep = new THREE.Quaternion().setFromAxisAngle(xAxis, -sweepRad);
+    const qWorld = qFlush.clone().multiply(qSweep);
+    const spikeUp = new THREE.Vector3(0, 1, 0).applyQuaternion(qWorld).normalize();
+    const spikeBack = new THREE.Vector3(0, 0, -1).applyQuaternion(qWorld).normalize();
+    const rootPt = upHit.point.clone().addScaledVector(upHit.normal, -(0.012 + sinkDepth));
+    const useColor = i % 2 === 0 ? baseCol : tipCol;
+    const tipR = Math.max(0.004, sRadX * THREE.MathUtils.lerp(0.14, 0.48, soft));
+
+    if (sc.style === 'armoredPlates') {
+      const plateH = Math.max(0.016, sLen * 0.38);
+      const plateCenter = rootPt.clone().addScaledVector(spikeUp, plateH * 0.42);
+      const plateRx = sRadX * 2.15;
+      const plateRz = Math.min(sRadZ * 1.9, stepZ * 0.45);
+      prims.push({
+        kind: 'ellipsoid',
+        a: tupleVec(plateCenter),
+        b: [plateRx, plateH * 0.62, plateRz],
+        quat: [qWorld.x, qWorld.y, qWorld.z, qWorld.w],
+        startRadius: plateRx,
+        midRadius: plateRx,
+        endRadius: plateRx,
+        curvature: 0,
+        blendScale: soft > 0.3 ? 0.36 : 0.22,
+        color: useColor,
+        boneA,
+        boneB,
+        boneLerp: THREE.MathUtils.clamp(boneLerp, 0, 0.5),
+        partIndex: MONSTER_SDF_PART_INDEX.spikes,
+        seamZone: 14,
+        sdfGroup: 0,
+        skinGroup: 0,
+      });
+    } else if (sc.style === 'dorsalFins') {
+      const finLen = sLen * 1.12;
+      const midPt = rootPt.clone().addScaledVector(spikeUp, finLen * 0.52).addScaledVector(spikeBack, finLen * 0.14);
+      const tipPt = rootPt.clone().addScaledVector(spikeUp, finLen).addScaledVector(spikeBack, finLen * 0.34);
+      const ox = THREE.MathUtils.clamp(0.55, 0.4, 0.9);
+      const oz = THREE.MathUtils.clamp((Math.min(sRadZ * 1.9, stepZ * 0.45)) / Math.max(0.012, sRadX), 1.1, 2.2);
+      prims.push({
+        kind: 'capsule',
+        a: tupleVec(rootPt),
+        b: tupleVec(midPt),
+        oval: [ox, oz],
+        startRadius: sRadX * 0.96,
+        midRadius: sRadX * 0.88,
+        endRadius: sRadX * 0.68,
+        curvature: 0.12,
+        blendScale: THREE.MathUtils.lerp(0.24, 0.38, soft),
+        color: baseCol,
+        boneA,
+        boneB,
+        boneLerp: THREE.MathUtils.clamp(boneLerp, 0, 0.5),
+        partIndex: MONSTER_SDF_PART_INDEX.spikes,
+        seamZone: 14,
+        sdfGroup: 0,
+        skinGroup: 0,
+      });
+      prims.push({
+        kind: 'capsule',
+        a: tupleVec(midPt),
+        b: tupleVec(tipPt),
+        oval: [ox, oz * 0.88],
+        startRadius: sRadX * 0.68,
+        midRadius: sRadX * 0.44,
+        endRadius: Math.max(0.005, tipR * 0.85),
+        curvature: 0.12,
+        blendScale: THREE.MathUtils.lerp(0.2, 0.34, soft),
+        color: useColor,
+        boneA,
+        boneB,
+        boneLerp: THREE.MathUtils.clamp(boneLerp, 0, 0.5),
+        partIndex: MONSTER_SDF_PART_INDEX.spikes,
+        seamZone: 14,
+        sdfGroup: 0,
+        skinGroup: 0,
+      });
+    } else {
+      // boneSpikes / maneTufts / soft crystalSpines
+      const isMane = sc.style === 'maneTufts';
+      const lenMult = isMane ? 1.12 : 1.0;
+      const radMult = isMane ? 1.32 : 1.0;
+      const totalL = sLen * lenMult;
+      const midPt = rootPt.clone().addScaledVector(spikeUp, totalL * 0.52).addScaledVector(spikeBack, totalL * 0.08);
+      const tipPt = rootPt.clone().addScaledVector(spikeUp, totalL).addScaledVector(spikeBack, totalL * 0.22);
+      const baseR = Math.min(sRadX * radMult, Math.max(0.012, sRadZ * 1.15));
+      prims.push({
+        kind: 'capsule',
+        a: tupleVec(rootPt),
+        b: tupleVec(midPt),
+        startRadius: baseR,
+        midRadius: baseR * 0.78,
+        endRadius: baseR * 0.54,
+        curvature: isMane ? 0.15 : 0.08,
+        blendScale: THREE.MathUtils.lerp(0.24, 0.42, isMane ? Math.max(0.45, soft) : soft),
+        color: baseCol,
+        boneA,
+        boneB,
+        boneLerp: THREE.MathUtils.clamp(boneLerp, 0, 0.5),
+        partIndex: MONSTER_SDF_PART_INDEX.spikes,
+        seamZone: 14,
+        sdfGroup: 0,
+        skinGroup: 0,
+      });
+      prims.push({
+        kind: 'capsule',
+        a: tupleVec(midPt),
+        b: tupleVec(tipPt),
+        startRadius: baseR * 0.54,
+        midRadius: baseR * 0.32,
+        endRadius: Math.max(0.005, tipR * radMult),
+        curvature: 0.06,
+        blendScale: THREE.MathUtils.lerp(0.2, 0.36, isMane ? Math.max(0.45, soft) : soft),
+        color: useColor,
+        boneA,
+        boneB,
+        boneLerp: THREE.MathUtils.clamp(boneLerp, 0, 0.5),
+        partIndex: MONSTER_SDF_PART_INDEX.spikes,
+        seamZone: 14,
+        sdfGroup: 0,
+        skinGroup: 0,
+      });
+
+      if (isMane) {
+        ([-1, 1] as const).forEach((side) => {
+          const sideRay = new THREE.Vector3(side * 0.46, 0.88, 0);
+          const sideFallback = new THREE.Vector3(side * bodyR * 0.36, spineY + bodyR * 0.68, zPos);
+          const sHit = snapToSdfSurface(evaluatorPre, spineOrigin, sideRay, sideFallback, 0.75);
+          const qSideFlush = new THREE.Quaternion().setFromUnitVectors(upAxis, sHit.normal);
+          const qSideTilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(-sweepRad * 0.9, 0, -side * 0.22));
+          const qSideW = qSideFlush.multiply(qSideTilt);
+          const sideUp = new THREE.Vector3(0, 1, 0).applyQuaternion(qSideW).normalize();
+          const sideRoot = sHit.point.clone().addScaledVector(sHit.normal, -(0.01 + sinkDepth));
+          const sideTip = sideRoot.clone().addScaledVector(sideUp, totalL * 0.72);
+          prims.push({
+            kind: 'capsule',
+            a: tupleVec(sideRoot),
+            b: tupleVec(sideTip),
+            startRadius: baseR * 0.82,
+            midRadius: baseR * 0.55,
+            endRadius: Math.max(0.008, tipR * 1.15),
+            curvature: 0.14,
+            blendScale: 0.4,
+            color: side < 0 ? baseCol : tipCol,
+            boneA,
+            boneB,
+            boneLerp: THREE.MathUtils.clamp(boneLerp, 0, 0.5),
+            partIndex: MONSTER_SDF_PART_INDEX.spikes,
+            seamZone: 14,
+            sdfGroup: 0,
+            skinGroup: 0,
+          });
+        });
+      }
+    }
+  }
+}
+
 export function buildHornAttachment(
   bp: ResolvedMonsterBlueprint,
   hornMat: THREE.MeshStandardMaterial,
@@ -491,234 +1008,56 @@ export function buildHornAttachment(
   muzzleTopAnchor: THREE.Vector3,
   yawRad: number
 ): THREE.Group {
+  void hornMat;
+  void muzzleTopAnchor;
   const g = new THREE.Group();
   const style = bp.hornStyle;
-  if (style === 'none') return g;
+  if (style === 'none' || isUnifiedSdfHornStyle(style)) return g;
   const hc = bp.horns;
   const L = THREE.MathUtils.clamp(hc.length, 0.08, 0.9);
   const T = THREE.MathUtils.clamp(hc.thickness, 0.4, 2.2);
   const soft = THREE.MathUtils.clamp(hc.softness ?? 0.14, 0, 1);
   const sweepRad = THREE.MathUtils.degToRad(hc.sweepDeg);
   const spreadX = hc.spreadX;
+  const spreadDirScale = spreadX / Math.max(0.06, bp.head.midRadius);
 
-  const placeHornOnSkull = (
-    hornObj: THREE.Object3D,
-    lateralOffset: number,
-    upDirWeight: number,
-    fwdDirWeight: number,
-    originWorld: THREE.Vector3 = headCenter,
-    embed = 0.014
-  ) => {
+  const count = 5;
+  for (let i = 0; i < count; i++) {
+    const frac = i / (count - 1) - 0.5;
+    const len = L * (1.0 - Math.abs(frac) * 0.35);
+    const geo = createSculptedPinGeometry(
+      0.032 * T,
+      0.032 * T,
+      len,
+      Math.min(0.35, soft),
+      0.12,
+      6,
+      8
+    );
+    const sp = new THREE.Mesh(geo, crystalMat);
+    sp.rotation.set(-sweepRad * 0.8, 0, -frac * 0.72);
+    sp.castShadow = true;
+
     const upVec = new THREE.Vector3(0, 1, 0);
+    const lateralOffset = frac * spreadDirScale * 1.4;
+    const fwdDirWeight = -0.24 - Math.abs(frac) * 0.35 + hc.offsetZ * 2.0;
     const ray = upVec
       .clone()
-      .multiplyScalar(upDirWeight)
+      .multiplyScalar(1.0)
       .addScaledVector(sideRight, lateralOffset)
       .addScaledVector(headFwd, fwdDirWeight)
       .add(new THREE.Vector3(0, hc.offsetY * 0.45, hc.offsetZ * 0.45));
-    const fallback = originWorld
+    const fallback = headCenter
       .clone()
       .addScaledVector(sideRight, lateralOffset * bp.head.midRadius)
       .addScaledVector(upVec, bp.head.midRadius * 0.72 + bp.head.crownHeight + hc.offsetY)
       .addScaledVector(headFwd, fwdDirWeight * bp.head.length * 0.25 + hc.offsetZ);
-    const hit = snapToSdfSurface(evaluator, originWorld, ray, fallback, 0.85);
-    const worldPlaced = hit.point.clone().addScaledVector(hit.normal, -embed);
-    hornObj.position.copy(headBone.worldToLocal(worldPlaced));
-    hornObj.rotation.order = 'YXZ';
-    hornObj.rotation.y += yawRad;
-  };
-
-  const makeCurvedHorn = (side: -1 | 1, len: number, thick: number, curlScale: number) => {
-    const pts: THREE.Vector3[] = [];
-    const steps = 7;
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const x = side * (t * 0.06 + Math.sin(t * Math.PI) * 0.04 * curlScale);
-      const y = t * len * Math.cos(sweepRad * 0.55) + Math.sin(t * Math.PI) * 0.03 * curlScale;
-      const z = -t * len * Math.sin(sweepRad) * 0.85 + Math.cos(t * Math.PI * 1.4) * 0.03 * curlScale;
-      pts.push(new THREE.Vector3(x, y, z));
-    }
-    const curve = new THREE.CatmullRomCurve3(pts);
-    const segs = 14;
-    const radSegs = 10;
-    const baseRad = 0.034 * thick;
-    const geo = new THREE.TubeGeometry(curve, segs, baseRad, radSegs, false);
-    const pos = geo.attributes.position as THREE.BufferAttribute;
-    const v = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i++) {
-      const ringIdx = Math.floor(i / (radSegs + 1));
-      const frac = THREE.MathUtils.clamp(ringIdx / segs, 0, 1);
-      const cPt = curve.getPointAt(frac);
-      v.fromBufferAttribute(pos, i).sub(cPt);
-      const sharpTaper = 1 - frac * 0.86;
-      const softTaper = Math.pow(Math.max(0.08, 1 - Math.pow(frac, 1.8)), 0.5);
-      v.multiplyScalar(THREE.MathUtils.lerp(sharpTaper, softTaper, soft));
-      v.add(cPt);
-      pos.setXYZ(i, v.x, v.y, v.z);
-    }
-    geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, hornMat);
-    m.castShadow = true;
-    return m;
-  };
-
-  const spreadDirScale = spreadX / Math.max(0.06, bp.head.midRadius);
-
-  if (style === 'twinHorns' || style === 'devilSweep') {
-    ([-1, 1] as const).forEach((s) => {
-      const h = makeCurvedHorn(s, L, T, style === 'devilSweep' ? 1.6 : 0.7);
-      h.rotation.z = -s * 0.28;
-      placeHornOnSkull(h, s * spreadDirScale * 0.72, 1.0, -0.18 + hc.offsetZ * 2.2);
-      g.add(h);
-    });
-  } else if (style === 'ramCurl') {
-    ([-1, 1] as const).forEach((s) => {
-      const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= 10; i++) {
-        const f = i / 10;
-        const ang = f * Math.PI * 1.55;
-        pts.push(
-          new THREE.Vector3(
-            s * (0.04 + f * 0.11 * T),
-            Math.sin(ang) * L * 0.48,
-            -Math.cos(ang) * L * 0.42 + L * 0.25
-          )
-        );
-      }
-      const curve = new THREE.CatmullRomCurve3(pts);
-      const geo = new THREE.TubeGeometry(curve, 16, 0.042 * T, 10, false);
-      const m = new THREE.Mesh(geo, hornMat);
-      m.castShadow = true;
-      placeHornOnSkull(m, s * spreadDirScale * 0.85, 0.82, -0.15 + hc.offsetZ * 2.0, headCenter, 0.018);
-      g.add(m);
-    });
-  } else if (style === 'stagAntlers') {
-    const buildOrganicBranch = (
-      curve: THREE.CatmullRomCurve3,
-      rStart: number,
-      rEnd: number,
-      segs: number,
-      radSegs: number
-    ) => {
-      const geo = new THREE.TubeGeometry(curve, segs, rStart, radSegs, false);
-      const pos = geo.attributes.position as THREE.BufferAttribute;
-      const v = new THREE.Vector3();
-      for (let i = 0; i < pos.count; i++) {
-        const ringIdx = Math.floor(i / (radSegs + 1));
-        const frac = THREE.MathUtils.clamp(ringIdx / segs, 0, 1);
-        const cPt = curve.getPointAt(frac);
-        v.fromBufferAttribute(pos, i).sub(cPt);
-        const sharpTaper = THREE.MathUtils.lerp(1.0, rEnd / Math.max(0.001, rStart), frac);
-        const softTaper =
-          rEnd / Math.max(0.001, rStart) +
-          (1 - rEnd / Math.max(0.001, rStart)) * Math.pow(Math.max(0, 1 - Math.pow(frac, 1.85)), 0.52);
-        v.multiplyScalar(THREE.MathUtils.lerp(sharpTaper, softTaper, soft));
-        v.add(cPt);
-        pos.setXYZ(i, v.x, v.y, v.z);
-      }
-      geo.computeVertexNormals();
-      const mesh = new THREE.Mesh(geo, hornMat);
-      mesh.castShadow = true;
-      // Smooth organic SDF cap at tine/beam tip
-      const tipCapR = THREE.MathUtils.lerp(rEnd, Math.max(rEnd, rStart * 0.14), soft);
-      const tipCap = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), hornMat);
-      tipCap.scale.setScalar(Math.max(0.002, tipCapR));
-      tipCap.position.copy(curve.getPointAt(1));
-      const group = new THREE.Group();
-      group.add(mesh, tipCap);
-      return group;
-    };
-
-    ([-1, 1] as const).forEach((s) => {
-      const antler = new THREE.Group();
-      const baseR = 0.03 * T;
-      const tipR = 0.004 * T;
-      const beamRadiusAt = (frac: number) => THREE.MathUtils.lerp(baseR, tipR, frac);
-
-      const beamPts = [
-        new THREE.Vector3(0, -0.01, 0),
-        new THREE.Vector3(s * 0.035, L * 0.34, -L * 0.06 * Math.sin(sweepRad)),
-        new THREE.Vector3(s * 0.11, L * 0.72, -L * 0.14 * Math.sin(sweepRad)),
-        new THREE.Vector3(s * 0.17, L * 1.12, -L * 0.08 * Math.sin(sweepRad)),
-        new THREE.Vector3(s * 0.15, L * 1.38, L * 0.04),
-      ];
-      const beamCurve = new THREE.CatmullRomCurve3(beamPts);
-      antler.add(buildOrganicBranch(beamCurve, baseR, tipR, 18, 10));
-
-      // Sculpted organic SDF burr/coronet ring at skull root
-      const burr = new THREE.Mesh(getCachedAntlerBurrSdfGeo(), hornMat);
-      burr.scale.set(baseR * 1.36, baseR * 0.72, baseR * 1.36);
-      burr.position.copy(beamPts[0]).add(new THREE.Vector3(0, 0.012, 0));
-      antler.add(burr);
-
-      // Helper to grow a tine directly out of an exact point inside the main beam curve
-      const addForkTine = (tFork: number, offsetMid: THREE.Vector3, offsetTip: THREE.Vector3, rScale: number) => {
-        const forkRoot = beamCurve.getPointAt(tFork);
-        const tangent = beamCurve.getTangentAt(tFork).normalize();
-        const rFork = beamRadiusAt(tFork) * 0.88;
-        const p1 = forkRoot.clone().addScaledVector(tangent, L * 0.045).addScaledVector(offsetMid, 0.35);
-        const p2 = forkRoot.clone().add(offsetMid);
-        const p3 = forkRoot.clone().add(offsetTip);
-        const tineCurve = new THREE.CatmullRomCurve3([forkRoot, p1, p2, p3]);
-        antler.add(buildOrganicBranch(tineCurve, rFork * rScale, tipR * 0.85, 12, 8));
-
-        // Smooth SDF knuckle swell at the fork junction so branch merges seamlessly into main beam
-        const knot = new THREE.Mesh(getCachedOrganicSdfSphereGeo(), hornMat);
-        knot.scale.setScalar(beamRadiusAt(tFork) * 1.06);
-        knot.position.copy(forkRoot);
-        antler.add(knot);
-      };
-
-      // Brow tine (sweeps forward and up from lower beam)
-      addForkTine(
-        0.24,
-        new THREE.Vector3(s * 0.03, L * 0.14, L * 0.14),
-        new THREE.Vector3(s * 0.055, L * 0.32, L * 0.24),
-        0.92
-      );
-      // Trez tine (sweeps forward-outward from mid beam)
-      addForkTine(
-        0.52,
-        new THREE.Vector3(s * 0.05, L * 0.18, L * 0.11),
-        new THREE.Vector3(s * 0.08, L * 0.42, L * 0.19),
-        0.88
-      );
-      // Upper crown fork (splits upward-outward near top)
-      addForkTine(
-        0.74,
-        new THREE.Vector3(s * 0.075, L * 0.16, -L * 0.04),
-        new THREE.Vector3(s * 0.13, L * 0.36, -L * 0.07),
-        0.82
-      );
-
-      placeHornOnSkull(antler, s * spreadDirScale * 0.7, 1.0, -0.22 + hc.offsetZ * 2.0);
-      g.add(antler);
-    });
-  } else if (style === 'crownSpikes' || style === 'crystalCrown') {
-    const mat = style === 'crystalCrown' ? crystalMat : hornMat;
-    const count = 5;
-    for (let i = 0; i < count; i++) {
-      const frac = i / (count - 1) - 0.5;
-      const len = L * (1.0 - Math.abs(frac) * 0.35);
-      const sp = new THREE.Mesh(
-        createSculptedPinGeometry(0.032 * T, 0.032 * T, len, style === 'crystalCrown' ? Math.min(0.35, soft) : soft, 0.12, style === 'crystalCrown' ? 6 : 10, 8),
-        mat
-      );
-      sp.rotation.set(-sweepRad * 0.8, 0, -frac * 0.72);
-      sp.castShadow = true;
-      placeHornOnSkull(sp, frac * spreadDirScale * 1.4, 1.0, -0.24 - Math.abs(frac) * 0.35 + hc.offsetZ * 2.0);
-      g.add(sp);
-    }
-  } else if (style === 'rhinoHorn' || style === 'unicorn') {
-    const mat = style === 'unicorn' ? crystalMat : hornMat;
-    const h = makeCurvedHorn(1, L * (style === 'unicorn' ? 1.35 : 0.95), T * (style === 'unicorn' ? 0.85 : 1.35), 0.35);
-    h.rotation.x = style === 'unicorn' ? 0.35 : 0.65;
-    if (style === 'unicorn') {
-      (h as THREE.Mesh).material = mat;
-    }
-    const useAnchor = style === 'rhinoHorn' ? muzzleTopAnchor : headCenter;
-    placeHornOnSkull(h, 0, style === 'rhinoHorn' ? 0.75 : 0.92, style === 'rhinoHorn' ? 0.72 : 0.45 + hc.offsetZ * 2.0, useAnchor, 0.016);
-    g.add(h);
+    const hit = snapToSdfSurface(evaluator, headCenter, ray, fallback, 0.85);
+    const worldPlaced = hit.point.clone().addScaledVector(hit.normal, -0.014);
+    sp.position.copy(headBone.worldToLocal(worldPlaced));
+    sp.rotation.order = 'YXZ';
+    sp.rotation.y += yawRad;
+    g.add(sp);
   }
   return g;
 }
@@ -761,6 +1100,7 @@ export function buildEarAttachment(
     outer.position.y = -outerH * 0.44;
     outer.castShadow = true;
     outer.userData.isSculptedEar = true;
+    outer.userData.isOuterEar = true;
 
     const innerGeo = createOrganicEarGeometry(
       0.048 * s * innerScale,
@@ -800,6 +1140,7 @@ export function buildEarAttachment(
     lobe.rotation.set(0.18, 0, Math.PI - side * 0.28);
     lobe.castShadow = true;
     lobe.userData.isSculptedEar = true;
+    lobe.userData.isOuterEar = true;
 
     const innerGeo = createOrganicEarGeometry(
       0.032 * s * innerScale,
@@ -841,6 +1182,7 @@ export function buildEarAttachment(
     fin.rotation.set(-0.2, side * 0.28, -side * 0.88);
     fin.castShadow = true;
     fin.userData.isSculptedEar = true;
+    fin.userData.isOuterEar = true;
 
     const ribGeo = createOrganicEarGeometry(
       0.052 * s * innerScale,
@@ -882,6 +1224,7 @@ export function buildEarAttachment(
     outer.position.y = -0.008 * s;
     outer.castShadow = true;
     outer.userData.isSculptedEar = true;
+    outer.userData.isOuterEar = true;
 
     const innerGeo = createOrganicEarGeometry(
       0.044 * s * innerScale,
@@ -1452,14 +1795,14 @@ export function buildDorsalSpikes(
   bodyPivotBone: THREE.Bone,
   evaluator: SdfFieldEvaluator,
   spikeMat: THREE.MeshStandardMaterial,
-  tipMat: THREE.MeshStandardMaterial
+  tipMat: THREE.MeshStandardMaterial,
+  spineBones?: { chestBone: THREE.Bone; torsoBone: THREE.Bone; hipsBone: THREE.Bone }
 ): THREE.Object3D[] {
   const created: THREE.Object3D[] = [];
-  if (!bp.spikes.enabled) return created;
+  if (!bp.spikes.enabled || isUnifiedSdfSpikeStyle(bp)) return created;
 
   const sc = bp.spikes;
   const count = THREE.MathUtils.clamp(Math.round(sc.count), 2, 14);
-  const soft = THREE.MathUtils.clamp(sc.softness ?? 0.2, 0, 1);
   const sinkDepth = THREE.MathUtils.clamp(sc.sinkDepth ?? 0.016, 0, 0.14);
   const sweepRad = THREE.MathUtils.degToRad(sc.sweepDeg);
   const zFront = chestPos.z + bp.chest.length * 0.35;
@@ -1485,73 +1828,34 @@ export function buildDorsalSpikes(
     const sLen = sc.length * hMult;
     const thickMult = THREE.MathUtils.clamp(sc.thickness, 0.4, 2.8);
     const sRadX = 0.034 * thickMult * hMult;
-    // Cap longitudinal Z footprint smoothly below half-step spacing so thick spikes never slice/Z-fight through neighbors
     const sRadZ = Math.min(0.034 * thickMult * hMult, stepZ * 0.43);
-
-    // Extend a subtle tapered root skirt below y=0 (-rootSkirt .. 0) so tilting never lifts edges off curved backs
     const rootSkirt = 0.028;
-    const addRootSkirt = (g: THREE.BufferGeometry) => {
-      g.translate(0, 0, 0);
-      return g;
-    };
 
-    let geo: THREE.BufferGeometry;
-    if (sc.style === 'dorsalFins') {
-      geo = createSculptedPinGeometry(sRadX * 0.52, Math.min(sRadZ * 1.95, stepZ * 0.46), sLen * 1.12 + rootSkirt, soft, 0.28, 12, 10);
-    } else if (sc.style === 'crystalSpines') {
-      if (soft > 0.35) {
-        geo = createSculptedPinGeometry(sRadX * 0.92, sRadZ * 0.95, sLen + rootSkirt, soft, 0.1, 8, 8);
-      } else {
-        geo = getCachedCrystalSdfGeo().clone();
-        geo.scale(sRadX * 1.05, sLen + rootSkirt, sRadZ * 1.05);
-      }
-    } else if (sc.style === 'armoredPlates') {
-      const plateH = sLen * 0.38 + rootSkirt;
-      geo = getCachedArmorPlateSdfGeo(soft > 0.3).clone();
-      geo.scale(sRadX * 2.25, plateH, Math.min(sRadZ * 1.95, stepZ * 0.45));
-    } else if (sc.style === 'maneTufts') {
-      geo = createSculptedPinGeometry(sRadX * 1.38, Math.min(sRadZ * 1.12, stepZ * 0.45), sLen * 1.15 + rootSkirt, Math.max(0.45, soft), 0.35, 14, 10);
-    } else {
-      geo = createSculptedPinGeometry(sRadX, sRadZ * 1.04, sLen + rootSkirt, soft, 0.18, 12, 10);
-    }
-    addRootSkirt(geo);
+    const geo = getCachedCrystalSdfGeo().clone();
+    geo.scale(sRadX * 1.05, sLen + rootSkirt, sRadZ * 1.05);
 
     const fallbackTop = new THREE.Vector3(0, spineY + bodyR * 0.8 + arch, zPos);
     const upHit = snapToSdfSurface(evaluator, spineOrigin, upAxis, fallbackTop, 0.75);
-    const staggerLift = (sc.style === 'armoredPlates' || sc.style === 'dorsalFins') ? (i % 2) * 0.0018 : 0;
-    const sinkOffset = -(rootSkirt * 0.65 + sinkDepth) + staggerLift;
+    const sinkOffset = -(rootSkirt * 0.65 + sinkDepth);
+
+    const attachBone = spineBones
+      ? t < 0.34
+        ? spineBones.chestBone
+        : t < 0.68
+        ? spineBones.torsoBone
+        : spineBones.hipsBone
+      : bodyPivotBone;
 
     const mesh = new THREE.Mesh(geo, i % 2 === 0 ? spikeMat : tipMat);
     mesh.position.copy(
-      bodyPivotBone.worldToLocal(upHit.point.clone().addScaledVector(upHit.normal, sinkOffset))
+      attachBone.worldToLocal(upHit.point.clone().addScaledVector(upHit.normal, sinkOffset))
     );
-    // Align spike base flush to the exact surface normal of the back, then apply user sweep pitch
     const qFlush = new THREE.Quaternion().setFromUnitVectors(upAxis, upHit.normal);
     const qSweep = new THREE.Quaternion().setFromAxisAngle(xAxis, -sweepRad);
     mesh.quaternion.copy(qFlush).multiply(qSweep);
     mesh.castShadow = true;
-    bodyPivotBone.add(mesh);
+    attachBone.add(mesh);
     created.push(mesh);
-
-    // Side mane tuft flanking tufts projected onto actual shoulder/back flanks
-    if (sc.style === 'maneTufts') {
-      ([-1, 1] as const).forEach((side) => {
-        const sideGeo = createSculptedPinGeometry(sRadX * 1.05, sRadZ * 0.9, sLen * 0.78 + rootSkirt, Math.max(0.5, soft), 0.32, 12, 8);
-        const sideMesh = new THREE.Mesh(sideGeo, side < 0 ? spikeMat : tipMat);
-        const sideRay = new THREE.Vector3(side * 0.46, 0.88, 0);
-        const sideFallback = new THREE.Vector3(side * bodyR * 0.36, spineY + bodyR * 0.68, zPos);
-        const sHit = snapToSdfSurface(evaluator, spineOrigin, sideRay, sideFallback, 0.75);
-        sideMesh.position.copy(
-          bodyPivotBone.worldToLocal(sHit.point.clone().addScaledVector(sHit.normal, -(rootSkirt * 0.65 + sinkDepth)))
-        );
-        const qSideFlush = new THREE.Quaternion().setFromUnitVectors(upAxis, sHit.normal);
-        const qSideTilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(-sweepRad * 0.9, 0, -side * 0.22));
-        sideMesh.quaternion.copy(qSideFlush).multiply(qSideTilt);
-        sideMesh.castShadow = true;
-        bodyPivotBone.add(sideMesh);
-        created.push(sideMesh);
-      });
-    }
   }
   return created;
 }

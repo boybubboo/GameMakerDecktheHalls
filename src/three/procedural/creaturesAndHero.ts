@@ -20,6 +20,11 @@ import {
 } from '../characters/floatingIslandHumanoidCast';
 import { buildGrapplingHookHandProp } from '../gameplay/grapplingHookSystem';
 import {
+  buildOrganicGarmentAssembly,
+  DEFAULT_GARMENT_METRICS,
+} from '../clothing/organicGarmentBuilder';
+import { resolveTailoringSpec } from '../clothing/clothingCatalog';
+import {
   polygonizeSdfToGeometry,
   SdfFieldEvaluator,
   type SdfPrimitive,
@@ -79,7 +84,7 @@ export interface HeroRig {
   shield?: THREE.Group | THREE.Mesh;
   wearHeadHat?: THREE.Group;
   wearHeadCrown?: THREE.Group;
-  wearBodyCloak?: THREE.Mesh;
+  wearBodyCloak?: THREE.Group | THREE.Mesh;
   wearAccessoryAmulet?: THREE.Group;
 }
 
@@ -926,14 +931,26 @@ function attachHeroEquipmentAndWearables(
   shield.add(shieldBoard, shieldRim, shieldBoss);
   handLBone.add(shield);
 
-  // Wearable Body Cloak
-  const wearBodyCloak = new THREE.Mesh(
-    new THREE.BoxGeometry(0.52, 0.66, 0.08),
-    new THREE.MeshStandardMaterial({ color: '#256F3E', roughness: 0.78, flatShading: true })
+  // Wearable Body Cloak (curved multi-rib organic drape, never flat cardboard)
+  const cloakAssembly = buildOrganicGarmentAssembly(
+    resolveTailoringSpec('drapedCape', {
+      primaryColor: '#256F3E',
+      secondaryColor: '#F2C230',
+      hemLength: 0.72,
+      hemFlare: 0.38,
+      hasCollar: true,
+    }),
+    DEFAULT_GARMENT_METRICS
   );
-  wearBodyCloak.position.set(0, 0.14, -0.25);
-  wearBodyCloak.rotation.x = 0.16;
-  wearBodyCloak.castShadow = true;
+  const wearBodyCloak = cloakAssembly.pieces[0]?.group ?? cloakAssembly.root;
+  wearBodyCloak.name = 'HeroLegacy_DrapedCape';
+  wearBodyCloak.position.set(0, 0.44, 0);
+  const cloakTint: THREE.Mesh[] = [];
+  wearBodyCloak.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && cloakTint.length === 0) cloakTint.push(m);
+  });
+  wearBodyCloak.userData.tintMeshes = cloakTint;
   wearBodyCloak.visible = false;
   hipsBone.add(wearBodyCloak);
 
@@ -954,43 +971,45 @@ function attachHeroEquipmentAndWearables(
   wearAccessoryAmulet.add(amuletRing, amuletGem);
   chestBone.add(wearAccessoryAmulet);
 
-  // Wearable Hat & Crown
-  const wearHeadHat = new THREE.Group();
-  wearHeadHat.position.set(0, 0.18, 0);
+  // Wearable Hat & Crown (true hollow-cavity bases so the skull sits inside naturally)
+  const hatAssembly = buildOrganicGarmentAssembly(
+    resolveTailoringSpec('wideBrimHat', {
+      primaryColor: '#9A5B2F',
+      secondaryColor: '#2F855A',
+      trimColor: '#F59E0B',
+      hasFeather: true,
+    }),
+    { ...DEFAULT_GARMENT_METRICS, headRx: 0.22, headRz: 0.22, headHeight: 0.32 }
+  );
+  const wearHeadHat = hatAssembly.pieces[0]?.group ?? hatAssembly.root;
+  wearHeadHat.name = 'HeroLegacy_HollowHat';
+  wearHeadHat.position.set(0, 0.09, 0);
+  const hatTint: THREE.Mesh[] = [];
+  wearHeadHat.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && hatTint.length === 0) hatTint.push(m);
+  });
+  wearHeadHat.userData.tintMeshes = hatTint;
   wearHeadHat.visible = false;
-  const fHatMat = new THREE.MeshStandardMaterial({ color: '#9A5B2F', roughness: 0.76, flatShading: true });
-  const fBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.45, 0.05, 8), fHatMat);
-  const fCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 0.24, 8), fHatMat);
-  fCrown.position.y = 0.13;
-  const fBand = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.245, 0.255, 0.055, 8),
-    new THREE.MeshStandardMaterial({ color: '#2F855A', roughness: 0.65 })
-  );
-  fBand.position.y = 0.05;
-  const fFeather = new THREE.Mesh(
-    new THREE.ConeGeometry(0.045, 0.22, 4),
-    new THREE.MeshStandardMaterial({ color: '#F59E0B', roughness: 0.55 })
-  );
-  fFeather.position.set(0.22, 0.18, 0.02);
-  fFeather.rotation.z = -0.35;
-  wearHeadHat.userData.tintMeshes = [fBrim, fCrown];
-  wearHeadHat.add(fBrim, fCrown, fBand, fFeather);
   head.add(wearHeadHat);
 
-  const wearHeadCrown = new THREE.Group();
-  wearHeadCrown.position.set(0, 0.2, 0);
-  wearHeadCrown.visible = false;
-  const crownBase = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.2, 0.14, 7), goldMat);
-  wearHeadCrown.add(crownBase);
-  const crownTintMeshes: THREE.Mesh[] = [crownBase];
-  for (let i = 0; i < 5; i++) {
-    const ang = (i / 5) * Math.PI * 2;
-    const pt = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.14, 4), goldMat);
-    pt.position.set(Math.cos(ang) * 0.19, 0.11, Math.sin(ang) * 0.19);
-    wearHeadCrown.add(pt);
-    crownTintMeshes.push(pt);
-  }
+  const crownAssembly = buildOrganicGarmentAssembly(
+    resolveTailoringSpec('thickCrown', {
+      primaryColor: '#F2C230',
+      secondaryColor: '#991B1B',
+    }),
+    { ...DEFAULT_GARMENT_METRICS, headRx: 0.20, headRz: 0.20, headHeight: 0.30 }
+  );
+  const wearHeadCrown = crownAssembly.pieces[0]?.group ?? crownAssembly.root;
+  wearHeadCrown.name = 'HeroLegacy_Crown';
+  wearHeadCrown.position.set(0, 0.13, 0);
+  const crownTintMeshes: THREE.Mesh[] = [];
+  wearHeadCrown.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh) crownTintMeshes.push(m);
+  });
   wearHeadCrown.userData.tintMeshes = crownTintMeshes;
+  wearHeadCrown.visible = false;
   head.add(wearHeadCrown);
 
   return {

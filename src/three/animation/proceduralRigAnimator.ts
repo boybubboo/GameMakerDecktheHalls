@@ -1911,6 +1911,24 @@ export class ProceduralRigController {
       return;
     }
 
+    if (slot === 'rideHorse') {
+      if (canPoseR) {
+        this.applyAnatomicalHandPose('right', {
+          twist: 0.32,
+          extend: 0.08,
+          radial: -0.22,
+        });
+      }
+      if (canPoseL) {
+        this.applyAnatomicalHandPose('left', {
+          twist: 0.32,
+          extend: 0.08,
+          radial: -0.22,
+        });
+      }
+      return;
+    }
+
     if (slot === 'celebrate' || slot === 'cheer') {
       if (canPoseR) this.applyAnatomicalHandPose('right', { twist: 0.72, extend: 0.16, radial: 0.14 });
       if (canPoseL) this.applyAnatomicalHandPose('left', { twist: 0.72, extend: 0.16, radial: 0.14 });
@@ -2752,10 +2770,10 @@ export class ProceduralRigController {
     const heldR = this.heldHand === 'right' || this.heldHand === 'both';
     const heldL = this.heldHand === 'left' || this.heldHand === 'both';
 
-    if (heldR || this.drinkPropVisible || this.testOverride?.kind === 'glide') {
+    if (heldR || this.drinkPropVisible || this.testOverride?.kind === 'glide' || this.testOverride?.kind === 'rideHorse') {
       right = Math.max(right, 0.78);
     }
-    if (heldL || this.testOverride?.kind === 'glide' || this.testOverride?.kind === 'block') {
+    if (heldL || this.testOverride?.kind === 'glide' || this.testOverride?.kind === 'block' || this.testOverride?.kind === 'rideHorse') {
       left = Math.max(left, 0.78);
     }
 
@@ -2786,6 +2804,7 @@ export class ProceduralRigController {
         right = 0.24;
       }
     } else if (
+      slot === 'rideHorse' ||
       slot === 'rake' ||
       slot === 'hoe' ||
       slot === 'sweep' ||
@@ -3258,6 +3277,9 @@ export class ProceduralRigController {
 
     if (previewSlot) {
       this.applySlotDefaultHandOrientation(previewSlot, 0, false, appliedNames);
+      if (previewSlot === 'rideHorse') {
+        this.applyRideHorseHipSpread();
+      }
     }
 
     if (Math.abs(hipsOffsetY) > 0.0005) {
@@ -3272,6 +3294,20 @@ export class ProceduralRigController {
         const scaledOffset = hipsOffsetY * scaleRatio;
         hipsCap.node.position.y = Math.max(-hipsCap.restPos.y + 0.05, hipsCap.restPos.y + scaledOffset);
       }
+    }
+  }
+
+  private applyRideHorseHipSpread() {
+    const lLegName = this.settings.boneMap.leftUpperLeg;
+    const rLegName = this.settings.boneMap.rightUpperLeg;
+    const lLegCap = lLegName ? this.allBones.get(lLegName) : undefined;
+    const rLegCap = rLegName ? this.allBones.get(rLegName) : undefined;
+    if (lLegCap && rLegCap) {
+      const spread = 0.11;
+      lLegCap.node.position.x = lLegCap.restPos.x + spread;
+      rLegCap.node.position.x = rLegCap.restPos.x - spread;
+      lLegCap.node.position.z = lLegCap.restPos.z + 0.05;
+      rLegCap.node.position.z = rLegCap.restPos.z + 0.05;
     }
   }
 
@@ -3467,6 +3503,9 @@ export class ProceduralRigController {
       this.activePresetHandPoses = null;
     }
 
+    if (preset.slot === 'rideHorse') {
+      this.applyRideHorseHipSpread();
+    }
     const hipsY = THREE.MathUtils.lerp(keyA.hipsOffsetY ?? 0, keyB.hipsOffsetY ?? 0, alpha);
     if (Math.abs(hipsY) > 0.0005) {
       const hipsName =
@@ -4601,43 +4640,66 @@ export class ProceduralRigController {
       }
 
       // Spread hip sockets outward across the saddle so thighs wrap around either side of the barrel
-      const lLegName = this.settings.boneMap.leftUpperLeg;
-      const rLegName = this.settings.boneMap.rightUpperLeg;
-      const lLegCap = lLegName ? this.allBones.get(lLegName) : undefined;
-      const rLegCap = rLegName ? this.allBones.get(rLegName) : undefined;
-      if (lLegCap && rLegCap) {
-        const spread = 0.11;
-        lLegCap.node.position.x = lLegCap.restPos.x + spread;
-        rLegCap.node.position.x = rLegCap.restPos.x - spread;
-        lLegCap.node.position.z = lLegCap.restPos.z + 0.05;
-        rLegCap.node.position.z = rLegCap.restPos.z + 0.05;
-      }
+      this.applyRideHorseHipSpread();
 
       // Rider posture: slight forward bend at waist & spine, head raised looking ahead
       const leanFwd = (isGallop ? 0.36 : 0.22 + spdN * 0.08) + terrainPitch * 0.35 + bounce * (isGallop ? 0.05 : 0.02);
       this.applyCharSpacePose('hips', leanFwd * 0.22, 0, steer * 0.14);
       this.applyCharSpacePose('spine', leanFwd * 0.58 * strength, 0, steer * 0.1);
       this.applyCharSpacePose('chest', leanFwd * 0.46 * strength, 0, steer * 0.08);
-      this.applyCharSpacePose('head', -leanFwd * 0.65 * headMult + 0.14, -steer * 0.22 * headMult, 0);
+      this.applyCharSpacePose('head', -leanFwd * 0.65 * headMult + 0.08, -steer * 0.22 * headMult, 0);
 
       // Thighs angled forward and abducted OUTWARD around either side of the horse barrel
       const kneeSqueeze = isGallop ? 0.04 * cycle : 0;
-      this.applyCharSpacePose('leftUpperLeg', -0.82 + kneeSqueeze, 0.22, 0.58, false);
-      this.applyCharSpacePose('rightUpperLeg', -0.82 + kneeSqueeze, -0.22, -0.58, true);
+      this.applyCharSpacePose('leftUpperLeg', -0.74 + kneeSqueeze, 0.18, 0.56, false);
+      this.applyCharSpacePose('rightUpperLeg', -0.74 + kneeSqueeze, -0.18, -0.56, true);
       // Calves wrap inward around lower ribs to rest in stirrups
-      this.applyCharSpacePose('leftLowerLeg', 1.12 - kneeSqueeze * 0.4, -0.14, -0.24, false);
-      this.applyCharSpacePose('rightLowerLeg', 1.12 - kneeSqueeze * 0.4, 0.14, 0.24, true);
-      this.applyCharSpacePose('leftFoot', -0.28, 0.12, 0.08, false);
-      this.applyCharSpacePose('rightFoot', -0.28, -0.12, -0.08, true);
+      this.applyCharSpacePose('leftLowerLeg', 1.32 - kneeSqueeze * 0.4, -0.1, -0.3, false);
+      this.applyCharSpacePose('rightLowerLeg', 1.32 - kneeSqueeze * 0.4, 0.1, 0.3, true);
+      this.applyCharSpacePose('leftFoot', -0.28, 0.1, 0.1, false);
+      this.applyCharSpacePose('rightFoot', -0.28, -0.1, -0.1, true);
 
-      // Both hands held forward over withers/pommel holding the horse's reins near the neck
-      const reinPump = spdN > 0.06 ? cycle * (isGallop ? 0.09 : 0.04) : 0;
-      this.applyCharSpacePose('leftUpperArm', -0.95 + reinPump, -0.45, 0, false);
-      this.applyCharSpacePose('rightUpperArm', -0.95 + reinPump, 0.45, 0, true);
-      this.applyCharSpacePoseLiveParent('leftLowerArm', -1.25 - reinPump * 0.5, 0, 0, false);
-      this.applyCharSpacePoseLiveParent('rightLowerArm', -1.25 - reinPump * 0.5, 0, 0, true);
-      this.applyAnatomicalHandPose('left', { twist: 1.45, extend: 0.12, radial: -0.24 });
-      this.applyAnatomicalHandPose('right', { twist: 1.45, extend: 0.12, radial: -0.24 });
+      // Both hands brought inward & forward over the withers/pommel gripping the horse's reins
+      const reinPumpDeg = spdN > 0.06 ? cycle * (isGallop ? 5.0 : 2.5) : 0;
+      const steerReinDeg = steer * 4.5;
+      const lUpperArmName = this.settings.boneMap.leftUpperArm;
+      const rUpperArmName = this.settings.boneMap.rightUpperArm;
+      const lLowerArmName = this.settings.boneMap.leftLowerArm;
+      const rLowerArmName = this.settings.boneMap.rightLowerArm;
+      if (lUpperArmName) {
+        this.applyCharSpaceBoneAngles(
+          lUpperArmName,
+          [-34 - reinPumpDeg + steerReinDeg, 16, -14],
+          0,
+          false
+        );
+      }
+      if (rUpperArmName) {
+        this.applyCharSpaceBoneAngles(
+          rUpperArmName,
+          [-34 - reinPumpDeg - steerReinDeg, -16, 14],
+          0,
+          false
+        );
+      }
+      if (lLowerArmName) {
+        this.applyCharSpaceBoneAngles(
+          lLowerArmName,
+          [-48 + reinPumpDeg * 0.6, 30, -44],
+          0,
+          false
+        );
+      }
+      if (rLowerArmName) {
+        this.applyCharSpaceBoneAngles(
+          rLowerArmName,
+          [-48 + reinPumpDeg * 0.6, -30, 44],
+          0,
+          false
+        );
+      }
+      this.applyAnatomicalHandPose('left', { twist: 0.32, extend: 0.08, radial: -0.22 });
+      this.applyAnatomicalHandPose('right', { twist: 0.32, extend: 0.08, radial: -0.22 });
 
       this.prepareRuntimeTransition('override:rideHorse', 0.18, 0.2);
       this.applyActivePoseTransition(clampedDt);
@@ -5435,6 +5497,37 @@ export class ProceduralRigController {
           : { twist: -0.82, extend: -0.12, radial: -0.06 }
       );
       return 16;
+    }
+
+    if (slot === 'rideHorse') {
+      const bounce = Math.sin(t * 6.8) * 0.5 + 0.5;
+      const hipsCap = this.settings.boneMap.hips ? this.allBones.get(this.settings.boneMap.hips) : undefined;
+      if (hipsCap) {
+        const refLen = Math.max(0.05, Math.abs(hipsCap.restPos.y) || 0.8);
+        hipsCap.node.position.y = hipsCap.restPos.y - (0.05 + bounce * 0.015) * refLen;
+      }
+      this.applyRideHorseHipSpread();
+      this.applyCharSpacePose('hips', 0.07 + bounce * 0.03, 0, 0);
+      this.applyCharSpacePose('spine', (0.19 + bounce * 0.03) * strength, 0, 0);
+      this.applyCharSpacePose('chest', (0.14 + bounce * 0.02) * strength, 0, 0);
+      this.applyCharSpacePose('head', (-0.1 - bounce * 0.02) * headMult, 0, 0);
+      this.applyCharSpacePose('leftUpperLeg', -0.74, 0.18, 0.56, false);
+      this.applyCharSpacePose('rightUpperLeg', -0.74, -0.18, -0.56, true);
+      this.applyCharSpacePose('leftLowerLeg', 1.32, -0.1, -0.3, false);
+      this.applyCharSpacePose('rightLowerLeg', 1.32, 0.1, 0.3, true);
+      this.applyCharSpacePose('leftFoot', -0.28, 0.1, 0.1, false);
+      this.applyCharSpacePose('rightFoot', -0.28, -0.1, -0.1, true);
+      const lUpperArmName = this.settings.boneMap.leftUpperArm;
+      const rUpperArmName = this.settings.boneMap.rightUpperArm;
+      const lLowerArmName = this.settings.boneMap.leftLowerArm;
+      const rLowerArmName = this.settings.boneMap.rightLowerArm;
+      if (lUpperArmName) this.applyCharSpaceBoneAngles(lUpperArmName, [-34 - bounce * 3, 16, -14], 0, false);
+      if (rUpperArmName) this.applyCharSpaceBoneAngles(rUpperArmName, [-34 - bounce * 3, -16, 14], 0, false);
+      if (lLowerArmName) this.applyCharSpaceBoneAngles(lLowerArmName, [-48 + bounce * 3, 30, -44], 0, false);
+      if (rLowerArmName) this.applyCharSpaceBoneAngles(rLowerArmName, [-48 + bounce * 3, -30, 44], 0, false);
+      this.applyAnatomicalHandPose('left', { twist: 0.32, extend: 0.08, radial: -0.22 });
+      this.applyAnatomicalHandPose('right', { twist: 0.32, extend: 0.08, radial: -0.22 });
+      return 18;
     }
 
     if (slot === 'sleep') {

@@ -441,6 +441,22 @@ function FxMiniArtwork({ tpl, className }: { tpl: FxLibraryTemplate; className: 
   const c1 = tpl.accentHex || '#F59E0B';
   const c2 = tpl.secondaryHex || '#FDE68A';
   const icon = tpl.icon;
+  const idLower = `${tpl.id} ${tpl.name}`.toLowerCase();
+  const safeGradId = `fx-bg-${tpl.id.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+
+  const isSteam = idLower.includes('steam');
+  const isCoffee = idLower.includes('coffee');
+  const isWhirlpool = idLower.includes('whirlpool') || idLower.includes('hydro');
+  const isPoison = idLower.includes('poison') || idLower.includes('smell') || idLower.includes('haunted');
+  const isDust = idLower.includes('dust') || idLower.includes('gallop');
+  const isStars = idLower.includes('star') || idLower.includes('meteor') || idLower.includes('aurora');
+  const isDandelion = idLower.includes('dandelion');
+  const isHeal = idLower.includes('heal');
+  const isPlasma = idLower.includes('plasma') || idLower.includes('beam');
+  const isSwordTrail = idLower.includes('slash') || idLower.includes('sword');
+  const isCombatSparks = idLower.includes('combat') || idLower.includes('clash');
+  const isIceShard = idLower.includes('shard') || idLower.includes('crystal') || idLower.includes('frost');
+
   return (
     <svg
       viewBox="0 0 112 58"
@@ -449,70 +465,178 @@ function FxMiniArtwork({ tpl, className }: { tpl: FxLibraryTemplate; className: 
       preserveAspectRatio="xMidYMid slice"
     >
       <defs>
-        <radialGradient id={`fx-bg-${tpl.id}`} cx="50%" cy="62%" r="68%">
-          <stop offset="0%" stopColor={c1} stopOpacity="0.48" />
-          <stop offset="58%" stopColor={c2} stopOpacity="0.16" />
-          <stop offset="100%" stopColor="#140c08" stopOpacity="0.96" />
+        <radialGradient id={safeGradId} cx="50%" cy="62%" r="68%">
+          <stop offset="0%" stopColor={c1} stopOpacity="0.46" />
+          <stop offset="58%" stopColor={c2} stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#120d0a" stopOpacity="0.96" />
         </radialGradient>
       </defs>
-      <rect width="112" height="58" fill="#140b07" />
-      <rect width="112" height="58" fill={`url(#fx-bg-${tpl.id})`} />
+      <rect width="112" height="58" fill="#120b08" />
+      <rect width="112" height="58" fill={`url(#${safeGradId})`} />
       {/* Ground horizon */}
-      <path d="M0 49 Q28 44 56 47 T112 46 L112 58 L0 58 Z" fill="#23160d" />
-      {icon === 'flame' ? (
+      <path d="M0 49 Q28 45 56 47 T112 46 L112 58 L0 58 Z" fill="#1e1712" />
+
+      {isCoffee ? (
         <g>
-          <path d="M56 12 C66 24 72 34 65 46 C60 51 52 51 47 46 C40 34 46 24 56 12 Z" fill={c1} />
-          <path d="M56 22 C62 30 64 38 60 45 C57 48 55 48 52 45 C48 38 50 30 56 22 Z" fill={c2} />
-          <circle cx="42" cy="20" r="2.2" fill={c2} opacity="0.9" />
-          <circle cx="71" cy="17" r="1.8" fill={c2} opacity="0.85" />
-          <circle cx="64" cy="9" r="1.5" fill="#fff7ed" opacity="0.9" />
+          {/* Warm steaming mug */}
+          <rect x="44" y="34" width="22" height="16" rx="3" fill="#e2e8f0" />
+          <path d="M66 37 C72 37 72 46 66 46" fill="none" stroke="#cbd5e1" strokeWidth="2.5" />
+          <ellipse cx="55" cy="34" rx="11" ry="2.6" fill="#6f4e37" />
+          <path d="M49 30 Q45 23 50 17 Q54 12 49 7" fill="none" stroke="#f8fafc" strokeWidth="2" strokeLinecap="round" opacity="0.82" />
+          <path d="M56 30 Q60 24 55 18 Q51 12 56 6" fill="none" stroke="#e2e8f0" strokeWidth="1.8" strokeLinecap="round" opacity="0.68" />
+          <path d="M62 31 Q66 25 61 19" fill="none" stroke="#cbd5e1" strokeWidth="1.5" strokeLinecap="round" opacity="0.52" />
         </g>
-      ) : icon === 'cloudFog' || icon === 'cloudRain' || icon === 'wind' || icon === 'droplets' || icon === 'snowflake' ? (
+      ) : isSteam || isPoison ? (
         <g>
-          <path
-            d="M26 36 C20 36 18 28 24 25 C25 18 35 16 41 21 C46 14 60 15 64 23 C72 21 82 26 81 34 C81 37 78 39 74 39 L29 39 Z"
-            fill={c2}
-            opacity="0.72"
-          />
-          <path d="M22 44 Q42 40 62 44 T96 42" stroke={c1} strokeWidth="2.4" fill="none" strokeLinecap="round" opacity="0.85" />
-          <circle cx="38" cy="44" r="1.8" fill="#e0f2fe" opacity="0.8" />
-          <circle cx="56" cy="46" r="1.6" fill="#e0f2fe" opacity="0.75" />
-          <circle cx="72" cy="43" r="1.9" fill="#e0f2fe" opacity="0.8" />
+          <path d="M36 44 Q28 32 39 24 Q48 16 39 9" fill="none" stroke={c1} strokeWidth="3.2" strokeLinecap="round" opacity="0.55" />
+          <path d="M56 46 Q49 33 58 24 Q66 15 57 7" fill="none" stroke={c2} strokeWidth="3.6" strokeLinecap="round" opacity="0.72" />
+          <path d="M75 43 Q69 32 77 24 Q84 17 77 11" fill="none" stroke={c1} strokeWidth="2.8" strokeLinecap="round" opacity="0.5" />
+          <circle cx="48" cy="28" r="7" fill={c1} opacity="0.28" />
+          <circle cx="64" cy="22" r="9" fill={c2} opacity="0.22" />
+          {isPoison && (
+            <>
+              <circle cx="42" cy="18" r="2.1" fill="#bef264" />
+              <circle cx="71" cy="28" r="1.8" fill="#86efac" />
+              <circle cx="58" cy="12" r="1.6" fill="#4ade80" />
+            </>
+          )}
         </g>
-      ) : icon === 'zap' ? (
+      ) : icon === 'flame' ? (
         <g>
-          <polygon points="60,8 42,31 54,31 48,50 72,25 59,25" fill={c2} stroke={c1} strokeWidth="1.5" />
-          <circle cx="34" cy="20" r="2" fill={c1} opacity="0.8" />
-          <circle cx="80" cy="34" r="2.2" fill={c2} opacity="0.75" />
+          <path d="M56 10 C67 23 73 34 65 46 C60 51 52 51 47 46 C39 34 45 23 56 10 Z" fill={c1} />
+          <path d="M56 21 C62 29 65 38 60 45 C57 48 55 48 52 45 C47 38 50 29 56 21 Z" fill={c2} />
+          <circle cx="38" cy="18" r="2.2" fill={c2} opacity="0.9" />
+          <circle cx="73" cy="15" r="1.9" fill={c2} opacity="0.85" />
+          <circle cx="64" cy="9" r="1.5" fill="#fff7ed" opacity="0.92" />
+        </g>
+      ) : isWhirlpool || icon === 'droplets' ? (
+        <g>
+          <ellipse cx="56" cy="40" rx="30" ry="7.5" fill="none" stroke={c1} strokeWidth="2.2" opacity="0.88" />
+          <ellipse cx="56" cy="39" rx="19" ry="4.5" fill="none" stroke={c2} strokeWidth="2" opacity="0.9" />
+          <ellipse cx="56" cy="38" rx="9" ry="2.2" fill="none" stroke="#ffffff" strokeWidth="1.6" opacity="0.9" />
+          <circle cx="44" cy="23" r="2.2" fill={c2} opacity="0.88" />
+          <circle cx="56" cy="16" r="2.6" fill="#e0f2fe" opacity="0.92" />
+          <circle cx="68" cy="24" r="2.1" fill={c1} opacity="0.85" />
+          <circle cx="36" cy="29" r="1.6" fill={c2} opacity="0.72" />
+          <circle cx="75" cy="29" r="1.7" fill={c2} opacity="0.72" />
+        </g>
+      ) : icon === 'bird' ? (
+        <g>
+          <path d="M22 25 Q29 19 34 25 Q39 19 46 25" fill="none" stroke={c1} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M46 17 Q54 9 61 17 Q68 9 76 17" fill="none" stroke="#f8fafc" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M68 29 Q74 23 79 29 Q84 23 90 29" fill="none" stroke={c2} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M36 37 Q41 33 45 37 Q49 33 54 37" fill="none" stroke={c1} strokeWidth="1.8" strokeLinecap="round" opacity="0.75" />
         </g>
       ) : icon === 'bug' ? (
         <g>
-          <circle cx="34" cy="26" r="6" fill={c1} opacity="0.32" />
-          <circle cx="34" cy="26" r="2.4" fill={c2} />
-          <circle cx="58" cy="18" r="8" fill={c1} opacity="0.38" />
-          <circle cx="58" cy="18" r="2.8" fill="#fffbeb" />
-          <circle cx="78" cy="30" r="6.5" fill={c1} opacity="0.32" />
-          <circle cx="78" cy="30" r="2.3" fill={c2} />
-          <circle cx="46" cy="38" r="4.5" fill={c1} opacity="0.28" />
-          <circle cx="46" cy="38" r="1.9" fill={c2} />
-          <circle cx="88" cy="16" r="4" fill={c1} opacity="0.24" />
-          <circle cx="88" cy="16" r="1.6" fill={c2} />
+          {/* Hive silhouette or striped bees */}
+          <ellipse cx="56" cy="28" rx="11" ry="13" fill="#b45309" opacity="0.55" />
+          <path d="M46 24 H66 M45 29 H67 M47 34 H65" stroke="#fbbf24" strokeWidth="1.5" opacity="0.55" />
+          <g transform="translate(33 21)">
+            <ellipse cx="0" cy="-3" rx="3.2" ry="2" fill="#ffffff" opacity="0.78" />
+            <ellipse cx="0" cy="0" rx="4.2" ry="2.6" fill={c1} />
+            <rect x="-1" y="-2.5" width="1.6" height="5" fill="#0f172a" />
+          </g>
+          <g transform="translate(76 18)">
+            <ellipse cx="0" cy="-3" rx="3" ry="2" fill="#ffffff" opacity="0.78" />
+            <ellipse cx="0" cy="0" rx="4" ry="2.5" fill={c2} />
+            <rect x="-1" y="-2.3" width="1.5" height="4.6" fill="#0f172a" />
+          </g>
+          <g transform="translate(65 36)">
+            <ellipse cx="0" cy="-2.5" rx="2.6" ry="1.8" fill="#ffffff" opacity="0.75" />
+            <ellipse cx="0" cy="0" rx="3.5" ry="2.2" fill={c1} />
+            <rect x="-1" y="-2" width="1.4" height="4" fill="#0f172a" />
+          </g>
+        </g>
+      ) : isDust ? (
+        <g>
+          <circle cx="34" cy="39" r="9" fill={c2} opacity="0.55" />
+          <circle cx="48" cy="34" r="11" fill={c1} opacity="0.65" />
+          <circle cx="64" cy="37" r="9.5" fill={c2} opacity="0.5" />
+          <circle cx="77" cy="40" r="7" fill={c1} opacity="0.45" />
+          <circle cx="42" cy="21" r="1.6" fill="#fde68a" opacity="0.85" />
+          <circle cx="68" cy="24" r="1.8" fill="#fef3c7" opacity="0.8" />
+        </g>
+      ) : isStars ? (
+        <g>
+          <path d="M22 14 L82 36" stroke={c1} strokeWidth="2.4" strokeLinecap="round" opacity="0.88" />
+          <circle cx="83" cy="36" r="3" fill="#ffffff" />
+          <path d="M36 22 L38 27 L43 29 L38 31 L36 36 L34 31 L29 29 L34 27 Z" fill={c2} />
+          <path d="M68 12 L69.5 16 L73.5 17.5 L69.5 19 L68 23 L66.5 19 L62.5 17.5 L66.5 16 Z" fill="#ffffff" />
+          <circle cx="48" cy="14" r="1.6" fill={c1} />
+          <circle cx="88" cy="20" r="1.8" fill={c2} />
+        </g>
+      ) : isDandelion ? (
+        <g>
+          {[
+            [36, 20],
+            [58, 15],
+            [77, 26],
+            [49, 34],
+          ].map(([dx, dy], idx) => (
+            <g key={idx} transform={`translate(${dx} ${dy})`}>
+              <line x1="0" y1="0" x2="0" y2="8" stroke={c2} strokeWidth="1.2" />
+              <path d="M-5 -2 Q0 -7 5 -2" fill="none" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" />
+              <circle cx="0" cy="-1" r="1.4" fill="#ffffff" />
+            </g>
+          ))}
+        </g>
+      ) : isIceShard || icon === 'snowflake' ? (
+        <g>
+          <polygon points="44,14 50,28 44,44 38,28" fill={c1} opacity="0.9" />
+          <polygon points="62,9 69,27 62,46 55,27" fill={c2} opacity="0.92" />
+          <polygon points="78,20 82,31 78,42 74,31" fill={c1} opacity="0.78" />
+          <circle cx="30" cy="22" r="1.8" fill="#ffffff" opacity="0.85" />
+          <circle cx="76" cy="12" r="1.6" fill="#e0f2fe" opacity="0.85" />
+        </g>
+      ) : isCombatSparks || isSwordTrail || isPlasma || icon === 'zap' ? (
+        <g>
+          {isSwordTrail ? (
+            <path d="M22 40 Q56 8 90 30" fill="none" stroke={c1} strokeWidth="4.5" strokeLinecap="round" opacity="0.9" />
+          ) : isPlasma ? (
+            <>
+              <line x1="20" y1="29" x2="92" y2="29" stroke={c2} strokeWidth="6" strokeLinecap="round" opacity="0.45" />
+              <line x1="20" y1="29" x2="92" y2="29" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
+            </>
+          ) : (
+            <polygon points="60,8 42,31 54,31 48,50 72,25 59,25" fill={c2} stroke={c1} strokeWidth="1.5" />
+          )}
+          <line x1="28" y1="18" x2="36" y2="24" stroke={c1} strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="76" y1="16" x2="86" y2="12" stroke={c2} strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="80" cy="36" r="2" fill={c2} opacity="0.85" />
+        </g>
+      ) : icon === 'cloudFog' || icon === 'cloudRain' ? (
+        <g>
+          <path
+            d="M26 35 C20 35 18 27 24 24 C25 17 35 15 41 20 C46 13 60 14 64 22 C72 20 82 25 81 33 C81 36 78 38 74 38 L29 38 Z"
+            fill={c2}
+            opacity="0.78"
+          />
+          {icon === 'cloudRain' ? (
+            <>
+              <line x1="36" y1="40" x2="33" y2="48" stroke={c1} strokeWidth="1.8" strokeLinecap="round" />
+              <line x1="52" y1="40" x2="49" y2="48" stroke={c1} strokeWidth="1.8" strokeLinecap="round" />
+              <line x1="68" y1="40" x2="65" y2="48" stroke={c1} strokeWidth="1.8" strokeLinecap="round" />
+            </>
+          ) : (
+            <path d="M22 44 Q42 40 62 44 T96 42" stroke={c1} strokeWidth="2.4" fill="none" strokeLinecap="round" opacity="0.85" />
+          )}
         </g>
       ) : icon === 'leaf' ? (
         <g>
-          <path d="M36 22 Q48 12 56 24 Q44 32 36 22 Z" fill={c1} />
-          <path d="M64 16 Q78 10 82 22 Q70 28 64 16 Z" fill={c2} />
-          <path d="M52 36 Q64 28 70 39 Q58 44 52 36 Z" fill={c1} opacity="0.85" />
-          <path d="M24 38 Q46 32 76 34" stroke={c2} strokeWidth="1.3" strokeDasharray="3 3" fill="none" opacity="0.6" />
+          <path d="M34 22 Q46 11 54 24 Q42 32 34 22 Z" fill={c1} />
+          <path d="M64 15 Q78 9 82 22 Q70 28 64 15 Z" fill={c2} />
+          <path d="M51 35 Q63 27 69 38 Q57 43 51 35 Z" fill={c1} opacity="0.88" />
+          <path d="M22 39 Q46 31 78 33" stroke={c2} strokeWidth="1.3" strokeDasharray="3 3" fill="none" opacity="0.58" />
         </g>
       ) : (
         <g>
-          {/* Radiant magic ring & sparkles */}
-          <ellipse cx="56" cy="43" rx="26" ry="6" fill="none" stroke={c1} strokeWidth="2" opacity="0.8" />
-          <path d="M56 11 L59 23 L71 26 L59 29 L56 41 L53 29 L41 26 L53 23 Z" fill={c2} />
-          <circle cx="33" cy="19" r="2.2" fill={c1} />
-          <circle cx="80" cy="21" r="2.6" fill={c2} opacity="0.9" />
-          <circle cx="72" cy="12" r="1.5" fill="#ffffff" opacity="0.85" />
+          <ellipse cx="56" cy="41" rx="25" ry="6" fill="none" stroke={c1} strokeWidth="2.2" opacity="0.85" />
+          {isHeal && <ellipse cx="56" cy="30" rx="18" ry="4.5" fill="none" stroke={c2} strokeWidth="1.8" opacity="0.75" />}
+          <path d="M56 10 L59 22 L71 25 L59 28 L56 40 L53 28 L41 25 L53 22 Z" fill={c2} />
+          <circle cx="33" cy="18" r="2.2" fill={c1} />
+          <circle cx="80" cy="20" r="2.5" fill={c2} opacity="0.9" />
+          <circle cx="72" cy="11" r="1.5" fill="#ffffff" opacity="0.88" />
         </g>
       )}
     </svg>

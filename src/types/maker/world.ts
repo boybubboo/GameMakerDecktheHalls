@@ -6,8 +6,16 @@ import type {
   MotionSequencePreset,
   SavedPosePreset,
 } from '../motion';
-import type { CraftingRecipe, GameInventoryConfig, InventoryItemDef } from '../inventory';
+import type {
+  CraftingRecipe,
+  GameInventoryConfig,
+  HeroEquipment,
+  InventoryItemDef,
+  InventoryStack,
+  PropGripTransform,
+} from '../inventory';
 import type { PlayerBuildingConfig, PlayerBuiltPiece } from '../playerBuilding';
+import type { CharacterWardrobe } from '../clothing';
 import type { VisualStyleId, CameraMode, EnvironmentType, ObjectInteractionAttributeId, ObjectInteractionCalibration, BuiltinMechanismTemplate, ObjectMechanism, ExportedAssetBundle, ExportedVoiceBundle, SceneryTextureSlot, EntityMaterialVariant, SurfaceTextureSettings, ExportedTextureBundle, VertexPaintStroke, StageTab, MotionStudioSection, BiomeId, SkyPresetId, WeatherKind, MoonVisibilityMode, StarTintMode, VistaPresetId, VistaPropItem, LevelStyle, CompleteCondition, TemplateCategory, CritterAttitude, CritterWarmTrigger, MisfitAbilityId, PropPresetId, GameplayMode, RpgLevelConfig, BuildingBlockConfig, DoorConfig, WallColliderBox, RoguelikeTorchAnchor, DungeonPropStyle, DungeonTrapStyle, DungeonStyleConfig, DungeonRoomSpec, RoguelikeConfig, DrivingConfig, EntityKind, FxEmitterConfig, StylizedCanopyConfig, TreeMossConfig, AudioAssetKind } from './assets';
 import type { BaddieAIConfig, MonsterBlueprint, HeroProfileConfig } from './creatureAndHero';
 
@@ -149,9 +157,11 @@ export interface LevelEntity {
   monsterConfig?: MonsterBlueprint;
   // Extensible Baddie / Boss Combat AI, Territory, Flight & Action Library Config
   baddieAI?: BaddieAIConfig;
-  // Per-entity custom motion overrides & saved variations
+  // Per-entity custom motion overrides, saved variations, control bindings & fitted prop grips
   motionSlotOverrides?: Partial<Record<CustomClipSlot, string>>;
   motionCustomAnimations?: CustomMotionPreset[];
+  motionBindings?: Partial<Record<CustomClipSlot, string>>;
+  propGrips?: Partial<Record<CustomClipSlot, PropGripTransform & { itemId?: string }>>;
   // Autonomous life skills (Stroll along roads/trails + sit on rocks/logs/stumps & wave; Auto Head Focus on passersby)
   strollSkillEnabled?: boolean;
   autoHeadFocus?: boolean;
@@ -160,6 +170,8 @@ export interface LevelEntity {
   materialVariant?: EntityMaterialVariant;
   // Modular Platformer Add-On configuration
   platformerAddon?: PlatformerAddonConfig;
+  /** Multi-slot organic wardrobe outfits & per-character auto-fit adjustments */
+  wardrobe?: CharacterWardrobe;
 }
 
 export type PlatformerAddonCategory =
@@ -1477,6 +1489,13 @@ export interface GameProject {
   inventoryItems?: InventoryItemDef[];
   craftingRecipes?: CraftingRecipe[];
   inventoryConfig?: GameInventoryConfig;
+  /** Hero's starting backpack stack loadout & worn gear assigned in Cast */
+  startingItems?: InventoryStack[];
+  startingEquipment?: HeroEquipment;
+  /** Multi-slot organic Hero wardrobe & per-character fit overrides */
+  heroWardrobe?: CharacterWardrobe;
+  /** Hero's own snap-block behavior rules (button triggers, combat reactions, powers) */
+  heroCards?: BehaviorCard[];
   postProcessing?: PostProcessingConfig;
   storybook?: StorybookConfig;
   customMonsters?: MonsterBlueprint[];
@@ -1486,6 +1505,8 @@ export interface GameProject {
   motionSequences?: MotionSequencePreset[];
   customPoseLibrary?: SavedPosePreset[];
   heroMotionSlots?: Partial<Record<CustomClipSlot, string>>;
+  heroMotionBindings?: Partial<Record<CustomClipSlot, string>>;
+  heroPropGrips?: Partial<Record<CustomClipSlot, PropGripTransform & { itemId?: string }>>;
   npcMotionSlots?: Partial<Record<CustomClipSlot, string>>;
   buddyMotionSlots?: Partial<Record<CustomClipSlot, string>>;
   buddyMotionSlotsByCreature?: Partial<Record<CreatureBodyId, Partial<Record<CustomClipSlot, string>>>>;

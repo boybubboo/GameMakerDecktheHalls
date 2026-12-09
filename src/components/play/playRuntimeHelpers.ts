@@ -30,6 +30,7 @@ import type { QuadrupedMonsterRig } from '../../three/quadrupedMonsterBuilder';
 import type { MechanismRuntimeController, TreasureChestAnimRig } from '../../three/gameplay/mechanismController';
 import type { FxEmitterRuntime } from '../../three/rendering/fxEmitterRuntime';
 import type { EnemyHealthBar } from '../../features/play/systems/enemyHealthBar';
+import type { WardrobeAttachmentHandle } from '../../three/clothing/garmentAutoFit';
 import type { ChestLootEntry } from './ChestLootModal';
 
 export type BaddieAIState =
@@ -123,6 +124,7 @@ export interface RuntimeEntity {
   name: string;
   mesh: THREE.Group;
   customInst: CustomModelInstance | null;
+  wardrobeHandle?: WardrobeAttachmentHandle | null;
   baddieRig: BaddieRig | null;
   quadrupedRig: QuadrupedMonsterRig | null;
   npcRig: HeroRig | null;

@@ -71,6 +71,7 @@ import type {
   ExportedTextureBundle,
   ExportedVoiceBundle,
   FlowerMakerRecipe,
+  GarmentTailoringSpec,
   GameInventoryConfig,
   GameLevel,
   GameProject,
@@ -909,6 +910,7 @@ export function useMakerStore() {
       plantSubKind?: 'plant' | 'flower' | 'bush';
       flowerRecipe?: FlowerMakerRecipe;
       bushRecipe?: BushMakerRecipe;
+      garmentConfig?: GarmentTailoringSpec;
       rigSettings?: CustomRigSettings;
     }): Promise<CustomAssetMeta> => {
       const existingMeta = opts.existingAssetId
@@ -934,6 +936,7 @@ export function useMakerStore() {
         plantSubKind: opts.plantSubKind,
         flowerRecipe: opts.flowerRecipe,
         bushRecipe: opts.bushRecipe,
+        garmentConfig: opts.garmentConfig ?? opts.objectRecipe?.garmentConfig,
         rigSettings: opts.rigSettings,
       });
       await saveAssetRecord(meta, buffer);

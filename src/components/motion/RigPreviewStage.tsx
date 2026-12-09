@@ -1957,6 +1957,8 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
         if (interactedProp) {
           refs.interactedContainer.add(interactedProp);
         }
+        refs.modelContainer.position.y =
+          ctx?.interactedObjectId === 'ridingHorse' ? 0.79 * charScale : 0;
         cur.onRuntimeReady?.({
           boneNames: loadedBones,
           rigSettings: {
@@ -2200,6 +2202,8 @@ export const RigPreviewStage: React.FC<RigPreviewStageProps> = ({
     if (interactedProp) {
       refs.interactedContainer.add(interactedProp);
     }
+    refs.modelContainer.position.y =
+      contextProps?.interactedObjectId === 'ridingHorse' ? 0.79 * charScale : 0;
 
     const hasInteractedProp = Boolean(
       contextProps?.interactedObjectId && contextProps.interactedObjectId !== 'none'
