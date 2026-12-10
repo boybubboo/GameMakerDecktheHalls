@@ -1,4 +1,26 @@
 import * as THREE from 'three';
+import { MeshBasicNodeMaterial } from 'three/webgpu';
+import {
+  Fn,
+  abs,
+  clamp,
+  cos,
+  dot,
+  float,
+  mix,
+  normalView,
+  positionLocal,
+  positionViewDirection,
+  positionWorld,
+  pow,
+  sin,
+  smoothstep,
+  time,
+  uniform,
+  uv,
+  vec3,
+  vec4,
+} from 'three/tsl';
 import type { MonsterAbilityId, MonsterAttackType } from '../../types/maker';
 
 export interface MonsterAttackMeta {
@@ -215,7 +237,11 @@ export interface VfxRigAnchors {
 
 interface PooledParticle {
   mesh: THREE.Mesh;
-  mat: THREE.MeshBasicMaterial;
+  mat: MeshBasicNodeMaterial;
+  uColA: { value: THREE.Color };
+  uColB: { value: THREE.Color };
+  uOpacity: { value: number };
+  uLifeNorm: { value: number };
   vel: THREE.Vector3;
   rotVel: THREE.Vector3;
   age: number;
@@ -228,7 +254,9 @@ interface PooledParticle {
 
 interface PooledRing {
   mesh: THREE.Mesh;
-  mat: THREE.MeshBasicMaterial;
+  mat: MeshBasicNodeMaterial;
+  uCol: { value: THREE.Color };
+  uOpacity: { value: number };
   age: number;
   life: number;
   startScale: number;
@@ -247,7 +275,10 @@ interface PooledBolt {
 
 interface ActiveChargeOrb {
   mesh: THREE.Mesh;
-  mat: THREE.MeshBasicMaterial;
+  mat: MeshBasicNodeMaterial;
+  uColA: { value: THREE.Color };
+  uColB: { value: THREE.Color };
+  uOpacity: { value: number };
   age: number;
 }
 
@@ -262,12 +293,120 @@ const _tmpPt = new THREE.Vector3();
 const _tmpVel = new THREE.Vector3();
 const _ringQuat = new THREE.Quaternion();
 
+/**
+ * Builds a TSL volumetric elemental plume particle material (zero hard polygon edges!).
+ * Uses view-space Fresnel radial feathering + 3D turbulent domain-warped flame/frost/plasma noise
+ * + white-hot core thermal grading so breath streams look fluid, fiery, and volumetric.
+ */
+function createVolumetricElementalParticleMaterial(): {
+  material: MeshBasicNodeMaterial;
+  uColA: { value: THREE.Color };
+  uColB: { value: THREE.Color };
+  uOpacity: { value: number };
+  uLifeNorm: { value: number };
+} {
+  const uColA = uniform(new THREE.Color('#F97316'));
+  const uColB = uniform(new THREE.Color('#FDE047'));
+  const uOpacity = uniform(0.0);
+  const uLifeNorm = uniform(0.0);
+
+  const mat = new MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.FrontSide,
+    toneMapped: false,
+  });
+  mat.userData.isStylizedVfxMaterial = true;
+
+  mat.colorNode = Fn(() => {
+    const ndotv = clamp(abs(dot(normalView, positionViewDirection)), float(0.0), float(1.0));
+    const t = time;
+    const pW = positionWorld;
+
+    // 3D turbulent elemental swirl inside each volumetric puff
+    const n1 = sin(pW.x.mul(7.5).add(pW.y.mul(5.2)).sub(t.mul(11.0)));
+    const n2 = cos(pW.z.mul(7.8).sub(pW.y.mul(6.4)).add(t.mul(9.2)));
+    const n3 = sin(positionLocal.x.mul(14.0).add(positionLocal.z.mul(14.0)).sub(t.mul(15.0)));
+    const turb = n1.mul(0.45).add(n2.mul(0.35)).add(n3.mul(0.2)).mul(0.5).add(0.5);
+
+    // Gaussian Fresnel radial feathering completely erases sphere/polyhedron silhouette
+    const radialCore = pow(ndotv, float(1.75));
+    const hotCore = pow(ndotv, float(3.8)).mul(float(1.0).sub(uLifeNorm.mul(0.55)));
+    const plumeDensity = clamp(
+      radialCore.mul(float(0.68).add(turb.mul(0.52))).sub(uLifeNorm.mul(0.18)),
+      float(0.0),
+      float(1.0)
+    );
+
+    const colA = vec3(uColA.r, uColA.g, uColA.b);
+    const colB = vec3(uColB.r, uColB.g, uColB.b);
+    const hotWhite = vec3(1.0, 0.99, 0.93).mul(1.85);
+
+    const baseGrad = mix(colA, colB, clamp(turb.mul(0.55).add(radialCore.mul(0.45)), float(0.0), float(1.0)));
+    const finalCol = mix(baseGrad.mul(1.35), hotWhite, clamp(hotCore.mul(0.85), float(0.0), float(1.0)));
+    const alpha = clamp(plumeDensity.mul(uOpacity), float(0.0), float(0.96));
+    return vec4(finalCol.mul(alpha), alpha);
+  })();
+
+  return { material: mat, uColA, uColB, uOpacity, uLifeNorm };
+}
+
+/**
+ * Builds a TSL helical plasma beam material for Shadow Pulse & Solar Flare beams.
+ */
+function createHelicalBeamMaterial(): {
+  material: MeshBasicNodeMaterial;
+  uColA: { value: THREE.Color };
+  uColB: { value: THREE.Color };
+  uOpacity: { value: number };
+} {
+  const uColA = uniform(new THREE.Color('#FBBF24'));
+  const uColB = uniform(new THREE.Color('#FFFBEB'));
+  const uOpacity = uniform(0.0);
+
+  const mat = new MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  mat.userData.isStylizedVfxMaterial = true;
+
+  mat.colorNode = Fn(() => {
+    const u = uv().x;
+    const v = uv().y; // 0 -> 1 along beam length
+    const t = time;
+
+    const ndotv = clamp(abs(dot(normalView, positionViewDirection)), float(0.0), float(1.0));
+    const edgeFeather = pow(ndotv, float(1.35));
+    const coreBeam = pow(ndotv, float(3.6));
+    const endCaps = smoothstep(float(0.0), float(0.08), v).mul(smoothstep(float(1.0), float(0.86), v));
+
+    // Dual counter-scrolling helical plasma filaments along the beam shaft
+    const helix1 = sin(u.mul(25.13).add(v.mul(18.0)).sub(t.mul(26.0))).mul(0.5).add(0.5);
+    const helix2 = cos(u.mul(37.7).sub(v.mul(14.0)).sub(t.mul(19.0))).mul(0.5).add(0.5);
+    const streaks = pow(helix1.mul(0.6).add(helix2.mul(0.4)), float(1.4));
+
+    const colA = vec3(uColA.r, uColA.g, uColA.b);
+    const colB = vec3(uColB.r, uColB.g, uColB.b).mul(1.75);
+    const finalCol = mix(colA.mul(1.3), colB, clamp(coreBeam.add(streaks.mul(0.5)), float(0.0), float(1.0)));
+    const alpha = clamp(
+      edgeFeather.mul(endCaps).mul(float(0.48).add(streaks.mul(0.52)).add(coreBeam.mul(0.4))).mul(uOpacity),
+      float(0.0),
+      float(0.98)
+    );
+    return vec4(finalCol.mul(alpha), alpha);
+  })();
+
+  return { material: mat, uColA, uColB, uOpacity };
+}
+
 export class MonsterAttackVfxController {
   private readonly parent: THREE.Object3D;
   private readonly container: THREE.Group;
   private readonly sphereGeo: THREE.SphereGeometry;
-  private readonly crystalGeo: THREE.OctahedronGeometry;
-  private readonly chunkGeo: THREE.DodecahedronGeometry;
   private readonly ringGeo: THREE.TorusGeometry;
   private readonly beamGeo: THREE.CylinderGeometry;
   private readonly particles: PooledParticle[] = [];
@@ -275,7 +414,10 @@ export class MonsterAttackVfxController {
   private readonly bolts: PooledBolt[] = [];
   private readonly chargeOrbs: ActiveChargeOrb[] = [];
   private beamMesh: THREE.Mesh;
-  private beamMat: THREE.MeshBasicMaterial;
+  private beamMat: MeshBasicNodeMaterial;
+  private beamUColA: { value: THREE.Color };
+  private beamUColB: { value: THREE.Color };
+  private beamUOpacity: { value: number };
   private beamTimer = 0;
   private emitAccum = 0;
 
@@ -285,43 +427,38 @@ export class MonsterAttackVfxController {
     this.container.name = 'MonsterAttackVfxContainer';
     this.parent.add(this.container);
 
-    this.sphereGeo = new THREE.SphereGeometry(0.14, 10, 8);
-    this.crystalGeo = new THREE.OctahedronGeometry(0.15, 0);
-    this.chunkGeo = new THREE.DodecahedronGeometry(0.13, 0);
-    this.ringGeo = new THREE.TorusGeometry(0.55, 0.055, 8, 28);
+    // Smooth spherical volume carrier for TSL volumetric elemental plumes (zero faceted octahedra!)
+    this.sphereGeo = new THREE.SphereGeometry(0.16, 12, 10);
+    this.ringGeo = new THREE.TorusGeometry(0.55, 0.048, 10, 32);
     this.ringGeo.rotateX(Math.PI / 2);
 
-    this.beamGeo = new THREE.CylinderGeometry(0.12, 0.24, 1.0, 12, 1, true);
+    this.beamGeo = new THREE.CylinderGeometry(0.15, 0.28, 1.0, 16, 4, true);
     this.beamGeo.translate(0, 0.5, 0);
     this.beamGeo.rotateX(Math.PI / 2);
-    this.beamMat = new THREE.MeshBasicMaterial({
-      color: '#FBBF24',
-      transparent: true,
-      opacity: 0,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
+    const beamHandle = createHelicalBeamMaterial();
+    this.beamMat = beamHandle.material;
+    this.beamUColA = beamHandle.uColA;
+    this.beamUColB = beamHandle.uColB;
+    this.beamUOpacity = beamHandle.uOpacity;
     this.beamMesh = new THREE.Mesh(this.beamGeo, this.beamMat);
     this.beamMesh.visible = false;
+    this.beamMesh.renderOrder = 9;
     this.container.add(this.beamMesh);
 
     const maxParticles = 140;
     for (let i = 0; i < maxParticles; i++) {
-      const geo =
-        i % 3 === 0 ? this.crystalGeo : i % 3 === 1 ? this.chunkGeo : this.sphereGeo;
-      const mat = new THREE.MeshBasicMaterial({
-        color: '#F97316',
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-      });
-      const mesh = new THREE.Mesh(geo, mat);
+      const handle = createVolumetricElementalParticleMaterial();
+      const mesh = new THREE.Mesh(this.sphereGeo, handle.material);
       mesh.visible = false;
+      mesh.renderOrder = 8;
       this.container.add(mesh);
       this.particles.push({
         mesh,
-        mat,
+        mat: handle.material,
+        uColA: handle.uColA,
+        uColB: handle.uColB,
+        uOpacity: handle.uOpacity,
+        uLifeNorm: handle.uLifeNorm,
         vel: new THREE.Vector3(),
         rotVel: new THREE.Vector3(),
         age: 0,
@@ -335,18 +472,30 @@ export class MonsterAttackVfxController {
 
     const maxRings = 16;
     for (let i = 0; i < maxRings; i++) {
-      const mat = new THREE.MeshBasicMaterial({
-        color: '#FBBF24',
+      const uCol = uniform(new THREE.Color('#FBBF24'));
+      const uOpacity = uniform(0.0);
+      const mat = new MeshBasicNodeMaterial({
         transparent: true,
-        opacity: 0,
         depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
       });
+      mat.colorNode = Fn(() => {
+        const ndotv = clamp(abs(dot(normalView, positionViewDirection)), float(0.0), float(1.0));
+        const soft = pow(ndotv, float(1.2));
+        const col = mix(vec3(uCol.r, uCol.g, uCol.b), vec3(1.0, 0.98, 0.92).mul(1.6), pow(ndotv, float(3.0)));
+        const a = clamp(soft.mul(uOpacity), float(0.0), float(0.95));
+        return vec4(col.mul(a), a);
+      })();
       const mesh = new THREE.Mesh(this.ringGeo, mat);
       mesh.visible = false;
+      mesh.renderOrder = 8;
       this.container.add(mesh);
       this.rings.push({
         mesh,
         mat,
+        uCol,
+        uOpacity,
         age: 0,
         life: 0.45,
         startScale: 0.3,
@@ -355,9 +504,9 @@ export class MonsterAttackVfxController {
       });
     }
 
-    const maxBolts = 12;
+    const maxBolts = 14;
     for (let i = 0; i < maxBolts; i++) {
-      const positions = new Float32Array(9 * 3);
+      const positions = new Float32Array(11 * 3);
       const geo = new THREE.BufferGeometry();
       const posAttr = new THREE.BufferAttribute(positions, 3);
       geo.setAttribute('position', posAttr);
@@ -365,6 +514,7 @@ export class MonsterAttackVfxController {
         color: '#FACC15',
         transparent: true,
         opacity: 0,
+        blending: THREE.AdditiveBlending,
       });
       const line = new THREE.Line(geo, mat);
       line.visible = false;
@@ -374,17 +524,19 @@ export class MonsterAttackVfxController {
     }
 
     for (let i = 0; i < 3; i++) {
-      const mat = new THREE.MeshBasicMaterial({
-        color: '#FDE047',
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      const mesh = new THREE.Mesh(this.sphereGeo, mat);
+      const handle = createVolumetricElementalParticleMaterial();
+      const mesh = new THREE.Mesh(this.sphereGeo, handle.material);
       mesh.visible = false;
+      mesh.renderOrder = 9;
       this.container.add(mesh);
-      this.chargeOrbs.push({ mesh, mat, age: 0 });
+      this.chargeOrbs.push({
+        mesh,
+        mat: handle.material,
+        uColA: handle.uColA,
+        uColB: handle.uColB,
+        uOpacity: handle.uOpacity,
+        age: 0,
+      });
     }
   }
 
@@ -392,6 +544,7 @@ export class MonsterAttackVfxController {
     pos: THREE.Vector3,
     vel: THREE.Vector3,
     colorHex: string,
+    secondaryHex: string,
     life: number,
     startScale: number,
     endScale: number,
@@ -408,15 +561,17 @@ export class MonsterAttackVfxController {
       p.gravity = gravity;
       p.vel.copy(vel);
       p.rotVel.set(
-        (Math.random() - 0.5) * 8,
-        (Math.random() - 0.5) * 8,
-        (Math.random() - 0.5) * 8
+        (Math.random() - 0.5) * 6,
+        (Math.random() - 0.5) * 6,
+        (Math.random() - 0.5) * 6
       );
       p.mesh.position.copy(pos);
       p.mesh.scale.setScalar(startScale);
       p.mesh.visible = true;
-      p.mat.color.set(colorHex);
-      p.mat.opacity = 0.92;
+      p.uColA.value.set(colorHex);
+      p.uColB.value.set(secondaryHex);
+      p.uOpacity.value = 0.94;
+      p.uLifeNorm.value = 0;
       p.mat.blending = additive ? THREE.AdditiveBlending : THREE.NormalBlending;
       return;
     }
@@ -445,8 +600,8 @@ export class MonsterAttackVfxController {
       }
       r.mesh.scale.setScalar(startScale);
       r.mesh.visible = true;
-      r.mat.color.set(colorHex);
-      r.mat.opacity = 0.88;
+      r.uCol.value.set(colorHex);
+      r.uOpacity.value = 0.92;
       return;
     }
   }
@@ -458,15 +613,15 @@ export class MonsterAttackVfxController {
       b.age = 0;
       b.life = 0.14 + Math.random() * 0.08;
       const arr = b.posAttr.array as Float32Array;
-      const segs = 8;
+      const segs = 10;
       for (let i = 0; i <= segs; i++) {
         const t = i / segs;
         _tmpPt.lerpVectors(start, end, t);
         if (i > 0 && i < segs) {
           const env = Math.sin(t * Math.PI);
-          _tmpPt.x += (Math.random() - 0.5) * jitter * env * 2;
-          _tmpPt.y += (Math.random() - 0.5) * jitter * env * 2;
-          _tmpPt.z += (Math.random() - 0.5) * jitter * env * 2;
+          _tmpPt.x += (Math.random() - 0.5) * jitter * env * 2.2;
+          _tmpPt.y += (Math.random() - 0.5) * jitter * env * 2.2;
+          _tmpPt.z += (Math.random() - 0.5) * jitter * env * 2.2;
         }
         arr[i * 3] = _tmpPt.x;
         arr[i * 3 + 1] = _tmpPt.y;
@@ -474,16 +629,12 @@ export class MonsterAttackVfxController {
       }
       b.posAttr.needsUpdate = true;
       b.mat.color.set(colorHex);
-      b.mat.opacity = 0.96;
+      b.mat.opacity = 0.98;
       b.line.visible = true;
       return;
     }
   }
 
-  /**
-   * Pulses a locked ground telegraph ring at the target location during windup
-   * so players clearly see the committed attack zone and can dodge out of it.
-   */
   public emitLockedTelegraph(
     _x: number,
     _y: number,
@@ -510,30 +661,30 @@ export class MonsterAttackVfxController {
     rig.root.updateMatrixWorld(true);
 
     if (phase === 'windup') {
-      // Charge-up orb(s) inside mouths for breath/beam moves, or crackling sparks for electric/ground
       if (meta.isRangedBreath || attackType === 'sonicRoar') {
         const count = Math.min(this.chargeOrbs.length, rig.mouthAnchors.length);
         for (let i = 0; i < count; i++) {
           const orb = this.chargeOrbs[i];
           rig.mouthAnchors[i].getWorldPosition(_origin);
           orb.mesh.position.copy(_origin);
-          const pulse = 0.6 + 0.4 * Math.sin(progress * Math.PI * 6);
-          orb.mesh.scale.setScalar(sc * (0.25 + progress * 1.05) * pulse);
-          orb.mat.color.set(progress > 0.6 ? meta.secondaryColor : meta.color);
-          orb.mat.opacity = 0.35 + progress * 0.6;
+          const pulse = 0.68 + 0.32 * Math.sin(progress * Math.PI * 8);
+          orb.mesh.scale.setScalar(sc * (0.28 + progress * 1.15) * pulse);
+          orb.uColA.value.set(meta.color);
+          orb.uColB.value.set(meta.secondaryColor);
+          orb.uOpacity.value = 0.45 + progress * 0.52;
           orb.mesh.visible = true;
           orb.age = 0.08;
         }
       }
-      if (attackType === 'electricShock' && Math.random() < dt * 18) {
+      if (attackType === 'electricShock' && Math.random() < dt * 22) {
         rig.root.getWorldPosition(_origin);
         _origin.y += 0.65 * sc;
         _tmpPt.set(
-          _origin.x + (Math.random() - 0.5) * 1.1 * sc,
-          _origin.y + (Math.random() - 0.3) * 0.8 * sc,
-          _origin.z + (Math.random() - 0.5) * 1.1 * sc
+          _origin.x + (Math.random() - 0.5) * 1.2 * sc,
+          _origin.y + (Math.random() - 0.3) * 0.9 * sc,
+          _origin.z + (Math.random() - 0.5) * 1.2 * sc
         );
-        this.spawnBolt(_origin, _tmpPt, meta.color, 0.18 * sc);
+        this.spawnBolt(_origin, _tmpPt, meta.color, 0.2 * sc);
       }
       return;
     }
@@ -544,15 +695,16 @@ export class MonsterAttackVfxController {
     }
 
     this.emitAccum += dt;
-    const stepRate = attackType === 'electricShock' ? 0.025 : 0.018;
+    const stepRate = attackType === 'electricShock' ? 0.022 : 0.015;
     const shouldEmitBurst = this.emitAccum >= stepRate;
     if (shouldEmitBurst) this.emitAccum = 0;
 
     if (attackType === 'groundPound') {
-      if (progress < 0.25 && shouldEmitBurst) {
+      if (progress < 0.28 && shouldEmitBurst) {
         if (rig.chestAnchor) rig.chestAnchor.getWorldPosition(_origin);
         else rig.root.getWorldPosition(_origin);
         _origin.y = rig.root.position.y + 0.08;
+        this.spawnRing(_origin, meta.secondaryColor, 0.38, 0.4 * sc, 3.2 * sc);
         for (let i = 0; i < 6; i++) {
           const ang = (i / 6) * Math.PI * 2 + Math.random() * 0.4;
           const spd = (2.8 + Math.random() * 2.5) * sc;
@@ -564,12 +716,13 @@ export class MonsterAttackVfxController {
           this.spawnParticle(
             _origin,
             _tmpVel,
-            i % 2 === 0 ? '#78350F' : meta.secondaryColor,
+            meta.color,
+            meta.secondaryColor,
             0.46,
-            0.9 * sc,
-            0.25 * sc,
+            0.95 * sc,
+            0.3 * sc,
             9.5,
-            false
+            true
           );
         }
       }
@@ -577,14 +730,14 @@ export class MonsterAttackVfxController {
     }
 
     if (attackType === 'sonicRoar') {
-      if (shouldEmitBurst && Math.random() < 0.45) {
+      if (shouldEmitBurst && Math.random() < 0.5) {
         const anchor = rig.mouthAnchors[0];
         if (anchor) {
           anchor.getWorldPosition(_origin);
           anchor.getWorldQuaternion(_quat);
           _dir.copy(_fwdRef).applyQuaternion(_quat).normalize();
           _ringQuat.setFromUnitVectors(_upRef, _dir);
-          this.spawnRing(_origin, meta.color, 0.42, 0.35 * sc, 3.6 * sc, _ringQuat);
+          this.spawnRing(_origin, meta.color, 0.42, 0.35 * sc, 3.8 * sc, _ringQuat);
         }
       }
       return;
@@ -601,10 +754,11 @@ export class MonsterAttackVfxController {
         this.spawnParticle(
           _origin,
           _tmpVel,
-          Math.random() < 0.5 ? meta.color : meta.secondaryColor,
-          0.26,
-          1.1 * sc,
-          0.15 * sc,
+          meta.color,
+          meta.secondaryColor,
+          0.28,
+          1.15 * sc,
+          0.18 * sc,
           0,
           true
         );
@@ -621,9 +775,9 @@ export class MonsterAttackVfxController {
         _origin.y += 0.55 * sc;
         _origin.addScaledVector(_dir, 0.65 * sc);
         _origin.addScaledVector(_right, (Math.random() - 0.5) * 0.7 * sc);
-        _tmpVel.copy(_dir).multiplyScalar((2.4 + Math.random() * 1.8) * sc);
+        _tmpVel.copy(_dir).multiplyScalar((2.6 + Math.random() * 1.8) * sc);
         _tmpVel.y += 0.6 * sc;
-        this.spawnParticle(_origin, _tmpVel, meta.secondaryColor, 0.24, 0.85 * sc, 0.1 * sc, 1.5, true);
+        this.spawnParticle(_origin, _tmpVel, meta.color, meta.secondaryColor, 0.26, 0.9 * sc, 0.12 * sc, 1.5, true);
       }
       return;
     }
@@ -641,67 +795,68 @@ export class MonsterAttackVfxController {
         _up.crossVectors(_right, _dir).normalize();
 
         if (attackType === 'electricShock') {
-          const reach = (3.4 + Math.random() * 1.4) * sc;
+          const reach = (3.6 + Math.random() * 1.5) * sc;
           _tmpPt
             .copy(_origin)
             .addScaledVector(_dir, reach)
-            .addScaledVector(_right, (Math.random() - 0.5) * 1.2 * sc)
-            .addScaledVector(_up, (Math.random() - 0.5) * 0.9 * sc);
+            .addScaledVector(_right, (Math.random() - 0.5) * 1.3 * sc)
+            .addScaledVector(_up, (Math.random() - 0.5) * 0.95 * sc);
           this.spawnBolt(
             _origin,
             _tmpPt,
-            Math.random() < 0.6 ? meta.color : meta.secondaryColor,
-            0.34 * sc
+            Math.random() < 0.65 ? meta.color : meta.secondaryColor,
+            0.36 * sc
           );
-          _tmpVel.copy(_dir).multiplyScalar(5.5 * sc);
+          _tmpVel.copy(_dir).multiplyScalar(5.8 * sc);
           this.spawnParticle(
             _origin,
             _tmpVel,
             meta.color,
-            0.22,
-            0.7 * sc,
-            0.1 * sc,
+            meta.secondaryColor,
+            0.24,
+            0.78 * sc,
+            0.12 * sc,
             0,
             true
           );
         } else {
-          // Volumetric breath / stream / beam particles
+          // Volumetric breath / stream / beam plumes
           const isBeam = attackType === 'shadowBeam' || attackType === 'solarBeam';
           if (isBeam && hIdx === 0) {
             this.beamMesh.position.copy(_origin);
             this.beamMesh.quaternion.setFromUnitVectors(_fwdRef, _dir);
-            const len = 4.6 * sc;
-            const pulse = 0.85 + 0.25 * Math.sin(progress * 28);
+            const len = 4.9 * sc;
+            const pulse = 0.88 + 0.24 * Math.sin(progress * 32);
             this.beamMesh.scale.set(sc * pulse, sc * pulse, len);
-            this.beamMat.color.set(meta.color);
-            this.beamMat.opacity = 0.68 * Math.sin(Math.min(1, progress) * Math.PI);
+            this.beamUColA.value.set(meta.color);
+            this.beamUColB.value.set(meta.secondaryColor);
+            this.beamUOpacity.value = 0.88 * Math.sin(Math.min(1, progress) * Math.PI);
             this.beamMesh.visible = true;
             this.beamTimer = 0.08;
           }
 
-          const spread = isBeam ? 0.14 : attackType === 'waterJet' ? 0.18 : 0.34;
+          const spread = isBeam ? 0.12 : attackType === 'waterJet' ? 0.16 : 0.32;
           const count = rig.mouthAnchors.length > 1 ? 2 : 3;
           for (let k = 0; k < count; k++) {
-            const spd = (isBeam ? 9.5 : attackType === 'waterJet' ? 8.2 : 6.2) * sc * (0.82 + Math.random() * 0.36);
+            const spd = (isBeam ? 9.8 : attackType === 'waterJet' ? 8.5 : 6.5) * sc * (0.84 + Math.random() * 0.36);
             _tmpVel
               .copy(_dir)
               .multiplyScalar(spd)
               .addScaledVector(_right, (Math.random() - 0.5) * spread * spd)
               .addScaledVector(_up, (Math.random() - 0.42) * spread * spd);
-            const col = Math.random() < 0.65 ? meta.color : meta.secondaryColor;
-            const startS = (isBeam ? 0.55 : 0.72) * sc * (0.8 + Math.random() * 0.45);
-            const endS = isBeam ? 0.2 * sc : 1.75 * sc;
-            const grav = attackType === 'waterJet' || attackType === 'poisonSpit' ? 5.8 : -1.2;
-            const additive = attackType !== 'poisonSpit';
+            const startS = (isBeam ? 0.58 : 0.78) * sc * (0.82 + Math.random() * 0.45);
+            const endS = isBeam ? 0.22 * sc : 2.05 * sc;
+            const grav = attackType === 'waterJet' || attackType === 'poisonSpit' ? 5.6 : -1.45;
             this.spawnParticle(
               _origin,
               _tmpVel,
-              col,
-              isBeam ? 0.32 : 0.42,
+              meta.color,
+              meta.secondaryColor,
+              isBeam ? 0.34 : 0.46,
               startS,
               endS,
               grav,
-              additive
+              true
             );
           }
         }
@@ -738,7 +893,8 @@ export class MonsterAttackVfxController {
       p.mesh.rotation.x += p.rotVel.x * dt;
       p.mesh.rotation.y += p.rotVel.y * dt;
       p.mesh.scale.setScalar(THREE.MathUtils.lerp(p.startScale, p.endScale, u));
-      p.mat.opacity = (1 - u) * 0.9;
+      p.uLifeNorm.value = u;
+      p.uOpacity.value = Math.sin(Math.min(1, u * 4.5) * Math.PI * 0.5) * (1 - u) * 0.94;
     }
 
     for (const r of this.rings) {
@@ -752,7 +908,7 @@ export class MonsterAttackVfxController {
       const u = r.age / r.life;
       const easeOut = 1 - (1 - u) * (1 - u);
       r.mesh.scale.setScalar(THREE.MathUtils.lerp(r.startScale, r.endScale, easeOut));
-      r.mat.opacity = (1 - u) * 0.85;
+      r.uOpacity.value = (1 - u) * 0.9;
     }
 
     for (const b of this.bolts) {
@@ -790,8 +946,6 @@ export class MonsterAttackVfxController {
   public dispose() {
     this.clear();
     this.sphereGeo.dispose();
-    this.crystalGeo.dispose();
-    this.chunkGeo.dispose();
     this.ringGeo.dispose();
     this.beamGeo.dispose();
     this.beamMat.dispose();

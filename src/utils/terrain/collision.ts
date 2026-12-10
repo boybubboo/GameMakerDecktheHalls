@@ -1079,8 +1079,6 @@ function getCarvedTunnelCollider(
 
   const s0 = samples[0];
   const sLast = samples[samples.length - 1];
-  const startEndClearance =
-    sampleTerrainHeight(terrain, s0.x, s0.z) - (baseFloorY + s0.height * 0.65);
   const lastEndClearance =
     sampleTerrainHeight(terrain, sLast.x, sLast.z) - (baseFloorY + sLast.height * 0.65);
 
@@ -1096,8 +1094,10 @@ function getCarvedTunnelCollider(
     minZ,
     maxZ,
     samples,
-    startOpen: startEndClearance < 0.75,
-    endOpen: lastEndClearance < 0.75,
+    startOpen: true, // User-carved cave grottos start at an open mountain portal mouth
+    endOpen:
+      lastEndClearance < 1.4 ||
+      sampleTerrainHeight(terrain, sLast.x, sLast.z) <= baseFloorY + sLast.height * 1.35,
   };
   carvedTunnelColliderCache.set(cave, built);
   return built;
@@ -1186,59 +1186,51 @@ function resolveCarvedTunnelCollisions(
 
     // Handle open entrance/exit portals cleanly: allow walking through mouth, clamp against portal jambs
     let handledPortal = false;
-    if (bestSegIdx === 0 && bestT <= 0.001 && col.startOpen) {
+    if (col.startOpen) {
       const s0 = samples[0];
       const outX = -s0.tx;
       const outZ = -s0.tz;
       const fwd = (nx - s0.x) * outX + (nz - s0.z) * outZ;
       const lat = (nx - s0.x) * s0.rx + (nz - s0.z) * s0.rz;
-      if (fwd > 0.8) {
+      const portalReach = Math.max(3.8, s0.radius + 1.8);
+
+      // Player is approaching or stepping through the entrance portal mouth
+      if (fwd >= -s0.radius * 0.85 && fwd <= portalReach && Math.abs(lat) <= portalReach) {
         handledPortal = true;
-        if (fwd <= 1.35 && Math.abs(lat) >= walkableR && Math.abs(lat) <= s0.radius + 1.45) {
-          // Portal collar rock jamb outside mouth
-          if (Math.abs(lat) < s0.radius + 0.35) {
-            const clampedLat = Math.sign(lat || 1) * walkableR;
-            nx = s0.x + outX * fwd + s0.rx * clampedLat;
-            nz = s0.z + outZ * fwd + s0.rz * clampedLat;
-          } else {
-            const pushFwd = 1.35;
-            nx = s0.x + outX * pushFwd + s0.rx * lat;
-            nz = s0.z + outZ * pushFwd + s0.rz * lat;
-          }
-        }
-      } else if (fwd >= -0.45 && Math.abs(lat) <= s0.radius + 1.05) {
-        handledPortal = true;
-        if (Math.abs(lat) > walkableR) {
+        if (Math.abs(lat) <= walkableR) {
+          // Open doorway passage: character passes freely without forward collision obstruction!
+        } else if (fwd <= 1.25) {
+          // Portal rock jamb: clamp laterally
           const clampedLat = Math.sign(lat || 1) * walkableR;
           nx = s0.x + outX * fwd + s0.rx * clampedLat;
           nz = s0.z + outZ * fwd + s0.rz * clampedLat;
+        } else if (fwd < 0.35 && Math.abs(lat) > s0.radius) {
+          // Exterior cliff wall next to portal: keep outside
+          nx = s0.x + outX * 0.35 + s0.rx * lat;
+          nz = s0.z + outZ * 0.35 + s0.rz * lat;
         }
       }
-    } else if (bestSegIdx === samples.length - 2 && bestT >= 0.999 && col.endOpen) {
+    }
+
+    if (!handledPortal && col.endOpen && samples.length > 1) {
       const sLast = samples[samples.length - 1];
       const outX = sLast.tx;
       const outZ = sLast.tz;
       const fwd = (nx - sLast.x) * outX + (nz - sLast.z) * outZ;
       const lat = (nx - sLast.x) * sLast.rx + (nz - sLast.z) * sLast.rz;
-      if (fwd > 0.8) {
+      const portalReach = Math.max(3.8, sLast.radius + 1.8);
+
+      if (fwd >= -sLast.radius * 0.85 && fwd <= portalReach && Math.abs(lat) <= portalReach) {
         handledPortal = true;
-        if (fwd <= 1.35 && Math.abs(lat) >= walkableR && Math.abs(lat) <= sLast.radius + 1.45) {
-          if (Math.abs(lat) < sLast.radius + 0.35) {
-            const clampedLat = Math.sign(lat || 1) * walkableR;
-            nx = sLast.x + outX * fwd + sLast.rx * clampedLat;
-            nz = sLast.z + outZ * fwd + sLast.rz * clampedLat;
-          } else {
-            const pushFwd = 1.35;
-            nx = sLast.x + outX * pushFwd + sLast.rx * lat;
-            nz = sLast.z + outZ * pushFwd + sLast.rz * lat;
-          }
-        }
-      } else if (fwd >= -0.45 && Math.abs(lat) <= sLast.radius + 1.05) {
-        handledPortal = true;
-        if (Math.abs(lat) > walkableR) {
+        if (Math.abs(lat) <= walkableR) {
+          // Open exit portal passage: passes freely!
+        } else if (fwd <= 1.25) {
           const clampedLat = Math.sign(lat || 1) * walkableR;
           nx = sLast.x + outX * fwd + sLast.rx * clampedLat;
           nz = sLast.z + outZ * fwd + sLast.rz * clampedLat;
+        } else if (fwd < 0.35 && Math.abs(lat) > sLast.radius) {
+          nx = sLast.x + outX * 0.35 + sLast.rx * lat;
+          nz = sLast.z + outZ * 0.35 + sLast.rz * lat;
         }
       }
     }

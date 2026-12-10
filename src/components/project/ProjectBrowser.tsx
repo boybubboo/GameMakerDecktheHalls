@@ -88,26 +88,26 @@ export const ProjectBrowser: React.FC<{ store: MakerStore }> = ({ store }) => {
   };
 
   return (
-    <div className="min-h-dvh bg-[#B7D0B2] dark:bg-[#0A160E] text-slate-900 dark:text-[#F4EFE4] transition-colors">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 sm:py-8 space-y-7">
+    <div className="h-dvh w-full overflow-hidden flex flex-col bg-[#B7D0B2] dark:bg-[#0A160E] text-slate-900 dark:text-[#F4EFE4] transition-colors">
+      <div className="w-full max-w-[1920px] mx-auto flex-1 min-h-0 flex flex-col px-5 sm:px-7 py-3.5 sm:py-4 gap-3.5">
         {/* Top Bar */}
-        <header className={`flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 rounded-2xl ${EMBOSSED_PANEL_CLASS}`}>
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-[#F3C454] border-[3px] border-[#2F503B] text-[#171C18] flex items-center justify-center shadow-[inset_0_2px_0_rgba(255,255,255,0.7),0_3px_0_rgba(10,20,14,0.45)] shrink-0">
-              <DrawnStudioBadgeIcon size={24} />
+        <header className={`shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-2xl ${EMBOSSED_PANEL_CLASS}`}>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#F3C454] border-[3px] border-[#2F503B] text-[#171C18] flex items-center justify-center shadow-[inset_0_2px_0_rgba(255,255,255,0.7),0_3px_0_rgba(10,20,14,0.45)] shrink-0">
+              <DrawnStudioBadgeIcon size={22} />
             </div>
-            <h1 className="text-2xl font-black tracking-tight whitespace-nowrap shrink-0">
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight whitespace-nowrap shrink-0">
               Maker
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <ThemeToggle theme={store.theme} onChange={store.setTheme} />
 
             <button
               type="button"
               onClick={() => store.setShowingPresets(true)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-xs whitespace-nowrap shrink-0 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap shrink-0 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
             >
               <Save size={14} className="text-[#2BB673]" />
               <span>Presets ({store.savedPresets.length})</span>
@@ -116,7 +116,7 @@ export const ProjectBrowser: React.FC<{ store: MakerStore }> = ({ store }) => {
             <button
               type="button"
               onClick={() => store.setShowingAssetVault(true)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-xs whitespace-nowrap shrink-0 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap shrink-0 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_DARK}`}
             >
               <Box size={14} className="text-[#F3C454]" />
               <span>3D Assets ({store.customAssets.length})</span>
@@ -133,7 +133,7 @@ export const ProjectBrowser: React.FC<{ store: MakerStore }> = ({ store }) => {
               type="button"
               onClick={() => setOpenModalVisible(true)}
               title="Open a saved world or load a .maker / .zip / .json file"
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs whitespace-nowrap shrink-0 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs whitespace-nowrap shrink-0 ${EMBOSSED_TAB_BASE} ${EMBOSSED_TAB_YELLOW}`}
             >
               <FolderOpen size={15} strokeWidth={2.5} />
               <span>
@@ -144,7 +144,7 @@ export const ProjectBrowser: React.FC<{ store: MakerStore }> = ({ store }) => {
         </header>
 
         {importError && (
-          <div className="p-3.5 rounded-2xl bg-[#F2545B]/12 border border-[#F2545B]/30 text-xs font-semibold text-[#F2545B] flex items-center justify-between">
+          <div className="shrink-0 p-3 rounded-2xl bg-[#F2545B]/12 border border-[#F2545B]/30 text-xs font-semibold text-[#F2545B] flex items-center justify-between">
             <span>{importError}</span>
             <button
               type="button"
@@ -156,10 +156,10 @@ export const ProjectBrowser: React.FC<{ store: MakerStore }> = ({ store }) => {
           </div>
         )}
 
-        {/* Visual-First World & Game Launcher */}
-        <section className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-balance">
+        {/* Visual-First 2x2 World & Game Launcher */}
+        <section className="flex-1 min-h-0 flex flex-col gap-3">
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg sm:text-xl font-black tracking-tight text-balance">
               Pick a world to play &amp; build
             </h2>
 
@@ -189,40 +189,39 @@ export const ProjectBrowser: React.FC<{ store: MakerStore }> = ({ store }) => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="flex-1 min-h-0 grid grid-cols-2 grid-rows-2 gap-4">
             {filteredTemplates.map((tpl) => (
               <button
                 key={tpl.id}
                 type="button"
                 onClick={() => store.createProject(tpl.name, tpl)}
                 aria-label={`${tpl.name}: ${tpl.blurb}`}
-                className="group relative rounded-2xl overflow-hidden flex flex-col text-left border-[3px] border-[#386047] bg-[#182C20] shadow-[inset_0_2px_0_rgba(255,255,255,0.16),0_5px_0_rgba(8,17,11,0.58)] transition-transform duration-200 hover:-translate-y-1 hover:border-[#F3C454] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F3C454]/70"
+                className="group relative w-full h-full min-h-0 rounded-2xl overflow-hidden flex flex-row items-stretch text-left border-[3px] border-[#386047] bg-[#0D1810] shadow-[inset_0_2px_0_rgba(255,255,255,0.14),0_5px_0_rgba(8,17,11,0.58)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F3C454] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#F3C454]/70"
               >
-                {/* Big Green Embossed Button with 3D Golden Linework (~82% of card) */}
-                <div className="relative w-full aspect-[16/10] overflow-hidden">
+                {/* Full-height Square Framed Artwork */}
+                <div className="relative h-full aspect-square max-w-[54%] shrink-0 overflow-hidden bg-[#0D1810]">
                   <TemplateScenePreview template={tpl} />
+                </div>
 
-                  {/* Hover-only description scrim */}
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-[#0D1A12]/95 via-[#0D1A12]/78 to-[#0D1A12]/25 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-200 flex items-end p-4 pointer-events-none"
-                  >
-                    <p className="text-xs sm:text-[13px] leading-snug font-semibold text-[#FFF4C8] line-clamp-3">
+                {/* Title & Description Panel */}
+                <div className="flex-1 min-w-0 px-5 lg:px-7 py-4 lg:py-6 flex flex-col justify-between bg-[#14251B] border-l-[3px] border-[#2E523B]">
+                  <div className="min-h-0 overflow-hidden">
+                    <h3 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-[#FBE69A] group-hover:text-[#FFF5C8] transition-colors leading-tight">
+                      {tpl.name}
+                    </h3>
+                    <p className="mt-2 text-xs sm:text-sm lg:text-[15px] leading-relaxed font-medium text-[#C8DCD0] line-clamp-4">
                       {tpl.blurb}
                     </p>
                   </div>
-                </div>
 
-                {/* Simple Title Bar */}
-                <div className="w-full px-4 py-3 flex items-center justify-between gap-2 bg-[#14251B] border-t-[3px] border-[#2E523B]">
-                  <span className="text-base font-extrabold tracking-tight truncate text-[#FBE69A] group-hover:text-[#FFF5C8] transition-colors">
-                    {tpl.name}
-                  </span>
-                  <ChevronRight
-                    size={18}
-                    strokeWidth={2.8}
-                    className="shrink-0 text-[#F3C454] group-hover:translate-x-0.5 transition-transform duration-200"
-                  />
+                  <div className="pt-2 flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#F3C454] group-hover:text-[#FFF1AC] transition-colors">
+                    <span>Play &amp; Build</span>
+                    <ChevronRight
+                      size={20}
+                      strokeWidth={2.8}
+                      className="shrink-0 group-hover:translate-x-1 transition-transform duration-200"
+                    />
+                  </div>
                 </div>
               </button>
             ))}
@@ -230,9 +229,9 @@ export const ProjectBrowser: React.FC<{ store: MakerStore }> = ({ store }) => {
         </section>
 
         {/* Quiet Footer */}
-        <footer className="flex items-center gap-2 text-xs text-slate-600 dark:text-[#7E9486] pt-1">
+        <footer className="shrink-0 flex items-center gap-2 text-xs text-slate-600 dark:text-[#7E9486]">
           <HardDrive size={13} className="shrink-0" />
-          <span>
+          <span className="truncate">
             Worlds save automatically in your browser. Click Open at the top anytime to load saved worlds or import a file.
           </span>
         </footer>

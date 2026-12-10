@@ -514,7 +514,10 @@ export function createWaterSurfaceNodes(params: WaterSurfaceNodesParams) {
 
     let shadedWater = reflectedWater;
     if (selectedGlowNode) {
-      shadedWater = shadedWater.add(vec3(0.48, 0.76, 1.0).mul(selectedGlowNode.mul(0.28)));
+      const orangeHighlight = vec3(0.98, 0.42, 0.04);
+      shadedWater = mix(shadedWater, orangeHighlight, clamp(selectedGlowNode.mul(0.76), 0.0, 0.85)).add(
+        vec3(0.24, 0.08, 0.01).mul(selectedGlowNode)
+      );
     }
 
     const foamTint = mix(vec3(0.95, 0.99, 1.0), sharedU.uSunColor, 0.1);
@@ -621,6 +624,15 @@ export function resolveDirtNoiseIndex(kind?: DirtAndRoadConfig['noiseKind']): nu
   return 0;
 }
 
+function resolveRoadSurfaceStyleIndex(style?: DirtAndRoadConfig['surfaceTextureStyle']): number {
+  if (style === 'smooth') return 0;
+  if (style === 'grooved') return 1;
+  if (style === 'bumpy') return 2;
+  if (style === 'puddles') return 3;
+  if (style === 'rocky') return 4;
+  return 1;
+}
+
 export interface TerrainMaterialBundle {
   material: THREE.Material;
   updateMountainUniforms: (cfg?: MountainProfileConfig) => void;
@@ -628,7 +640,7 @@ export interface TerrainMaterialBundle {
   updateTerrainQualityUniforms: (tier: TerrainQualityTier) => void;
   updateDirtUniforms: (cfg?: DirtAndRoadConfig) => void;
   updateTexturePaletteUniforms: (cfg?: TerrainTexturePaletteSettings) => void;
-  updateUnderlayerUniforms: (contrast?: number) => void;
+  updateUnderlayerUniforms: (contrast?: number, coverage?: number) => void;
   setCaveXRayMode: (enabled: boolean) => void;
   updateWorldMapUniforms: (ctx?: WorldMapRenderContext) => void;
   updateTallGrassColor: (hex?: string) => void;
@@ -650,7 +662,9 @@ export function createTerrainMaterial(
   underlayerContrast = 0.92,
   climateTex?: THREE.DataTexture,
   terrainWorldRadius = 156,
-  texturePaletteSettings?: TerrainTexturePaletteSettings
+  texturePaletteSettings?: TerrainTexturePaletteSettings,
+  isFreeformBareEarth = false,
+  underlayerCoverage = 1.0
 ): TerrainMaterialBundle {
   const atlas = getTerrainTextureAtlas();
   const grassTint = new THREE.Color(biomeGroundHex);
@@ -704,6 +718,16 @@ export function createTerrainMaterial(
   const uDirtHeroCol = uniform(new THREE.Color(dCfg.heroColor));
   const uDirtSecCol = uniform(new THREE.Color(dCfg.secondaryColor));
   const uDirtShoreCol = uniform(new THREE.Color(dCfg.shoreEarthColor ?? '#5C3E2B'));
+  const uDirtAltMix = uniform(
+    new THREE.Vector3(
+      dCfg.heroAltitudeMix ?? 0.55,
+      dCfg.secondaryAltitudeMix ?? 0.45,
+      dCfg.shoreAltitudeMix ?? 0.35
+    )
+  );
+  const uDirtEdgeRoughness = uniform(dCfg.edgeRoughness ?? 0.62);
+  const uDirtSurfaceStyle = uniform(resolveRoadSurfaceStyleIndex(dCfg.surfaceTextureStyle));
+  const uDirtRutStrength = uniform(dCfg.roadRutDepth ?? 0.42);
   const uDirtUseCustom = uniform(1);
   const uDirtNoiseKind = uniform(resolveDirtNoiseIndex(dCfg.noiseKind));
   const uDirtNoiseContrast = uniform(dCfg.noiseContrast);
@@ -711,7 +735,9 @@ export function createTerrainMaterial(
   const uDirtDegrade = uniform(dCfg.degradeAmount);
   const uDirtPuddleDensity = uniform(dCfg.puddleDensity ?? 0.48);
   const uDirtPuddleScale = uniform(Math.max(0.35, dCfg.puddleScale ?? 1.0));
+  const uIsFreeformBareEarth = uniform(isFreeformBareEarth ? 1.0 : 0.0);
   const uUnderlayerContrast = uniform(underlayerContrast);
+  const uUnderlayerCoverage = uniform(THREE.MathUtils.clamp(underlayerCoverage, 0, 1));
   const uCaveXRayMode = uniform(0);
 
   const uWorldMapMode = uniform(worldMapContext?.mode === 'worldMap' ? 1 : 0);
@@ -1065,9 +1091,11 @@ export function createTerrainMaterial(
       const cGrassC = texture(texGrass, uvGrassMacro).grad(dUvGrassMacroX, dUvGrassMacroY).rgb;
       const antiTileBlend2 = smoothstep(0.18, 0.82, orgFine.mul(0.62).add(dapple1.mul(0.24).add(0.24)));
       const cGrassNear = mix(cGrassA, cGrassB, antiTileBlend.mul(0.56));
-      const cGrassMacro = mix(cGrassNear, cGrassC, antiTileBlend2.mul(0.38))
-        .mul(1.12)
-        .add(vec3(0.022, 0.048, 0.010));
+      const cGrassMacro = customGrass
+        ? mix(cGrassNear, cGrassC, antiTileBlend2.mul(0.28))
+        : mix(cGrassNear, cGrassC, antiTileBlend2.mul(0.38))
+            .mul(1.12)
+            .add(vec3(0.022, 0.048, 0.010));
       // Up-close non-tiling blade & tuft grain detail (uGrassStyle.y) + sunlit patch dapple (uGrassStyle.z) + hue variation (uGrassStyle.x)
       const bladeMicroStreak = sin(wp.x.mul(7.8).add(cos(wp.z.mul(6.4)).mul(1.9)))
         .mul(cos(wp.z.mul(8.2).sub(wp.x.mul(5.1))))
@@ -1087,9 +1115,14 @@ export function createTerrainMaterial(
         vec3(1.12, 1.05, 0.79),
         smoothstep(0.52, 0.88, climWarm).mul(0.45)
       );
-      const regionalGrassTint = warmMeadowShift.mul(userGrassHueTint);
+      const regionalGrassTint = customGrass
+        ? mix(vec3(1.0), warmMeadowShift.mul(userGrassHueTint), float(grassTintStrength))
+        : warmMeadowShift.mul(userGrassHueTint);
+      const customUnderlay = customGrass
+        ? mix(float(1.0), grassUnderlay, float(0.35 + grassTintStrength * 0.45))
+        : grassUnderlay;
       cGrassFineVar.assign(cGrassMacro);
-      cGrass.assign(cGrassMacro.mul(gTint).mul(regionalGrassTint).mul(meadowVar).mul(grassUnderlay));
+      cGrass.assign(cGrassMacro.mul(gTint).mul(regionalGrassTint).mul(meadowVar).mul(customUnderlay));
     });
 
     // SAND (Layer 1): Vivid shell-white / golden beach / desert ochre sand with wind ripples & sparkle
@@ -1302,33 +1335,161 @@ export function createTerrainMaterial(
       cCobble.assign(mix(cCobbleTex, proceduralPebbleCol, 0.76));
     });
 
-    // DIRT (Layer 6): Warm Trail Earth ↔ Rich Sienna ↔ Deep Umber
-    const cDirt = vec3(0.48, 0.33, 0.22).toVar();
-    If(vW1.z.greaterThan(0.002), () => {
+    const vWeather0 = attribute('aWeather0', 'vec4');
+    const vWeather1 = attribute('aWeather1', 'vec3');
+    const wFrost = vWeather1.x;
+    const wSelectMask = vWeather1.y;
+    const vGrassUnderlayerCov = clamp(vWeather1.z, 0.0, 1.0);
+
+    // DIRT & ROADS (Layer 6 bare earth / shoulder & Layer 8 road bed):
+    // Altitude-mixed Hero / Deep / Shore road colors + 5 unmistakable surface texture modes
+    const cDirt = vec3(0.56, 0.43, 0.31).toVar();
+    const cRoadSurface = vec3(0.48, 0.33, 0.22).toVar();
+    const cBareEarthSoil = vec3(0.49, 0.37, 0.27).toVar();
+    const isUnderlayerSparse = vW0.x.greaterThan(0.002).and(vGrassUnderlayerCov.lessThan(0.995));
+    const isRoadDirtActive = vW1.z.greaterThan(0.002).or(vW2.y.greaterThan(0.002)).or(isUnderlayerSparse);
+    If(isRoadDirtActive, () => {
       const dFbm = orgMacro;
       const dFine = orgFine;
-      const dPebbleGrain = smoothstep(0.62, 0.88, tuftNoise);
-      const dirtPalette = mix(
-        uDirtHeroCol.rgb,
-        mix(uDirtSecCol.rgb, vec3(0.38, 0.25, 0.16), smoothstep(0.5, 1.0, uDirtStyle.x)),
-        smoothstep(0.0, 0.5, uDirtStyle.x)
-      );
+      const dGritHigh = tNoise2DTsl(wpXZ.mul(5.6).add(vec2(13.2, 7.4)));
+      const dPebbleGrain = smoothstep(0.56, 0.86, tuftNoise.mul(0.55).add(dGritHigh.mul(0.45)));
+
       const cDirtA = texture(texDirt, uvDirt).grad(dUvDirtX, dUvDirtY).rgb;
       const cDirtB = texture(texDirt, uvDirtAlt).grad(dUvDirtAltX, dUvDirtAltY).rgb;
       const cDirtBase = mix(cDirtA, cDirtB, antiTileBlend.mul(0.42));
       const dirtTexLum = dot(cDirtBase, vec3(0.35, 0.45, 0.2));
+
+      // Natural bare earth for unpainted freeform land (Layer 6) so painted roads (Layer 8) pop cleanly on top
+      const bareEarthPalette = mix(
+        vec3(0.55, 0.43, 0.32),
+        vec3(0.45, 0.34, 0.24),
+        smoothstep(0.28, 0.78, dFbm.mul(0.65).add(dFine.mul(0.35)))
+      );
+      const cBareEarth = mix(
+        cDirtBase.mul(bareEarthPalette.mul(1.52)),
+        bareEarthPalette.mul(float(0.76).add(dirtTexLum.mul(1.65))),
+        0.74
+      ).mul(float(0.94).add(dFine.mul(0.14)));
+      cBareEarthSoil.assign(cBareEarth);
+
+      // Elevation-driven color mixing across Hero (high/mid), Deep (mid/packed), and Shore (lowland/damp)
+      const dirtElevN = clamp(wp.y.add(1.6).div(13.5), 0.0, 1.0);
+      const wShoreAlt = float(1.0)
+        .sub(smoothstep(0.0, 0.42, dirtElevN))
+        .mul(uDirtAltMix.z.mul(1.65))
+        .add(uDirtAltMix.z.mul(0.14));
+      const wDeepAlt = clamp(float(1.0).sub(abs(dirtElevN.sub(0.36)).mul(2.1)), 0.0, 1.0)
+        .mul(uDirtAltMix.y.mul(1.45))
+        .add(dFbm.mul(uDirtNoiseContrast).mul(0.75))
+        .add(uDirtAltMix.y.mul(0.22));
+      const wHeroAlt = smoothstep(0.12, 0.78, dirtElevN)
+        .mul(uDirtAltMix.x.mul(1.65))
+        .add(uDirtAltMix.x.mul(0.38))
+        .add(0.16);
+      const wDirtColSum = wHeroAlt.add(wDeepAlt).add(wShoreAlt).add(0.001);
+      const altBlendedEarth = uDirtHeroCol.rgb
+        .mul(wHeroAlt)
+        .add(uDirtSecCol.rgb.mul(wDeepAlt))
+        .add(uDirtShoreCol.rgb.mul(wShoreAlt))
+        .div(wDirtColSum);
+
+      const dirtPalette = mix(
+        altBlendedEarth,
+        mix(uDirtSecCol.rgb, vec3(0.38, 0.25, 0.16), smoothstep(0.5, 1.0, uDirtStyle.x)),
+        smoothstep(0.35, 1.0, uDirtStyle.x).mul(0.18)
+      );
+
+      const noiseMod = float(1.0).add(
+        dFine.sub(0.5).mul(float(0.22).add(uDirtNoiseContrast.mul(0.42)))
+      );
       const dirtTinted = mix(
-        cDirtBase.mul(dirtPalette.mul(1.5)),
-        dirtPalette.mul(float(0.72).add(dirtTexLum.mul(1.85))),
-        0.82
-      ).mul(float(0.92).add(dFine.mul(0.18)));
-      cDirt.assign(
+        cDirtBase.mul(dirtPalette.mul(1.48)),
+        dirtPalette.mul(float(0.68).add(dirtTexLum.mul(2.05))),
+        0.78
+      )
+        .mul(noiseMod)
+        .toVar();
+
+      // Surface Texture Modes: 0=Smooth, 1=Grooved (wheel ruts + lighter crown), 2=Bumpy, 3=Puddles, 4=Rocky
+      const isSmooth = float(1.0).sub(smoothstep(0.2, 0.8, abs(uDirtSurfaceStyle.sub(0.0))));
+      const isGrooved = float(1.0).sub(smoothstep(0.2, 0.8, abs(uDirtSurfaceStyle.sub(1.0))));
+      const isBumpy = float(1.0).sub(smoothstep(0.2, 0.8, abs(uDirtSurfaceStyle.sub(2.0))));
+      const isPuddleMode = float(1.0).sub(smoothstep(0.2, 0.8, abs(uDirtSurfaceStyle.sub(3.0))));
+      const isRockyMode = float(1.0).sub(smoothstep(0.2, 0.8, abs(uDirtSurfaceStyle.sub(4.0))));
+
+      // Smooth: softly homogenized fine swept earth
+      dirtTinted.assign(mix(dirtTinted, dirtPalette.mul(float(0.95).add(dFine.mul(0.12))), isSmooth.mul(0.48)));
+
+      // Grooved: compacted dark dual wheel-track bands with dusty raised center ridge
+      const grooveWave = sin(
+        wp.x.mul(3.4).add(wp.z.mul(3.4)).add(dFbm.mul(3.8))
+      )
+        .mul(0.5)
+        .add(0.5);
+      const rutTrackContrast = smoothstep(0.12, 0.72, vW2.y).mul(float(0.6).add(uDirtRutStrength.mul(0.4)));
+      const grooveCol = mix(
+        dirtTinted.mul(float(0.66).add(grooveWave.mul(0.32))),
+        dirtTinted.mul(1.18),
+        smoothstep(0.58, 0.90, grooveWave).mul(0.58)
+      );
+      dirtTinted.assign(mix(dirtTinted, grooveCol, isGrooved.mul(float(0.48).add(rutTrackContrast.mul(0.44)))));
+
+      // Bumpy: clod mounds and recessed hollows
+      const clodField = tNoise2DTsl(wpXZ.mul(2.35).add(vec2(4.2, 9.1)))
+        .mul(0.62)
+        .add(dGritHigh.mul(0.38));
+      dirtTinted.assign(
+        mix(dirtTinted, dirtTinted.mul(float(0.68).add(clodField.mul(0.62))), isBumpy.mul(0.82))
+      );
+
+      // Puddles mode: damp darkened compacted mud basins
+      const dampPatch = smoothstep(0.32, 0.70, dFbm.mul(0.62).add(dFine.mul(0.38)));
+      dirtTinted.assign(mix(dirtTinted, dirtTinted.mul(0.62), isPuddleMode.mul(dampPatch.mul(0.66))));
+
+      // Rocky mode: dense packed gravel chips & light/dark aggregate stones
+      const gravelFine = tNoise2DTsl(wpXZ.mul(11.4).sub(vec2(6.3, 14.8)));
+      const gravelChip = smoothstep(0.48, 0.82, dGritHigh.mul(0.5).add(gravelFine.mul(0.5)));
+      const gravelStoneCol = mix(vec3(0.44, 0.40, 0.35), vec3(0.74, 0.69, 0.62), gravelFine);
+      dirtTinted.assign(
+        mix(dirtTinted, gravelStoneCol, isRockyMode.mul(gravelChip.mul(0.74)))
+      );
+
+      // Ground weathering & natural soil variation
+      const weatherDark = smoothstep(0.42, 0.84, dFbm.mul(0.5).add(dGritHigh.mul(0.5))).mul(uDirtDegrade);
+      dirtTinted.assign(mix(dirtTinted, dirtTinted.mul(0.70), weatherDark.mul(0.52)));
+
+      cRoadSurface.assign(
         mix(
           dirtTinted,
-          vec3(0.60, 0.54, 0.46),
-          dPebbleGrain.mul(uDirtStyle.y.mul(0.38))
+          vec3(0.62, 0.56, 0.48),
+          dPebbleGrain.mul(uDirtStyle.y.mul(0.34).add(isRockyMode.mul(0.28)))
         )
       );
+      cDirt.assign(mix(cRoadSurface, cBareEarth, uIsFreeformBareEarth));
+    });
+
+    // SPARSE / PATCHY <-> DENSE GRASS UNDERTEXTURE COVERAGE (blends turf undertexture into natural earth patches per cell)
+    If(isUnderlayerSparse, () => {
+      const cov = vGrassUnderlayerCov;
+      const patchMid = tNoise2DTsl(wpXZ.mul(0.52).add(vec2(7.3, 19.1)));
+      const patchClump = tNoise2DTsl(wpXZ.mul(1.65).sub(vec2(11.4, 5.8)));
+      const patchField = orgMacro
+        .mul(0.42)
+        .add(patchMid.mul(0.36))
+        .add(patchClump.mul(0.22))
+        .add(tuftNoise.sub(0.5).mul(0.16));
+      const thresh = float(1.04).sub(cov.mul(1.22));
+      const edgeW = mix(float(0.08), float(0.16), cov);
+      const rawPatchMask = smoothstep(thresh.sub(edgeW), thresh.add(edgeW), patchField);
+      const patchMask = mix(
+        rawPatchMask.mul(smoothstep(0.0, 0.04, cov)),
+        float(1.0),
+        smoothstep(0.95, 1.0, cov)
+      );
+      // Subtle earthy root rim right around each patchy grass clump so sparse patches look grounded
+      const patchRim = patchMask.mul(float(1.0).sub(patchMask)).mul(4.0);
+      const earthWithRootRim = mix(cBareEarthSoil, cBareEarthSoil.mul(0.72), patchRim.mul(0.42));
+      cGrass.assign(mix(earthWithRootRim, cGrass, patchMask));
     });
 
     // LEAVES (Layer 7): Golden Birch ↔ Amber Oak ↔ Crisp Russet
@@ -1348,30 +1509,19 @@ export function createTerrainMaterial(
       );
     });
 
-    // SOIL (Layer 8): Fertile Dark Garden Loam ↔ Rich Peat ↔ Red Clay Loam with Tilled Clump & Furrow Relief
+    // ROAD BED / WORN SOIL (Layer 8): Full Road & Trail Maker surface texture + packed loam micro-grain
     const cClumpyDirt = vec3(0.24, 0.16, 0.10).toVar();
     const clumpyNeeded = vW2.y.greaterThan(0.002).or(vW1.z.greaterThan(0.35)).or(bankMask.greaterThan(0.01)).or(sodEdgeActive);
     If(clumpyNeeded, () => {
-      const uvClump = uvDirt.mul(1.05);
+      const uvClump = uvDirt.mul(1.15);
       const rawClump = texture(atlas.clumpyDirt, uvClump)
-        .grad(dUvDirtX.mul(1.05), dUvDirtY.mul(1.05))
+        .grad(dUvDirtX.mul(1.15), dUvDirtY.mul(1.15))
         .rgb;
-      const soilBaseHue = mix(
-        vec3(0.21, 0.14, 0.09),
-        mix(vec3(0.30, 0.20, 0.13), vec3(0.42, 0.22, 0.14), smoothstep(0.5, 1.0, uSoilStyle.x)),
-        smoothstep(0.0, 0.5, uSoilStyle.x)
-      );
-      const furrowWave = sin(wp.x.mul(4.6).add(sin(wp.z.mul(1.5)).mul(0.8)).add(orgFine.mul(1.8)))
-        .mul(0.5)
-        .add(0.5);
-      const furrowRelief = mix(
-        float(1.0),
-        float(0.74).add(furrowWave.mul(0.46)),
-        clamp(uSoilStyle.y, 0.0, 1.0)
-      );
-      cClumpyDirt.assign(
-        mix(rawClump.mul(0.65), soilBaseHue.mul(float(0.82).add(tuftNoise.mul(0.38))), 0.76).mul(furrowRelief)
-      );
+      const clumpLum = dot(rawClump, vec3(0.35, 0.45, 0.2));
+      const roadGrainBoost = float(0.78).add(clumpLum.mul(0.62)).add(tuftNoise.sub(0.5).mul(0.22));
+      // Blend Road & Trail Maker's configured colors & 5 surface styles directly onto painted road beds
+      const styledRoadBed = cRoadSurface.mul(roadGrainBoost).mul(0.92);
+      cClumpyDirt.assign(mix(styledRoadBed, rawClump.mul(cRoadSurface.mul(1.6)), 0.24));
     });
 
     const cTallGrassPatch = mix(
@@ -1395,21 +1545,49 @@ export function createTerrainMaterial(
     const hDirt = float(0.48).add(orgFine.mul(0.30));
     const hWornDirt = float(0.46).add(orgFine.mul(0.28)).sub(tuftNoise.mul(0.12));
 
-    const w0x = select(vW0Eff.x.greaterThan(0.01), raggedNoise.mul(0.74).add(hGrass.sub(0.5).mul(0.32)), 0.0);
+    // Fine detailed player-scale debris/rock/soil rough edge noise for road & dirt borders
+    const debrisMid = tNoise2DTsl(wpXZ.mul(2.85).add(vec2(5.1, 13.7))).sub(0.5);
+    const debrisFine = tNoise2DTsl(wpXZ.mul(7.2).sub(vec2(17.3, 8.9))).sub(0.5);
+    const debrisMicro = tNoise2DTsl(wpXZ.mul(15.6).add(vec2(3.7, 21.4))).sub(0.5);
+    const fineRoadEdgeNoise = debrisMid
+      .mul(0.52)
+      .add(debrisFine.mul(0.36))
+      .add(debrisMicro.mul(0.24));
+    const roadEdgeBreakup = fineRoadEdgeNoise.mul(uDirtEdgeRoughness.mul(1.65));
+
+    const w0x = select(vW0Eff.x.greaterThan(0.01), raggedNoise.mul(0.74).add(hGrass.sub(0.5).mul(0.32)).sub(roadEdgeBreakup.mul(0.38)), 0.0);
     const w0y = select(vW0Eff.y.greaterThan(0.01), raggedNoise.mul(-0.55).add(hSand.sub(0.5).mul(0.28)), 0.0);
     const w0z = select(vW0Eff.z.greaterThan(0.01), raggedNoise.mul(0.66).add(hRock.sub(0.5).mul(0.34)), 0.0);
     const w0w = select(vW0Eff.w.greaterThan(0.01), raggedNoise.mul(0.62), 0.0);
     const w1x = select(vW1.x.greaterThan(0.01), raggedNoise.mul(0.68).add(hGrass.sub(0.5).mul(0.24)), 0.0);
     const w1y = select(vW1.y.greaterThan(0.01), raggedNoise.mul(-0.45), 0.0);
-    const w1z = select(vW1.z.greaterThan(0.01), raggedNoise.mul(-0.52).add(hDirt.sub(0.5).mul(0.28)), 0.0);
+    // Smooth (edgeRoughness=0) keeps clean gradual road edge; Rough (edgeRoughness=1) creates fine rocky/debris crumbly border
+    const w1z = select(
+      vW1.z.greaterThan(0.01),
+      mix(float(0.0), raggedNoise.mul(-0.32).add(hDirt.sub(0.5).mul(0.18)).add(roadEdgeBreakup), uDirtEdgeRoughness),
+      0.0
+    );
     const w2x = select(vW2.x.greaterThan(0.01), raggedNoise.mul(0.60), 0.0);
-    const w2y = select(vW2.y.greaterThan(0.01), raggedNoise.mul(-0.48).add(hWornDirt.sub(0.5).mul(0.26)), 0.0);
+    const w2y = select(
+      vW2.y.greaterThan(0.01),
+      mix(float(0.0), raggedNoise.mul(-0.28).add(hWornDirt.sub(0.5).mul(0.16)).add(roadEdgeBreakup.mul(0.92)), uDirtEdgeRoughness),
+      0.0
+    );
     const w2z = select(vW2.z.greaterThan(0.01), raggedNoise.mul(0.70).add(hGrass.sub(0.5).mul(0.28)), 0.0);
 
-    // Natural organic splat blending without harsh blocky 0.33 threshold clipping
+    // Natural organic splat blending with crisp fine debris breakup along road borders
     const w0Band = clamp(vW0Eff.add(vec4(w0x, w0y, w0z, w0w).mul(0.24)), 0.0, 1.0);
-    const w1Band = clamp(vW1.add(vec3(w1x, w1y, w1z).mul(0.24)), 0.0, 1.0);
-    const w2Band = clamp(vW2.add(vec3(w2x, w2y, w2z).mul(0.24)), 0.0, 1.0);
+    const roadEdgeGain = mix(float(0.16), float(0.46), uDirtEdgeRoughness);
+    const w1Band = clamp(
+      vW1.add(vec3(w1x.mul(0.24), w1y.mul(0.24), w1z.mul(roadEdgeGain))),
+      0.0,
+      1.0
+    );
+    const w2Band = clamp(
+      vW2.add(vec3(w2x.mul(0.24), w2y.mul(roadEdgeGain), w2z.mul(0.24))),
+      0.0,
+      1.0
+    );
 
     const w0 = w0Band.mul(w0Band).mul(step(0.001, vW0Eff));
     const w1 = w1Band.mul(w1Band).mul(step(0.001, vW1));
@@ -1504,20 +1682,27 @@ export function createTerrainMaterial(
     });
 
     // --- PROCEDURAL DIRT & TRAIL WATER PUDDLES (branch-gated to flat dirt/trail pixels only!) ---
+    const isPuddleTextureStyle = float(1.0).sub(smoothstep(0.2, 0.8, abs(uDirtSurfaceStyle.sub(3.0))));
+    const effectivePuddleDensity = clamp(
+      max(uDirtPuddleDensity, isPuddleTextureStyle.mul(0.62)),
+      0.0,
+      1.5
+    );
+    const dirtPuddleLayerW = w2.y.add(w1.z.mul(float(1.0).sub(uIsFreeformBareEarth)));
     const dirtActiveMask = clamp(
-      w1.z.add(w2.y).add(w0.y.mul(0.65)).div(sumW),
+      dirtPuddleLayerW.div(sumW),
       0.0,
       1.0
     )
       .mul(float(1.0).sub(smoothstep(0.16, 0.38, slopeAmt)))
       .mul(step(-1.45, wp.y))
       .mul(float(1.0).sub(snowCovWeather));
-    If(dirtActiveMask.greaterThan(0.02).and(uDirtPuddleDensity.greaterThan(0.01)), () => {
+    If(dirtActiveMask.greaterThan(0.02).and(effectivePuddleDensity.greaterThan(0.01)), () => {
       const puddleUv = wpXZ.mul(float(0.26).div(uDirtPuddleScale));
       const puddleNoise = tNoise2DTsl(puddleUv.add(vec2(19.4, 7.8)))
         .mul(0.72)
         .add(orgFine.mul(0.28));
-      const puddleThresh = clamp(float(0.76).sub(uDirtPuddleDensity.mul(0.24)), 0.38, 0.85);
+      const puddleThresh = clamp(float(0.76).sub(effectivePuddleDensity.mul(0.24)), 0.36, 0.85);
       const puddleWetRim = smoothstep(puddleThresh.sub(0.11), puddleThresh.add(0.02), puddleNoise).mul(dirtActiveMask);
       const puddleWaterCore = smoothstep(puddleThresh, puddleThresh.add(0.045), puddleNoise).mul(dirtActiveMask);
       texCol.assign(mix(texCol, texCol.mul(0.54), puddleWetRim.mul(0.68)));
@@ -1560,10 +1745,6 @@ export function createTerrainMaterial(
     const lushTintBoost = mix(float(0.94), float(1.05), climLush);
     texCol.mulAssign(microDetail.mul(microCavity).mul(canopyHollowAo).mul(lushTintBoost));
 
-    const vWeather0 = attribute('aWeather0', 'vec4');
-    const vWeather1 = attribute('aWeather1', 'vec2');
-    const wFrost = vWeather1.x;
-    const wSelectMask = vWeather1.y;
     const weatherSum = vWeather0.x.add(vWeather0.y).add(vWeather0.z).add(vWeather0.w).add(wFrost);
     If(weatherSum.greaterThan(0.005), () => {
       const chipFromCrack = vWeather0.y.mul(float(0.35).add(uCracksStyle.z.mul(0.65)));
@@ -1680,20 +1861,22 @@ export function createTerrainMaterial(
     // Gentle drifting world-space cloud shadows across open sunlit terrain
     texCol.mulAssign(createDriftingCloudShadowNode(wpXZ));
 
-    // Faint warm orange glow for Magic "Select Texture" highlighted regions (wSelectMask)
-    If(wSelectMask.greaterThan(0.008), () => {
-      const selectPulse = sin(uTime.mul(3.2)).mul(0.12).add(0.88);
-      const selectEdgeRing = smoothstep(0.06, 0.34, wSelectMask).mul(
-        float(1.0).sub(smoothstep(0.46, 0.88, wSelectMask))
-      );
-      const orangeGlowCol = vec3(1.0, 0.52, 0.10);
-      const warmLifted = mix(texCol.mul(vec3(1.25, 0.94, 0.68)), orangeGlowCol, 0.46);
-      const glowWeight = clamp(
-        wSelectMask.mul(0.58).mul(selectPulse).add(selectEdgeRing.mul(0.52)),
-        0.0,
-        0.82
-      );
-      texCol.assign(mix(texCol, warmLifted, glowWeight));
+    // Shaded opaque orange clay overlay for Magic "Select Texture" highlighted regions (wSelectMask).
+    // Preserves full 3D terrain dimension (sunlight, slopes, ridges, shadows) while remaining unmistakably solid orange.
+    If(wSelectMask.greaterThan(0.01), () => {
+      const selMask = smoothstep(0.18, 0.68, wSelectMask);
+      const sunDirSel = normalize(getSharedBotwUniforms().uSunDir);
+      const ndlSel = clamp(dot(wn, sunDirSel).mul(0.5).add(0.5), 0.0, 1.0);
+      const crestUp = clamp(wn.y, 0.0, 1.0);
+      const slopeShadeSel = mix(float(0.62), float(1.08), ndlSel)
+        .mul(float(1.0).sub(slopeSin.mul(0.22)))
+        .mul(clamp(float(0.86).add(wp.y.mul(0.014)), 0.80, 1.14));
+      const orangeShadedDiffuse = mix(
+        vec3(0.58, 0.14, 0.008),
+        vec3(0.98, 0.40, 0.035),
+        clamp(ndlSel.mul(0.72).add(crestUp.mul(0.28)), 0.0, 1.0)
+      ).mul(slopeShadeSel);
+      texCol.assign(mix(texCol, orangeShadedDiffuse, selMask));
     });
 
     // Live X-Ray Mountain Cave Carver topographic elevation contour rings (gated so 0 ALU outside cave mode)
@@ -1818,6 +2001,34 @@ export function createTerrainMaterial(
         totalDz.addAssign(gHz.mul(grassBumpStr));
       });
 
+      // Road & Dirt tactile surface normal relief (Smooth / Grooved / Bumpy / Puddles / Rocky)
+      const roadDirtW = clamp(vW2.y.add(vW1.z.mul(float(1.0).sub(uIsFreeformBareEarth))), 0.0, 1.0);
+      If(roadDirtW.greaterThan(0.04).and(closeFade.greaterThan(0.01)), () => {
+        const isSmoothN = float(1.0).sub(smoothstep(0.2, 0.8, abs(uDirtSurfaceStyle.sub(0.0))));
+        const isGroovedN = float(1.0).sub(smoothstep(0.2, 0.8, abs(uDirtSurfaceStyle.sub(1.0))));
+        const isBumpyN = float(1.0).sub(smoothstep(0.2, 0.8, abs(uDirtSurfaceStyle.sub(2.0))));
+        const isRockyN = float(1.0).sub(smoothstep(0.2, 0.8, abs(uDirtSurfaceStyle.sub(4.0))));
+
+        const bumpFreq = mix(
+          float(2.4),
+          float(7.8),
+          clamp(isRockyN.mul(0.9).add(isBumpyN.mul(0.35)), 0.0, 1.0)
+        );
+        const rP = wpXZ.mul(bumpFreq);
+        const r0 = tNoise2DTsl(rP);
+        const rDx = tNoise2DTsl(rP.add(vec2(0.12, 0.0))).sub(r0);
+        const rDz = tNoise2DTsl(rP.add(vec2(0.0, 0.12))).sub(r0);
+        const rutRidgeDx = cos(wp.x.mul(3.4).add(wp.z.mul(3.4)).add(r0.mul(2.6))).mul(0.32).mul(isGroovedN).mul(float(0.45).add(uDirtRutStrength.mul(0.55)));
+        const styleReliefGain = mix(
+          float(0.22),
+          float(0.95).add(isBumpyN.mul(0.65)).add(isRockyN.mul(0.85)),
+          float(1.0).sub(isSmoothN)
+        );
+        const roadBumpStr = roadDirtW.mul(closeFade).mul(uDirtBumpStrength).mul(styleReliefGain);
+        totalDx.addAssign(rDx.mul(roadBumpStr.mul(1.8)).add(rutRidgeDx.mul(roadDirtW).mul(closeFade)));
+        totalDz.addAssign(rDz.mul(roadBumpStr.mul(1.8)).add(rutRidgeDx.mul(roadDirtW).mul(closeFade)));
+      });
+
       perturbedWorld.assign(normalize(wn.add(vec3(totalDx.negate(), strataDy.negate(), totalDz.negate()))));
     });
 
@@ -1845,6 +2056,13 @@ export function createTerrainMaterial(
       });
     });
 
+    const wSelNorm = attribute('aWeather1', 'vec3').y;
+    If(wSelNorm.greaterThan(0.01), () => {
+      const selMaskNorm = smoothstep(0.18, 0.68, wSelNorm);
+      // Keep true geometric terrain normal + 35% surface relief so sculpted hills, ridges & crags read clearly in 3D
+      perturbedWorld.assign(normalize(mix(perturbedWorld, wn, selMaskNorm.mul(0.65))));
+    });
+
     return transformNormalToView(perturbedWorld);
   })();
   mat.roughnessNode = Fn(() => {
@@ -1854,7 +2072,7 @@ export function createTerrainMaterial(
     const wp = positionWorld;
     const wn = normalize(normalWorld);
     const vWeather0 = attribute('aWeather0', 'vec4');
-    const vWeather1 = attribute('aWeather1', 'vec2');
+    const vWeather1 = attribute('aWeather1', 'vec3');
     const wFrostR = vWeather1.x;
     const finalRough = float(baseTerrainRoughness).toVar();
     const weatherSum = vWeather0.x.add(vWeather0.y).add(vWeather0.z).add(vWeather0.w).add(wFrostR);
@@ -1905,7 +2123,19 @@ export function createTerrainMaterial(
         finalRough.assign(mix(finalRough, float(0.04), puddleR.mask));
       });
     });
+    const wSelRough = vWeather1.y;
+    If(wSelRough.greaterThan(0.01), () => {
+      const selMaskRough = smoothstep(0.18, 0.68, wSelRough);
+      finalRough.assign(mix(finalRough, float(0.86), selMaskRough));
+    });
     return clamp(finalRough, float(0.04), float(1.0));
+  })();
+  // Subtle shaded warm-orange shadow floor so dark valleys stay readable orange without washing out 3D light & shadows
+  mat.emissiveNode = Fn(() => {
+    const wSelEm = attribute('aWeather1', 'vec3').y;
+    const selMaskEm = smoothstep(0.18, 0.68, wSelEm);
+    const upShade = float(0.42).add(clamp(normalize(normalWorld).y, 0.0, 1.0).mul(0.58));
+    return vec3(0.14, 0.032, 0.002).mul(upShade).mul(selMaskEm);
   })();
   // Zero Fresnel rim sheen on terrain so grass, dirt, and rock stay naturally matte in direct sunlight
   attachBotwPainterlyShader(mat, { rimStrengthScale: 0.0, shadowLiftScale: 0.85, skipWorldSnow: true });
@@ -1937,6 +2167,14 @@ export function createTerrainMaterial(
       uDirtHeroCol.value.set(dc.heroColor);
       uDirtSecCol.value.set(dc.secondaryColor);
       uDirtShoreCol.value.set(dc.shoreEarthColor ?? '#5C3E2B');
+      uDirtAltMix.value.set(
+        dc.heroAltitudeMix ?? 0.55,
+        dc.secondaryAltitudeMix ?? 0.45,
+        dc.shoreAltitudeMix ?? 0.35
+      );
+      uDirtEdgeRoughness.value = dc.edgeRoughness ?? 0.62;
+      uDirtSurfaceStyle.value = resolveRoadSurfaceStyleIndex(dc.surfaceTextureStyle);
+      uDirtRutStrength.value = dc.roadRutDepth ?? 0.42;
       uDirtUseCustom.value = 1;
       uDirtNoiseKind.value = resolveDirtNoiseIndex(dc.noiseKind);
       uDirtNoiseContrast.value = dc.noiseContrast;
@@ -1963,8 +2201,9 @@ export function createTerrainMaterial(
       uGrassStyle.value.set(pal.grass.hueVariation, pal.grass.bladeDetail, pal.grass.patchDapple);
       uLeavesStyle.value.set(pal.leaves.autumnHueMix, pal.leaves.crunchRelief, 0);
     },
-    updateUnderlayerUniforms: (contrast?: number) => {
-      uUnderlayerContrast.value = contrast ?? 0.92;
+    updateUnderlayerUniforms: (contrast?: number, coverage?: number) => {
+      if (contrast !== undefined) uUnderlayerContrast.value = contrast;
+      if (coverage !== undefined) uUnderlayerCoverage.value = THREE.MathUtils.clamp(coverage, 0, 1);
     },
     setCaveXRayMode: (enabled: boolean) => {
       uCaveXRayMode.value = enabled ? 1 : 0;

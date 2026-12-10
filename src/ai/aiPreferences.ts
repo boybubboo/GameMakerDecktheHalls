@@ -18,6 +18,7 @@ export interface AiPreferences {
   localModel: string;
   openaiBaseUrl: string;
   openaiModel: string;
+  openaiApiKey: string;
   temperature: number;
   autoApplyOnGenerate: boolean;
   savedProfiles: SavedAiProfile[];
@@ -50,12 +51,13 @@ export const DEFAULT_SAVED_PROFILES: SavedAiProfile[] = [
 ];
 
 export const DEFAULT_AI_PREFERENCES: AiPreferences = {
-  provider: 'gemini',
+  provider: 'openaiCompat',
   geminiModel: 'gemini-4-hydrogen',
   localBaseUrl: 'http://127.0.0.1:1234/v1',
   localModel: 'qwen/qwen3.8-27b:2',
   openaiBaseUrl: 'https://api.cheaperinference.com/v1',
   openaiModel: 'gpt-4o-mini',
+  openaiApiKey: '',
   temperature: 0.45,
   autoApplyOnGenerate: true,
   savedProfiles: DEFAULT_SAVED_PROFILES,
@@ -89,7 +91,7 @@ export function sanitizeAiPreferences(raw: unknown): AiPreferences {
   const provider: AiProviderKind =
     parsed.provider === 'local' || parsed.provider === 'openaiCompat'
       ? parsed.provider
-      : 'gemini';
+      : 'openaiCompat';
   const temp =
     typeof parsed.temperature === 'number' && Number.isFinite(parsed.temperature)
       ? Math.max(0, Math.min(1.2, parsed.temperature))
@@ -117,6 +119,10 @@ export function sanitizeAiPreferences(raw: unknown): AiPreferences {
       typeof parsed.openaiModel === 'string' && parsed.openaiModel.trim()
         ? parsed.openaiModel.trim()
         : DEFAULT_AI_PREFERENCES.openaiModel,
+    openaiApiKey:
+      typeof parsed.openaiApiKey === 'string'
+        ? parsed.openaiApiKey.trim()
+        : DEFAULT_AI_PREFERENCES.openaiApiKey,
     temperature: temp,
     autoApplyOnGenerate:
       typeof parsed.autoApplyOnGenerate === 'boolean'
@@ -407,12 +413,13 @@ export async function fetchLocalAiModels(baseUrl: string): Promise<string[]> {
 }
 
 export async function fetchCloudAiModels(
-  baseUrl: string
+  baseUrl: string,
+  apiKey?: string
 ): Promise<{ models: string[]; resolvedBaseUrl: string }> {
   const res = await fetch('/api/ai/openai-models', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ baseUrl: baseUrl.trim() }),
+    body: JSON.stringify({ baseUrl: baseUrl.trim(), apiKey: apiKey?.trim() }),
   });
   const json = (await res.json().catch(() => null)) as {
     error?: string;
@@ -633,6 +640,7 @@ export async function runContextualAiGeneration(params: {
       provider: prefs.provider,
       model: prefs.provider === 'gemini' ? prefs.geminiModel : prefs.openaiModel,
       customBaseUrl: prefs.provider === 'openaiCompat' ? prefs.openaiBaseUrl : undefined,
+      apiKey: prefs.provider === 'openaiCompat' ? prefs.openaiApiKey : undefined,
       systemPrompt,
       userPrompt,
       temperature: prefs.temperature,

@@ -33,7 +33,7 @@ export function createDefaultTexturePaletteSettings(): TerrainTexturePaletteSett
     selectedElevationOffset: 0,
     selectedTopElevationOffset: 0,
     selectedBottomElevationOffset: 0,
-    selectedEdgeBlend: 0.55,
+    selectedEdgeBlend: 0,
     selectedEnvironmentGuard: 0.65,
     snow: {
       finish: 0.35,
@@ -131,25 +131,134 @@ export function createDefaultMountainConfig(): MountainProfileConfig {
   };
 }
 
+export function createDefaultRoadsideScenery(): import('../../types/maker').RoadsideScenerySlot[] {
+  return [
+    { id: 'rs-weeds', enabled: true, kind: 'weeds', density: 0.65 },
+    { id: 'rs-grass', enabled: true, kind: 'grass', density: 0.72 },
+    { id: 'rs-flowers', enabled: false, kind: 'flowers', density: 0.45 },
+    { id: 'rs-rocks', enabled: true, kind: 'rocks', density: 0.28 },
+  ];
+}
+
+export function resolveRoadsideScenery(
+  cfg?: DirtAndRoadConfig
+): import('../../types/maker').RoadsideScenerySlot[] {
+  if (cfg?.roadsideScenery && cfg.roadsideScenery.length > 0) {
+    return cfg.roadsideScenery;
+  }
+  return createDefaultRoadsideScenery();
+}
+
+export function resolveRoadEdgeBounds(cfg?: Pick<DirtAndRoadConfig, 'defaultRoadBankAngle'>): {
+  trackEdge: number;
+  outerEdge: number;
+} {
+  const bankAngle = Math.max(0, Math.min(1, cfg?.defaultRoadBankAngle ?? 0.48));
+  // Subtle taper (0): wide gradual slope from 0.44 to 0.98. Sharp drop (1): crisp bank from 0.72 to 0.81.
+  const trackEdge = 0.44 + bankAngle * 0.28;
+  const outerEdge = 0.98 - bankAngle * 0.17;
+  return { trackEdge, outerEdge };
+}
+
+/**
+ * Evaluates the vertical terrain height offset (in meters, negative = recessed)
+ * for a normalized lateral distance u in [-1, 1] across a road/trail cross-section.
+ * Shared between the live Cross-Section UI preview, paintRoad brush, and spline roads.
+ */
+export function evaluateRoadCrossSectionOffset(
+  uSigned: number,
+  cfg?: Pick<
+    DirtAndRoadConfig,
+    'defaultRoadRecess' | 'defaultRoadBankAngle' | 'roadRutDepth' | 'roadCenterCrown'
+  >
+): number {
+  const a = Math.min(1, Math.abs(uSigned));
+  const recess = Math.max(0, Math.min(1.2, cfg?.defaultRoadRecess ?? 0.34));
+  const bankAngle = Math.max(0, Math.min(1, cfg?.defaultRoadBankAngle ?? 0.48));
+  const rutDepth = Math.max(0, Math.min(1, cfg?.roadRutDepth ?? 0.42));
+  const centerCrown = Math.max(0, Math.min(1, cfg?.roadCenterCrown ?? 0.45));
+
+  const { trackEdge, outerEdge } = resolveRoadEdgeBounds({ defaultRoadBankAngle: bankAngle });
+
+  // Bank drop mask: 1 inside flat road bed, smoothstepped down to 0 across [trackEdge..outerEdge]
+  let bankMask = 1;
+  let edgeT = 0;
+  if (a > trackEdge) {
+    edgeT = Math.min(1, (a - trackEdge) / Math.max(0.025, outerEdge - trackEdge));
+    const smooth = edgeT * edgeT * (3 - 2 * edgeT);
+    // Sharper edge angle steepens the drop curve
+    const shaped = bankAngle > 0.5 ? Math.pow(smooth, 1 + (bankAngle - 0.5) * 0.7) : smooth;
+    bankMask = 1 - shaped;
+  }
+  if (a >= outerEdge) {
+    bankMask = 0;
+    edgeT = 1;
+  }
+
+  // Twin wheel ruts on left & right of centerline + raised middle crown ridge
+  const rutCenter = trackEdge * 0.56;
+  const rutWidth = Math.max(0.1, trackEdge * 0.23);
+  const rutGaussian = Math.exp(-Math.pow((a - rutCenter) / rutWidth, 2));
+
+  const crownWidth = Math.max(0.13, trackEdge * 0.32);
+  const crownGaussian = Math.exp(-Math.pow(a / crownWidth, 2));
+
+  // Ensure ruts & crown still carve subtle detail even when base recess is shallow
+  const effectiveRutCut = (recess * 0.44 + 0.08) * rutDepth * rutGaussian;
+  const maxCrownLift = recess > 0.03 ? Math.min(recess * 0.62, recess * 0.56 * centerCrown) : 0.06 * centerCrown;
+  const crownLift = maxCrownLift * crownGaussian;
+
+  const bedOffset = (-recess - effectiveRutCut + crownLift) * bankMask;
+
+  // Subtle displaced earth shoulder berm along the rim
+  let shoulderBerm = 0;
+  if (a > trackEdge && a < 1.0) {
+    const s = (a - trackEdge) / Math.max(0.05, 1.0 - trackEdge);
+    const bermProfile = Math.sin(s * Math.PI) * (1 - s * 0.35);
+    shoulderBerm = recess * (0.1 + bankAngle * 0.14) * bermProfile;
+  }
+
+  return bedOffset + shoulderBerm;
+}
+
 export function createDefaultDirtAndRoadConfig(): DirtAndRoadConfig {
   return {
     heroColor: '#765239',
     secondaryColor: '#523724',
     shoreEarthColor: '#5C3E2B',
+    heroAltitudeMix: 0.55,
+    secondaryAltitudeMix: 0.45,
+    shoreAltitudeMix: 0.35,
+    edgeRoughness: 0.62,
+    surfaceTextureStyle: 'grooved',
     noiseKind: 'fineLoam',
     noiseContrast: 0.56,
     bumpStrength: 0.65,
     degradeAmount: 0.34,
     puddleDensity: 0,
     puddleScale: 1.0,
+    roadPuddleObjectsEnabled: true,
+    roadPebblesEnabled: true,
+    pebblePlacement: 'random',
     pebbleDensity: 0.68,
     pebbleSpread: 0.68,
     pebbleShapeRandomness: 0.66,
     pebbleColor: '#8B877E',
     pebbleHueVariance: 0.3,
-    defaultRoadWidth: 2.4,
-    defaultRoadRecess: 0.32,
-    defaultRoadBankAngle: 0.5,
+    roadGrassClumpsEnabled: true,
+    roadGrassPlacement: 'middle',
+    roadGrassDensity: 0.52,
+    roadGrassSpread: 0.55,
+    roadGrassShapeRandomness: 0.62,
+    roadGrassColor: '#5E8B3D',
+    roadGrassHueVariance: 0.32,
+    lockRoadDepth: true,
+    roadRutDepth: 0.42,
+    roadCenterCrown: 0.45,
+    roadsideScenery: createDefaultRoadsideScenery(),
+    defaultRoadWidth: 3.0,
+    defaultRoadRecess: 0.34,
+    defaultRoadBankAngle: 0.48,
     defaultRoadEdgeTransition: 0.45,
     defaultBorderKind: 'wildflowers',
     defaultBorderDensity: 0.65,
@@ -820,8 +929,10 @@ export function getCavePortalCutouts(terrain?: TerrainData | null): CavePortalCu
       const floorY = c.floorElevation ?? nd.floorY ?? 1.55;
       const roofY = sampleTerrainHeight(terrain, nd.x, nd.z);
       const h = nd.height || 4.4;
-      if (roofY <= floorY + h * 1.15) {
-        const rad = Math.max(2.1, nd.radius * 0.9);
+      // Node 0 is always an open entrance portal cutout; the end node is a cutout if it terminates near the surface
+      const isOpenPortal = ni === 0 || roofY <= floorY + h * 1.35;
+      if (isOpenPortal) {
+        const rad = Math.max(3.2, nd.radius * 1.05);
         cutouts.push({
           kind: 'circle',
           cx: nd.x,

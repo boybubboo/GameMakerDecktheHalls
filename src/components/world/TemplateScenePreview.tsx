@@ -96,9 +96,32 @@ const GreenEmbossedPlate: React.FC<{
   );
 };
 
+const TEMPLATE_ARTWORK_URLS: Partial<Record<string, string>> = {
+  floatingIsland:
+    '/assets/aistudio/f75658fd-07da-4183-bb61-11d2de5f758a_1154d82b.webp',
+  platformer: '/assets/aistudio/platformer_icon.webp',
+  driving:
+    '/assets/aistudio/832de85b-e3b0-4b2a-bdda-546d1954b93b_d2880db5.webp',
+  roguelike: '/assets/aistudio/roguelike_icon.webp',
+};
+
 export const TemplateScenePreview: React.FC<{ template: GameTemplate }> = ({
   template,
 }) => {
+  const artworkUrl = TEMPLATE_ARTWORK_URLS[template.id];
+  if (artworkUrl) {
+    return (
+      <div className="relative w-full h-full overflow-hidden bg-[#0D1810] select-none flex items-center justify-center">
+        <img
+          src={artworkUrl}
+          alt={template.name}
+          draggable={false}
+          className="w-full h-full object-contain block select-none transition-transform duration-300 group-hover:scale-[1.03]"
+        />
+      </div>
+    );
+  }
+
   const fId = `emboss-green-${template.id}`;
 
   switch (template.id) {

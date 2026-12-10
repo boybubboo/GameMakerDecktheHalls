@@ -1456,8 +1456,8 @@ export class InGameWorldBuilderRuntime {
     if (this.activeCategory === 'terrain' && this.terrainSubTab === 'caves' && this.activeTerrainBrush === 'carveCave') {
       this.isPainting = true;
       this.caveDragPoints = [];
-      const surfY = sampleTerrainHeight(this.workingTerrain, hit.x, hit.z);
-      this.caveDragFloorY = Math.max(IslandTerrain.waterLevel + 0.55, Math.min(surfY - 0.15, 8.5));
+      const selected = (this.workingTerrain.caves ?? []).find((c) => c.id === this.selectedCaveId);
+      this.caveDragFloorY = selected?.floorElevation ?? 1.55;
       this.appendCaveDragPoint(hit.x, hit.z);
       this.emitState();
       return true;
@@ -1552,30 +1552,38 @@ export class InGameWorldBuilderRuntime {
 
     // Commit dragged cave tunnel spline
     if (this.caveDragPoints.length > 0) {
-      this.pushUndoSnapshot();
       const res = commitCaveSplineStroke(this.workingTerrain, {
         points: this.caveDragPoints,
         floorY: this.caveDragFloorY,
         strength: this.brushStrength,
       });
-      this.workingTerrain = res.terrain;
-      this.selectedCaveId = res.caveId || this.selectedCaveId;
-      this.dirtyEditCount++;
-      const firstPt = this.caveDragPoints[0];
-      this.clearCavePreview();
-      this.caveDragPoints = [];
-      this.syncTerrainToActiveLevel();
-      this.islandHandles.chunkedTerrain?.updateFromTerrain(this.workingTerrain, {
-        x: firstPt.x,
-        z: firstPt.z,
-        radius: 26,
-      });
-      this.islandHandles.updateCavesInPlace?.(this.activeLevel);
-      this.refreshGrassSystemInPlace();
-      this.playSubtleCue('earth');
-      this.onToast('Carved walkable cavern into terrain');
-      this.emitState();
-      return;
+      if (res.caveId) {
+        this.pushUndoSnapshot();
+        this.workingTerrain = res.terrain;
+        this.selectedCaveId = res.caveId || this.selectedCaveId;
+        this.dirtyEditCount++;
+        const firstPt = this.caveDragPoints[0];
+        this.clearCavePreview();
+        this.caveDragPoints = [];
+        this.syncTerrainToActiveLevel();
+        this.islandHandles.chunkedTerrain?.updateFromTerrain(this.workingTerrain, {
+          x: firstPt.x,
+          z: firstPt.z,
+          radius: 35,
+        });
+        this.islandHandles.updateCavesInPlace?.(this.activeLevel);
+        this.refreshGrassSystemInPlace();
+        this.playSubtleCue('earth');
+        this.onToast('Carved walkable cavern into mountain');
+        this.emitState();
+        return;
+      } else {
+        this.clearCavePreview();
+        this.caveDragPoints = [];
+        this.onToast('Drag across a mountain or hillside to carve a cave');
+        this.emitState();
+        return;
+      }
     }
 
     // Commit deferred heavy updates once on mouse release (keeps drag at 45-60 FPS!)

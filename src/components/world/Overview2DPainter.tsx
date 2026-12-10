@@ -1112,11 +1112,13 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
             }
 
             const selMask = terrain.selectedTextureMask?.[rNearOff + cNear] ?? 0;
-            if (selMask > 0.01) {
-              const glow = Math.min(0.62, selMask * 0.56);
-              rByte = rByte * (1 - glow) + 255 * glow;
-              gByte = gByte * (1 - glow) + 140 * glow;
-              bByte = bByte * (1 - glow) + 36 * glow;
+            if (selMask > 0.02) {
+              const selT = Math.max(0, Math.min(1, (selMask - 0.18) / 0.5));
+              const smoothSel = selT * selT * (3 - 2 * selT);
+              const orangeShade = Math.max(0.62, Math.min(1.12, slopeShade * contourMul));
+              rByte = rByte * (1 - smoothSel) + 252 * orangeShade * smoothSel;
+              gByte = gByte * (1 - smoothSel) + 122 * orangeShade * smoothSel;
+              bByte = bByte * (1 - smoothSel) + 18 * orangeShade * smoothSel;
             }
 
             data[pOff] = clampByte(rByte);

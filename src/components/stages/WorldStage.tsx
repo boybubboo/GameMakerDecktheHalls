@@ -999,16 +999,29 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
       ]);
       if (!mountainSet.has(brush)) setBrush('raiseGround');
     } else if (domainId === 'water') {
-      if (brush !== 'paintWaterLake' && brush !== 'carveRiver') setBrush('paintWaterLake');
+      if (
+        brush !== 'paintWaterLake' &&
+        brush !== 'carveRiver' &&
+        brush !== 'eraseWater' &&
+        brush !== 'selectWater'
+      ) {
+        setBrush('paintWaterLake');
+      }
     } else if (domainId === 'caves') {
       setBrush('carveCave');
     } else if (domainId === 'grass') {
-      if (brush !== 'paintGrass' && brush !== 'paintGrassErase' && brush !== 'paintTallGrass') {
+      if (
+        brush !== 'paintGrass' &&
+        brush !== 'paintGrassErase' &&
+        brush !== 'paintTallGrass' &&
+        brush !== 'selectGrass'
+      ) {
         setBrush('paintGrass');
       }
     } else if (domainId === 'dirtRoads') {
       if (
         brush !== 'paintRoad' &&
+        brush !== 'eraseRoad' &&
         brush !== 'paintDirt' &&
         brush !== 'paintClumpyDirt' &&
         brush !== 'paintLeaves' &&
@@ -3598,6 +3611,11 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                       store.terrainFlattenHeight !== null
                         ? store.terrainFlattenHeight
                         : meta?.sampledHeight,
+                    ...(meta?.strokeDirX !== undefined ? { strokeDirX: meta.strokeDirX } : {}),
+                    ...(meta?.strokeDirZ !== undefined ? { strokeDirZ: meta.strokeDirZ } : {}),
+                    ...(meta?.roadBaselineHeights ? { roadBaselineHeights: meta.roadBaselineHeights } : {}),
+                    ...(meta?.roadStrokeId ? { roadStrokeId: meta.roadStrokeId } : {}),
+                    ...(meta?.waterStrokeId ? { waterStrokeId: meta.waterStrokeId } : {}),
                     ...(brush === 'scatterRock' ? { rockConfig: floraCfg.rocks } : {}),
                     ...(brush === 'scatterFlower'
                       ? {
@@ -4072,8 +4090,8 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 hoverTitle: 'Load Unpopulated Demo World',
                 hoverDescription:
                   'Loads the sculpted **Floating Island Sanctuary** landmass with mountains, lakes, and forests — completely **unpopulated** so you can make it your own!',
-                icon: <DrawnWorldIcon size={15} />,
-                variant: 'green',
+                icon: <DrawnWorldIcon size={13} className="opacity-75" />,
+                variant: 'subtle',
                 onClick: handleLoadDemoWorld,
               }
             : null

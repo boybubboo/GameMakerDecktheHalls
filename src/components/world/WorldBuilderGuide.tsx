@@ -255,7 +255,7 @@ export interface WorldGuideCardProps {
     hoverTitle: string;
     hoverDescription: string;
     icon?: React.ReactNode;
-    variant?: 'dark' | 'green';
+    variant?: 'dark' | 'green' | 'subtle';
     onClick: () => void;
   } | null;
 }
@@ -440,7 +440,7 @@ export const WorldGuideCard: React.FC<WorldGuideCardProps> = ({
       ref={cardRef}
       data-testid="world-guide-card"
       style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}
-      className="pointer-events-auto absolute top-3 left-3 z-30 w-[276px] sm:w-[298px] rounded-3xl bg-gradient-to-b from-[#1B3827] to-[#112419] border-[3px] border-[#F3C454] text-[#F7F3E9] shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_8px_0_rgba(8,18,12,0.65),0_18px_36px_rgba(0,0,0,0.48)]"
+      className="pointer-events-auto absolute top-3 left-3 z-30 w-[340px] sm:w-[370px] rounded-3xl bg-gradient-to-b from-[#1B3827] to-[#112419] border-[3px] border-[#F3C454] text-[#F7F3E9] shadow-[inset_0_2px_0_rgba(255,255,255,0.22),0_8px_0_rgba(8,18,12,0.65),0_18px_36px_rgba(0,0,0,0.48)]"
     >
       {/* Draggable Header Strip */}
       <div
@@ -449,16 +449,16 @@ export const WorldGuideCard: React.FC<WorldGuideCardProps> = ({
         onPointerUp={handleDragEnd}
         onPointerCancel={handleDragEnd}
         title="Drag to move guide anywhere on the map"
-        className={`rounded-t-[21px] px-3.5 py-2 bg-[#0F2116]/80 border-b-2 border-[#355D44] flex items-center justify-between gap-2 select-none touch-none ${
+        className={`rounded-t-[21px] px-3.5 py-2 bg-[#0F2116]/80 border-b-2 border-[#355D44] flex items-center justify-between gap-1.5 select-none touch-none ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
           <GripHorizontal size={15} className="text-[#8FB09C] shrink-0" />
           <span className="w-6 h-6 rounded-lg bg-[#F3C454] border-2 border-[#274432] text-[#171C18] flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
             <DrawnLightbulbIcon size={14} />
           </span>
-          <span className="text-[11px] font-black uppercase tracking-wider text-[#F3C454] truncate">
+          <span className="text-[10.5px] font-black uppercase tracking-wider text-[#F3C454] min-w-0 flex-1 leading-tight">
             Step {guide.stepIndex} of 4 · {guide.stepName}
           </span>
         </div>
@@ -475,8 +475,8 @@ export const WorldGuideCard: React.FC<WorldGuideCardProps> = ({
       </div>
 
       {/* Main Bold Friendly Guidance */}
-      <div className="px-4 py-3 space-y-2">
-        <h2 className="text-[15px] font-display font-black uppercase tracking-wide text-white leading-snug">
+      <div className="px-4 py-3.5 space-y-2.5">
+        <h2 className="text-[17px] sm:text-[18px] font-display font-black uppercase tracking-tight text-white w-full leading-tight">
           {guide.headline}
         </h2>
         <p className="text-[12.5px] font-medium text-[#DCE8DF] leading-relaxed">
@@ -497,12 +497,21 @@ export const WorldGuideCard: React.FC<WorldGuideCardProps> = ({
               <button
                 type="button"
                 onClick={extraAction.onClick}
-                className={`w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs ${EMBOSSED_TAB_BASE} ${
-                  extraAction.variant === 'green' ? EMBOSSED_TAB_GREEN : EMBOSSED_TAB_DARK
+                className={`w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs transition-colors ${
+                  extraAction.variant === 'subtle'
+                    ? 'bg-transparent hover:bg-white/5 text-[#DCE8DF] border border-white/20 dark:border-white/15 font-semibold'
+                    : `${EMBOSSED_TAB_BASE} ${
+                        extraAction.variant === 'green' ? EMBOSSED_TAB_GREEN : EMBOSSED_TAB_DARK
+                      }`
                 }`}
               >
                 {extraAction.icon ?? <RotateCcw size={13} />}
-                <span>{extraAction.label}</span>
+                <span>
+                  {extraAction.label}
+                  {extraAction.variant === 'subtle' && (
+                    <span className="opacity-60 text-[11px] font-normal ml-1.5">(optional)</span>
+                  )}
+                </span>
               </button>
             </SkeuoHoverTip>
           </div>

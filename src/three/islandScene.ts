@@ -68,8 +68,12 @@ import {
   getTerrainTextureAtlas,
 } from './rendering/proceduralTextures';
 import {
+  resolveGrassConfig,
   StylizedGrassSystem,
 } from './world/stylizedGrassSystem';
+import {
+  buildGrassEcosystemPropsGroup,
+} from './world/grassEcosystemProps';
 import {
   buildProceduralCanopyForest,
   computeWeatherWindFactor,
@@ -318,9 +322,14 @@ export function buildIslandMesh(
     0.92,
     regionalClimateTex,
     worldRadius,
-    terrain.texturePaletteSettings
+    terrain.texturePaletteSettings,
+    Boolean(terrain.freeformWorld),
+    level.grass?.underlayerCoverage ?? 1.0
   );
-  terrainMatBundle.updateUnderlayerUniforms(level.grass?.underlayerContrast ?? 0.92);
+  terrainMatBundle.updateUnderlayerUniforms(
+    level.grass?.underlayerContrast ?? 0.92,
+    level.grass?.underlayerCoverage ?? 1.0
+  );
 
   // 8x8 skirted LOD chunk system with frustum culling and dirty-chunk-only brush updates
   const chunkedTerrain = new ChunkedTerrainSystem(
@@ -464,7 +473,8 @@ export function buildIslandMesh(
       },
       updateDirtUniforms: (cfg) => terrainMatBundle.updateDirtUniforms(cfg),
       updateTexturePaletteUniforms: (cfg) => terrainMatBundle.updateTexturePaletteUniforms(cfg),
-      updateUnderlayerUniforms: (contrast) => terrainMatBundle.updateUnderlayerUniforms(contrast),
+      updateUnderlayerUniforms: (contrast, coverage) =>
+        terrainMatBundle.updateUnderlayerUniforms(contrast, coverage),
       setCaveXRayMode: (enabled) => terrainMatBundle.setCaveXRayMode(enabled),
       updateWorldMapUniforms: (ctx) => terrainMatBundle.updateWorldMapUniforms(ctx),
     };
@@ -583,7 +593,7 @@ export function buildIslandMesh(
   }
 
   // Animated swimming river trout/carp along river & lake water bodies
-  const riverFish = buildRiverFishGroup(terrain, islandGroup, timeUniform);
+  let riverFish = buildRiverFishGroup(terrain, islandGroup, timeUniform);
 
   // Tactile underwater riverbed pebbles, smooth river rocks & swaying aquatic greenery (3 GPU-instanced draw calls)
   let riverbedEcosystemGroup: THREE.Group | null = buildRiverbedEcosystemGroup(terrain, timeUniform);
@@ -596,6 +606,16 @@ export function buildIslandMesh(
   if (fallGroundLeavesMesh) {
     fallGroundLeavesMesh.visible = level.weather === 'leaves';
     islandGroup.add(fallGroundLeavesMesh);
+  }
+
+  // GPU-instanced specialty grass varieties (Weedy Wheat, Indian Plumes, Carex, Clover, Smooth Moss, Dandelions) & dropdown extras
+  let grassEcosystemGroup: THREE.Group | null = buildGrassEcosystemPropsGroup(
+    terrain,
+    resolveGrassConfig(level.grass),
+    timeUniform
+  );
+  if (grassEcosystemGroup) {
+    islandGroup.add(grassEcosystemGroup);
   }
 
   const grassContainer = new THREE.Group();
@@ -638,7 +658,8 @@ export function buildIslandMesh(
     },
     updateDirtUniforms: (cfg) => terrainMatBundle.updateDirtUniforms(cfg),
     updateTexturePaletteUniforms: (cfg) => terrainMatBundle.updateTexturePaletteUniforms(cfg),
-    updateUnderlayerUniforms: (contrast) => terrainMatBundle.updateUnderlayerUniforms(contrast),
+    updateUnderlayerUniforms: (contrast, coverage) =>
+      terrainMatBundle.updateUnderlayerUniforms(contrast, coverage),
     setCaveXRayMode: (enabled) => {
       if (enabled === activeCaveXRayMode) return;
       activeCaveXRayMode = enabled;
@@ -716,6 +737,22 @@ export function buildIslandMesh(
         islandGroup.add(nextRiverbed);
       }
 
+      // Refresh river/lake/reef fish strictly against the updated terrain heights
+      if (riverFish && riverFish.length > 0) {
+        for (const rf of riverFish) {
+          islandGroup.remove(rf.group);
+          disposeObject3D(rf.group);
+        }
+      }
+      riverFish = buildRiverFishGroup(nextTerrain, islandGroup, timeUniform);
+      handles.riverFish = riverFish;
+      if (riverFish.length > 0) {
+        for (const rf of riverFish) {
+          applyBotwStyleToObject(rf.group, nextStyle, { rimStrengthScale: 0.82, shadowLiftScale: 0.85 });
+          rf.group.visible = instancedGroup.visible;
+        }
+      }
+
       // Refresh scattered fall ground leaves cleanly in place
       const prevFallLeavesVisible = fallGroundLeavesMesh
         ? fallGroundLeavesMesh.visible
@@ -731,6 +768,24 @@ export function buildIslandMesh(
         nextFallLeaves.visible = prevFallLeavesVisible;
         fallGroundLeavesMesh = nextFallLeaves;
         islandGroup.add(nextFallLeaves);
+      }
+
+      // Refresh specialty grass varieties & extra grass flora cleanly in place
+      if (grassEcosystemGroup) {
+        islandGroup.remove(grassEcosystemGroup);
+        disposeObject3D(grassEcosystemGroup);
+        grassEcosystemGroup = null;
+      }
+      const nextGrassEco = buildGrassEcosystemPropsGroup(
+        nextTerrain,
+        resolveGrassConfig(nextLevel.grass),
+        timeUniform
+      );
+      if (nextGrassEco) {
+        applyBotwStyleToObject(nextGrassEco, nextStyle, { rimStrengthScale: 0.82, shadowLiftScale: 0.85 });
+        nextGrassEco.visible = grassContainer.visible;
+        grassEcosystemGroup = nextGrassEco;
+        islandGroup.add(nextGrassEco);
       }
 
       // Dispose and rebuild only scatter trees/rocks/flora without tearing down terrain, water, grass, or vista
@@ -831,6 +886,9 @@ export function buildIslandMesh(
       if (handles.grassSystem?.group) {
         handles.grassSystem.group.visible = visible;
       }
+      if (grassEcosystemGroup) {
+        grassEcosystemGroup.visible = visible;
+      }
       if (riverFish) {
         for (const rf of riverFish) {
           rf.group.visible = visible;
@@ -871,6 +929,26 @@ export function buildIslandMesh(
     updateWorldMapUniforms: (ctx) => terrainMatBundle.updateWorldMapUniforms(ctx),
     updateTallGrassColor: (hex) => {
       terrainMatBundle.updateTallGrassColor(hex);
+    },
+    updateGrassEcosystemInPlace: (nextLevel: GameLevel) => {
+      const nextTerrain = ensureUpgradedTerrain(nextLevel.terrain ?? createInitialTerrain());
+      const nextStyle: VisualStyleId = nextLevel.visualStyle ?? style;
+      if (grassEcosystemGroup) {
+        islandGroup.remove(grassEcosystemGroup);
+        disposeObject3D(grassEcosystemGroup);
+        grassEcosystemGroup = null;
+      }
+      const nextGrassEco = buildGrassEcosystemPropsGroup(
+        nextTerrain,
+        resolveGrassConfig(nextLevel.grass),
+        timeUniform
+      );
+      if (nextGrassEco) {
+        applyBotwStyleToObject(nextGrassEco, nextStyle, { rimStrengthScale: 0.82, shadowLiftScale: 0.85 });
+        nextGrassEco.visible = grassContainer.visible;
+        grassEcosystemGroup = nextGrassEco;
+        islandGroup.add(nextGrassEco);
+      }
     },
     volumetricAtmosphere,
   };
@@ -1059,7 +1137,9 @@ export function buildIslandMesh(
         level.grass?.underlayerContrast ?? 0.92,
         regionalClimateTex,
         worldRadius,
-        terrain.texturePaletteSettings
+        terrain.texturePaletteSettings,
+        Boolean(terrain.freeformWorld),
+        level.grass?.underlayerCoverage ?? 1.0
       );
       chunkedTerrain.setMaterial(refreshedBundle.material);
       handles.updateMountainUniforms = refreshedBundle.updateMountainUniforms;
@@ -1070,6 +1150,7 @@ export function buildIslandMesh(
       };
       handles.updateDirtUniforms = refreshedBundle.updateDirtUniforms;
       handles.updateTexturePaletteUniforms = refreshedBundle.updateTexturePaletteUniforms;
+      handles.updateUnderlayerUniforms = refreshedBundle.updateUnderlayerUniforms;
       handles.updateWorldMapUniforms = refreshedBundle.updateWorldMapUniforms;
       handles.updateTallGrassColor = (hex) => refreshedBundle.updateTallGrassColor(hex);
       prevTerrainMat.dispose();

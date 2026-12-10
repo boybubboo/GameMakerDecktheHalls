@@ -399,6 +399,10 @@ import {
   StorybookCoverModal,
 } from './StorybookFrameOverlay';
 import {
+  buildArcaneSpellProjectileAssembly,
+  buildStylizedWeaponSlashMesh,
+} from '../../three/rendering/stylizedVfxMaterials';
+import {
   EnemyHealthBar,
   EvaporatingDamageNumber,
   RpgVisualFxItem,
@@ -411,6 +415,8 @@ import {
   updateEvaporatingDamageNumbers,
   spawnRpgSwordSlashArc,
   spawnRpgMagicZapBeam,
+  spawnRpgSpellImpactBurst,
+  spawnRpgHealAura,
   spawnRpgOgreThrowWave,
   spawnVictimHitGhost,
   buildRpgArrowProjectileMesh,
@@ -4068,17 +4074,11 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
       let tavernCelebrated = false;
       let lastTavernWarnAt = -10;
 
-      // Stylized sword slash arc attached to heroRoot (visible during active slash sweep)
-      const heroSlashGeo = new THREE.RingGeometry(0.68, 1.56, 22, 1, -1.15, 2.3);
-      heroSlashGeo.rotateX(-Math.PI / 2);
-      const heroSlashMat = new THREE.MeshBasicMaterial({
-        color: '#FFF2B8',
-        transparent: true,
-        opacity: 0,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      });
-      const heroSlashArc = new THREE.Mesh(heroSlashGeo, heroSlashMat);
+      // Stylized TSL sword/axe crescent slash arc attached to heroRoot (visible during active slash sweep)
+      const heroSlashHandle = buildStylizedWeaponSlashMesh(0.68, 1.58, -1.15, 2.3);
+      const heroSlashArc = heroSlashHandle.mesh;
+      const heroSlashMat = heroSlashHandle.material;
+      const heroSlashGeo = heroSlashArc.geometry;
       heroSlashArc.position.set(0, 0.96, 0.34);
       heroSlashArc.rotation.z = 0.22;
       heroSlashArc.visible = false;
@@ -5662,7 +5662,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           if (!ok || disposed) return;
           let registeredCount = 0;
           for (const rt of runtimeEntities) {
-            if (registeredCount >= 32) break;
+            if (registeredCount >= 48) break;
             if (rt.kind !== 'prop' || !rt.alive || rt.buildingBlock || rt.doorConfig) continue;
             const nm = rt.name.toLowerCase();
             const pr = String(rt.propPreset ?? '').toLowerCase();
@@ -5675,7 +5675,10 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               nm.includes('keg') ||
               nm.includes('pot') ||
               nm.includes('urn') ||
-              nm.includes('boulder');
+              nm.includes('boulder') ||
+              nm.includes('bucket') ||
+              nm.includes('log') ||
+              nm.includes('box');
             if (!isPushable) continue;
             const isRound = nm.includes('boulder') || pr === 'boulder';
             const isCyl =
@@ -5683,7 +5686,18 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               pr === 'barrel' ||
               nm.includes('keg') ||
               nm.includes('urn') ||
-              nm.includes('pot');
+              nm.includes('pot') ||
+              nm.includes('bucket') ||
+              nm.includes('log');
+            const isWooden =
+              nm.includes('barrel') ||
+              pr === 'barrel' ||
+              nm.includes('crate') ||
+              pr === 'crate' ||
+              nm.includes('keg') ||
+              nm.includes('bucket') ||
+              nm.includes('log') ||
+              nm.includes('box');
             const sc = Math.max(0.45, Math.min(2.2, rt.entityScale || 1));
             physRef.registerDynamicProp(rt.id, rt.mesh, {
               radius: 0.48 * sc,
@@ -5691,11 +5705,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               mass: isRound ? 2.4 : 1.2,
               restitution: isRound ? 0.34 : 0.22,
               baseYOffset: 0.45 * sc,
+              buoyancy: isWooden ? 1.45 : isRound ? 0.25 : 0.85,
             });
             registeredCount++;
           }
         }).catch(() => {
-          // Non-fatal fallback if Rapier WASM unavailable
+          // Non-fatal fallback if Jolt WASM unavailable
         });
 
         const hasGroundBaddies = runtimeEntities.some(
@@ -6263,11 +6278,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
         return out;
       };
 
-      const bolts: { mesh: THREE.Mesh; vx: number; vz: number; life: number; isArrow?: boolean; damageMult?: number }[] = [];
+      const bolts: { mesh: THREE.Object3D; vx: number; vz: number; life: number; isArrow?: boolean; damageMult?: number }[] = [];
       const evaporatingDamages: EvaporatingDamageNumber[] = [];
       const rpgVisualFx: RpgVisualFxItem[] = [];
       const companionAttackCooldowns = new Map<string, number>();
-      const sparkGeo = new THREE.OctahedronGeometry(0.11, 0);
+      const sparkGeo = new THREE.OctahedronGeometry(0.085, 0);
+      sparkGeo.scale(0.36, 0.36, 2.45);
       const combatSparks: {
         mesh: THREE.Mesh;
         mat: THREE.MeshBasicMaterial;
@@ -6284,6 +6300,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           transparent: true,
           opacity: 0,
           depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          toneMapped: false,
         });
         const shard = new THREE.Mesh(sparkGeo, mat);
         shard.visible = true;
@@ -11400,10 +11418,12 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               heroSlashArc.visible = true;
               heroSlashArc.rotation.y = -2.55 + sp * 2.1;
               heroSlashArc.scale.setScalar(
-                (activeAttackKind === 'axe' ? 1.04 : 0.88) + Math.sin(sp * Math.PI) * 0.24
+                (activeAttackKind === 'axe' ? 1.06 : 0.92) + Math.sin(sp * Math.PI) * 0.24
               );
-              heroSlashMat.color.set(activeAttackKind === 'axe' ? '#FFE2A8' : '#FFF2B8');
-              heroSlashMat.opacity = Math.sin(sp * Math.PI) * 0.72;
+              heroSlashHandle.setSlashStyle(
+                activeAttackKind === 'axe' ? '#FFE2A8' : '#FFF2B8',
+                Math.sin(sp * Math.PI) * 0.92
+              );
             } else {
               heroSlashArc.visible = false;
             }
@@ -15412,6 +15432,23 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 zapTarget.vy = 0;
                 zapTarget.hasFoughtHero = true;
                 spawnCombatSparks(zapTarget.x, targetY, zapTarget.z, '#C084FC', 14, 7.8);
+                spawnRpgSpellImpactBurst(
+                  scene,
+                  rpgVisualFx,
+                  zapTarget.x,
+                  targetY,
+                  zapTarget.z,
+                  '#C084FC',
+                  '#38BDF8'
+                );
+                rapierPhysics?.applyRadialImpulse(
+                  zapTarget.x,
+                  targetY,
+                  zapTarget.z,
+                  3.2,
+                  7.5,
+                  0.45
+                );
                 spawnEvaporatingDamageNumber(
                   scene,
                   evaporatingDamages,
@@ -15431,14 +15468,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   zapTarget.knockdownTimer = 0;
                 }
               } else {
-                const boltMesh = new THREE.Mesh(
-                  new THREE.SphereGeometry(0.24, 10, 10),
-                  new THREE.MeshStandardMaterial({
-                    color: '#3AA0FF',
-                    emissive: '#7C5CFF',
-                    emissiveIntensity: 1.4,
-                  })
-                );
+                const boltMesh = buildArcaneSpellProjectileAssembly(aimYaw);
                 boltMesh.position.set(heroX, heroY + 1.0, heroZ);
                 scene.add(boltMesh);
                 bolts.push({
@@ -15464,6 +15494,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 magic = Math.min(100, magic + 40);
                 AudioEngine.playSound('sparkle');
                 spawnCombatSparks(heroX, heroY + 1.1, heroZ, '#10B981', 14, 6.2);
+                spawnRpgHealAura(scene, rpgVisualFx, heroX, heroY, heroZ, '#34D399');
                 spawnEvaporatingDamageNumber(
                   scene,
                   evaporatingDamages,
@@ -15481,6 +15512,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 magic = Math.min(100, magic + 25);
                 AudioEngine.playSound('sparkle');
                 spawnCombatSparks(heroX, heroY + 1.1, heroZ, '#34D399', 12, 5.5);
+                spawnRpgHealAura(scene, rpgVisualFx, heroX, heroY, heroZ, '#10B981');
                 spawnEvaporatingDamageNumber(
                   scene,
                   evaporatingDamages,
@@ -15496,6 +15528,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 magic -= 25;
                 health = Math.min(maxHealth, health + 2);
                 AudioEngine.playSound('sparkle');
+                spawnCombatSparks(heroX, heroY + 1.1, heroZ, '#34D399', 14, 6.0);
+                spawnRpgHealAura(scene, rpgVisualFx, heroX, heroY, heroZ, '#34D399');
                 showToast('Cast Heal Spell (+2 HP)!');
               } else {
                 showToast('No Potions or Healing Herbs remaining!');
@@ -15504,6 +15538,8 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
               magic -= 25;
               health = Math.min(maxHealth, health + 2);
               AudioEngine.playSound('sparkle');
+              spawnCombatSparks(heroX, heroY + 1.1, heroZ, '#34D399', 14, 6.0);
+              spawnRpgHealAura(scene, rpgVisualFx, heroX, heroY, heroZ, '#34D399');
               showToast('Healed +2 health!');
             }
           }
@@ -15514,6 +15550,18 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             b.life -= dt;
             b.mesh.position.x += b.vx * dt;
             b.mesh.position.z += b.vz * dt;
+            if (!b.isArrow) {
+              for (let c = 0; c < b.mesh.children.length; c++) {
+                const child = b.mesh.children[c];
+                if (child.userData?.isSpellOrbitRingA) {
+                  child.rotation.z += dt * 11.5;
+                  child.rotation.x += dt * 4.2;
+                } else if (child.userData?.isSpellOrbitRingB) {
+                  child.rotation.z -= dt * 9.8;
+                  child.rotation.y += dt * 5.4;
+                }
+              }
+            }
             let hit = false;
             for (const rt of runtimeEntities) {
               if (!rt.alive || rt.kind !== 'baddie' || rt.aiState === 'dying') continue;
@@ -15572,6 +15620,25 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   10,
                   7.2
                 );
+                if (!b.isArrow) {
+                  spawnRpgSpellImpactBurst(
+                    scene,
+                    rpgVisualFx,
+                    b.mesh.position.x,
+                    b.mesh.position.y,
+                    b.mesh.position.z,
+                    '#38BDF8',
+                    '#A855F7'
+                  );
+                  rapierPhysics?.applyRadialImpulse(
+                    b.mesh.position.x,
+                    b.mesh.position.y,
+                    b.mesh.position.z,
+                    3.0,
+                    6.8,
+                    0.4
+                  );
+                }
                 spawnEvaporatingDamageNumber(
                   scene,
                   evaporatingDamages,
@@ -15617,7 +15684,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
           updateEvaporatingDamageNumbers(scene, evaporatingDamages, camera, dt);
           updateRpgVisualFx(scene, rpgVisualFx, dt);
 
-          // Update 3D combat impact sparks (zero-allocation pooled meshes)
+          // Update 3D combat impact sparks (velocity-aligned additive energy streaks)
           for (let i = 0; i < combatSparks.length; i++) {
             const sp = combatSparks[i];
             if (!sp.active) continue;
@@ -15633,11 +15700,16 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             sp.mesh.position.x += sp.vx * dt;
             sp.mesh.position.y += sp.vy * dt;
             sp.mesh.position.z += sp.vz * dt;
-            sp.mesh.rotation.x += dt * 11;
-            sp.mesh.rotation.y += dt * 9;
+            sp.mesh.lookAt(
+              sp.mesh.position.x + sp.vx,
+              sp.mesh.position.y + sp.vy,
+              sp.mesh.position.z + sp.vz
+            );
             const frac = sp.life / sp.maxLife;
-            sp.mesh.scale.setScalar(Math.max(0.01, frac * 1.15));
-            sp.mat.opacity = frac;
+            const speedStretch = Math.min(1.6, 0.75 + Math.hypot(sp.vx, sp.vy, sp.vz) * 0.08);
+            const widthScale = Math.max(0.02, Math.sqrt(frac) * 1.05);
+            sp.mesh.scale.set(widthScale, widthScale, Math.max(0.03, frac * speedStretch * 1.25));
+            sp.mat.opacity = Math.min(1, frac * 1.25);
           }
 
           // Interact action (also reels/casts fishing pole if holding it and no NPC/door nearby)
@@ -17495,7 +17567,13 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   fxPreset === 'crystalEruption' ||
                   fxPreset === 'energyPillar' ||
                   fxPreset === 'voidVortex' ||
-                  fxPreset === 'meteorStrike')
+                  fxPreset === 'meteorStrike' ||
+                  fxPreset === 'fireball' ||
+                  fxPreset === 'flamePillar' ||
+                  fxPreset === 'iceLances' ||
+                  fxPreset === 'rockSpikes' ||
+                  fxPreset === 'arcaneMissiles' ||
+                  fxPreset === 'spiritBlades')
               ) {
                 rt.fxRuntime.triggerBurst();
                 interactConsumed = true;
@@ -20000,7 +20078,11 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                   rt.lockedTargetX = heroX;
                   rt.lockedTargetZ = heroZ;
                   rt.strikeDidHit = false;
-                  heroEffects.emitKnockdownImpact(rt.x, sampleLevelHeight(activeLevel, rt.x, rt.z), rt.z);
+                  const landGroundY = sampleLevelHeight(activeLevel, rt.x, rt.z);
+                  heroEffects.emitKnockdownImpact(rt.x, landGroundY, rt.z);
+                  if (rapierPhysics) {
+                    rapierPhysics.applyRadialImpulse(rt.x, landGroundY + 0.35, rt.z, 4.8, 13.5, 0.52);
+                  }
                 }
               } else if (rt.aiState === 'windup') {
                 rt.lastCombatActivityAt = gameElapsed;

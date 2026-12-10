@@ -3031,6 +3031,28 @@ export const ContextualAiPanel: React.FC<ContextualAiPanelProps> = ({
                         embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
                       }`}
                     >
+                      API Key (CheaperInference / OpenAI Compat)
+                    </label>
+                    <input
+                      type="password"
+                      value={prefs.openaiApiKey}
+                      onChange={(e) =>
+                        updatePrefs({ openaiApiKey: e.target.value })
+                      }
+                      placeholder="Enter API Key (saved securely in your app)"
+                      className={`w-full h-8 px-2.5 rounded-xl border text-[11px] font-mono ${
+                        embedded
+                          ? 'bg-white dark:bg-[#0F1117] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white'
+                          : 'bg-[#0F1117] border-white/10 text-white'
+                      }`}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label
+                      className={`text-[10px] font-bold ${
+                        embedded ? 'text-slate-500 dark:text-[#949BB0]' : 'text-[#949BB0]'
+                      }`}
+                    >
                       HTTPS Base URL
                     </label>
                     <input

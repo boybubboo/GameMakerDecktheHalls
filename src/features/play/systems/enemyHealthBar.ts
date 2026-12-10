@@ -521,14 +521,15 @@ export function spawnRpgMagicZapBeam(
   toX: number,
   toY: number,
   toZ: number,
-  _colorHex = '#A855F7'
+  colorHex = '#A855F7'
 ): void {
   const group = new THREE.Group();
-  const segments = 6;
+  const segments = 12;
   const pts: THREE.Vector3[] = [];
   for (let i = 0; i <= segments; i++) {
     const u = i / segments;
-    const jitter = i === 0 || i === segments ? 0 : 0.34;
+    const env = Math.sin(u * Math.PI);
+    const jitter = i === 0 || i === segments ? 0 : 0.42 * env;
     pts.push(
       new THREE.Vector3(
         THREE.MathUtils.lerp(fromX, toX, u) + (Math.random() - 0.5) * jitter,
@@ -538,34 +539,214 @@ export function spawnRpgMagicZapBeam(
     );
   }
 
-  const boltMat = new THREE.MeshBasicMaterial({
-    color: '#38BDF8',
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: '#F8FAFC',
     transparent: true,
-    opacity: 0.96,
+    opacity: 0.98,
     depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
   });
 
-  for (let i = 0; i < segments; i++) {
-    const p0 = pts[i];
-    const p1 = pts[i + 1];
+  const coronaMat = new THREE.MeshBasicMaterial({
+    color: colorHex,
+    transparent: true,
+    opacity: 0.78,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  });
+
+  const upAxis = new THREE.Vector3(0, 1, 0);
+  const addSegmentTube = (p0: THREE.Vector3, p1: THREE.Vector3, rCore: number, rCorona: number) => {
     const dist = p0.distanceTo(p1);
-    const segMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, dist, 6), boltMat);
+    if (dist < 0.01) return;
     const mid = p0.clone().add(p1).multiplyScalar(0.5);
-    segMesh.position.copy(mid);
-    segMesh.quaternion.setFromUnitVectors(
-      new THREE.Vector3(0, 1, 0),
-      p1.clone().sub(p0).normalize()
-    );
-    group.add(segMesh);
+    const dir = p1.clone().sub(p0).normalize();
+
+    const coreMesh = new THREE.Mesh(new THREE.CylinderGeometry(rCore, rCore, dist, 6, 1, true), coreMat);
+    coreMesh.position.copy(mid);
+    coreMesh.quaternion.setFromUnitVectors(upAxis, dir);
+    group.add(coreMesh);
+
+    const coronaMesh = new THREE.Mesh(new THREE.CylinderGeometry(rCorona, rCorona, dist, 8, 1, true), coronaMat);
+    coronaMesh.position.copy(mid);
+    coronaMesh.quaternion.setFromUnitVectors(upAxis, dir);
+    group.add(coronaMesh);
+  };
+
+  for (let i = 0; i < segments; i++) {
+    addSegmentTube(pts[i], pts[i + 1], 0.028, 0.105);
+
+    // Forked secondary lightning branches arcing off the main plasma channel
+    if (i > 1 && i < segments - 1 && i % 3 === 0) {
+      const branchRoot = pts[i];
+      const branchMid = branchRoot.clone().add(
+        new THREE.Vector3(
+          (Math.random() - 0.5) * 0.75,
+          (Math.random() - 0.35) * 0.65,
+          (Math.random() - 0.5) * 0.75
+        )
+      );
+      const branchTip = branchMid.clone().add(
+        new THREE.Vector3(
+          (Math.random() - 0.5) * 0.65,
+          (Math.random() - 0.4) * 0.55,
+          (Math.random() - 0.5) * 0.65
+        )
+      );
+      addSegmentTube(branchRoot, branchMid, 0.016, 0.055);
+      addSegmentTube(branchMid, branchTip, 0.01, 0.035);
+    }
   }
 
+  // Caster muzzle flare & target plasma detonation ring
+  const casterFlare = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), coronaMat);
+  casterFlare.position.set(fromX, fromY, fromZ);
+  group.add(casterFlare);
+
+  const impactCore = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), coreMat);
+  impactCore.position.set(toX, toY, toZ);
+  group.add(impactCore);
+
+  const impactRingGeo = new THREE.TorusGeometry(0.48, 0.045, 8, 24);
+  const impactRing = new THREE.Mesh(impactRingGeo, coronaMat);
+  impactRing.position.set(toX, toY, toZ);
+  impactRing.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+  group.add(impactRing);
+
+  scene.add(group);
+  list.push({
+    group,
+    life: 0.32,
+    maxLife: 0.32,
+    expandSpeed: 0.12,
+    spinSpeed: 0,
+  });
+}
+
+export function spawnRpgSpellImpactBurst(
+  scene: THREE.Scene,
+  list: RpgVisualFxItem[],
+  x: number,
+  y: number,
+  z: number,
+  primaryHex = '#38BDF8',
+  accentHex = '#A855F7'
+): void {
+  const group = new THREE.Group();
+  group.position.set(x, y, z);
+
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: '#F8FAFC',
+    transparent: true,
+    opacity: 0.95,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  });
+  const auraMat = new THREE.MeshBasicMaterial({
+    color: primaryHex,
+    transparent: true,
+    opacity: 0.82,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  });
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: accentHex,
+    transparent: true,
+    opacity: 0.88,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  });
+
+  const coreOrb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), coreMat);
+  const auraOrb = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 10), auraMat);
+  const ringA = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.04, 8, 28), ringMat);
+  ringA.rotation.x = Math.PI / 2 + 0.35;
+  const ringB = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.032, 8, 24), auraMat);
+  ringB.rotation.set(0.4, 0.6, -0.5);
+
+  group.add(coreOrb, auraOrb, ringA, ringB);
   scene.add(group);
   list.push({
     group,
     life: 0.34,
     maxLife: 0.34,
-    expandSpeed: 0.4,
-    spinSpeed: 0,
+    expandSpeed: 2.2,
+    spinSpeed: 7.5,
+  });
+}
+
+export function spawnRpgHealAura(
+  scene: THREE.Scene,
+  list: RpgVisualFxItem[],
+  x: number,
+  y: number,
+  z: number,
+  colorHex = '#34D399'
+): void {
+  const group = new THREE.Group();
+  group.position.set(x, y, z);
+
+  const mainMat = new THREE.MeshBasicMaterial({
+    color: colorHex,
+    transparent: true,
+    opacity: 0.88,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  const goldMat = new THREE.MeshBasicMaterial({
+    color: '#FDE047',
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+
+  // Ground sacred ring + elevated ascending rings
+  const ringLow = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.038, 8, 32), mainMat);
+  ringLow.rotation.x = Math.PI / 2;
+  ringLow.position.y = 0.14;
+  group.add(ringLow);
+
+  const ringMid = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.03, 8, 28), goldMat);
+  ringMid.rotation.x = Math.PI / 2 + 0.18;
+  ringMid.position.y = 0.72;
+  group.add(ringMid);
+
+  const ringHigh = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.025, 8, 24), mainMat);
+  ringHigh.rotation.x = Math.PI / 2 - 0.16;
+  ringHigh.position.y = 1.28;
+  group.add(ringHigh);
+
+  // Soft translucent rising light column
+  const pillarGeo = new THREE.CylinderGeometry(0.48, 0.68, 1.65, 20, 1, true);
+  pillarGeo.translate(0, 0.85, 0);
+  const pillarMat = new THREE.MeshBasicMaterial({
+    color: colorHex,
+    transparent: true,
+    opacity: 0.28,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  group.add(new THREE.Mesh(pillarGeo, pillarMat));
+
+  scene.add(group);
+  list.push({
+    group,
+    life: 0.62,
+    maxLife: 0.62,
+    expandSpeed: 0.55,
+    spinSpeed: 4.8,
   });
 }
 

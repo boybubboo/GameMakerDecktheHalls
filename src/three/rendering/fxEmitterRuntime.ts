@@ -9,10 +9,14 @@ import {
   cos,
   float,
   length,
+  mix,
   modelViewMatrix,
   positionGeometry,
+  pow,
   sin,
+  smoothstep,
   texture,
+  time,
   uniform,
   uv,
   varying,
@@ -37,6 +41,7 @@ type SpriteKind =
   | 'star'
   | 'glow'
   | 'droplet'
+  | 'rainStreak'
   | 'snowflake'
   | 'steam'
   | 'fume'
@@ -185,23 +190,54 @@ function getSpriteTexture(kind: SpriteKind): THREE.CanvasTexture {
     ctx.closePath();
     ctx.fill();
   } else if (kind === 'flame') {
-    const grad = ctx.createRadialGradient(half, half * 1.05, 4, half, half, half * 0.96);
-    grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.32, 'rgba(255,245,220,0.88)');
-    grad.addColorStop(0.68, 'rgba(255,180,90,0.34)');
-    grad.addColorStop(1, 'rgba(255,120,20,0)');
-    ctx.fillStyle = grad;
+    // Multi-layered organic teardrop flame tongue with luminous core & licking wisp filaments
+    const aura = ctx.createRadialGradient(half, half * 1.08, 4, half, half, half * 0.94);
+    aura.addColorStop(0, 'rgba(255,255,255,0.98)');
+    aura.addColorStop(0.28, 'rgba(255,248,225,0.88)');
+    aura.addColorStop(0.62, 'rgba(255,190,110,0.42)');
+    aura.addColorStop(1, 'rgba(255,110,20,0)');
+    ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(half, half, half * 0.96, 0, Math.PI * 2);
+    ctx.arc(half, half, half * 0.94, 0, Math.PI * 2);
     ctx.fill();
-  } else if (kind === 'spark') {
-    const grad = ctx.createRadialGradient(half, half, 2, half, half, half * 0.95);
+
+    const tongues: [number, number, number, number, number][] = [
+      [0, 4, half * 0.42, half * 0.78, 0.85],
+      [-10, 8, half * 0.26, half * 0.56, 0.52],
+      [10, 6, half * 0.25, half * 0.54, 0.48],
+    ];
+    for (const [ox, oy, rx, ry, al] of tongues) {
+      ctx.save();
+      ctx.translate(half + ox, half + oy);
+      ctx.scale(1, ry / Math.max(1, rx));
+      const tg = ctx.createRadialGradient(0, 2, 1, 0, 0, rx);
+      tg.addColorStop(0, `rgba(255,255,255,${al})`);
+      tg.addColorStop(0.45, `rgba(255,244,210,${al * 0.65})`);
+      tg.addColorStop(1, 'rgba(255,180,90,0)');
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (kind === 'spark' || kind === 'rainStreak') {
+    // High-dynamic-range incandescent spark core / sleek needle streak
+    const grad = ctx.createRadialGradient(half, half, 1, half, half, half * 0.92);
     grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.25, 'rgba(255,255,255,0.92)');
-    grad.addColorStop(0.55, 'rgba(255,220,160,0.35)');
-    grad.addColorStop(1, 'rgba(255,180,80,0)');
+    grad.addColorStop(0.22, 'rgba(255,252,235,0.94)');
+    grad.addColorStop(0.52, 'rgba(255,215,150,0.38)');
+    grad.addColorStop(1, 'rgba(255,170,70,0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.94)';
+    ctx.beginPath();
+    ctx.moveTo(half, half - half * 0.9);
+    ctx.quadraticCurveTo(half + 4, half - 5, half + half * 0.34, half);
+    ctx.quadraticCurveTo(half + 4, half + 5, half, half + half * 0.9);
+    ctx.quadraticCurveTo(half - 4, half + 5, half - half * 0.34, half);
+    ctx.quadraticCurveTo(half - 4, half - 5, half, half - half * 0.9);
+    ctx.fill();
   } else if (kind === 'star') {
     // Glowing core + crisp 4-point magic star glint
     const core = ctx.createRadialGradient(half, half, 2, half, half, half * 0.86);
@@ -365,8 +401,43 @@ function getDandelionSeedGeometry(): THREE.BufferGeometry {
 
 function getIceCrystalShardGeometry(): THREE.BufferGeometry {
   if (cachedIceShardGeo) return cachedIceShardGeo;
-  const geo = new THREE.OctahedronGeometry(0.45, 0);
-  geo.scale(0.42, 1.15, 0.42);
+  // Sculpted 6-sided double-terminated hexagonal quartz/ice crystal prism (no chunky low-poly octahedron)
+  const sides = 6;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const pushTri = (
+    ax: number, ay: number, az: number, au: number, av: number,
+    bx: number, by: number, bz: number, bu: number, bv: number,
+    cx: number, cy: number, cz: number, cu: number, cv: number
+  ) => {
+    positions.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+    uvs.push(au, av, bu, bv, cu, cv);
+  };
+  const rMid = 0.16;
+  const yLow = -0.26;
+  const yHigh = 0.26;
+  const yTipTop = 0.56;
+  const yTipBot = -0.56;
+  for (let i = 0; i < sides; i++) {
+    const a0 = (i / sides) * Math.PI * 2;
+    const a1 = ((i + 1) / sides) * Math.PI * 2;
+    const x0 = Math.cos(a0) * rMid;
+    const z0 = Math.sin(a0) * rMid;
+    const x1 = Math.cos(a1) * rMid;
+    const z1 = Math.sin(a1) * rMid;
+    const u0 = i / sides;
+    const u1 = (i + 1) / sides;
+    // Hexagonal shaft
+    pushTri(x0, yLow, z0, u0, 0.25, x1, yLow, z1, u1, 0.25, x1, yHigh, z1, u1, 0.75);
+    pushTri(x0, yLow, z0, u0, 0.25, x1, yHigh, z1, u1, 0.75, x0, yHigh, z0, u0, 0.75);
+    // Upper faceted crown
+    pushTri(x0, yHigh, z0, u0, 0.75, x1, yHigh, z1, u1, 0.75, 0, yTipTop, 0, (u0 + u1) * 0.5, 1.0);
+    // Lower faceted termination
+    pushTri(x1, yLow, z1, u1, 0.25, x0, yLow, z0, u0, 0.25, 0, yTipBot, 0, (u0 + u1) * 0.5, 0.0);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.computeVertexNormals();
   cachedIceShardGeo = geo;
   return geo;
@@ -427,8 +498,9 @@ function spriteForPreset(preset: FxEmitterPresetId): SpriteKind {
     case 'starfield':
     case 'fireflies':
       return preset === 'fireflies' ? 'glow' : 'star';
-    case 'waterSplash':
     case 'rain':
+      return 'rainStreak';
+    case 'waterSplash':
     case 'waterfall':
     case 'whirlpool':
     case 'waterSpellCast':
@@ -481,20 +553,24 @@ function isAdditivePreset(preset: FxEmitterPresetId): boolean {
 function stretchForPreset(preset: FxEmitterPresetId): number {
   switch (preset) {
     case 'shootingStars':
-      return 1.15;
+      return 1.25;
     case 'plasmaRay':
-      return 0.85;
+      return 0.95;
     case 'combatSparks':
     case 'electricSpellCast':
-      return 0.72;
+      return 0.82;
     case 'swordTrail':
-      return 0.68;
+      return 0.75;
     case 'rain':
-      return 0.62;
+      return 0.45;
     case 'sparks':
-      return 0.55;
+      return 0.65;
+    case 'dragonFireBreath':
+      return 0.36;
+    case 'fire':
+      return 0.24;
     case 'waterfall':
-      return 0.42;
+      return 0.48;
     default:
       return 0.0;
   }
@@ -517,6 +593,7 @@ function createBillboardShaderMaterial(
 
   const vUv = varying(vec2());
   const vColor = varying(vec4());
+  const vSeed = varying(float());
 
   const mat = new MeshBasicNodeMaterial({
     transparent: true,
@@ -536,6 +613,7 @@ function createBillboardShaderMaterial(
 
     vUv.assign(uv());
     vColor.assign(aColor);
+    vSeed.assign(aRoll);
 
     const clipOut = vec4(2.0, 2.0, 2.0, 1.0).toVar();
     const visibleCond = aColor.a.greaterThan(0.001).and(aScale.x.greaterThan(0.0001));
@@ -550,7 +628,7 @@ function createBillboardShaderMaterial(
         If(speed2d.greaterThan(0.05), () => {
           const dir = mvVel.xy.div(speed2d);
           const perp = vec2(dir.y.negate(), dir.x);
-          const stretchLen = clamp(speed2d.mul(uStretch), 1.0, 6.5);
+          const stretchLen = clamp(speed2d.mul(uStretch), 1.0, 5.8);
           const aligned = perp.mul(localPos.x).add(dir.mul(localPos.y.mul(stretchLen)));
           mvCenter.xy.addAssign(aligned);
         }).Else(() => {
@@ -571,14 +649,382 @@ function createBillboardShaderMaterial(
   })();
 
   mat.colorNode = Fn(() => {
-    const tex = texture(spriteTex, vUv);
-    const alpha = tex.a.mul(vColor.a);
+    const p = vUv.sub(vec2(0.5, 0.5)).mul(2.0);
+    const r = length(p);
+    const t = time;
+
+    if (sprite === 'flame') {
+      // Procedural 4-octave FBM Volumetric Flame Tongue Shader with Blackbody Thermal Grading
+      const phase = vSeed.mul(3.7);
+      // Taper width from rounded bottom (y = -0.8) to licking flame tip (y = +0.95)
+      const hNorm = clamp(vUv.y, float(0.0), float(1.0));
+      const widthEnv = mix(float(0.75), float(1.35), smoothstep(float(0.0), float(0.42), hNorm)).mul(
+        mix(float(1.0), float(2.4), smoothstep(float(0.35), float(1.0), hNorm))
+      );
+
+      // Multi-octave upward-scrolling turbulent FBM domain warp
+      const scrollY = hNorm.mul(7.5).sub(t.mul(9.2)).add(phase);
+      const n1 = sin(scrollY.add(p.x.mul(4.2))).mul(cos(hNorm.mul(5.2).sub(t.mul(6.8)).sub(p.x.mul(3.6))));
+      const n2 = sin(scrollY.mul(2.15).sub(p.x.mul(8.4)).add(1.7)).mul(0.48);
+      const n3 = cos(scrollY.mul(3.8).add(p.x.mul(13.0)).sub(phase)).mul(0.24);
+      const fbm = n1.add(n2).add(n3).mul(0.5).add(0.5);
+
+      // Lateral licking sway increases toward top of flame tongue
+      const swayX = p.x.add(n1.mul(0.26).add(n2.mul(0.18)).mul(smoothstep(float(0.05), float(0.95), hNorm)));
+      const radDist = length(vec2(swayX.mul(widthEnv), p.y.mul(1.04)));
+
+      // Erode outer silhouette with FBM tongues so it never looks like a round card
+      const erosion = fbm.mul(0.44).mul(smoothstep(float(0.12), float(0.92), hNorm));
+      const flameField = clamp(float(1.05).sub(radDist).sub(erosion), float(0.0), float(1.0));
+      const flameMask = smoothstep(float(0.04), float(0.52), flameField);
+
+      const alpha = flameMask.mul(vColor.a);
+      alpha.lessThan(0.008).discard();
+
+      // Thermal gradient: outer ember rim -> vibrant user flame color -> incandescent white-hot plasma core
+      const coreHeat = pow(clamp(flameField.mul(1.32), float(0.0), float(1.0)), float(2.4));
+      const outerRimCol = vColor.rgb.mul(vec3(0.72, 0.34, 0.16));
+      const midFlameCol = vColor.rgb.mul(uEmissiveBoost.mul(1.18));
+      const whiteHotCore = vec3(1.0, 0.99, 0.91).mul(uEmissiveBoost.mul(1.65));
+
+      const colA = mix(outerRimCol, midFlameCol, smoothstep(float(0.08), float(0.58), flameField));
+      const finalCol = mix(colA, whiteHotCore, smoothstep(float(0.45), float(0.92), coreHeat));
+      return vec4(finalCol, alpha);
+    }
+
+    if (sprite === 'rainStreak') {
+      // Dual-mode rain shader: crisp refractive needle rain streaks + ground impact splash rings (when vSeed > 50)
+      const isGroundSplash = vSeed.greaterThan(50.0);
+      const outCol = vec3(0.0).toVar();
+      const outAlpha = float(0.0).toVar();
+
+      If(isGroundSplash, () => {
+        // Expanding water impact ripple crown on the ground
+        const ring1 = float(1.0).sub(smoothstep(float(0.03), float(0.16), p.x.mul(p.x).add(p.y.mul(p.y)).sqrt().sub(0.68).abs()));
+        const ring2 = float(1.0).sub(smoothstep(float(0.025), float(0.14), p.x.mul(p.x).add(p.y.mul(p.y)).sqrt().sub(0.36).abs())).mul(0.65);
+        const splashMask = clamp(ring1.add(ring2), float(0.0), float(1.0)).mul(float(1.0).sub(smoothstep(float(0.84), float(1.0), r)));
+        outAlpha.assign(splashMask.mul(vColor.a));
+        outCol.assign(mix(vColor.rgb, vec3(0.94, 0.99, 1.0), ring1.mul(0.6)).mul(uEmissiveBoost));
+      }).Else(() => {
+        // Razor-thin refractive raindrop needle with bright leading bead & motion-blurred tail
+        const needleWidth = clamp(float(1.0).sub(p.x.abs().mul(3.4)), float(0.0), float(1.0));
+        const crossProfile = pow(needleWidth, float(2.8));
+        // Leading droplet head near y = -0.55..0.85, tapering cleanly at both tips
+        const tipFade = smoothstep(float(-0.98), float(-0.35), p.y).mul(
+          float(1.0).sub(smoothstep(float(0.45), float(0.98), p.y))
+        );
+        const headHighlight = pow(clamp(float(1.0).sub(length(vec2(p.x.mul(3.2), p.y.add(0.28).mul(2.2)))), float(0.0), float(1.0)), float(2.4));
+        const streakMask = clamp(crossProfile.mul(tipFade).add(headHighlight.mul(0.55)), float(0.0), float(1.0));
+        outAlpha.assign(streakMask.mul(vColor.a));
+        outCol.assign(
+          mix(vColor.rgb, vec3(0.95, 0.99, 1.0), clamp(headHighlight.add(crossProfile.mul(0.4)), float(0.0), float(1.0))).mul(uEmissiveBoost)
+        );
+      });
+
+      outAlpha.lessThan(0.008).discard();
+      return vec4(outCol, outAlpha);
+    }
+
+    if (sprite === 'spark') {
+      // Analytical HDR incandescent energy filament: razor-sharp white-hot core + saturated chromatic plasma corona
+      // Exponential Gaussian profile eliminates any two-tone "white diamond inside a beige oval" artifact
+      const gaussX = float(1.0).sub(smoothstep(float(0.0), float(0.92), p.x.abs()));
+      const gaussY = float(1.0).sub(smoothstep(float(0.0), float(0.98), p.y.abs()));
+      const needleCore = pow( clamp(float(1.0).sub(p.x.abs().mul(3.6)), float(0.0), float(1.0)), float(3.4) ).mul(
+        pow(gaussY, float(1.8))
+      );
+      const coronaProfile = pow(gaussX, float(2.6)).mul(pow(gaussY, float(1.5)));
+      const hotCenter = pow(clamp(float(1.0).sub(r.mul(1.25)), float(0.0), float(1.0)), float(3.6));
+
+      const intensity = clamp(coronaProfile.mul(0.82).add(needleCore.mul(0.95)).add(hotCenter.mul(0.75)), float(0.0), float(1.0));
+      const alpha = pow(intensity, float(1.35)).mul(vColor.a);
+      alpha.lessThan(0.008).discard();
+
+      // Amplify chromatic saturation for outer corona so pale colors (#FEF9C3, #E0F2FE) glow with rich gold/cyan instead of muddy grey
+      const satCol = pow(clamp(vColor.rgb, float(0.04), float(1.0)), vec3(2.4)).mul(uEmissiveBoost.mul(1.35));
+      const midCol = vColor.rgb.mul(uEmissiveBoost.mul(1.45));
+      const whiteCore = vec3(1.0, 0.99, 0.96).mul(uEmissiveBoost.mul(2.1));
+      const coreMix = clamp(needleCore.add(hotCenter.mul(0.85)), float(0.0), float(1.0));
+      const colGrad = mix(satCol, midCol, smoothstep(float(0.15), float(0.65), intensity));
+      const finalCol = mix(colGrad, whiteCore, smoothstep(float(0.38), float(0.92), coreMix));
+      return vec4(finalCol, alpha);
+    }
+
+    const isVaporOrSmoke =
+      sprite === 'puff' || sprite === 'steam' || sprite === 'fume' || sprite === 'cloud' || sprite === 'dust';
+
+    const sampleUv = isVaporOrSmoke
+      ? (() => {
+          // Animated turbulent FBM vapor swirl inside smoke, mist, steam & poison clouds
+          const phase = vSeed.mul(2.1);
+          const wX = sin(vUv.y.mul(8.5).sub(t.mul(1.8)).add(phase)).mul(0.06);
+          const wY = cos(vUv.x.mul(8.5).add(t.mul(1.5)).sub(phase)).mul(0.06);
+          return clamp(
+            vUv.add(vec2(wX, wY).mul(smoothstep(float(0.98), float(0.1), r))),
+            vec2(0.02, 0.02),
+            vec2(0.98, 0.98)
+          );
+        })()
+      : vUv;
+
+    const tex = texture(spriteTex, sampleUv);
+    const vaporNoise = isVaporOrSmoke
+      ? sin(vUv.x.mul(11.0).add(t.mul(1.4)).add(vSeed)).mul(cos(vUv.y.mul(11.0).sub(t.mul(1.6)))).mul(0.16).add(0.92)
+      : float(1.0);
+    const alpha = clamp(tex.a.mul(vaporNoise).mul(vColor.a), float(0.0), float(1.0));
     alpha.lessThan(0.008).discard();
-    const col = tex.rgb.mul(vColor.rgb).mul(uEmissiveBoost);
-    return vec4(col, alpha);
+
+    const baseCol = tex.rgb.mul(vColor.rgb).mul(uEmissiveBoost);
+    if (additive) {
+      // Rich saturated chromatic corona grading into an incandescent white-hot thermal core
+      const satCorona = pow(clamp(vColor.rgb, float(0.04), float(1.0)), vec3(2.1)).mul(tex.rgb).mul(uEmissiveBoost.mul(1.25));
+      const hotCore = pow(clamp(float(1.0).sub(r), float(0.0), float(1.0)), float(2.4)).mul(tex.a);
+      const chromaBlend = mix(satCorona, baseCol, smoothstep(float(0.15), float(0.65), tex.a));
+      const finalCol = mix(
+        chromaBlend,
+        vec3(1.0, 0.99, 0.95).mul(uEmissiveBoost.mul(1.6)),
+        clamp(hotCore.mul(0.75), float(0.0), float(1.0))
+      );
+      return vec4(finalCol, alpha);
+    }
+    return vec4(baseCol, alpha);
   })();
 
   return { material: mat, emissiveBoostUniform: uEmissiveBoost };
+}
+
+interface LightningMaterialHandle {
+  material: MeshBasicNodeMaterial;
+  flashUniform: { value: number };
+  emissiveUniform: { value: number };
+  startColorUniform: { value: THREE.Color };
+  endColorUniform: { value: THREE.Color };
+}
+
+/**
+ * TSL Mitered Plasma Discharge Ribbon Shader for Lightning Bolts & Electric Arcs.
+ * Uses attribute `aRibbonUv` = vec3(u, v, intensity) where u in [-1, +1] across width,
+ * v in [0, 1] along arc length, and intensity in [0.15, 1.0] (trunk vs forked sub-branches).
+ * Completely eliminates rectangular segments by feathering lateral alpha to 0 before |u| = 1
+ * and warping the internal plasma core with high-frequency animated TSL jitter waves.
+ */
+function createLightningPlasmaRibbonMaterial(
+  startHex: string,
+  endHex: string,
+  emissiveIntensity: number
+): LightningMaterialHandle {
+  const uFlash = uniform(1.0);
+  const uEmissive = uniform(1.0 + Math.max(0, emissiveIntensity) * 0.75);
+  const uStartCol = uniform(new THREE.Color(startHex));
+  const uEndCol = uniform(new THREE.Color(endHex));
+
+  const vRibbonUv = varying(vec3());
+
+  const mat = new MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+    fog: false,
+  });
+
+  mat.vertexNode = Fn(() => {
+    const aRibbonUv = attribute('aRibbonUv', 'vec3');
+    vRibbonUv.assign(aRibbonUv);
+    return cameraProjectionMatrix.mul(modelViewMatrix.mul(vec4(positionGeometry, 1.0)));
+  })();
+
+  mat.colorNode = Fn(() => {
+    const u = vRibbonUv.x; // [-1, +1] across ribbon width
+    const v = vRibbonUv.y; // [0, 1] along branch length
+    const branchWeight = vRibbonUv.z; // 1.0 for primary trunk, 0.25..0.75 for forked branches
+    const t = time;
+
+    // Discard unallocated degenerate triangles
+    branchWeight.lessThan(0.01).discard();
+
+    // High-frequency animated TSL micro-arc plasma oscillation inside the ribbon envelope
+    // Pin wave to 0 at endpoints so branches stay welded to trunk joints
+    const endPin = smoothstep(float(0.0), float(0.08), v).mul(
+      float(1.0).sub(smoothstep(float(0.88), float(1.0), v))
+    );
+    const wave1 = sin(v.mul(68.0).sub(t.mul(52.0)).add(branchWeight.mul(13.0))).mul(0.11);
+    const wave2 = cos(v.mul(155.0).add(t.mul(78.0)).sub(branchWeight.mul(7.0))).mul(0.055);
+    const jitterOffset = wave1.add(wave2).mul(endPin);
+
+    // Distance from writhing plasma core centerline
+    const dc = u.add(jitterOffset).abs();
+    const edgeDist = u.abs();
+
+    // Three-stage physical plasma profile:
+    // 1. Razor-sharp incandescent white-hot filament core
+    const coreFilament = pow(clamp(float(1.0).sub(dc.mul(4.6)), float(0.0), float(1.0)), float(3.0));
+    // 2. Electric inner plasma sheath with axial energy pulses
+    const axialPulse = sin(v.mul(38.0).sub(t.mul(36.0))).mul(0.14).add(0.92);
+    const innerPlasma = pow(clamp(float(1.0).sub(dc.mul(1.95)), float(0.0), float(1.0)), float(2.3)).mul(axialPulse);
+    // 3. Soft atmospheric bloom that reaches 0.0 cleanly before edgeDist = 1.0 (zero rectangular edges)
+    const outerCorona = pow(clamp(float(1.0).sub(edgeDist), float(0.0), float(1.0)), float(3.6));
+
+    // Taper tip of forked branches smoothly to a needle point
+    const tipFade = mix(
+      float(1.0).sub(smoothstep(float(0.65), float(1.0), v)),
+      float(1.0).sub(smoothstep(float(0.92), float(1.0), v).mul(0.5)),
+      smoothstep(float(0.75), float(0.98), branchWeight)
+    );
+
+    const totalAlpha = clamp(
+      outerCorona.mul(0.46).add(innerPlasma.mul(0.85)).add(coreFilament),
+      float(0.0),
+      float(1.0)
+    )
+      .mul(tipFade)
+      .mul(clamp(branchWeight.mul(1.15), float(0.25), float(1.0)))
+      .mul(clamp(uFlash, float(0.0), float(1.5)));
+
+    totalAlpha.lessThan(0.006).discard();
+
+    // Saturated chromatic electric corona so pale yellow/blue inputs still produce rich plasma glow
+    const baseHue = mix(uStartCol, uEndCol, clamp(v, float(0.0), float(1.0)));
+    const satCorona = pow(clamp(baseHue, float(0.04), float(1.0)), vec3(2.2)).mul(uEmissive.mul(1.4));
+    const midPlasma = baseHue.mul(uEmissive.mul(1.65));
+    const whiteHot = vec3(1.0, 0.99, 0.97).mul(uEmissive.mul(2.4));
+
+    const colSheath = mix(satCorona, midPlasma, clamp(innerPlasma.mul(1.2), float(0.0), float(1.0)));
+    const finalCol = mix(colSheath, whiteHot, clamp(coreFilament.mul(1.15), float(0.0), float(1.0)));
+
+    return vec4(finalCol, clamp(totalAlpha, float(0.0), float(1.0)));
+  })();
+
+  return {
+    material: mat,
+    flashUniform: uFlash,
+    emissiveUniform: uEmissive,
+    startColorUniform: uStartCol,
+    endColorUniform: uEndCol,
+  };
+}
+
+/**
+ * TSL Radial Plasma Discharge Flare used at the origin & impact point of lightning bolts.
+ */
+function createLightningTerminalFlareMaterial(
+  startColorUniform: { value: THREE.Color },
+  flashUniform: { value: number },
+  emissiveUniform: { value: number }
+): MeshBasicNodeMaterial {
+  const mat = new MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+    fog: false,
+  });
+
+  mat.colorNode = Fn(() => {
+    const p = uv().sub(vec2(0.5, 0.5)).mul(2.0);
+    const r = length(p);
+    const t = time;
+
+    // Radial starburst rays + soft exponential plasma halo
+    const angle = sin(p.x.mul(6.0).add(t.mul(24.0))).mul(cos(p.y.mul(6.0).sub(t.mul(19.0)))).mul(0.12);
+    const halo = pow(clamp(float(1.0).sub(r.add(angle.mul(r))), float(0.0), float(1.0)), float(3.2));
+    const hotCore = pow(clamp(float(1.0).sub(r.mul(2.4)), float(0.0), float(1.0)), float(3.4));
+    const crossSpike = pow(clamp(float(1.0).sub(p.x.abs().mul(5.5)), float(0.0), float(1.0)), float(3.5))
+      .mul(pow(clamp(float(1.0).sub(p.y.abs()), float(0.0), float(1.0)), float(2.2)))
+      .add(
+        pow(clamp(float(1.0).sub(p.y.abs().mul(5.5)), float(0.0), float(1.0)), float(3.5)).mul(
+          pow(clamp(float(1.0).sub(p.x.abs()), float(0.0), float(1.0)), float(2.2))
+        )
+      )
+      .mul(0.55);
+
+    const alpha = clamp(halo.mul(0.65).add(hotCore).add(crossSpike), float(0.0), float(1.0)).mul(
+      clamp(flashUniform as unknown as ReturnType<typeof float>, float(0.0), float(1.4))
+    );
+    alpha.lessThan(0.008).discard();
+
+    const colNode = startColorUniform as unknown as ReturnType<typeof vec3>;
+    const emNode = emissiveUniform as unknown as ReturnType<typeof float>;
+    const satCol = pow(clamp(colNode, float(0.04), float(1.0)), vec3(2.1)).mul(emNode.mul(1.35));
+    const whiteCore = vec3(1.0, 0.99, 0.96).mul(emNode.mul(2.1));
+    const finalCol = mix(satCol, whiteCore, clamp(hotCore.add(crossSpike.mul(0.6)), float(0.0), float(1.0)));
+
+    return vec4(finalCol, clamp(alpha, float(0.0), float(1.0)));
+  })();
+
+  return mat;
+}
+
+/**
+ * Builds a 3-plane crossed volumetric TSL fire core + base ember glow for stationary fire emitters.
+ */
+function buildVolumetricFireCoreGroup(cfg: FxEmitterConfig): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'VolumetricFireCore';
+
+  const uStartCol = uniform(new THREE.Color(cfg.startColor));
+  const uEndCol = uniform(new THREE.Color(cfg.endColor));
+  const uEmissive = uniform(1.0 + Math.max(0, cfg.emissiveIntensity) * 0.65);
+
+  const flameMat = new MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+    fog: false,
+  });
+
+  flameMat.colorNode = Fn(() => {
+    const uvCoord = uv();
+    const h = clamp(uvCoord.y, float(0.0), float(1.0));
+    const px = uvCoord.x.sub(0.5).mul(2.0);
+    const t = time;
+
+    // Teardrop silhouette wider near bottom, tapering to licking tongues at top
+    const widthProfile = mix(float(0.75), float(1.4), smoothstep(float(0.0), float(0.32), h)).mul(
+      mix(float(1.0), float(2.5), smoothstep(float(0.32), float(1.0), h))
+    );
+
+    const scroll = h.mul(8.2).sub(t.mul(9.6));
+    const n1 = sin(scroll.add(px.mul(4.5))).mul(cos(h.mul(5.8).sub(t.mul(7.1)).sub(px.mul(3.8))));
+    const n2 = sin(scroll.mul(2.25).sub(px.mul(8.6)).add(1.4)).mul(0.46);
+    const fbm = n1.add(n2).mul(0.5).add(0.5);
+
+    const swayX = px.add(n1.mul(0.24).mul(smoothstep(float(0.05), float(0.95), h)));
+    const dist = length(vec2(swayX.mul(widthProfile), h.sub(0.36).mul(1.38)));
+    const erosion = fbm.mul(0.45).mul(smoothstep(float(0.14), float(0.95), h));
+    const bottomFade = smoothstep(float(0.0), float(0.14), h);
+    const field = clamp(float(1.02).sub(dist).sub(erosion), float(0.0), float(1.0)).mul(bottomFade);
+    const mask = smoothstep(float(0.05), float(0.55), field);
+    mask.lessThan(0.008).discard();
+
+    const coreHeat = pow(clamp(field.mul(1.35), float(0.0), float(1.0)), float(2.4));
+    const outerCol = uEndCol.mul(uEmissive.mul(0.95));
+    const midCol = uStartCol.mul(uEmissive.mul(1.35));
+    const whiteHot = vec3(1.0, 0.99, 0.92).mul(uEmissive.mul(1.85));
+
+    const c1 = mix(outerCol, midCol, smoothstep(float(0.08), float(0.6), field));
+    const finalCol = mix(c1, whiteHot, smoothstep(float(0.42), float(0.9), coreHeat));
+    return vec4(finalCol, mask.mul(0.82));
+  })();
+
+  const baseW = Math.max(0.28, cfg.startSize * 1.45);
+  const baseH = Math.max(0.48, cfg.startSize * 2.25);
+  const planeGeo = new THREE.PlaneGeometry(baseW, baseH);
+  planeGeo.translate(0, baseH * 0.42, 0);
+
+  for (let i = 0; i < 3; i++) {
+    const m = new THREE.Mesh(planeGeo, flameMat);
+    m.rotation.y = (i * Math.PI) / 3;
+    m.renderOrder = 7;
+    m.frustumCulled = false;
+    group.add(m);
+  }
+
+  return group;
 }
 
 function buildEditorBeacon(accentHex: string): THREE.Group {
@@ -1146,15 +1592,20 @@ export class FxEmitterRuntime {
   private leafParticles: LeafParticle[] = [];
   private loadedCustomAssetId: string | undefined = undefined;
 
-  // Pool C: Dynamic jagged lightning ribbons
-  private lightningCore: THREE.Mesh | null = null;
-  private lightningGlow: THREE.Mesh | null = null;
-  private lightningCorePos: Float32Array | null = null;
-  private lightningGlowPos: Float32Array | null = null;
+  // Pool C: Dynamic fractal mitered TSL plasma lightning ribbons + terminal flares
+  private lightningRibbonMesh: THREE.Mesh | null = null;
+  private lightningRibbonPos: Float32Array | null = null;
+  private lightningRibbonUv: Float32Array | null = null;
+  private lightningMatHandle: LightningMaterialHandle | null = null;
+  private lightningOriginFlare: THREE.Mesh | null = null;
+  private lightningTargetFlare: THREE.Mesh | null = null;
   private lightningLight: THREE.PointLight | null = null;
   private lightningFlickerTimer = 0;
   private lightningFlashIntensity = 1;
-  private lightningSegments: [number, number, number, number, number, number, number][] = [];
+  private lightningRestrikeCount = 0;
+  private lightningRestrikeTimer = 0;
+  // Each chain is an ordered array of [x, y, z, widthScale, vCoord, branchWeight]
+  private lightningChains: [number, number, number, number, number, number][][] = [];
 
   // Pool D: Living Critter Swarms & Birds (body + mirrored left/right flapping wings + optional glow)
   private critterBodyMesh: THREE.InstancedMesh | null = null;
@@ -1272,9 +1723,10 @@ export class FxEmitterRuntime {
     if (this.billboardEmissiveUniform) {
       this.billboardEmissiveUniform.value = 1 + Math.max(0, next.emissiveIntensity) * 0.65;
     }
-    if (this.lightningGlow) {
-      const mat = this.lightningGlow.material as THREE.MeshBasicMaterial;
-      mat.color.set(next.startColor);
+    if (this.lightningMatHandle) {
+      this.lightningMatHandle.startColorUniform.value.set(next.startColor);
+      this.lightningMatHandle.endColorUniform.value.set(next.endColor);
+      this.lightningMatHandle.emissiveUniform.value = 1.0 + Math.max(0, next.emissiveIntensity) * 0.75;
     }
     if (this.lightningLight) {
       this.lightningLight.color.set(next.startColor);
@@ -1357,12 +1809,14 @@ export class FxEmitterRuntime {
     this.leafParticles = [];
     this.leafCustomMatCloned = false;
 
-    this.lightningCore = null;
-    this.lightningGlow = null;
-    this.lightningCorePos = null;
-    this.lightningGlowPos = null;
+    this.lightningRibbonMesh = null;
+    this.lightningRibbonPos = null;
+    this.lightningRibbonUv = null;
+    this.lightningMatHandle = null;
+    this.lightningOriginFlare = null;
+    this.lightningTargetFlare = null;
     this.lightningLight = null;
-    this.lightningSegments = [];
+    this.lightningChains = [];
 
     this.critterBodyMesh = null;
     this.critterLeftWingMesh = null;
@@ -1441,6 +1895,12 @@ export class FxEmitterRuntime {
     mesh.renderOrder = cfg.preset === 'fog' || cfg.preset === 'clouds' ? 4 : 8;
     this.billboardMesh = mesh;
     this.fxRoot.add(mesh);
+
+    // Attach 3D crossed-ribbon volumetric TSL fire core for stationary fire emitters
+    if (cfg.preset === 'fire') {
+      const fireCoreGroup = buildVolumetricFireCoreGroup(cfg);
+      this.fxRoot.add(fireCoreGroup);
+    }
 
     this.particles = [];
     for (let i = 0; i < cap; i++) {
@@ -1602,49 +2062,54 @@ export class FxEmitterRuntime {
 
   private initLightningPool(): void {
     const cfg = this.config;
-    const maxSegs = 96; // main bolt segments + forked branches
-    const vertsPerSeg = 6; // 2 triangles per ribbon segment
+    const maxSegs = 256; // 32 primary fractal trunk + 24 secondary plasma strand + up to 200 forked branch segments
+    const vertsPerSeg = 6; // 2 mitered triangles per ribbon segment
 
-    const corePos = new Float32Array(maxSegs * vertsPerSeg * 3);
-    const glowPos = new Float32Array(maxSegs * vertsPerSeg * 3);
-    this.lightningCorePos = corePos;
-    this.lightningGlowPos = glowPos;
+    const ribbonPos = new Float32Array(maxSegs * vertsPerSeg * 3);
+    const ribbonUv = new Float32Array(maxSegs * vertsPerSeg * 3);
+    this.lightningRibbonPos = ribbonPos;
+    this.lightningRibbonUv = ribbonUv;
 
-    const coreGeo = new THREE.BufferGeometry();
-    coreGeo.setAttribute('position', new THREE.BufferAttribute(corePos, 3));
-    const coreMat = new THREE.MeshBasicMaterial({
-      color: '#FFFFFF',
-      transparent: true,
-      opacity: 0.98,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-    const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-    coreMesh.frustumCulled = false;
-    coreMesh.renderOrder = 11;
+    const ribbonGeo = new THREE.BufferGeometry();
+    ribbonGeo.setAttribute('position', new THREE.BufferAttribute(ribbonPos, 3));
+    ribbonGeo.setAttribute('aRibbonUv', new THREE.BufferAttribute(ribbonUv, 3));
 
-    const glowGeo = new THREE.BufferGeometry();
-    glowGeo.setAttribute('position', new THREE.BufferAttribute(glowPos, 3));
-    const glowMat = new THREE.MeshBasicMaterial({
-      color: cfg.startColor,
-      transparent: true,
-      opacity: 0.48,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-    const glowMesh = new THREE.Mesh(glowGeo, glowMat);
-    glowMesh.frustumCulled = false;
-    glowMesh.renderOrder = 10;
+    const matHandle = createLightningPlasmaRibbonMaterial(
+      cfg.startColor,
+      cfg.endColor,
+      cfg.emissiveIntensity
+    );
+    this.lightningMatHandle = matHandle;
 
-    const light = new THREE.PointLight(cfg.startColor, 0, 12, 1.8);
+    const ribbonMesh = new THREE.Mesh(ribbonGeo, matHandle.material);
+    ribbonMesh.frustumCulled = false;
+    ribbonMesh.renderOrder = 11;
+    this.lightningRibbonMesh = ribbonMesh;
+
+    // Origin & terminal radial plasma discharge flare billboards
+    const flareMat = createLightningTerminalFlareMaterial(
+      matHandle.startColorUniform,
+      matHandle.flashUniform,
+      matHandle.emissiveUniform
+    );
+    const flareSz = Math.max(0.45, cfg.boltThickness * 4.2);
+    const flareGeo = new THREE.PlaneGeometry(flareSz, flareSz);
+
+    const originFlare = new THREE.Mesh(flareGeo, flareMat);
+    originFlare.renderOrder = 12;
+    originFlare.frustumCulled = false;
+    this.lightningOriginFlare = originFlare;
+
+    const targetFlare = new THREE.Mesh(flareGeo.clone(), flareMat);
+    targetFlare.renderOrder = 12;
+    targetFlare.frustumCulled = false;
+    this.lightningTargetFlare = targetFlare;
+
+    const light = new THREE.PointLight(cfg.startColor, 0, 14, 1.8);
     light.position.set(0, 1.4, 0);
-
-    this.lightningCore = coreMesh;
-    this.lightningGlow = glowMesh;
     this.lightningLight = light;
-    this.fxRoot.add(glowMesh, coreMesh, light);
+
+    this.fxRoot.add(ribbonMesh, originFlare, targetFlare, light);
 
     this.regenerateLightningBolt();
   }
@@ -2046,7 +2511,7 @@ export class FxEmitterRuntime {
 
   private regenerateLightningBolt(): void {
     const cfg = this.config;
-    this.lightningSegments.length = 0;
+    this.lightningChains.length = 0;
 
     // Direction & length
     const ox = cfg.targetOffset[0];
@@ -2058,59 +2523,172 @@ export class FxEmitterRuntime {
     const ey = rawLen > 0.05 ? oy * scale : cfg.boltLength;
     const ez = rawLen > 0.05 ? oz * scale : 0;
 
-    const steps = 16;
-    const jitter = Math.max(0.05, cfg.jitterAmount) * (cfg.boltLength * 0.14);
-    let px = 0;
-    let py = 0;
-    let pz = 0;
+    const baseDisplacement = Math.max(0.06, cfg.jitterAmount) * (cfg.boltLength * 0.22);
 
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps;
-      const env = Math.sin(t * Math.PI); // pin endpoints cleanly at 0 and target
-      const nx = ex * t + (Math.random() - 0.5) * 2 * jitter * env;
-      const ny = ey * t + (Math.random() - 0.5) * 0.7 * jitter * env;
-      const nz = ez * t + (Math.random() - 0.5) * 2 * jitter * env;
-      this.lightningSegments.push([px, py, pz, nx, ny, nz, 1.0]);
-
-      // Forked side branches
-      if (i > 2 && i < steps - 2 && Math.random() < cfg.branchAmount * 0.55) {
-        let bx = nx;
-        let by = ny;
-        let bz = nz;
-        const bDirX = (Math.random() - 0.5) * 2.2;
-        const bDirY = (ey >= 0 ? 0.55 : -0.55) + (Math.random() - 0.5) * 0.6;
-        const bDirZ = (Math.random() - 0.5) * 2.2;
-        const bLen = cfg.boltLength * (0.14 + Math.random() * 0.18);
-        const bSteps = 4;
-        for (let b = 1; b <= bSteps; b++) {
-          const bt = b / bSteps;
-          const nbx = bx + (bDirX * bLen) / bSteps + (Math.random() - 0.5) * jitter * 0.45;
-          const nby = by + (bDirY * bLen) / bSteps + (Math.random() - 0.5) * jitter * 0.3;
-          const nbz = bz + (bDirZ * bLen) / bSteps + (Math.random() - 0.5) * jitter * 0.45;
-          if (this.lightningSegments.length < 96) {
-            this.lightningSegments.push([bx, by, bz, nbx, nby, nbz, 0.55 * (1 - bt * 0.5)]);
-          }
-          bx = nbx;
-          by = nby;
-          bz = nbz;
+    // Helper: recursive midpoint displacement between two 3D points
+    const buildFractalPolyline = (
+      x0: number,
+      y0: number,
+      z0: number,
+      x1: number,
+      y1: number,
+      z1: number,
+      generations: number,
+      dispScale: number,
+      startWidth: number,
+      endWidth: number,
+      branchWeight: number
+    ): [number, number, number, number, number, number][] => {
+      let pts: [number, number, number][] = [
+        [x0, y0, z0],
+        [x1, y1, z1],
+      ];
+      let curDisp = dispScale;
+      for (let g = 0; g < generations; g++) {
+        const nextPts: [number, number, number][] = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const a = pts[i];
+          const b = pts[i + 1];
+          const mx = (a[0] + b[0]) * 0.5 + (Math.random() - 0.5) * 2.0 * curDisp;
+          const my = (a[1] + b[1]) * 0.5 + (Math.random() - 0.5) * 1.4 * curDisp;
+          const mz = (a[2] + b[2]) * 0.5 + (Math.random() - 0.5) * 2.0 * curDisp;
+          nextPts.push(a, [mx, my, mz]);
         }
+        nextPts.push(pts[pts.length - 1]);
+        pts = nextPts;
+        curDisp *= 0.54;
       }
 
-      px = nx;
-      py = ny;
-      pz = nz;
+      const n = pts.length;
+      const chain: [number, number, number, number, number, number][] = [];
+      for (let i = 0; i < n; i++) {
+        const v = i / Math.max(1, n - 1);
+        const w = THREE.MathUtils.lerp(startWidth, endWidth, v);
+        chain.push([pts[i][0], pts[i][1], pts[i][2], w, v, branchWeight]);
+      }
+      return chain;
+    };
+
+    // 1. Primary fractal trunk (5 generations = 32 connected fractal segments)
+    const mainTrunk = buildFractalPolyline(
+      0,
+      0,
+      0,
+      ex,
+      ey,
+      ez,
+      5,
+      baseDisplacement,
+      1.0,
+      0.88,
+      1.0
+    );
+    this.lightningChains.push(mainTrunk);
+
+    // 2. Secondary intertwined plasma filament dancing around the main trunk (4 generations = 16 segments)
+    const secondaryStrand = buildFractalPolyline(
+      0,
+      0,
+      0,
+      ex,
+      ey,
+      ez,
+      4,
+      baseDisplacement * 1.15,
+      0.48,
+      0.35,
+      0.68
+    );
+    this.lightningChains.push(secondaryStrand);
+
+    // 3. Forked fractal branches sprouting from trunk nodes and tapering to needle points
+    const branchProb = Math.min(0.85, Math.max(0.12, cfg.branchAmount * 0.45));
+    const trunkLen = mainTrunk.length;
+    for (let i = 3; i < trunkLen - 3; i += 2) {
+      if (Math.random() < branchProb && this.lightningChains.length < 16) {
+        const node = mainTrunk[i];
+        const progress = i / trunkLen;
+        const reach = cfg.boltLength * (0.18 + Math.random() * 0.24) * (1 - progress * 0.35);
+
+        // Branch roughly forward along bolt direction + outward lateral spread
+        const fwdX = ex / Math.max(0.1, cfg.boltLength);
+        const fwdY = ey / Math.max(0.1, cfg.boltLength);
+        const fwdZ = ez / Math.max(0.1, cfg.boltLength);
+        const bDirX = fwdX * 0.65 + (Math.random() - 0.5) * 1.85;
+        const bDirY = fwdY * 0.65 + (Math.random() - 0.5) * 1.35;
+        const bDirZ = fwdZ * 0.65 + (Math.random() - 0.5) * 1.85;
+        const bNorm = Math.hypot(bDirX, bDirY, bDirZ) || 1;
+
+        const bx1 = node[0] + (bDirX / bNorm) * reach;
+        const by1 = node[1] + (bDirY / bNorm) * reach;
+        const bz1 = node[2] + (bDirZ / bNorm) * reach;
+
+        const branchChain = buildFractalPolyline(
+          node[0],
+          node[1],
+          node[2],
+          bx1,
+          by1,
+          bz1,
+          3, // 8 fractal segments per branch
+          baseDisplacement * 0.42,
+          0.62,
+          0.06,
+          0.65
+        );
+        this.lightningChains.push(branchChain);
+
+        // Occasional tertiary twig off the mid-point of a primary branch
+        if (Math.random() < cfg.branchAmount * 0.45 && this.lightningChains.length < 18) {
+          const midNode = branchChain[Math.floor(branchChain.length * 0.5)];
+          const twigReach = reach * 0.48;
+          const tx1 = midNode[0] + ((bDirX / bNorm) * 0.5 + (Math.random() - 0.5) * 1.6) * twigReach;
+          const ty1 = midNode[1] + ((bDirY / bNorm) * 0.5 + (Math.random() - 0.5) * 1.2) * twigReach;
+          const tz1 = midNode[2] + ((bDirZ / bNorm) * 0.5 + (Math.random() - 0.5) * 1.6) * twigReach;
+          const twigChain = buildFractalPolyline(
+            midNode[0],
+            midNode[1],
+            midNode[2],
+            tx1,
+            ty1,
+            tz1,
+            2, // 4 fractal segments
+            baseDisplacement * 0.22,
+            0.34,
+            0.03,
+            0.42
+          );
+          this.lightningChains.push(twigChain);
+        }
+      }
+    }
+
+    // Position terminal flares at bolt origin and impact point
+    if (this.lightningOriginFlare) {
+      this.lightningOriginFlare.position.set(0, 0, 0);
+    }
+    if (this.lightningTargetFlare) {
+      this.lightningTargetFlare.position.set(ex, ey, ez);
+    }
+    if (this.lightningLight) {
+      this.lightningLight.position.set(ex * 0.4, ey * 0.4, ez * 0.4);
     }
   }
 
   private writeLightningRibbons(camera: THREE.Camera | null): void {
-    if (!this.lightningCore || !this.lightningGlow || !this.lightningCorePos || !this.lightningGlowPos) {
+    if (
+      !this.lightningRibbonMesh ||
+      !this.lightningRibbonPos ||
+      !this.lightningRibbonUv ||
+      !this.lightningMatHandle
+    ) {
       return;
     }
     const cfg = this.config;
-    const coreArr = this.lightningCorePos;
-    const glowArr = this.lightningGlowPos;
-    coreArr.fill(0);
-    glowArr.fill(0);
+    const posArr = this.lightningRibbonPos;
+    const uvArr = this.lightningRibbonUv;
+    posArr.fill(0);
+    uvArr.fill(0);
 
     // Compute camera position in fxRoot local space for crisp billboarding
     if (camera) {
@@ -2121,65 +2699,143 @@ export class FxEmitterRuntime {
       _camPosLocal.set(0, 3, 8);
     }
 
-    const baseHalfW = Math.max(0.015, cfg.boltThickness * 0.45);
-    const segCount = Math.min(96, this.lightningSegments.length);
+    // Generous envelope half-width so the TSL core + inner plasma + outer bloom feather to 0 inside the ribbon
+    const baseHalfW = Math.max(0.06, cfg.boltThickness * 1.65);
+    const maxSegs = 256;
+    let segCursor = 0;
 
-    for (let i = 0; i < segCount; i++) {
-      const seg = this.lightningSegments[i];
-      _vecA.set(seg[0], seg[1], seg[2]);
-      _vecB.set(seg[3], seg[4], seg[5]);
-      const wScale = seg[6];
+    // Pre-allocate scratch miter right-vectors for up to 34 vertices per chain
+    const miterRx = new Float32Array(40);
+    const miterRy = new Float32Array(40);
+    const miterRz = new Float32Array(40);
 
-      // Ribbon perpendicular axis facing camera
-      _vecC.copy(_vecB).sub(_vecA);
-      _vecRight.copy(_camPosLocal).sub(_vecA).cross(_vecC);
-      if (_vecRight.lengthSq() < 0.00001) _vecRight.set(1, 0, 0);
-      else _vecRight.normalize();
+    for (let c = 0; c < this.lightningChains.length; c++) {
+      const chain = this.lightningChains[c];
+      const nPts = chain.length;
+      if (nPts < 2) continue;
 
-      const hwCore = baseHalfW * wScale;
-      const hwGlow = baseHalfW * 3.1 * wScale;
-      const baseIdx = i * 18;
+      // 1. Compute camera-facing mitered right vector at every vertex of the polyline chain
+      // so adjacent segments share exact vertex positions with zero gaps or rectangular elbows
+      for (let i = 0; i < nPts; i++) {
+        const pt = chain[i];
+        _vecA.set(pt[0], pt[1], pt[2]);
 
-      for (let pass = 0; pass < 2; pass++) {
-        const arr = pass === 0 ? coreArr : glowArr;
-        const hw = pass === 0 ? hwCore : hwGlow;
-        const rx = _vecRight.x * hw;
-        const ry = _vecRight.y * hw;
-        const rz = _vecRight.z * hw;
+        // Tangent direction at node i (average of incoming and outgoing segment directions)
+        let tx = 0;
+        let ty = 0;
+        let tz = 0;
+        if (i > 0) {
+          const prev = chain[i - 1];
+          let dx = pt[0] - prev[0];
+          let dy = pt[1] - prev[1];
+          let dz = pt[2] - prev[2];
+          const l = Math.hypot(dx, dy, dz) || 1;
+          tx += dx / l;
+          ty += dy / l;
+          tz += dz / l;
+        }
+        if (i < nPts - 1) {
+          const next = chain[i + 1];
+          let dx = next[0] - pt[0];
+          let dy = next[1] - pt[1];
+          let dz = next[2] - pt[2];
+          const l = Math.hypot(dx, dy, dz) || 1;
+          tx += dx / l;
+          ty += dy / l;
+          tz += dz / l;
+        }
+        _vecC.set(tx, ty, tz);
+        _vecRight.copy(_camPosLocal).sub(_vecA).cross(_vecC);
+        if (_vecRight.lengthSq() < 0.00001) _vecRight.set(1, 0, 0);
+        else _vecRight.normalize();
 
-        // Tri 1: A-r, A+r, B+r
-        arr[baseIdx + 0] = _vecA.x - rx;
-        arr[baseIdx + 1] = _vecA.y - ry;
-        arr[baseIdx + 2] = _vecA.z - rz;
-        arr[baseIdx + 3] = _vecA.x + rx;
-        arr[baseIdx + 4] = _vecA.y + ry;
-        arr[baseIdx + 5] = _vecA.z + rz;
-        arr[baseIdx + 6] = _vecB.x + rx;
-        arr[baseIdx + 7] = _vecB.y + ry;
-        arr[baseIdx + 8] = _vecB.z + rz;
-        // Tri 2: A-r, B+r, B-r
-        arr[baseIdx + 9] = _vecA.x - rx;
-        arr[baseIdx + 10] = _vecA.y - ry;
-        arr[baseIdx + 11] = _vecA.z - rz;
-        arr[baseIdx + 12] = _vecB.x + rx;
-        arr[baseIdx + 13] = _vecB.y + ry;
-        arr[baseIdx + 14] = _vecB.z + rz;
-        arr[baseIdx + 15] = _vecB.x - rx;
-        arr[baseIdx + 16] = _vecB.y - ry;
-        arr[baseIdx + 17] = _vecB.z - rz;
+        const hw = baseHalfW * pt[3];
+        miterRx[i] = _vecRight.x * hw;
+        miterRy[i] = _vecRight.y * hw;
+        miterRz[i] = _vecRight.z * hw;
+      }
+
+      // 2. Emit connected mitered ribbon segments with continuous (u, v, branchWeight) coordinates
+      for (let i = 0; i < nPts - 1 && segCursor < maxSegs; i++) {
+        const pA = chain[i];
+        const pB = chain[i + 1];
+        const rxA = miterRx[i];
+        const ryA = miterRy[i];
+        const rzA = miterRz[i];
+        const rxB = miterRx[i + 1];
+        const ryB = miterRy[i + 1];
+        const rzB = miterRz[i + 1];
+
+        const vA = pA[4];
+        const vB = pB[4];
+        const bw = pA[5];
+
+        const baseIdx = segCursor * 18;
+        segCursor++;
+
+        // Tri 1: A(-1), A(+1), B(+1)
+        posArr[baseIdx + 0] = pA[0] - rxA;
+        posArr[baseIdx + 1] = pA[1] - ryA;
+        posArr[baseIdx + 2] = pA[2] - rzA;
+        uvArr[baseIdx + 0] = -1.0;
+        uvArr[baseIdx + 1] = vA;
+        uvArr[baseIdx + 2] = bw;
+
+        posArr[baseIdx + 3] = pA[0] + rxA;
+        posArr[baseIdx + 4] = pA[1] + ryA;
+        posArr[baseIdx + 5] = pA[2] + rzA;
+        uvArr[baseIdx + 3] = 1.0;
+        uvArr[baseIdx + 4] = vA;
+        uvArr[baseIdx + 5] = bw;
+
+        posArr[baseIdx + 6] = pB[0] + rxB;
+        posArr[baseIdx + 7] = pB[1] + ryB;
+        posArr[baseIdx + 8] = pB[2] + rzB;
+        uvArr[baseIdx + 6] = 1.0;
+        uvArr[baseIdx + 7] = vB;
+        uvArr[baseIdx + 8] = bw;
+
+        // Tri 2: A(-1), B(+1), B(-1)
+        posArr[baseIdx + 9] = pA[0] - rxA;
+        posArr[baseIdx + 10] = pA[1] - ryA;
+        posArr[baseIdx + 11] = pA[2] - rzA;
+        uvArr[baseIdx + 9] = -1.0;
+        uvArr[baseIdx + 10] = vA;
+        uvArr[baseIdx + 11] = bw;
+
+        posArr[baseIdx + 12] = pB[0] + rxB;
+        posArr[baseIdx + 13] = pB[1] + ryB;
+        posArr[baseIdx + 14] = pB[2] + rzB;
+        uvArr[baseIdx + 12] = 1.0;
+        uvArr[baseIdx + 13] = vB;
+        uvArr[baseIdx + 14] = bw;
+
+        posArr[baseIdx + 15] = pB[0] - rxB;
+        posArr[baseIdx + 16] = pB[1] - ryB;
+        posArr[baseIdx + 17] = pB[2] - rzB;
+        uvArr[baseIdx + 15] = -1.0;
+        uvArr[baseIdx + 16] = vB;
+        uvArr[baseIdx + 17] = bw;
       }
     }
 
-    (this.lightningCore.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
-    (this.lightningGlow.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    (this.lightningRibbonMesh.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    (this.lightningRibbonMesh.geometry.attributes.aRibbonUv as THREE.BufferAttribute).needsUpdate = true;
 
-    const coreMat = this.lightningCore.material as THREE.MeshBasicMaterial;
-    const glowMat = this.lightningGlow.material as THREE.MeshBasicMaterial;
-    const vis = Math.max(0, Math.min(1, this.lightningFlashIntensity));
-    coreMat.opacity = vis;
-    glowMat.opacity = vis * Math.min(0.85, 0.35 + cfg.emissiveIntensity * 0.16);
+    // Orient terminal flares toward camera
+    if (camera) {
+      if (this.lightningOriginFlare) {
+        this.lightningOriginFlare.quaternion.copy(camera.quaternion);
+      }
+      if (this.lightningTargetFlare) {
+        this.lightningTargetFlare.quaternion.copy(camera.quaternion);
+      }
+    }
+
+    const vis = Math.max(0, Math.min(1.4, this.lightningFlashIntensity));
+    this.lightningMatHandle.flashUniform.value = vis;
     if (this.lightningLight) {
-      this.lightningLight.intensity = vis * (1.2 + cfg.emissiveIntensity * 1.4);
+      this.lightningLight.intensity = vis * (1.4 + cfg.emissiveIntensity * 1.6);
     }
   }
 
@@ -2352,16 +3008,35 @@ export class FxEmitterRuntime {
           ) * p.sizeMul;
 
         _colMix.copy(_colStart).lerp(_colEnd, cfg.preset === 'fog' || cfg.preset === 'clouds' ? t : 0.35);
+        if (cfg.preset === 'rain' && i % 6 === 0) {
+          // Every 6th rain particle renders as an expanding ground-level water splash ripple crown
+          const splashCycle = (this.elapsed * 2.8 + p.seed) % 1.0;
+          const splashSz = sz * (1.4 + splashCycle * 3.2);
+          offsets[o3] = p.x;
+          offsets[o3 + 1] = -(cfg.elevationY ?? 0) + 0.03;
+          offsets[o3 + 2] = p.z;
+          scales[o2] = splashSz;
+          scales[o2 + 1] = splashSz * 0.58;
+          colors[o4] = _colMix.r;
+          colors[o4 + 1] = _colMix.g;
+          colors[o4 + 2] = _colMix.b;
+          colors[o4 + 3] = Math.max(0, (1.0 - splashCycle) * 0.78);
+          rolls[i] = 60.0; // triggers isGroundSplash branch in rainStreak TSL shader
+          vels[o3] = 0;
+          vels[o3 + 1] = 0;
+          vels[o3 + 2] = 0;
+          continue;
+        }
         offsets[o3] = p.x;
         offsets[o3 + 1] = p.y;
         offsets[o3 + 2] = p.z;
-        scales[o2] = cfg.preset === 'clouds' ? sz * 1.35 : sz;
-        scales[o2 + 1] = cfg.preset === 'rain' ? sz * 2.2 : cfg.preset === 'clouds' ? sz * 0.78 : sz;
+        scales[o2] = cfg.preset === 'rain' ? sz * 0.22 : cfg.preset === 'clouds' ? sz * 1.35 : sz;
+        scales[o2 + 1] = cfg.preset === 'rain' ? sz * 2.4 : cfg.preset === 'clouds' ? sz * 0.78 : sz;
         colors[o4] = _colMix.r;
         colors[o4 + 1] = _colMix.g;
         colors[o4 + 2] = _colMix.b;
         colors[o4 + 3] = Math.max(0, alpha);
-        rolls[i] = p.roll;
+        rolls[i] = cfg.preset === 'rain' ? 0 : p.roll;
         vels[o3] = p.vx;
         vels[o3 + 1] = p.vy;
         vels[o3 + 2] = p.vz;
@@ -2464,8 +3139,16 @@ export class FxEmitterRuntime {
       offsets[o3] = p.x;
       offsets[o3 + 1] = p.y;
       offsets[o3 + 2] = p.z;
-      scales[o2] = cfg.preset === 'auroraWisps' ? sz * 1.9 : sz;
-      scales[o2 + 1] = cfg.preset === 'auroraWisps' ? sz * 0.55 : sz;
+      const isSparkPreset =
+        cfg.preset === 'sparks' ||
+        cfg.preset === 'combatSparks' ||
+        cfg.preset === 'electricSpellCast' ||
+        cfg.preset === 'plasmaRay' ||
+        cfg.preset === 'swordTrail' ||
+        cfg.preset === 'shootingStars' ||
+        cfg.preset === 'bloodMagicHit';
+      scales[o2] = cfg.preset === 'auroraWisps' ? sz * 1.9 : isSparkPreset ? sz * 0.28 : sz;
+      scales[o2 + 1] = cfg.preset === 'auroraWisps' ? sz * 0.55 : isSparkPreset ? sz * 0.92 : sz;
       colors[o4] = _colMix.r;
       colors[o4 + 1] = _colMix.g;
       colors[o4 + 2] = _colMix.b;
@@ -2563,23 +3246,33 @@ export class FxEmitterRuntime {
     this.lightningFlickerTimer += dt;
 
     if (cfg.burstInterval > 0.05) {
-      // Repeating storm bursts
+      // Repeating storm bursts with realistic multi-stroke return flashes
       this.burstTimer += dt;
       if (this.burstTimer >= cfg.burstInterval) {
         this.burstTimer = 0;
         this.regenerateLightningBolt();
-        this.lightningFlashIntensity = 1.35;
+        this.lightningFlashIntensity = 1.45;
+        this.lightningRestrikeCount = 2;
+        this.lightningRestrikeTimer = 0.07;
+      } else if (this.lightningRestrikeCount > 0) {
+        this.lightningRestrikeTimer -= dt;
+        if (this.lightningRestrikeTimer <= 0) {
+          this.lightningRestrikeCount--;
+          this.lightningRestrikeTimer = 0.06 + Math.random() * 0.05;
+          this.regenerateLightningBolt();
+          this.lightningFlashIntensity = 1.15;
+        }
       }
-      this.lightningFlashIntensity = Math.max(0, this.lightningFlashIntensity - dt * 3.8);
+      this.lightningFlashIntensity = Math.max(0, this.lightningFlashIntensity - dt * 3.4);
     } else {
-      // Continuous crackling arc at flickerRate Hz
+      // Continuous crackling plasma arc at flickerRate Hz
       const interval = 1 / rate;
       if (this.lightningFlickerTimer >= interval) {
         this.lightningFlickerTimer = 0;
         this.regenerateLightningBolt();
-        this.lightningFlashIntensity = 0.85 + Math.random() * 0.35;
+        this.lightningFlashIntensity = 0.92 + Math.random() * 0.38;
       } else {
-        this.lightningFlashIntensity = Math.max(0.32, this.lightningFlashIntensity - dt * 1.4);
+        this.lightningFlashIntensity = Math.max(0.45, this.lightningFlashIntensity - dt * 1.2);
       }
     }
 

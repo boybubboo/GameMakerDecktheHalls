@@ -103,6 +103,8 @@ export interface RiverSwimSplineSample {
   nx: number;
   nz: number;
   safeHalfW: number;
+  safeLeft: number;
+  safeRight: number;
   bedY: number;
 }
 
@@ -112,6 +114,7 @@ export interface RiverSwimSpline {
   isLoop: boolean;
   levelY: number;
   halfWidth: number;
+  terrain: TerrainData;
 }
 
 export interface RiverFishHandle {
@@ -207,7 +210,7 @@ export interface IslandSceneHandles {
   updateTerrainQualityUniforms?: (tier: TerrainQualityTier) => void;
   updateDirtUniforms?: (cfg?: DirtAndRoadConfig) => void;
   updateTexturePaletteUniforms?: (cfg?: TerrainTexturePaletteSettings) => void;
-  updateUnderlayerUniforms?: (contrast?: number) => void;
+  updateUnderlayerUniforms?: (contrast?: number, coverage?: number) => void;
   setCaveXRayMode?: (enabled: boolean) => void;
   updateCavesInPlace?: (level: GameLevel) => void;
   reseatScatterInPlace?: (
@@ -221,6 +224,7 @@ export interface IslandSceneHandles {
   refreshWaterDepthInPlace?: (terrain: TerrainData) => void;
   updateWorldMapUniforms?: (ctx?: WorldMapRenderContext) => void;
   updateTallGrassColor?: (hex?: string) => void;
+  updateGrassEcosystemInPlace?: (nextLevel: GameLevel) => void;
   volumetricAtmosphere?: VolumetricAtmosphereSystem;
 }
 

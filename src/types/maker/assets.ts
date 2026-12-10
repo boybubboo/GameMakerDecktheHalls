@@ -1267,7 +1267,13 @@ export type FxEmitterPresetId =
   | 'beesChasing'
   | 'forestSpores'
   | 'walkingDust'
-  | 'auroraWisps';
+  | 'auroraWisps'
+  | 'fireball'
+  | 'flamePillar'
+  | 'iceLances'
+  | 'rockSpikes'
+  | 'arcaneMissiles'
+  | 'spiritBlades';
 
 export type BirdFlightPattern = 'wander' | 'vFormation' | 'flock' | 'circle';
 export type BirdFlightMode = 'random' | 'directional';

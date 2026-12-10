@@ -18,8 +18,11 @@ import {
   getTerrainRadius,
   uid,
   applyMountainCaveToTerrain,
+  createDefaultDirtAndRoadConfig,
   createInitialTerrain,
   ensureUpgradedTerrain,
+  evaluateRoadCrossSectionOffset,
+  resolveRoadEdgeBounds,
 } from './core';
 
 export const PlatformMotion = {
@@ -3304,6 +3307,14 @@ export function applyRoadSplineToTerrain(
   const heights = [...terrain.heights];
   const layers = [...terrain.layers];
 
+  const roadCfg = terrain.dirtAndRoadConfig ?? createDefaultDirtAndRoadConfig();
+  const splineProfileCfg = {
+    defaultRoadRecess: road.recessDepth,
+    defaultRoadBankAngle: road.bankSlopeAngle,
+    roadRutDepth: roadCfg.roadRutDepth ?? 0.42,
+    roadCenterCrown: roadCfg.roadCenterCrown ?? 0.45,
+  };
+  const { trackEdge } = resolveRoadEdgeBounds(splineProfileCfg);
   const innerHalf = Math.max(0.6, road.width * 0.5);
   const bankSpread = Math.max(0.35, (1.1 - road.bankSlopeAngle) * 1.4 + road.edgeTransition * 1.6);
   const outerHalf = innerHalf + bankSpread;
@@ -3317,15 +3328,13 @@ export function applyRoadSplineToTerrain(
       if (d > outerHalf) continue;
       if (IslandRiver.distanceTo(vx, vz) < 5.2) continue;
       const idx = row * width + col;
-      if (d <= innerHalf) {
-        heights[idx] = Math.max(minSafeH, heights[idx] - road.recessDepth);
+      const uNorm = Math.min(1, d / Math.max(0.1, outerHalf));
+      const offsetY = evaluateRoadCrossSectionOffset(uNorm, splineProfileCfg);
+      heights[idx] = Math.max(minSafeH, heights[idx] + offsetY);
+      if (uNorm <= trackEdge * 0.62) {
+        layers[idx] = 8;
+      } else if (uNorm <= trackEdge * 1.04) {
         layers[idx] = 6;
-      } else {
-        const s = (d - innerHalf) / Math.max(0.05, outerHalf - innerHalf);
-        const w = 1 - quinticSmooth(s);
-        heights[idx] = Math.max(minSafeH, heights[idx] - road.recessDepth * w);
-        const edgeThreshold = 0.25 + (1 - road.edgeTransition) * 0.5;
-        if (w > edgeThreshold) layers[idx] = 6;
       }
     }
   }

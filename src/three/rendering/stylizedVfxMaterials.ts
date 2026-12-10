@@ -552,6 +552,7 @@ export function buildStylizedFountainWaterAssembly(): THREE.Group {
 
 const _flameMaterials = new Map<StylizedFireVariant, MeshBasicNodeMaterial>();
 const _fireGlowMaterials = new Map<StylizedFireVariant, MeshBasicNodeMaterial>();
+const _fireEmberBedMaterials = new Map<StylizedFireVariant, MeshBasicNodeMaterial>();
 
 export function getStylizedFlameMaterial(variant: StylizedFireVariant): MeshBasicNodeMaterial {
   const existing = _flameMaterials.get(variant);
@@ -559,36 +560,39 @@ export function getStylizedFlameMaterial(variant: StylizedFireVariant): MeshBasi
 
   const isForge = variant === 'forge';
   const isTorch = variant === 'torch';
-  const speed = isForge ? 4.8 : isTorch ? 4.4 : 3.6;
-  const swayAmp = isForge ? 0.085 : isTorch ? 0.055 : 0.075;
-  const coreBoost = isForge ? 1.55 : isTorch ? 1.38 : 1.32;
+  const speed = isForge ? 5.2 : isTorch ? 4.6 : 3.9;
+  const swayAmp = isForge ? 0.095 : isTorch ? 0.062 : 0.082;
+  const coreBoost = isForge ? 1.85 : isTorch ? 1.62 : 1.55;
 
   const mat = new MeshBasicNodeMaterial({
     transparent: true,
     depthWrite: false,
+    blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
+    toneMapped: false,
   });
   mat.userData.isStylizedVfxMaterial = true;
   mat.userData.isSharedPooledMaterial = true;
 
-  // Fluid GPU ribbon sway anchored cleanly at base (uv.y = 0)
+  // Fluid GPU 3D ribbon curl & wind shear anchored cleanly at base (uv.y = 0)
   mat.positionNode = Fn(() => {
     const pos = positionLocal.toVar();
     const vy = uv().y;
     const t = time;
     const worldPhase = positionWorld.x.mul(1.73).add(positionWorld.z.mul(2.19));
-    const swayMask = pow(vy, float(1.45));
-    const waveX = sin(t.mul(speed * 1.45).sub(vy.mul(5.2)).add(worldPhase)).mul(swayAmp);
-    const waveZ = cos(t.mul(speed * 1.25).sub(vy.mul(4.6)).add(worldPhase.mul(1.3))).mul(swayAmp * 0.85);
-    const flutter = sin(t.mul(speed * 2.7).add(vy.mul(9.0)).add(worldPhase)).mul(swayAmp * 0.25);
+    const swayMask = pow(vy, float(1.35));
+    const waveX = sin(t.mul(speed * 1.48).sub(vy.mul(5.6)).add(worldPhase)).mul(swayAmp);
+    const waveZ = cos(t.mul(speed * 1.28).sub(vy.mul(4.9)).add(worldPhase.mul(1.3))).mul(swayAmp * 0.88);
+    const flutter = sin(t.mul(speed * 2.95).add(vy.mul(10.5)).add(worldPhase)).mul(swayAmp * 0.32);
+    const liftBreath = sin(t.mul(speed * 1.9).add(worldPhase)).mul(0.025).mul(vy);
     return vec3(
       pos.x.add(waveX.add(flutter).mul(swayMask)),
-      pos.y,
-      pos.z.add(waveZ.mul(swayMask))
+      pos.y.add(liftBreath),
+      pos.z.add(waveZ.sub(flutter.mul(0.6)).mul(swayMask))
     );
   })();
 
-  // Breath of the Wild painterly 3-tier cel flame + licking wisp tendrils + rising ember flecks
+  // Multi-octave turbulent fire tongues + white-hot thermal core + detaching flame wisps + rising embers
   mat.colorNode = Fn(() => {
     const u = uv().x;
     const v = uv().y;
@@ -598,56 +602,71 @@ export function getStylizedFlameMaterial(variant: StylizedFireVariant): MeshBasi
     // Centered X [-1..1]
     const cx = u.sub(0.5).mul(2.0);
 
-    // Multi-frequency scrolling upward domain warp (organic curling fire tongues)
-    const rise1 = v.mul(5.8).sub(t.mul(speed));
-    const rise2 = v.mul(10.5).sub(t.mul(speed * 1.65));
-    const rise3 = v.mul(16.0).sub(t.mul(speed * 2.35));
+    // 4-octave scrolling upward FBM domain warp for realistic licking flame tongues
+    const rise1 = v.mul(5.6).sub(t.mul(speed));
+    const rise2 = v.mul(10.8).sub(t.mul(speed * 1.68));
+    const rise3 = v.mul(17.5).sub(t.mul(speed * 2.42));
+    const rise4 = v.mul(26.0).sub(t.mul(speed * 3.15));
 
     const warpX = sin(rise1.add(worldPhase)).mul(0.24)
-      .add(cos(rise2.add(cx.mul(3.0)).sub(worldPhase)).mul(0.14))
-      .mul(smoothstep(float(0.04), float(0.68), v));
+      .add(cos(rise2.add(cx.mul(3.2)).sub(worldPhase)).mul(0.15))
+      .add(sin(rise3.sub(cx.mul(5.1))).mul(0.08))
+      .mul(smoothstep(float(0.03), float(0.72), v));
 
-    const nA = sin(cx.mul(4.6).add(rise1).add(worldPhase)).mul(cos(rise2.sub(cx.mul(3.4))));
-    const nB = sin(cx.mul(8.5).sub(rise2).add(worldPhase.mul(0.7))).mul(0.5);
-    const nC = cos(cx.mul(13.0).add(rise3)).mul(0.28);
-    const turb = nA.mul(0.52).add(nB.mul(0.32)).add(nC.mul(0.16));
+    const nA = sin(cx.mul(4.8).add(rise1).add(worldPhase)).mul(cos(rise2.sub(cx.mul(3.6))));
+    const nB = sin(cx.mul(9.2).sub(rise2).add(worldPhase.mul(0.7))).mul(0.52);
+    const nC = cos(cx.mul(14.5).add(rise3)).mul(0.30);
+    const nD = sin(cx.mul(21.0).sub(rise4).add(worldPhase.mul(1.4))).mul(0.16);
+    const turb = nA.mul(0.48).add(nB.mul(0.28)).add(nC.mul(0.15)).add(nD.mul(0.09));
 
-    // Teardrop silhouette: plump glowing base near v=0.14, tapering organically into flickering licking tips
-    const baseBulge = smoothstep(float(0.0), float(0.16), v);
-    const taperWidth = mix(float(0.86), float(0.16), pow(clamp(v, float(0.0), float(1.0)), float(0.82)));
-    const distFromSpine = abs(cx.add(warpX)).div(max(taperWidth, float(0.08)));
+    // Plump teardrop silhouette tapering into licking multi-forked tips
+    const baseBulge = smoothstep(float(0.0), float(0.14), v);
+    const taperWidth = mix(float(0.90), float(0.12), pow(clamp(v, float(0.0), float(1.0)), float(0.78)));
+    const distFromSpine = abs(cx.add(warpX)).div(max(taperWidth, float(0.06)));
 
-    // Flame density field (1 at hot core, 0 outside licking edge)
-    const verticalFalloff = smoothstep(float(0.96), float(0.18), v.sub(turb.mul(0.22)));
-    const shapeField = float(1.0).sub(distFromSpine).add(turb.mul(0.34).mul(smoothstep(float(0.06), float(0.55), v)));
+    // Flame density field with detaching upper flame islands
+    const verticalFalloff = smoothstep(float(0.98), float(0.14), v.sub(turb.mul(0.26)));
+    const shapeField = float(1.0).sub(distFromSpine).add(turb.mul(0.38).mul(smoothstep(float(0.04), float(0.58), v)));
     const rawFire = shapeField.mul(verticalFalloff).mul(baseBulge);
 
-    // Painterly BotW stepped-yet-soft cel bands
-    const outerMask = smoothstep(float(0.08), float(0.24), rawFire);
-    const midMask = smoothstep(float(0.28), float(0.46), rawFire);
-    const innerMask = smoothstep(float(0.52), float(0.70), rawFire);
-    const coreMask = smoothstep(float(0.72), float(0.88), rawFire).mul(smoothstep(float(0.58), float(0.10), v));
+    // Rich blackbody thermal gradient: deep crimson-orange -> blazing amber -> molten gold -> white-hot plasma core
+    const outerMask = smoothstep(float(0.05), float(0.22), rawFire);
+    const midMask = smoothstep(float(0.22), float(0.44), rawFire);
+    const innerMask = smoothstep(float(0.46), float(0.68), rawFire);
+    const coreMask = smoothstep(float(0.66), float(0.86), rawFire).mul(smoothstep(float(0.64), float(0.08), v));
+    const blueBaseMask = smoothstep(float(0.24), float(0.02), v).mul(smoothstep(float(0.55), float(0.82), rawFire));
 
-    const tipCol = isForge ? vec3(0.96, 0.28, 0.06) : vec3(0.88, 0.20, 0.06);
-    const midCol = isForge ? vec3(1.0, 0.62, 0.10) : vec3(1.0, 0.48, 0.08);
-    const innerCol = isForge ? vec3(1.0, 0.92, 0.42) : vec3(1.0, 0.84, 0.26);
-    const coreCol = vec3(1.0, 0.98, 0.86).mul(coreBoost);
+    const tipCol = isForge ? vec3(0.98, 0.24, 0.04) : vec3(0.92, 0.16, 0.03);
+    const midCol = isForge ? vec3(1.0, 0.58, 0.08) : vec3(1.0, 0.46, 0.06);
+    const innerCol = isForge ? vec3(1.0, 0.92, 0.38) : vec3(1.0, 0.84, 0.24);
+    const coreCol = vec3(1.0, 0.99, 0.92).mul(coreBoost);
+    const blueOxidationCol = vec3(0.32, 0.68, 1.0).mul(1.25);
 
     const flameRgb = mix(
       mix(tipCol, midCol, midMask),
       mix(innerCol, coreCol, coreMask),
       innerMask
     );
+    const withBlueBase = mix(flameRgb, blueOxidationCol, blueBaseMask.mul(0.42));
 
-    // Rising detached glowing ember sparks in the upper UV zone (zero extra draw calls!)
-    const sparkZone = smoothstep(float(0.52), float(0.76), v).mul(smoothstep(float(0.99), float(0.84), v));
-    const sparkGridX = sin(cx.mul(14.0).add(sin(v.mul(8.0).sub(t.mul(3.8))).mul(1.8)).add(worldPhase));
-    const sparkGridY = sin(v.mul(22.0).sub(t.mul(speed * 2.2)).add(worldPhase.mul(1.5)));
-    const sparkDot = smoothstep(float(0.86), float(0.97), sparkGridX.mul(sparkGridY)).mul(sparkZone);
+    // Dual-layer rising glowing ember sparks in upper UV zone
+    const sparkZone = smoothstep(float(0.38), float(0.68), v).mul(smoothstep(float(0.99), float(0.80), v));
+    const sparkGridX1 = sin(cx.mul(15.0).add(sin(v.mul(9.0).sub(t.mul(4.1))).mul(1.9)).add(worldPhase));
+    const sparkGridY1 = sin(v.mul(24.0).sub(t.mul(speed * 2.35)).add(worldPhase.mul(1.5)));
+    const sparkDot1 = smoothstep(float(0.84), float(0.96), sparkGridX1.mul(sparkGridY1)).mul(sparkZone);
 
-    const finalRgb = mix(flameRgb, vec3(1.0, 0.92, 0.55).mul(1.4), sparkDot);
-    const alpha = clamp(outerMask.mul(0.94).add(sparkDot.mul(0.9)), float(0.0), float(0.96));
-    return vec4(finalRgb, alpha);
+    const sparkGridX2 = cos(cx.mul(21.0).sub(cos(v.mul(11.0).sub(t.mul(3.4))).mul(1.6)).sub(worldPhase));
+    const sparkGridY2 = cos(v.mul(31.0).sub(t.mul(speed * 2.85)).add(worldPhase.mul(0.8)));
+    const sparkDot2 = smoothstep(float(0.87), float(0.97), sparkGridX2.mul(sparkGridY2)).mul(sparkZone);
+    const sparkDot = clamp(sparkDot1.add(sparkDot2), float(0.0), float(1.0));
+
+    // View-angle Fresnel edge softening so crossed ribbons blend seamlessly without a seam
+    const ndotv = clamp(abs(dot(normalView, positionViewDirection)), float(0.0), float(1.0));
+    const angleBlend = smoothstep(float(0.0), float(0.28), ndotv).mul(0.75).add(0.25);
+
+    const finalRgb = mix(withBlueBase, vec3(1.0, 0.94, 0.62).mul(1.8), sparkDot);
+    const alpha = clamp(outerMask.mul(0.95).add(sparkDot.mul(0.95)).mul(angleBlend), float(0.0), float(0.98));
+    return vec4(finalRgb.mul(alpha), alpha);
   })();
 
   _flameMaterials.set(variant, mat);
@@ -664,6 +683,7 @@ export function getStylizedFireGlowOrbMaterial(variant: StylizedFireVariant): Me
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.FrontSide,
+    toneMapped: false,
   });
   mat.userData.isStylizedVfxMaterial = true;
   mat.userData.isSharedPooledMaterial = true;
@@ -672,21 +692,63 @@ export function getStylizedFireGlowOrbMaterial(variant: StylizedFireVariant): Me
     const ndotv = clamp(abs(dot(normalView, positionViewDirection)), float(0.0), float(1.0));
     const t = time;
     const phase = positionWorld.x.mul(2.3).add(positionWorld.z.mul(1.9));
-    const flicker = float(0.88).add(sin(t.mul(9.5).add(phase)).mul(0.07)).add(cos(t.mul(14.3).sub(phase)).mul(0.05));
+    const flicker = float(0.90)
+      .add(sin(t.mul(10.2).add(phase)).mul(0.06))
+      .add(cos(t.mul(16.4).sub(phase)).mul(0.04));
 
-    const core = pow(ndotv, float(4.2)).mul(isForge ? 0.56 : 0.42);
-    const halo = pow(ndotv, float(2.0)).mul(isForge ? 0.34 : 0.26);
-    const col = mix(vec3(1.0, 0.44, 0.08), vec3(1.0, 0.86, 0.42), pow(ndotv, float(2.4)));
-    return vec4(col.mul(flicker), clamp(core.add(halo).mul(flicker), float(0.0), float(0.85)));
+    const core = pow(ndotv, float(4.0)).mul(isForge ? 0.64 : 0.48);
+    const halo = pow(ndotv, float(1.9)).mul(isForge ? 0.38 : 0.30);
+    const col = mix(vec3(1.0, 0.38, 0.06), vec3(1.0, 0.90, 0.48), pow(ndotv, float(2.2)));
+    const alpha = clamp(core.add(halo).mul(flicker), float(0.0), float(0.88));
+    return vec4(col.mul(flicker), alpha);
   })();
 
   _fireGlowMaterials.set(variant, mat);
   return mat;
 }
 
+function getStylizedFireEmberBedMaterial(variant: StylizedFireVariant): MeshBasicNodeMaterial {
+  const existing = _fireEmberBedMaterials.get(variant);
+  if (existing) return existing;
+
+  const isForge = variant === 'forge';
+  const mat = new MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  mat.userData.isStylizedVfxMaterial = true;
+  mat.userData.isSharedPooledMaterial = true;
+
+  mat.colorNode = Fn(() => {
+    const p = uv().sub(vec2(0.5, 0.5)).mul(2.0);
+    const r = length(p);
+    const t = time;
+    const phase = positionWorld.x.mul(1.7).add(positionWorld.z.mul(2.3));
+    const coalNoise = sin(p.x.mul(11.0).add(t.mul(2.2)).add(phase))
+      .mul(cos(p.y.mul(11.0).sub(t.mul(1.8))))
+      .mul(0.5)
+      .add(0.5);
+    const radial = pow(smoothstep(float(1.0), float(0.0), r), float(1.65));
+    const pulse = float(0.88).add(sin(t.mul(6.5).add(phase)).mul(0.12));
+    const col = mix(
+      vec3(0.95, 0.22, 0.03),
+      isForge ? vec3(1.0, 0.88, 0.36) : vec3(1.0, 0.72, 0.18),
+      coalNoise.mul(0.65).add(radial.mul(0.35))
+    );
+    const alpha = clamp(radial.mul(0.58).mul(pulse), float(0.0), float(0.75));
+    return vec4(col.mul(1.35), alpha);
+  })();
+
+  _fireEmberBedMaterials.set(variant, mat);
+  return mat;
+}
+
 /**
  * Builds a single organic crossed-ribbon flame geometry (zero cones!).
- * Intersecting subtly cupped ribbons ensure rich volume from every camera angle including top-down.
+ * Intersecting sculpted S-curved & cupped ribbons ensure rich volume from every camera angle including top-down.
  */
 function createCrossedFlameGeometry(
   width: number,
@@ -704,16 +766,19 @@ function createCrossedFlameGeometry(
     offsetZ: number,
     cupDepth: number
   ) => {
-    const plane = new THREE.PlaneGeometry(w, h, 4, 7);
+    const plane = new THREE.PlaneGeometry(w, h, 6, 12);
     const pos = plane.getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
       const px = pos.getX(i);
       const py = pos.getY(i) + h * 0.5; // shift base to y = 0
-      const uNorm = (px / (w * 0.5)); // -1..1
+      const uNorm = px / (w * 0.5); // -1..1
       const vNorm = py / h; // 0..1
-      // Subtle organic cup & S-curve so ribbons never look like flat intersecting paper cards
-      const pz = (1 - uNorm * uNorm) * cupDepth * Math.sin(vNorm * Math.PI);
-      pos.setXYZ(i, px, py, pz);
+      // Organic cup + helical twist + S-curve so ribbons look like 3D volumetric fire sheets
+      const sCurveX = Math.sin(vNorm * Math.PI * 1.35) * w * 0.06;
+      const pz =
+        (1 - uNorm * uNorm) * cupDepth * Math.sin(vNorm * Math.PI) +
+        uNorm * Math.sin(vNorm * Math.PI) * cupDepth * 0.35;
+      pos.setXYZ(i, px + sCurveX, py, pz);
     }
     pos.needsUpdate = true;
     plane.rotateY(rotY);
@@ -723,21 +788,23 @@ function createCrossedFlameGeometry(
     plane.dispose();
   };
 
-  // Primary 3-way star-crossed ribbons (60 deg apart)
-  addCurvedRibbon(width, height, 0.12, 0, 0, 0, width * 0.14);
-  addCurvedRibbon(width * 0.94, height * 0.96, Math.PI / 3 + 0.12, 0, 0, 0, -width * 0.12);
-  addCurvedRibbon(width * 0.9, height * 0.92, (Math.PI * 2) / 3 + 0.12, 0, 0, 0, width * 0.12);
+  // Primary 4-way star-crossed volumetric ribbons (45 deg apart)
+  addCurvedRibbon(width, height, 0.12, 0, 0, 0, width * 0.16);
+  addCurvedRibbon(width * 0.96, height * 0.97, Math.PI * 0.25 + 0.12, 0, 0, 0, -width * 0.14);
+  addCurvedRibbon(width * 0.92, height * 0.94, Math.PI * 0.5 + 0.12, 0, 0, 0, width * 0.14);
+  addCurvedRibbon(width * 0.9, height * 0.91, Math.PI * 0.75 + 0.12, 0, 0, 0, -width * 0.13);
 
   // Side flame licks for fireplaces, blacksmith forges, and campfires so firebed fills naturally
   if (includeSideLicks) {
-    addCurvedRibbon(width * 0.62, height * 0.72, 0.45, -width * 0.34, 0, width * 0.06, width * 0.08);
-    addCurvedRibbon(width * 0.58, height * 0.68, -0.55, width * 0.34, 0, -width * 0.05, -width * 0.08);
-    addCurvedRibbon(width * 0.52, height * 0.64, 1.35, 0.02, 0, width * 0.24, width * 0.07);
+    addCurvedRibbon(width * 0.66, height * 0.76, 0.45, -width * 0.32, 0, width * 0.08, width * 0.10);
+    addCurvedRibbon(width * 0.62, height * 0.72, -0.55, width * 0.32, 0, -width * 0.07, -width * 0.10);
+    addCurvedRibbon(width * 0.58, height * 0.68, 1.35, 0.04, 0, width * 0.26, width * 0.09);
+    addCurvedRibbon(width * 0.55, height * 0.64, -1.25, -0.04, 0, -width * 0.24, -width * 0.09);
   }
 
   const merged = mergeGeometries(parts, false);
   for (const p of parts) p.dispose();
-  return merged ?? new THREE.PlaneGeometry(width, height, 2, 5);
+  return merged ?? new THREE.PlaneGeometry(width, height, 4, 8);
 }
 
 export interface StylizedFireOptions {
@@ -749,15 +816,15 @@ export interface StylizedFireOptions {
 }
 
 /**
- * Builds a complete BotW stylized fire assembly (1 merged crossed-ribbon flame mesh + 1 soft additive warm glow orb).
- * Zero cones, 2 tiny draw calls, 100% GPU-animated via TSL, castShadow = false.
+ * Builds a complete stylized fire assembly (1 merged crossed-ribbon flame mesh + 1 soft additive warm glow orb + 1 glowing ember bed disc).
+ * Zero cones, 100% GPU-animated via TSL, castShadow = false.
  */
 export function buildStylizedFireAssembly(opts: StylizedFireOptions): THREE.Group {
   const {
     variant,
-    width = variant === 'torch' ? 0.34 : variant === 'forge' ? 0.52 : 0.62,
-    height = variant === 'torch' ? 0.54 : variant === 'forge' ? 0.66 : 0.72,
-    glowRadius = variant === 'torch' ? 0.34 : variant === 'forge' ? 0.58 : 0.62,
+    width = variant === 'torch' ? 0.36 : variant === 'forge' ? 0.56 : 0.66,
+    height = variant === 'torch' ? 0.58 : variant === 'forge' ? 0.72 : 0.78,
+    glowRadius = variant === 'torch' ? 0.38 : variant === 'forge' ? 0.64 : 0.68,
     includeSideLicks = variant !== 'torch',
   } = opts;
 
@@ -776,10 +843,10 @@ export function buildStylizedFireAssembly(opts: StylizedFireOptions): THREE.Grou
   flameMesh.userData.isStylizedVfx = true;
 
   const glowOrb = new THREE.Mesh(
-    new THREE.SphereGeometry(glowRadius, 10, 8),
+    new THREE.SphereGeometry(glowRadius, 12, 10),
     getStylizedFireGlowOrbMaterial(variant)
   );
-  glowOrb.position.y = height * 0.34;
+  glowOrb.position.y = height * 0.35;
   glowOrb.castShadow = false;
   glowOrb.receiveShadow = false;
   glowOrb.renderOrder = 3;
@@ -787,7 +854,270 @@ export function buildStylizedFireAssembly(opts: StylizedFireOptions): THREE.Grou
   glowOrb.userData.isStylizedVfx = true;
 
   fireGroup.add(glowOrb, flameMesh);
+
+  if (variant !== 'torch') {
+    const emberDisc = new THREE.Mesh(
+      new THREE.PlaneGeometry(width * 1.35, width * 1.35),
+      getStylizedFireEmberBedMaterial(variant)
+    );
+    emberDisc.rotation.x = -Math.PI / 2;
+    emberDisc.position.y = 0.02;
+    emberDisc.castShadow = false;
+    emberDisc.receiveShadow = false;
+    emberDisc.renderOrder = 2;
+    emberDisc.userData.noUvNormalize = true;
+    emberDisc.userData.isStylizedVfx = true;
+    fireGroup.add(emberDisc);
+  }
+
   return fireGroup;
+}
+
+// ---------------------------------------------------------------------------
+// 2B. TSL WEAPON SLASH CRESCENT & ARCANE SPELL PROJECTILE ASSEMBLIES
+// ---------------------------------------------------------------------------
+
+export interface WeaponSlashHandle {
+  mesh: THREE.Mesh;
+  material: MeshBasicNodeMaterial;
+  setSlashStyle: (colorHex: string, opacity: number) => void;
+}
+
+/**
+ * Builds a TSL shader-driven crescent weapon slash ribbon for hero & enemy melee attacks.
+ * Replaces flat solid-colored RingGeometry slashes with a razor-sharp white-hot leading edge,
+ * turbulent elemental wake streaks, and smooth radial/angular alpha feathering.
+ */
+export function buildStylizedWeaponSlashMesh(
+  innerRadius = 0.62,
+  outerRadius = 1.64,
+  thetaStart = -1.2,
+  thetaLength = 2.4
+): WeaponSlashHandle {
+  const geo = new THREE.RingGeometry(innerRadius, outerRadius, 36, 3, thetaStart, thetaLength);
+  geo.rotateX(-Math.PI / 2);
+
+  // Compute clean polar UVs: uv.x = angular progress [0=tail .. 1=leading blade tip], uv.y = radial [0=inner .. 1=outer]
+  const pos = geo.getAttribute('position');
+  const uvAttr = geo.getAttribute('uv');
+  const midR = (innerRadius + outerRadius) * 0.5;
+  const spanR = Math.max(0.01, outerRadius - innerRadius);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const r = Math.hypot(x, z);
+    const ang = Math.atan2(-z, x);
+    let uNorm = (ang - thetaStart) / thetaLength;
+    uNorm = THREE.MathUtils.clamp(uNorm, 0, 1);
+    const vNorm = THREE.MathUtils.clamp((r - innerRadius) / spanR, 0, 1);
+    uvAttr.setXY(i, uNorm, vNorm);
+    // Subtle 3D blade camber so the slash ribbon has volume from side angles
+    const yCamber = Math.sin(uNorm * Math.PI) * (1 - Math.abs(r - midR) / (spanR * 0.5)) * 0.045;
+    pos.setY(i, yCamber);
+  }
+  pos.needsUpdate = true;
+  uvAttr.needsUpdate = true;
+
+  const uSlashColor = uniform(new THREE.Color('#FFF2B8'));
+  const uSlashOpacity = uniform(0.0);
+
+  const mat = new MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+  mat.userData.isStylizedVfxMaterial = true;
+
+  mat.colorNode = Fn(() => {
+    const u = uv().x; // 0 = trailing tail, 1 = leading slash edge
+    const v = uv().y; // 0 = inner radius, 1 = outer blade tip
+    const t = time;
+
+    // Razor-sharp outer crescent rim + feathered inner wake
+    const radialArc = smoothstep(float(0.04), float(0.68), v).mul(
+      smoothstep(float(1.0), float(0.84), v)
+    );
+    const outerBladeEdge = smoothstep(float(0.62), float(0.92), v).mul(
+      smoothstep(float(1.0), float(0.91), v)
+    );
+
+    // Angular sweep: smooth tail fade-in -> blazing leading head
+    const angularEnvelope = pow(smoothstep(float(0.02), float(0.92), u), float(1.45)).mul(
+      smoothstep(float(1.0), float(0.93), u)
+    );
+    const leadingFlash = smoothstep(float(0.72), float(0.96), u).mul(
+      smoothstep(float(1.0), float(0.94), u)
+    );
+
+    // High-speed wind-shear streaks along the arc
+    const streakA = sin(v.mul(28.0).add(u.mul(14.0)).sub(t.mul(24.0))).mul(0.5).add(0.5);
+    const streakB = cos(v.mul(44.0).sub(u.mul(19.0)).add(t.mul(18.0))).mul(0.5).add(0.5);
+    const shearStreaks = smoothstep(float(0.32), float(0.86), streakA.mul(0.6).add(streakB.mul(0.45)));
+
+    const baseCol = vec3(uSlashColor.r, uSlashColor.g, uSlashColor.b);
+    const hotCoreCol = vec3(1.0, 0.99, 0.94).mul(1.85);
+    const coreWeight = clamp(
+      outerBladeEdge.mul(0.75).add(leadingFlash.mul(0.85)).add(shearStreaks.mul(0.35)),
+      float(0.0),
+      float(1.0)
+    );
+    const finalCol = mix(baseCol.mul(1.25), hotCoreCol, coreWeight);
+
+    const alpha = clamp(
+      radialArc
+        .mul(angularEnvelope)
+        .mul(float(0.55).add(shearStreaks.mul(0.45)).add(outerBladeEdge.mul(0.55)))
+        .mul(uSlashOpacity),
+      float(0.0),
+      float(0.98)
+    );
+    return vec4(finalCol.mul(alpha), alpha);
+  })();
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  mesh.renderOrder = 9;
+  mesh.userData.noUvNormalize = true;
+  mesh.userData.isStylizedVfx = true;
+
+  return {
+    mesh,
+    material: mat,
+    setSlashStyle: (colorHex: string, opacity: number) => {
+      uSlashColor.value.set(colorHex);
+      uSlashOpacity.value = THREE.MathUtils.clamp(opacity, 0, 1.2);
+    },
+  };
+}
+
+let _spellCoreMat: MeshBasicNodeMaterial | null = null;
+let _spellTailMat: MeshBasicNodeMaterial | null = null;
+let _spellRingMat: MeshBasicNodeMaterial | null = null;
+
+/**
+ * Builds a multi-layered TSL shader-driven Arcane Spell Projectile (plasma core + Fresnel corona +
+ * counter-rotating arcane rings + turbulent comet-tail wake) oriented along +Z / velocity vector.
+ */
+export function buildArcaneSpellProjectileAssembly(yaw: number): THREE.Group {
+  if (!_spellCoreMat) {
+    const mat = new MeshBasicNodeMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.FrontSide,
+      toneMapped: false,
+    });
+    mat.userData.isStylizedVfxMaterial = true;
+    mat.userData.isSharedPooledMaterial = true;
+    mat.colorNode = Fn(() => {
+      const ndotv = clamp(abs(dot(normalView, positionViewDirection)), float(0.0), float(1.0));
+      const t = time;
+      const swirl = sin(positionLocal.x.mul(14.0).add(t.mul(12.0)))
+        .mul(cos(positionLocal.y.mul(14.0).sub(t.mul(9.5))))
+        .mul(0.5)
+        .add(0.5);
+      const hotCenter = pow(ndotv, float(2.6));
+      const rimCorona = pow(float(1.0).sub(ndotv), float(1.8));
+      const col = mix(
+        vec3(0.48, 0.26, 1.0),
+        mix(vec3(0.18, 0.84, 1.0), vec3(1.0, 0.99, 1.0).mul(1.9), hotCenter),
+        swirl.mul(0.45).add(hotCenter.mul(0.55))
+      );
+      const alpha = clamp(hotCenter.mul(0.95).add(rimCorona.mul(0.75)), float(0.0), float(0.98));
+      return vec4(col.mul(1.45), alpha);
+    })();
+    _spellCoreMat = mat;
+  }
+
+  if (!_spellTailMat) {
+    const mat = new MeshBasicNodeMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    mat.userData.isStylizedVfxMaterial = true;
+    mat.userData.isSharedPooledMaterial = true;
+    mat.colorNode = Fn(() => {
+      const u = uv().x;
+      const v = uv().y; // 1 near head, 0 at trailing tip
+      const t = time;
+      const streamA = sin(u.mul(25.13).add(v.mul(14.0)).sub(t.mul(22.0))).mul(0.5).add(0.5);
+      const streamB = cos(u.mul(37.7).sub(v.mul(18.0)).sub(t.mul(16.0))).mul(0.5).add(0.5);
+      const plasma = smoothstep(float(0.24), float(0.84), streamA.mul(0.6).add(streamB.mul(0.45)));
+      const tailFade = pow(smoothstep(float(0.0), float(0.92), v), float(1.5)).mul(
+        smoothstep(float(1.0), float(0.85), v)
+      );
+      const ndotv = clamp(abs(dot(normalView, positionViewDirection)), float(0.0), float(1.0));
+      const edgeSoft = pow(ndotv, float(0.75));
+      const col = mix(vec3(0.58, 0.22, 0.98), vec3(0.28, 0.92, 1.0).mul(1.6), plasma.mul(v));
+      const alpha = clamp(tailFade.mul(edgeSoft).mul(float(0.35).add(plasma.mul(0.65))), float(0.0), float(0.92));
+      return vec4(col.mul(alpha), alpha);
+    })();
+    _spellTailMat = mat;
+  }
+
+  if (!_spellRingMat) {
+    const mat = new MeshBasicNodeMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    mat.userData.isStylizedVfxMaterial = true;
+    mat.userData.isSharedPooledMaterial = true;
+    mat.colorNode = Fn(() => {
+      const p = uv().sub(vec2(0.5, 0.5)).mul(2.0);
+      const r = length(p);
+      const ring = float(1.0).sub(smoothstep(float(0.04), float(0.18), abs(r.sub(0.78))));
+      const ticks = sin(p.x.mul(18.0).add(time.mul(14.0))).mul(cos(p.y.mul(18.0).sub(time.mul(11.0)))).mul(0.5).add(0.5);
+      const col = mix(vec3(0.65, 0.35, 1.0), vec3(0.55, 0.96, 1.0).mul(1.7), ticks);
+      const alpha = clamp(ring.mul(float(0.55).add(ticks.mul(0.45))), float(0.0), float(0.95));
+      return vec4(col.mul(alpha), alpha);
+    })();
+    _spellRingMat = mat;
+  }
+
+  const group = new THREE.Group();
+  group.rotation.y = yaw;
+  group.userData.isStylizedVfx = true;
+
+  // 1. Plasma core sphere
+  const coreMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), _spellCoreMat);
+  coreMesh.renderOrder = 9;
+  coreMesh.userData.noUvNormalize = true;
+  group.add(coreMesh);
+
+  // 2. Comet plasma wake tail extending backward along -Z
+  const tailGeo = new THREE.CylinderGeometry(0.02, 0.22, 1.35, 14, 4, true);
+  tailGeo.rotateX(Math.PI / 2);
+  tailGeo.translate(0, 0, -0.68);
+  const tailMesh = new THREE.Mesh(tailGeo, _spellTailMat);
+  tailMesh.renderOrder = 8;
+  tailMesh.userData.noUvNormalize = true;
+  group.add(tailMesh);
+
+  // 3. Dual tilted arcane orbit rings
+  const ringA = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.78), _spellRingMat);
+  ringA.rotation.set(0.55, 0.25, 0);
+  ringA.renderOrder = 9;
+  ringA.userData.noUvNormalize = true;
+  ringA.userData.isSpellOrbitRingA = true;
+  group.add(ringA);
+
+  const ringB = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.64), _spellRingMat);
+  ringB.rotation.set(-0.6, -0.35, 0.8);
+  ringB.renderOrder = 9;
+  ringB.userData.noUvNormalize = true;
+  ringB.userData.isSpellOrbitRingB = true;
+  group.add(ringB);
+
+  return group;
 }
 
 // ---------------------------------------------------------------------------

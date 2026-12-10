@@ -424,15 +424,26 @@ export class WildlifeFlockingSystem {
     const waterY = IslandTerrain.waterLevel;
     // Find genuine underwater spots (rivers, lakes, shoreline coves)
     const waterSpots: Array<{ x: number; z: number; bedY: number }> = [];
-    for (let i = 0; i < 180; i++) {
+    for (let i = 0; i < 220; i++) {
       const ang = i * 2.39996;
       const r = 10 + ((i * 19.3) % Math.max(18, worldR * 0.92));
       const x = Math.cos(ang) * r;
       const z = Math.sin(ang) * r;
       const h = sampleLevelHeight(level, x, z);
       if (h < waterY - 0.75) {
-        waterSpots.push({ x, z, bedY: h });
-        if (waterSpots.length >= 24) break;
+        // Verify surrounding 2.4m pool clearance so fish only spawn in genuine deep water
+        let poolClear = true;
+        for (let k = 0; k < 4; k++) {
+          const ka = (k * Math.PI) * 0.5;
+          if (sampleLevelHeight(level, x + Math.cos(ka) * 2.4, z + Math.sin(ka) * 2.4) > waterY - 0.45) {
+            poolClear = false;
+            break;
+          }
+        }
+        if (poolClear) {
+          waterSpots.push({ x, z, bedY: h });
+          if (waterSpots.length >= 24) break;
+        }
       }
     }
     if (waterSpots.length === 0) return;
@@ -478,11 +489,17 @@ export class WildlifeFlockingSystem {
     for (let i = 0; i < actualCount; i++) {
       const spot = waterSpots[i % waterSpots.length];
       const ang = (i * 1.9) % (Math.PI * 2);
-      const px = spot.x + Math.cos(ang) * 1.8;
-      const pz = spot.z + Math.sin(ang) * 1.8;
+      let px = spot.x + Math.cos(ang) * 1.4;
+      let pz = spot.z + Math.sin(ang) * 1.4;
+      let bedY = sampleLevelHeight(level, px, pz);
+      if (bedY > waterY - 0.45) {
+        px = spot.x;
+        pz = spot.z;
+        bedY = spot.bedY;
+      }
       const depth = Math.min(
         waterY - 0.32,
-        Math.max(spot.bedY + 0.3, waterY - 0.65 - (i % 3) * 0.25)
+        Math.max(bedY + 0.28, waterY - 0.65 - (i % 3) * 0.25)
       );
       this.fishes.push({
         px,
@@ -763,11 +780,12 @@ export class WildlifeFlockingSystem {
       this.birdRightWingMesh.instanceMatrix.needsUpdate = true;
     }
 
-    // 2. Update River/Cove Fish Schools (with live hero scatter reaction!)
+    // 2. Update River/Cove Fish Schools (with live hero scatter reaction + strict water containment!)
     if (this.fishMesh && this.fishes.length > 0) {
       const n = this.fishes.length;
       const hx = heroPos?.x ?? 99999;
       const hz = heroPos?.z ?? 99999;
+      const waterY = IslandTerrain.waterLevel;
       for (let i = 0; i < n; i++) {
         const f = this.fishes[i];
         let ax = Math.sin(elapsed * 0.9 + i * 2.1) * 0.6;
@@ -777,9 +795,9 @@ export class WildlifeFlockingSystem {
         const toHX = f.homeX - f.px;
         const toHZ = f.homeZ - f.pz;
         const hd = Math.hypot(toHX, toHZ);
-        if (hd > 4.2) {
-          ax += (toHX / hd) * 3.6;
-          az += (toHZ / hd) * 3.6;
+        if (hd > 3.6) {
+          ax += (toHX / hd) * 4.2;
+          az += (toHZ / hd) * 4.2;
         }
 
         // Dart away quickly when the hero wades or swims nearby
@@ -801,17 +819,41 @@ export class WildlifeFlockingSystem {
           f.vx = (f.vx / spd) * clamped;
           f.vz = (f.vz / spd) * clamped;
         }
-        f.px += f.vx * safeDt;
-        f.pz += f.vz * safeDt;
 
-        this._dummy.position.set(
-          f.px,
+        const candX = f.px + f.vx * safeDt;
+        const candZ = f.pz + f.vz * safeDt;
+        const candBed = sampleLevelHeight(this.level, candX, candZ);
+        if (candBed > waterY - 0.4) {
+          // Reject movement onto shallow bank/land and turn cleanly back toward home deep pool
+          const backLen = Math.max(0.001, Math.hypot(f.homeX - f.px, f.homeZ - f.pz));
+          const dirX = (f.homeX - f.px) / backLen;
+          const dirZ = (f.homeZ - f.pz) / backLen;
+          f.vx = dirX * Math.max(1.4, clamped * 0.85);
+          f.vz = dirZ * Math.max(1.4, clamped * 0.85);
+          const stepX = f.px + f.vx * safeDt;
+          const stepZ = f.pz + f.vz * safeDt;
+          if (sampleLevelHeight(this.level, stepX, stepZ) <= waterY - 0.36) {
+            f.px = stepX;
+            f.pz = stepZ;
+          }
+        } else {
+          f.px = candX;
+          f.pz = candZ;
+        }
+
+        const curBed = sampleLevelHeight(this.level, f.px, f.pz);
+        const maxFishY = waterY - 0.24;
+        const minFishY = Math.min(maxFishY, curBed + 0.16);
+        const fishY = THREE.MathUtils.clamp(
           f.depth + Math.sin(elapsed * 1.8 + i) * 0.08,
-          f.pz
+          minFishY,
+          maxFishY
         );
-        this._lookTarget.set(f.px + f.vx, this._dummy.position.y, f.pz + f.vz);
+
+        this._dummy.position.set(f.px, fishY, f.pz);
+        this._lookTarget.set(f.px + f.vx, fishY, f.pz + f.vz);
         this._dummy.lookAt(this._lookTarget);
-        this._dummy.scale.setScalar(f.scale);
+        this._dummy.scale.setScalar(curBed > waterY - 0.32 ? 0.0001 : f.scale);
         this._dummy.updateMatrix();
         this.fishMesh.setMatrixAt(i, this._dummy.matrix);
       }

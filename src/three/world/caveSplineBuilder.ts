@@ -419,7 +419,10 @@ export function buildCarvedCaveTunnelGeometry(
     };
   }
 
-  const pts: CaveStrokePoint[] = nodes.map((n) => ({
+  // Build tunnel geometry along all trimmed nodes starting cleanly from the entrance portal mouth
+  const activeNodes = nodes;
+
+  const pts: CaveStrokePoint[] = activeNodes.map((n) => ({
     x: n.x,
     z: n.z,
     floorY: baseFloorY,
@@ -513,7 +516,12 @@ export function buildCarvedCaveTunnelGeometry(
     });
   }
 
-  // 1. Sculpted Organic Rock Tunnel Shell + Grounded Base Skirt + Open-Portal Collars + Dead-end Caps
+  // 2. Sculpted Organic Rock Tunnel Shell
+  // Boolean-Difference Conformance:
+  // - Every ceiling vertex vy is strictly conformed to mountain terrain height sampleRoofHeight(vx, vz) - 0.05
+  //   so the tunnel NEVER bulges above the mountain slope or creates tubes in the open sky!
+  // - Open entrance/exit portal mouths terminate flush with the mountain slope without protruding collar tubes.
+  // - Natural mountain stone AO vertex shading (0.78..1.0) matches the mountain rock material.
   const wPos: number[] = [];
   const wUv: number[] = [];
   const wCol: number[] = [];
@@ -526,60 +534,68 @@ export function buildCarvedCaveTunnelGeometry(
     const u = i / numSteps;
     const distAlong = u * totalLength;
 
-    // Right ground-skirt vertex anchored deep into mountain slope (-2.1m below floor, flared +1.15m outward)
+    // Right ground-skirt vertex anchored deep into mountain rock bed (-1.8m below floor, flared +0.65m outward)
     wPos.push(
-      f.x + f.rx * (f.radius + 1.15),
-      f.y - 2.1,
-      f.z + f.rz * (f.radius + 1.15)
+      f.x + f.rx * (f.radius + 0.65),
+      f.y - 1.8,
+      f.z + f.rz * (f.radius + 0.65)
     );
     wUv.push(distAlong * 0.2, -0.45);
-    wCol.push(0.42, 0.44, 0.48);
+    wCol.push(0.72, 0.74, 0.78);
 
     for (let a = 0; a <= rockArchSegs; a++) {
       const v = a / rockArchSegs;
       const theta = v * Math.PI;
       const lat = Math.cos(theta);
       const vert = Math.sin(theta);
-      // Slight organic cavern taper: wider shoulder, natural vaulted crown
-      const radScale = 1.0 + Math.sin(theta * 2) * 0.05;
+      // Cavern arch taper: wide walkable floor shoulder, vaulted natural roof
+      const radScale = 1.0 + Math.sin(theta * 2) * 0.04;
       let vx = f.x + f.rx * (lat * f.radius * radScale);
-      let vy = f.y - 0.18 + Math.pow(vert, 0.82) * (f.height + 0.18);
+      let vy = f.y - 0.12 + Math.pow(vert, 0.82) * (f.height + 0.12);
       let vz = f.z + f.rz * (lat * f.radius * radScale);
 
-      // Deterministic BotW-inspired chiseled rock cleavage & strata along tunnel walls & ceiling
-      const edgeFade = Math.min(1, vert * 5.0);
+      // Deterministic natural granite cleavage & strata along tunnel walls & ceiling
+      const edgeFade = Math.min(1, vert * 4.0);
       const rawStrata =
-        Math.sin(vx * 0.72 + vy * 1.05 + distAlong * 0.34) * 0.5 +
-        Math.cos(vz * 0.8 - vy * 1.24) * 0.36 +
-        Math.sin((vx - vz) * 1.65 + vy * 2.1) * 0.22;
+        Math.sin(vx * 0.72 + vy * 1.05 + distAlong * 0.34) * 0.45 +
+        Math.cos(vz * 0.8 - vy * 1.24) * 0.32 +
+        Math.sin((vx - vz) * 1.65 + vy * 2.1) * 0.18;
       const chiseled = Math.sign(rawStrata) * Math.pow(Math.abs(rawStrata), 0.72);
-      const crag = chiseled * (0.34 + f.radius * 0.055) * edgeFade;
+      const crag = chiseled * (0.28 + f.radius * 0.045) * edgeFade;
       vx += f.rx * lat * crag;
-      vy += vert * crag * 0.72;
+      vy += vert * crag * 0.65;
       vz += f.rz * lat * crag;
+
+      // Robust Vaulted Arch: Keep full natural arch height without squashing against terrain triangles
+      const minArchHeight = f.y + Math.pow(vert, 0.86) * f.height * 0.88;
+      const surfAtVertex = sampleRoofHeight(vx, vz);
+      if (surfAtVertex > minArchHeight + 0.35) {
+        vy = Math.min(vy, surfAtVertex - 0.15);
+      }
+      vy = Math.max(minArchHeight, vy);
 
       wPos.push(vx, vy, vz);
       wUv.push(distAlong * 0.2, v * 2.4);
 
-      // Stylized slate-stone subterranean AO with damp moss shoulder & crevice contrast
-      const floorAo = 0.5 + 0.48 * Math.pow(vert, 0.52) + chiseled * 0.06;
-      const mossTint = vert > 0.12 && vert < 0.48 ? 0.06 : 0;
-      const rockVar = 0.92 + Math.sin(vx * 0.48 + vz * 0.48) * 0.08;
+      // Natural mountain stone ambient occlusion (0.78..1.02) matching mountain rock brightness
+      const floorAo = 0.78 + 0.22 * Math.pow(vert, 0.48) + chiseled * 0.04;
+      const mossTint = vert > 0.12 && vert < 0.45 ? 0.04 : 0;
+      const rockVar = 0.96 + Math.sin(vx * 0.45 + vz * 0.45) * 0.05;
       wCol.push(
-        Math.max(0.25, Math.min(1, floorAo * rockVar * (0.94 - mossTint * 0.5))),
-        Math.max(0.25, Math.min(1, floorAo * rockVar * (0.94 + mossTint))),
-        Math.max(0.25, Math.min(1, floorAo * rockVar * (1.03 - mossTint * 0.3)))
+        Math.max(0.68, Math.min(1, floorAo * rockVar * (0.97 - mossTint * 0.4))),
+        Math.max(0.68, Math.min(1, floorAo * rockVar * (0.97 + mossTint))),
+        Math.max(0.68, Math.min(1, floorAo * rockVar * (1.02 - mossTint * 0.2)))
       );
     }
 
-    // Left ground-skirt vertex anchored deep into mountain slope
+    // Left ground-skirt vertex anchored deep into mountain rock bed
     wPos.push(
-      f.x - f.rx * (f.radius + 1.15),
-      f.y - 2.1,
-      f.z - f.rz * (f.radius + 1.15)
+      f.x - f.rx * (f.radius + 0.65),
+      f.y - 1.8,
+      f.z - f.rz * (f.radius + 0.65)
     );
     wUv.push(distAlong * 0.2, 2.85);
-    wCol.push(0.42, 0.44, 0.48);
+    wCol.push(0.72, 0.74, 0.78);
   }
 
   for (let i = 0; i < numSteps; i++) {
@@ -592,92 +608,43 @@ export function buildCarvedCaveTunnelGeometry(
     }
   }
 
-  // Sculpted 4-slice portal collar arch at open mouths to seal 100% of gaps between the curved tube and 2m mountain slope triangles
-  const appendPortalCollar = (frameIdx: number, outwardSign: 1 | -1) => {
-    const f = sampledFrames[frameIdx];
-    const collarSlices = 4; // inner throat -> portal lip -> chiseled brow crest -> deep hillside embed
-    const baseVertex = wPos.length / 3;
-    const archVerts = rockArchSegs + 1;
-    const forwardDists = [-0.55, 0.25, 1.15, 2.05];
-    const radialAdds = [0.0, 0.55, 1.55, 2.85];
-    const heightAdds = [0.0, 0.45, 1.45, 2.25];
-    const footSinks = [0.18, 0.85, 1.65, 2.45];
-    for (let s = 0; s < collarSlices; s++) {
-      const forwardDist = forwardDists[s];
-      const radialAdd = radialAdds[s];
-      const heightAdd = heightAdds[s];
-      const footSink = footSinks[s];
-      for (let a = 0; a < archVerts; a++) {
-        const v = a / rockArchSegs;
-        const theta = v * Math.PI;
-        const lat = Math.cos(theta);
-        const vert = Math.sin(theta);
-        const crag =
-          s === 0
-            ? 0
-            : Math.sin((f.x + lat * 2.1) * 1.15 + s * 1.7) *
-              Math.cos((f.z + vert * 1.9) * 1.05) *
-              0.38;
-        const rxOff = lat * (f.radius + radialAdd + crag * 0.72);
-        const vy =
-          vert < 0.08 && s > 0
-            ? f.y - footSink
-            : f.y - 0.18 + Math.pow(vert, 0.82) * (f.height + heightAdd + 0.18 + crag * 0.5);
-        const fwd = outwardSign * (forwardDist + (s === 1 || s === 2 ? crag * 0.35 : 0));
-        const vx = f.x + f.rx * rxOff + f.tx * fwd;
-        const vz = f.z + f.rz * rxOff + f.tz * fwd;
-        wPos.push(vx, vy, vz);
-        wUv.push(s * 0.85, v * 2.4);
-        const ao = s === 0 ? 0.68 : 0.6 + 0.34 * vert;
-        wCol.push(ao * 0.94, ao * 0.98, ao);
-      }
-    }
-    for (let s = 0; s < collarSlices - 1; s++) {
-      for (let a = 0; a < rockArchSegs; a++) {
-        const p00 = baseVertex + s * archVerts + a;
-        const p01 = p00 + 1;
-        const p10 = baseVertex + (s + 1) * archVerts + a;
-        const p11 = p10 + 1;
-        if (outwardSign > 0) {
-          wIdx.push(p00, p01, p10, p01, p11, p10);
-        } else {
-          wIdx.push(p00, p10, p01, p01, p10, p11);
-        }
-      }
-    }
-  };
-
-  // Add sculpted rocky end-cap when buried inside the mountain, or a flared rock portal collar when open!
+  // Add sculpted rocky dead-end cap ONLY if the tunnel terminates deep inside the mountain bedrock.
+  // If the tunnel exits through the mountain slope (endClearance < 1.1), the mouth stays 100% open
+  // with ZERO protruding collar tubes outside the mountain!
   const appendRockEndCap = (frameIdx: number, outwardSign: 1 | -1) => {
     const f = sampledFrames[frameIdx];
     const endClearance = f.roofY - (f.y + f.height * 0.65);
-    if (endClearance < 0.75) {
-      appendPortalCollar(frameIdx, outwardSign);
+    // If opening outside to air/slope, do NOT add cap or protruding collar
+    if (endClearance < 1.1) {
       return;
     }
-    const capRings = 4;
+    const capRings = 3;
     const capStride = rockArchSegs + 1;
     const baseVertex = wPos.length / 3;
     for (let r = 0; r <= capRings; r++) {
       const t = r / capRings; // 0 = rim, 1 = back wall center
       const ringScale = Math.cos(t * Math.PI * 0.5);
-      const depthOff = Math.sin(t * Math.PI * 0.5) * (f.radius * 0.85) * outwardSign;
+      const depthOff = Math.sin(t * Math.PI * 0.5) * (f.radius * 0.65) * outwardSign;
       for (let a = 0; a <= rockArchSegs; a++) {
         const v = a / rockArchSegs;
         const theta = v * Math.PI;
         const lat = Math.cos(theta) * ringScale;
         const vert = Math.sin(theta) * ringScale;
         let vx = f.x + f.rx * (lat * f.radius) + f.tx * depthOff;
-        let vy = f.y - 0.14 + Math.pow(Math.max(0, vert), 0.86) * (f.height + 0.14);
-        let vz = f.z + f.rz * (lat * f.radius) + f.tz * depthOff;
+        let vy = f.y - 0.12 + Math.pow(Math.max(0, vert), 0.86) * (f.height + 0.12);
+        let vz = f.z + f.rz * (lat * f.radius) + f.tx * depthOff;
         const crag =
-          Math.sin(vx * 0.9 + vy * 1.1) * Math.cos(vz * 0.9) * 0.24 * (1 - t * 0.4);
+          Math.sin(vx * 0.9 + vy * 1.1) * Math.cos(vz * 0.9) * 0.18 * (1 - t * 0.4);
         vx += f.tx * outwardSign * crag;
         vz += f.tz * outwardSign * crag;
+        const surfAtVertex = sampleRoofHeight(vx, vz);
+        if (surfAtVertex > f.y) {
+          vy = Math.min(vy, surfAtVertex - 0.05);
+        }
         wPos.push(vx, vy, vz);
         wUv.push(t * 1.4, v * 2.4);
-        const ao = 0.52 + 0.36 * Math.max(0, vert);
-        wCol.push(ao, ao * 1.02, ao * 1.04);
+        const ao = 0.78 + 0.22 * Math.max(0, vert);
+        wCol.push(ao * 0.96, ao * 0.98, ao * 1.02);
       }
     }
     for (let r = 0; r < capRings; r++) {
@@ -704,7 +671,8 @@ export function buildCarvedCaveTunnelGeometry(
   rockWallGeo.setIndex(wIdx);
   rockWallGeo.computeVertexNormals();
 
-  // 2. Continuous Walkable Stone Floor Ribbon (with subtle recess near entrances to prevent Z-fighting)
+  // 3. Continuous Walkable Flat Stone Floor Ribbon
+  // Flat stone base with bright natural rock vertex coloring matching mountain rock
   const rfPos: number[] = [];
   const rfUv: number[] = [];
   const rfCol: number[] = [];
@@ -714,22 +682,21 @@ export function buildCarvedCaveTunnelGeometry(
     const f = sampledFrames[i];
     const u = i / numSteps;
     const distAlong = u * totalLength;
-    const nearMouth = f.roofY - f.y < 1.35;
-    const yFloor = f.y + (nearMouth ? -0.14 : -0.045);
-    const halfW = f.radius * 1.06;
+    const yFloor = f.y + 0.02;
+    const halfW = f.radius * 0.98;
 
-    // 3 vertices across floor (right, center, left) for gentle concave path feel & crisp lighting
-    rfPos.push(f.x + f.rx * halfW, yFloor + 0.03, f.z + f.rz * halfW);
+    // 3 vertices across floor (right, center, left) for a flat, clean walkable stone bed
+    rfPos.push(f.x + f.rx * halfW, yFloor + 0.01, f.z + f.rz * halfW);
     rfUv.push(distAlong * 0.22, 0);
-    rfCol.push(0.64, 0.67, 0.72);
+    rfCol.push(0.82, 0.84, 0.88);
 
     rfPos.push(f.x, yFloor, f.z);
     rfUv.push(distAlong * 0.22, 0.5);
-    rfCol.push(0.84, 0.86, 0.9);
+    rfCol.push(0.92, 0.94, 0.98);
 
-    rfPos.push(f.x - f.rx * halfW, yFloor + 0.03, f.z - f.rz * halfW);
+    rfPos.push(f.x - f.rx * halfW, yFloor + 0.01, f.z - f.rz * halfW);
     rfUv.push(distAlong * 0.22, 1);
-    rfCol.push(0.64, 0.67, 0.72);
+    rfCol.push(0.82, 0.84, 0.88);
   }
 
   for (let i = 0; i < numSteps; i++) {

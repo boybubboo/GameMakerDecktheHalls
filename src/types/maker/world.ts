@@ -452,7 +452,9 @@ export type TerrainBrush =
   | 'paintCobble'
   | 'paintDirt'
   | 'paintRoad'
+  | 'eraseRoad'
   | 'paintWaterLake'
+  | 'eraseWater'
   | 'paintSand'
   | 'paintRock'
   | 'paintSnow'
@@ -473,6 +475,8 @@ export type TerrainBrush =
   | 'hydraulicErosion'
   | 'selectTexture'
   | 'eraseTexture'
+  | 'selectGrass'
+  | 'selectWater'
   | 'scatterTree'
   | 'scatterRock'
   | 'scatterFlower'
@@ -616,6 +620,21 @@ export interface TerrainBrushOptions {
   botanicalVariantKey?: string;
   botanicalVariantKeys?: string[];
   worldRadius?: number;
+  /** Unit travel direction of an active drag stroke for directional road ruts */
+  strokeDirX?: number;
+  strokeDirZ?: number;
+  /** Snapshot of terrain heights taken when a stroke started so locked-depth road carving stays uniform */
+  roadBaselineHeights?: number[];
+  /** Active painted road stroke ID so drag samples append to one continuous live-editable polyline */
+  roadStrokeId?: string;
+  /** Active painted water stroke ID so drag samples append to one continuous live-editable river/lake */
+  waterStrokeId?: string;
+  /** Active Grass Preset stamped into grassPresetGrid when brushing with paintGrass */
+  grassPresetId?: GrassPresetId;
+  /** Dedicated custom grass style zone code (8..63) stamped into grassPresetGrid when brushing with paintGrass */
+  grassZoneCode?: number;
+  /** Per-stroke undertexture coverage (0..1) stamped into grassUnderlayerGrid when brushing with paintGrass */
+  grassUnderlayerCoverage?: number;
 }
 
 export interface ScatterItem {
@@ -653,6 +672,10 @@ export interface ScatterItem {
   rockShapeVariation?: number;
   /** Per-tree painted moss override applied via In-Game Tree Moss Painter or Inspector */
   mossOverride?: TreeMossConfig;
+  /** True when automatically spawned along a painted road shoulder (updated live when roadside settings change) */
+  roadGenerated?: boolean;
+  /** RoadsideScenerySlot ID that spawned this item */
+  roadSlotId?: string;
   x: number;
   z: number;
   size: number;
@@ -744,6 +767,141 @@ export interface WaterBodyConfig {
   bankSlope: number; // 0.15 steep .. 1.0 gradual
   bankSmoothness: number; // 0..1
   shoreNoise: number; // 0..1
+  /** Optional explicit swamp mist toggle for murky mires & bogs */
+  swampMist?: boolean;
+  /** True when this water body is currently highlighted in orange for scoped slider edits */
+  highlighted?: boolean;
+  /** Optional per-water-body ecosystem prop configuration */
+  ecosystemProps?: WaterEcosystemPropSlot[];
+}
+
+export type WaterEcosystemPresetId =
+  | 'scratch'
+  | 'swamp'
+  | 'creek'
+  | 'stream'
+  | 'river'
+  | 'pond'
+  | 'lake'
+  | 'oceanReef';
+
+export type WaterSoilType =
+  | 'grass'
+  | 'moss'
+  | 'dirt'
+  | 'mud'
+  | 'sand'
+  | 'pebbles'
+  | 'rock';
+
+export type WaterSurfaceStyle =
+  | 'glassy'
+  | 'rippling'
+  | 'flowing'
+  | 'rapids'
+  | 'murkySwamp'
+  | 'oceanSwell';
+
+export type WaterEcosystemPropKind =
+  | 'lilypads'
+  | 'duckweed'
+  | 'dragonflies'
+  | 'reeds'
+  | 'cattails'
+  | 'largeRocks'
+  | 'bankWeeds'
+  | 'wildflowers'
+  | 'ferns'
+  | 'mossyLogs'
+  | 'pebbles'
+  | 'underwaterWeeds'
+  | 'fish'
+  | 'coral'
+  | 'seaweed'
+  | 'shells';
+
+export interface WaterEcosystemPropSlot {
+  id: string;
+  enabled: boolean;
+  kind: WaterEcosystemPropKind;
+  /** 0.05 (sparse) .. 1.5 (dense) */
+  density: number;
+}
+
+export interface PaintedWaterStroke {
+  id: string;
+  /** 'channel' = winding river/creek/stream polyline; 'basin' = lake/pond/swamp basin */
+  mode: 'channel' | 'basin';
+  points: [number, number][];
+  widthScale?: number;
+  /** True when this water stroke is highlighted in orange for per-area live slider edits */
+  highlighted?: boolean;
+  /** Independent snapshot of WaterMakerConfig for this painted water body so edits only affect highlighted water */
+  config?: Partial<WaterMakerConfig>;
+}
+
+export interface WaterMakerConfig {
+  presetId: WaterEcosystemPresetId;
+  /** Default half-width (in meters) for painted channels & basins (live editable!) */
+  defaultWidth: number;
+  /** Channel/basin water depth in meters (0.3..4.8) */
+  depth: number;
+  /** Lock water carving depth uniformly relative to water level */
+  lockDepth: boolean;
+  /** Water surface elevation offset relative to IslandTerrain.waterLevel (-0.6..0.6) */
+  waterLevelOffset: number;
+  /** 0.1 (sharp undercut drop) .. 1.0 (gentle sloping beach shore) */
+  bankSlope: number;
+  /** 0 (direct plunge) .. 1 (broad shallow wading shelf for reeds, lilypads & pebbles) */
+  bankBench: number;
+  /** 0 (smooth floor) .. 1 (organic uneven rocky channel bed) */
+  bedRoughness: number;
+  /** 0 (smooth shoreline) .. 1 (organic jagged natural coves & meanders) */
+  edgeRoughness: number;
+  /** Soil / texture layer along the upper rim of the bank */
+  topRimSoil: WaterSoilType;
+  /** Soil / texture layer down the sloping bank walls */
+  bankSoil: WaterSoilType;
+  /** Soil / texture layer on the submerged water bed floor */
+  bedSoil: WaterSoilType;
+  /** Elevation above waterline (0.05..1.35m) where Top Rim soil begins */
+  topRimAltitude: number;
+  /** Elevation relative to waterline (-0.95..0.35m) where Bank soil transitions into Bed soil */
+  bankTransitionAltitude: number;
+  /** 0.15 (soft gradual blend) .. 1.5 (crisp contrasting soil tiers & grass lip) */
+  layerContrast: number;
+  /** Enable 3D overhanging grass lip at the top of water banks */
+  grassOverhangEnabled: boolean;
+  /** Tint color for bank soil/shore earth */
+  bankTintColor: string;
+  /** Tint color for riverbed pebbles & stones */
+  bedTintColor: string;
+  /** Water surface motion & character preset */
+  surfaceStyle: WaterSurfaceStyle;
+  /** Shallow / hero water tint */
+  waterColor: string;
+  /** Deep / murk water tint */
+  deepColor: string;
+  /** Underwater optical clarity (0..1) */
+  clarity: number;
+  /** Suspended silt & murkiness (0..1) */
+  murkiness: number;
+  /** Surface reflection & opacity (0.2..1.0) */
+  opacity: number;
+  /** Shoreline & whitewater foam intensity (0..1.5) */
+  foamAmount: number;
+  /** Wave oscillation speed (0..2.5) */
+  waveSpeed: number;
+  /** Wind ripple micro-chop (0..2.0) */
+  windRipple: number;
+  /** Directional current flow speed (0..3.0) */
+  flowSpeed: number;
+  /** Drifting low-lying swamp mist over murky water */
+  swampMist: boolean;
+  /** Tickable ecosystem props & wildlife with per-item density */
+  ecosystemProps: WaterEcosystemPropSlot[];
+  /** Also populate coastal ocean shallows with ticked ocean life (coral, seaweed, shells, reef fish) */
+  includeOceanLife: boolean;
 }
 
 export type CaveSurfacePresetId =
@@ -814,6 +972,30 @@ export interface CaveGrotto {
 }
 
 export type DirtNoiseKind = 'fineLoam' | 'crackedEarth' | 'rockyGritty' | 'patchy';
+export type RoadSurfaceTextureStyle = 'smooth' | 'grooved' | 'bumpy' | 'puddles' | 'rocky';
+export type RoadObjectPlacement = 'random' | 'middle';
+export type RoadsideSceneryKind =
+  | 'weeds'
+  | 'grass'
+  | 'flowers'
+  | 'rocks'
+  | 'ferns'
+  | 'bushes'
+  | 'berryBush'
+  | 'reeds'
+  | 'mushrooms'
+  | 'broadleaf'
+  | 'custom';
+
+export interface RoadsideScenerySlot {
+  id: string;
+  enabled: boolean;
+  kind: RoadsideSceneryKind;
+  /** 0.05 (sparse) .. 1.5 (dense) */
+  density: number;
+  customAssetId?: string;
+}
+
 export type RoadBorderScatterKind = 'none' | 'wildflowers' | 'grass' | 'boulders' | 'mixed' | 'custom';
 
 export interface RoadSpline {
@@ -830,21 +1012,58 @@ export interface RoadSpline {
   borderCustomAssetId?: string;
 }
 
+export interface PaintedRoadStroke {
+  id: string;
+  /** Ordered [x, z] world waypoints captured while painting a road/trail */
+  points: [number, number][];
+  /** Optional relative width multiplier (1.0 = uses live DirtAndRoadConfig.defaultRoadWidth) */
+  widthScale?: number;
+}
+
 export interface DirtAndRoadConfig {
   heroColor: string;
   secondaryColor: string;
   shoreEarthColor?: string;
+  /** 0..1 altitude mix weights controlling how Hero, Deep, and Shore earth colors blend by elevation */
+  heroAltitudeMix?: number;
+  secondaryAltitudeMix?: number;
+  shoreAltitudeMix?: number;
+  /** 0 (smooth border) .. 1 (fine detailed rocky/debris organic rough edge line) */
+  edgeRoughness?: number;
+  /** Primary road surface texture style (shader surface relief & pattern) */
+  surfaceTextureStyle?: RoadSurfaceTextureStyle;
   noiseKind: DirtNoiseKind;
   noiseContrast: number; // 0..1
   bumpStrength: number; // 0..1
   degradeAmount: number; // 0..1
   puddleDensity?: number; // 0..1.5
   puddleScale?: number; // 0.4..2.0
+  /** Toggle actual 3D glossy water puddle meshes nestled into the road surface */
+  roadPuddleObjectsEnabled?: boolean;
+  /** Toggle actual 3D small pebbles on the road surface (never boulders) */
+  roadPebblesEnabled?: boolean;
+  pebblePlacement?: RoadObjectPlacement;
   pebbleDensity: number; // 0..1.5
   pebbleSpread: number; // 0..1
   pebbleShapeRandomness: number; // 0..1
   pebbleColor: string;
   pebbleHueVariance: number; // 0..1
+  /** Toggle actual 3D grass clumps growing on the road surface */
+  roadGrassClumpsEnabled?: boolean;
+  roadGrassPlacement?: RoadObjectPlacement;
+  roadGrassDensity?: number; // 0..1.5
+  roadGrassSpread?: number; // 0..1
+  roadGrassShapeRandomness?: number; // 0..1
+  roadGrassColor?: string;
+  roadGrassHueVariance?: number; // 0..1
+  /** Lock brush carving depth to a uniform recess relative to surrounding surface */
+  lockRoadDepth?: boolean;
+  /** 0..1 twin wheel-rut depth carved along both sides of the road center */
+  roadRutDepth?: number;
+  /** 0..1 raised middle ridge/crown height between the wheel ruts */
+  roadCenterCrown?: number;
+  /** Roadside flora & rocks automatically placed along road edges while drawing */
+  roadsideScenery?: RoadsideScenerySlot[];
   defaultRoadWidth: number;
   defaultRoadRecess: number;
   defaultRoadBankAngle: number;
@@ -861,6 +1080,14 @@ export interface TerrainData {
   layers: number[]; // 0=grass, 1=sand, 2=rock, 3=snow, 4=moss, 5=cobble, 6=dirt, 7=leaves, 8=clumpyDirt, 9=tallGrassPatch
   /** Optional custom tint color for painted longer-grass patches (layer 9) */
   tallGrassPatchColor?: string;
+  /** Per-cell painted grass preset/zone code (0=default/active, 1..7=presets, 8..63=custom style zones) */
+  grassPresetGrid?: number[];
+  /** Per-cell undertexture coverage (0..1) beneath 3D grass so each painted or highlighted grass area keeps its own undertexture density */
+  grassUnderlayerGrid?: number[];
+  /** 0..1 per-vertex selection mask painted by the Highlight Grass brush (renders shaded orange highlight in 3D) */
+  selectedGrassMask?: number[];
+  /** 0..1 per-vertex selection mask painted by the Highlight Water brush (renders shaded orange highlight in 3D) */
+  selectedWaterMask?: number[];
   /** Optional packed 5-channel weathering/degradation grid (moss, cracks, scorch, mud, frost) */
   weathering?: number[];
   scatter: ScatterItem[];
@@ -868,8 +1095,22 @@ export interface TerrainData {
   mountainConfig?: MountainProfileConfig;
   proceduralConfig?: ProceduralTerrainConfig;
   waterBodies?: WaterBodyConfig[];
+  /** Live-editable Water & Ecosystem Maker settings (soil layers, profile, water surface & ecosystem props) */
+  waterMakerConfig?: WaterMakerConfig;
+  /** Live-editable hand-painted water channels & basins so width, depth, banks, soil & props update live */
+  paintedWaterStrokes?: PaintedWaterStroke[];
+  /** Baseline terrain heights captured before painted water strokes were carved */
+  waterPreSculptHeights?: number[];
+  /** Baseline terrain layers captured before painted water strokes were painted */
+  waterPreSculptLayers?: number[];
   dirtAndRoadConfig?: DirtAndRoadConfig;
   roads?: RoadSpline[];
+  /** Live-editable hand-painted road strokes so width, depth, edge shape, ruts, crown & roadside scenery update live */
+  paintedRoadStrokes?: PaintedRoadStroke[];
+  /** Baseline terrain heights captured before painted roads were carved (for non-destructive live edits & erasing) */
+  roadPreSculptHeights?: number[];
+  /** Baseline terrain layers captured before painted roads were painted (for non-destructive live edits & erasing) */
+  roadPreSculptLayers?: number[];
   floraScatterSettings?: FloraScatterSettings;
   /** 0..1 per-vertex selection mask painted by the Magic Select Texture brush (renders faint orange highlight glow in 3D) */
   selectedTextureMask?: number[];
@@ -1209,14 +1450,61 @@ export interface PlayerTelemetry {
 
 export type GrassQuality = 'off' | 'light' | 'lush' | 'dense' | 'ultra';
 
+export type GrassPresetId =
+  | 'lawn'
+  | 'meadow'
+  | 'forest'
+  | 'prairie'
+  | 'cloverGlade'
+  | 'wetland'
+  | 'scratch';
+
+export type GrassVarietyKind =
+  | 'normal'
+  | 'weedy'
+  | 'indianGrass'
+  | 'carex'
+  | 'clover'
+  | 'moss'
+  | 'dandelions';
+
+export interface GrassVarietySlot {
+  kind: GrassVarietyKind;
+  enabled: boolean;
+  /** 0.1..1.5 sparse-to-dense multiplier */
+  density: number;
+}
+
+export type GrassExtraPropKind =
+  | 'mushrooms'
+  | 'reeds'
+  | 'cattails'
+  | 'ferns'
+  | 'wildflowers'
+  | 'rocks'
+  | 'twigsLeaves'
+  | 'berryTufts'
+  | 'custom';
+
+export interface GrassExtraPropSlot {
+  id: string;
+  kind: GrassExtraPropKind;
+  enabled: boolean;
+  /** 0.1..1.5 sparse-to-dense multiplier */
+  density: number;
+  customAssetId?: string;
+}
+
 export interface GrassFieldConfig {
   enabled: boolean;
   quality: GrassQuality;
-  /** Overall grass cover density multiplier (0.3..2.0, default 1.0; >1.0 fills meadow gaps and thickens turf) */
+  /** Active preset style (or 'scratch' for custom mix) */
+  presetId?: GrassPresetId;
+  /** Overall grass cover density multiplier (0.2..2.5, default 1.5; >1.0 fills meadow gaps and thickens turf) */
   grassCoverage?: number;
-  viewDistance: number; // 30..85m
-  bladeHeight: number; // 0.25..1.85m
-  bladeWidth: number; // 0.025..0.18m
+  viewDistance: number; // 30..92m
+  bladeHeight: number; // 0.14..1.85m
+  bladeWidth: number; // 0.02..0.18m
   windWaveStrength: number; // 0.2..2.0
   tipGlow: number; // 0..1.2
   interactiveParting: boolean;
@@ -1225,12 +1513,24 @@ export interface GrassFieldConfig {
   mixNoiseScale?: number; // 0.2..3.0
   carexMix?: number; // 0..1 (0 = lush short lawn, 1 = tall arching sedge/carex)
   tuftClumpiness?: number; // 0..1
+  /** Distinct tickable grass varieties & per-variety density */
+  grassVarieties?: GrassVarietySlot[];
+  /** Customizable dropdown list of extra plants & props mixed into grass */
+  extraProps?: GrassExtraPropSlot[];
+  /** Per-preset user customizations so painting multiple grass presets side by side preserves each strip's unique style */
+  presetOverrides?: Partial<Record<GrassPresetId, Partial<GrassFieldConfig>>>;
   /** Physical 3D overhanging sod/turf lip & rich undercut shadow along creek banks and grass-to-dirt edges */
   underlayerOverhang?: boolean;
   /** Thickness and protrusion of the 3D overhanging grassy sod lip (0.2..1.5) */
   underlayerThickness?: number;
   /** Depth and contrast of the grass-to-dirt underlayer root transition & undercut shadow (0.2..1.5) */
   underlayerContrast?: number;
+  /** Undertexture coverage density beneath 3D grass (0 = bare earth, 0.35 = patchy & sparse, 1 = dense full cover) */
+  underlayerCoverage?: number;
+  /** Active zone code (8..63) stamped by paintGrass for the current brush configuration */
+  activeZoneCode?: number;
+  /** Per-zone frozen style configs (8..63) so previously painted grass strips never get overwritten by unhighlighted slider changes */
+  customStyleZones?: Record<number, Partial<GrassFieldConfig>>;
 }
 
 export type SideScrollerLayoutStyle =

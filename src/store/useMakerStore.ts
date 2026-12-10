@@ -250,6 +250,7 @@ import {
   type Overview2DBrushId,
   sampleTerrainHeight,
   smoothOrganicMossLayers,
+  snapshotGrassZoneStyle,
   uid,
 } from '../utils/terrain';
 import { runTerrainErosion } from '../three/world/terrainErosion';
@@ -2308,15 +2309,47 @@ export function useMakerStore() {
               : base;
           const shouldAttachDefaults =
             brush === 'scatterTree' && !lvl.canopyEngine && hasCustomDefaultTreeStyles();
+          let nextGrass = lvl.grass;
+          let grassZoneCode = options?.grassZoneCode ?? lvl.grass?.activeZoneCode;
+          if (brush === 'paintGrass') {
+            const gBase = lvl.grass ?? {
+              enabled: true,
+              quality: 'ultra',
+              presetId: 'lawn',
+              viewDistance: 116,
+              bladeHeight: 0.24,
+              bladeWidth: 0.017,
+              windWaveStrength: 0.9,
+              tipGlow: 0.64,
+              interactiveParting: true,
+              underlayerCoverage: 1.0,
+            };
+            const existingZones = { ...(gBase.customStyleZones ?? {}) };
+            if (!grassZoneCode || grassZoneCode < 8) {
+              const usedCodes = Object.keys(existingZones).map((k) => Number(k));
+              grassZoneCode = usedCodes.length > 0 ? Math.min(63, Math.max(...usedCodes) + 1) : 8;
+            }
+            existingZones[grassZoneCode] = snapshotGrassZoneStyle(gBase);
+            nextGrass = {
+              ...gBase,
+              activeZoneCode: grassZoneCode,
+              customStyleZones: existingZones,
+            };
+          }
           return {
             ...lvl,
             worldRadius: effectiveRadius,
+            ...(nextGrass ? { grass: nextGrass } : {}),
             ...(shouldAttachDefaults
               ? { canopyEngine: buildCanopyConfigFromUserDefaults(undefined) }
               : {}),
             terrain: applyTerrainBrush(synchronizedBase, brush, x, z, radius, customAssetId, {
               ...options,
               worldRadius: effectiveRadius,
+              grassPresetId: options?.grassPresetId ?? lvl.grass?.presetId ?? 'lawn',
+              grassZoneCode,
+              grassUnderlayerCoverage:
+                options?.grassUnderlayerCoverage ?? lvl.grass?.underlayerCoverage ?? 1.0,
             }),
           };
         },

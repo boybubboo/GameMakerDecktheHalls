@@ -64,11 +64,13 @@ import {
   MOUNTAIN_CAVE_ROOMS,
   MountainCave,
   normalizeCaveGrotto,
+  resolveWaterEcosystemProps,
   sampleLevelHeight,
   sampleMountainCaveLocalSurface,
   sampleTerrainHeight,
   sampleTerrainWeathering,
 } from '../../utils/terrain';
+import { buildWaterEcosystemPropsGroup } from './waterEcosystemProps';
 import {
   getTerrainTextureAtlas,
 } from '../rendering/proceduralTextures';
@@ -1280,20 +1282,60 @@ export function buildMountainCaveInterior(
   return g;
 }
 
-function buildRiverSwimSpline(
+const MIN_FISH_WATER_DEPTH = 0.34;
+const FISH_BANK_CLEARANCE = 0.45;
+
+function buildVerifiedWetSplines(
   terrain: TerrainData,
   pts: [number, number][],
   width: number,
   levelY: number,
   isLoop: boolean
-): RiverSwimSpline {
+): RiverSwimSpline[] {
+  if (pts.length < 2) return [];
   const vecPts = pts.map(([px, pz]) => new THREE.Vector3(px, 0, pz));
   const curve = new THREE.CatmullRomCurve3(vecPts, isLoop, 'centripetal', 0.5);
-  const length = Math.max(4, curve.getLength());
-  const sampleCount = Math.max(24, Math.min(360, Math.round(length / 0.9)));
+  const rawLength = curve.getLength();
+  if (rawLength < 0.8) return [];
+
+  const sampleCount = Math.max(20, Math.min(360, Math.round(rawLength / 0.85)));
   const spaced = curve.getSpacedPoints(sampleCount);
-  const halfWidth = Math.max(1.1, width * 0.44);
-  const samples: RiverSwimSplineSample[] = [];
+  const halfWidth = Math.max(0.8, width * 0.48);
+
+  const probeAsymmetricMargins = (
+    cx: number,
+    cz: number,
+    nx: number,
+    nz: number
+  ): { safeLeft: number; safeRight: number } => {
+    const probeSteps = 8;
+    let maxLeft = 0;
+    let maxRight = 0;
+    for (let p = 1; p <= probeSteps; p++) {
+      const off = (halfWidth * p) / probeSteps;
+      const hL = sampleTerrainHeight(terrain, cx - nx * off, cz - nz * off);
+      if (levelY - hL >= MIN_FISH_WATER_DEPTH) {
+        maxLeft = off;
+      } else {
+        break;
+      }
+    }
+    for (let p = 1; p <= probeSteps; p++) {
+      const off = (halfWidth * p) / probeSteps;
+      const hR = sampleTerrainHeight(terrain, cx + nx * off, cz + nz * off);
+      if (levelY - hR >= MIN_FISH_WATER_DEPTH) {
+        maxRight = off;
+      } else {
+        break;
+      }
+    }
+    return {
+      safeLeft: Math.max(0, maxLeft - FISH_BANK_CLEARANCE),
+      safeRight: Math.max(0, maxRight - FISH_BANK_CLEARANCE),
+    };
+  };
+
+  const annotated: Array<{ sample: RiverSwimSplineSample; isWet: boolean }> = [];
 
   for (let i = 0; i <= sampleCount; i++) {
     const cur = spaced[i];
@@ -1311,34 +1353,116 @@ function buildRiverSwimSpline(
     const nx = -tz;
     const nz = tx;
 
-    const bedY = sampleTerrainHeight(terrain, cur.x, cur.z);
-    // Probe water depth laterally so fish naturally stay inside deep enough water
-    let safeHalfW = halfWidth * 0.72;
-    const probeSteps = 3;
-    for (let p = 1; p <= probeSteps; p++) {
-      const frac = p / probeSteps;
-      const off = halfWidth * frac;
-      const hL = sampleTerrainHeight(terrain, cur.x - nx * off, cur.z - nz * off);
-      const hR = sampleTerrainHeight(terrain, cur.x + nx * off, cur.z + nz * off);
-      if (levelY - hL < 0.24 || levelY - hR < 0.24) {
-        safeHalfW = Math.max(0.45, halfWidth * ((p - 0.5) / probeSteps) * 0.85);
-        break;
+    let cx = cur.x;
+    let cz = cur.z;
+    let bedY = sampleTerrainHeight(terrain, cx, cz);
+
+    // If centerline drifted onto a bend bank, recenter onto the deepest genuine water nearby
+    if (levelY - bedY < MIN_FISH_WATER_DEPTH) {
+      let bestBed = bedY;
+      let bestX = cx;
+      let bestZ = cz;
+      for (let step = 1; step <= 6; step++) {
+        const off = (halfWidth * step) / 6;
+        for (const sign of [-1, 1] as const) {
+          const px = cx + nx * off * sign;
+          const pz = cz + nz * off * sign;
+          const h = sampleTerrainHeight(terrain, px, pz);
+          if (h < bestBed) {
+            bestBed = h;
+            bestX = px;
+            bestZ = pz;
+          }
+        }
       }
+      cx = bestX;
+      cz = bestZ;
+      bedY = bestBed;
     }
 
-    samples.push({
-      x: cur.x,
-      z: cur.z,
-      tx,
-      tz,
-      nx,
-      nz,
-      safeHalfW,
-      bedY,
+    const isWet = levelY - bedY >= MIN_FISH_WATER_DEPTH;
+    const { safeLeft, safeRight } = isWet
+      ? probeAsymmetricMargins(cx, cz, nx, nz)
+      : { safeLeft: 0, safeRight: 0 };
+
+    annotated.push({
+      isWet,
+      sample: {
+        x: cx,
+        z: cz,
+        tx,
+        tz,
+        nx,
+        nz,
+        safeHalfW: Math.min(safeLeft, safeRight),
+        safeLeft,
+        safeRight,
+        bedY,
+      },
     });
   }
 
-  return { samples, length, isLoop, levelY, halfWidth };
+  // If the entire closed loop is genuinely submerged, keep it as a single closed loop!
+  if (isLoop && annotated.every((a) => a.isWet)) {
+    return [
+      {
+        samples: annotated.map((a) => a.sample),
+        length: rawLength,
+        isLoop: true,
+        levelY,
+        halfWidth,
+        terrain,
+      },
+    ];
+  }
+
+  // Otherwise split into strictly wet contiguous open sub-segments so fish NEVER cross dry land!
+  const result: RiverSwimSpline[] = [];
+  let run: RiverSwimSplineSample[] = [];
+  const flushRun = () => {
+    if (run.length >= 3) {
+      let segLen = 0;
+      for (let i = 1; i < run.length; i++) {
+        segLen += Math.hypot(run[i].x - run[i - 1].x, run[i].z - run[i - 1].z);
+      }
+      if (segLen >= 1.6) {
+        // Recompute clean unit tangents/normals on the verified wet sub-segment
+        for (let i = 0; i < run.length; i++) {
+          const p0 = run[Math.max(0, i - 1)];
+          const p1 = run[Math.min(run.length - 1, i + 1)];
+          let tx = p1.x - p0.x;
+          let tz = p1.z - p0.z;
+          const l = Math.max(0.0001, Math.hypot(tx, tz));
+          tx /= l;
+          tz /= l;
+          run[i].tx = tx;
+          run[i].tz = tz;
+          run[i].nx = -tz;
+          run[i].nz = tx;
+        }
+        result.push({
+          samples: run,
+          length: segLen,
+          isLoop: false,
+          levelY,
+          halfWidth,
+          terrain,
+        });
+      }
+    }
+    run = [];
+  };
+
+  for (let i = 0; i < annotated.length; i++) {
+    if (annotated[i].isWet) {
+      run.push(annotated[i].sample);
+    } else {
+      flushRun();
+    }
+  }
+  flushRun();
+
+  return result;
 }
 
 function sampleRiverSwimSpline(
@@ -1372,6 +1496,8 @@ function sampleRiverSwimSpline(
   out.nx = -tz;
   out.nz = tx;
   out.safeHalfW = a.safeHalfW + (b.safeHalfW - a.safeHalfW) * frac;
+  out.safeLeft = a.safeLeft + (b.safeLeft - a.safeLeft) * frac;
+  out.safeRight = a.safeRight + (b.safeRight - a.safeRight) * frac;
   out.bedY = a.bedY + (b.bedY - a.bedY) * frac;
 }
 
@@ -1382,7 +1508,9 @@ const _fishSplineSample: RiverSwimSplineSample = {
   tz: 1,
   nx: -1,
   nz: 0,
-  safeHalfW: 1,
+  safeHalfW: 0.5,
+  safeLeft: 0.5,
+  safeRight: 0.5,
   bedY: -1,
 };
 
@@ -1391,49 +1519,118 @@ export function buildRiverFishGroup(
   islandGroup: THREE.Group,
   _timeUniform: { value: number }
 ): RiverFishHandle[] {
-  // User-created freeform worlds start completely depopulated (no automatic wildlife/fish)
-  if (terrain.freeformWorld) return [];
-  const handles: RiverFishHandle[] = [];
   const waterBodies = terrain.waterBodies ?? [];
+  const wmCfg = terrain.waterMakerConfig;
+  const rootFishSlot = wmCfg
+    ? resolveWaterEcosystemProps(wmCfg).find((s) => s.kind === 'fish')
+    : undefined;
+
+  const hasPerBodyFish = waterBodies.some((wb) => {
+    const slot = wb.ecosystemProps?.find((s) => s.kind === 'fish') ?? rootFishSlot;
+    return Boolean(slot && slot.enabled && slot.density > 0.02);
+  });
+
+  if (wmCfg) {
+    const rootEnabled = Boolean(rootFishSlot && rootFishSlot.enabled && rootFishSlot.density > 0.02);
+    if (!hasPerBodyFish && !(rootEnabled && wmCfg.includeOceanLife)) return [];
+    if (waterBodies.length === 0 && !wmCfg.includeOceanLife) return [];
+  } else if (terrain.freeformWorld && !hasPerBodyFish) {
+    // User-created freeform worlds without explicit fish water bodies start depopulated
+    return [];
+  }
+
+  const fishDensity = rootFishSlot ? rootFishSlot.density : 0.8;
+  const handles: RiverFishHandle[] = [];
   const riverSplines: { spline: RiverSwimSpline; pts: [number, number][] }[] = [];
 
   for (const wb of waterBodies) {
-    const levelY = IslandTerrain.waterLevel + (wb.waterLevelOffset ?? 0);
+    const bodyFishSlot = wb.ecosystemProps?.find((s) => s.kind === 'fish') ?? rootFishSlot;
+    if (bodyFishSlot && (!bodyFishSlot.enabled || bodyFishSlot.density <= 0.02)) {
+      continue;
+    }
+    const levelY = IslandTerrain.waterLevel + Math.max(0, wb.waterLevelOffset ?? 0);
     if ((wb.kind === 'river' || wb.kind === 'stream') && (wb.points?.length ?? 0) >= 2) {
-      const w = Math.max(2.2, wb.width || 4.0);
-      riverSplines.push({
-        spline: buildRiverSwimSpline(terrain, wb.points!, w, levelY, false),
-        pts: wb.points!,
-      });
-    } else if (wb.kind === 'lake' || wb.kind === 'pond') {
-      // Smooth closed elliptical swim loop inside lakes/ponds
-      const rx = Math.max(2.4, (wb.radiusX || 6) * 0.56);
-      const rz = Math.max(2.4, (wb.radiusZ || 6) * 0.56);
-      const loopPts: [number, number][] = [];
-      for (let s = 0; s < 10; s++) {
-        const a = (s / 10) * Math.PI * 2;
-        loopPts.push([wb.center[0] + Math.cos(a) * rx, wb.center[1] + Math.sin(a) * rz]);
+      const w = Math.max(1.8, wb.width || 4.0);
+      const wetSplines = buildVerifiedWetSplines(terrain, wb.points!, w, levelY, false);
+      for (const spline of wetSplines) {
+        riverSplines.push({ spline, pts: wb.points! });
       }
-      riverSplines.push({
-        spline: buildRiverSwimSpline(terrain, loopPts, Math.min(rx, rz) * 0.72, levelY, true),
-        pts: loopPts,
-      });
+    } else if (wb.kind === 'lake' || wb.kind === 'pond') {
+      const hasLongPath =
+        wb.points &&
+        wb.points.length >= 2 &&
+        Math.hypot(
+          wb.points[wb.points.length - 1][0] - wb.points[0][0],
+          wb.points[wb.points.length - 1][1] - wb.points[0][1]
+        ) >= 3.2;
+
+      if (hasLongPath && wb.points) {
+        const w = Math.max(2.2, (wb.width || 6.0) * 0.72);
+        const wetSplines = buildVerifiedWetSplines(terrain, wb.points, w, levelY, false);
+        for (const spline of wetSplines) {
+          riverSplines.push({ spline, pts: wb.points });
+        }
+      } else {
+        // Smooth closed elliptical swim loop strictly inside the verified submerged lake basin
+        const rx = Math.max(1.4, (wb.radiusX || wb.width * 0.5 || 5) * 0.48);
+        const rz = Math.max(1.4, (wb.radiusZ || wb.width * 0.5 || 5) * 0.48);
+        const loopPts: [number, number][] = [];
+        for (let s = 0; s < 12; s++) {
+          const a = (s / 12) * Math.PI * 2;
+          loopPts.push([wb.center[0] + Math.cos(a) * rx, wb.center[1] + Math.sin(a) * rz]);
+        }
+        const wetSplines = buildVerifiedWetSplines(
+          terrain,
+          loopPts,
+          Math.min(rx, rz) * 0.7,
+          levelY,
+          true
+        );
+        for (const spline of wetSplines) {
+          riverSplines.push({ spline, pts: loopPts });
+        }
+      }
     }
   }
 
-  if (riverSplines.length === 0) {
-    const fallbackPts: [number, number][] = [
-      [-58, -12],
-      [-26, -15],
-      [0, -14],
-      [26, -11],
-      [58, -14],
-    ];
-    riverSplines.push({
-      spline: buildRiverSwimSpline(terrain, fallbackPts, 4.5, IslandTerrain.waterLevel, false),
-      pts: fallbackPts,
-    });
+  // Optional coastal reef fish schools when Ocean Life is enabled (strictly verified over deep ocean water!)
+  if (riverSplines.length === 0 && wmCfg?.includeOceanLife) {
+    const landRadius = getTerrainRadius(terrain);
+    const oceanY = IslandTerrain.waterLevel;
+    const candidatePools: Array<[number, number]> = [];
+    for (let i = 0; i < 64 && candidatePools.length < 4; i++) {
+      const ang = i * 2.39996;
+      const rad = landRadius * (0.35 + ((i * 0.17) % 0.55));
+      const cx = Math.cos(ang) * rad;
+      const cz = Math.sin(ang) * rad;
+      const centerBed = sampleTerrainHeight(terrain, cx, cz);
+      if (centerBed > oceanY - 0.75 || centerBed < oceanY - 4.2) continue;
+      // Ensure an entire 3.6m swim ring around this reef spot is strictly deep underwater
+      let ringAllWet = true;
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const h = sampleTerrainHeight(terrain, cx + Math.cos(a) * 3.6, cz + Math.sin(a) * 3.6);
+        if (h > oceanY - 0.55) {
+          ringAllWet = false;
+          break;
+        }
+      }
+      if (!ringAllWet) continue;
+      if (candidatePools.some(([px, pz]) => Math.hypot(px - cx, pz - cz) < 14)) continue;
+      candidatePools.push([cx, cz]);
+      const loopPts: [number, number][] = [];
+      for (let s = 0; s < 10; s++) {
+        const a = (s / 10) * Math.PI * 2;
+        loopPts.push([cx + Math.cos(a) * 2.4, cz + Math.sin(a) * 2.4]);
+      }
+      const wetSplines = buildVerifiedWetSplines(terrain, loopPts, 2.2, oceanY, true);
+      for (const spline of wetSplines) {
+        riverSplines.push({ spline, pts: loopPts });
+      }
+    }
   }
+
+  if (riverSplines.length === 0) return [];
 
   // Articulated 3-segment trout/koi silhouette (front head+torso, mid-body, forked caudal tail + sculling pectoral fins)
   const frontTorsoRaw = new THREE.SphereGeometry(0.15, 10, 8);
@@ -1500,13 +1697,22 @@ export function buildRiverFishGroup(
   const eyeGeo = new THREE.SphereGeometry(0.017, 6, 5);
   const eyeMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.15, metalness: 0.2 });
 
-  const fishPalette = [
-    { body: '#FF8433', fin: '#FFB067' }, // sunset koi orange
-    { body: '#F4C44E', fin: '#FFE08A' }, // golden river carp
-    { body: '#D95B43', fin: '#F08A72' }, // brook trout coral
-    { body: '#E59A4B', fin: '#F7C686' }, // warm amber trout
-    { body: '#6BB8B0', fin: '#9FDAD4' }, // silver-jade river dace
-  ];
+  const fishPalette =
+    wmCfg?.presetId === 'oceanReef'
+      ? [
+          { body: '#38BDF8', fin: '#7DD3FC' }, // blue reef tang
+          { body: '#FACC15', fin: '#FEF08A' }, // yellow butterflyfish
+          { body: '#FB7185', fin: '#FDA4AF' }, // coral clownfish
+          { body: '#F97316', fin: '#FDBA74' }, // bright reef anthias
+          { body: '#34D399', fin: '#6EE7B7' }, // emerald wrasse
+        ]
+      : [
+          { body: '#FF8433', fin: '#FFB067' }, // sunset koi orange
+          { body: '#F4C44E', fin: '#FFE08A' }, // golden river carp
+          { body: '#D95B43', fin: '#F08A72' }, // brook trout coral
+          { body: '#E59A4B', fin: '#F7C686' }, // warm amber trout
+          { body: '#6BB8B0', fin: '#9FDAD4' }, // silver-jade river dace
+        ];
   const fishMats = fishPalette.map((p) => ({
     body: new THREE.MeshStandardMaterial({
       color: p.body,
@@ -1526,10 +1732,47 @@ export function buildRiverFishGroup(
     }),
   }));
 
-  const totalCount = Math.min(44, Math.max(24, riverSplines.length * 10));
+  const totalCount = Math.min(
+    48,
+    Math.max(4, Math.round(Math.max(10, riverSplines.length * 10) * fishDensity))
+  );
   for (let i = 0; i < totalCount; i++) {
     const entry = riverSplines[i % riverSplines.length];
     const spline = entry.spline;
+
+    // Pair nearby fish into calm small schools cruising smoothly along the verified wet channel
+    const schoolCluster = Math.floor(i / 2);
+    const pairMember = i % 2;
+    const baseProg = ((schoolCluster * 0.13 + pairMember * 0.018) % 0.8) + 0.1;
+    const initS = baseProg * spline.length;
+    const dir: 1 | -1 = spline.isLoop ? 1 : schoolCluster % 2 === 0 ? 1 : -1;
+
+    sampleRiverSwimSpline(spline, initS, _fishSplineSample);
+    const laneNorm = ((i % 5) - 2) / 2; // -1..+1
+    const rawLat =
+      laneNorm < 0
+        ? laneNorm * _fishSplineSample.safeLeft * 0.72
+        : laneNorm * _fishSplineSample.safeRight * 0.72;
+    let initLat = rawLat;
+    let wx = _fishSplineSample.x + _fishSplineSample.nx * initLat;
+    let wz = _fishSplineSample.z + _fishSplineSample.nz * initLat;
+    let actualBedY = sampleTerrainHeight(terrain, wx, wz);
+
+    // Fallback to verified wet centerline if offset spot is too shallow
+    if (spline.levelY - actualBedY < MIN_FISH_WATER_DEPTH) {
+      initLat = 0;
+      wx = _fishSplineSample.x;
+      wz = _fishSplineSample.z;
+      actualBedY = sampleTerrainHeight(terrain, wx, wz);
+      if (spline.levelY - actualBedY < MIN_FISH_WATER_DEPTH) continue;
+    }
+
+    const maxWy = spline.levelY - 0.14;
+    const minWy = Math.min(maxWy, actualBedY + 0.12);
+    const initDepthOffset = 0.2 + (i % 3) * 0.1;
+    const wy = THREE.MathUtils.clamp(spline.levelY - initDepthOffset, minWy, maxWy);
+    const initYaw = Math.atan2(_fishSplineSample.tx * dir, _fishSplineSample.tz * dir);
+
     const grp = new THREE.Group();
     const palette = fishMats[i % fishMats.length];
 
@@ -1566,28 +1809,9 @@ export function buildRiverFishGroup(
 
     const scale = 1.05 + (i % 4) * 0.16;
     grp.scale.setScalar(scale);
-    islandGroup.add(grp);
-
-    // Pair nearby fish into calm small schools cruising smoothly along the channel
-    const schoolCluster = Math.floor(i / 2);
-    const pairMember = i % 2;
-    const baseProg = ((schoolCluster * 0.13 + pairMember * 0.018) % 0.84) + 0.08;
-    const initS = baseProg * spline.length;
-    const dir: 1 | -1 = spline.isLoop ? 1 : schoolCluster % 2 === 0 ? 1 : -1;
-
-    sampleRiverSwimSpline(spline, initS, _fishSplineSample);
-    const maxLat = Math.max(0.3, _fishSplineSample.safeHalfW * 0.78);
-    const initLat = (((i % 5) - 2) / 2) * maxLat;
-    const wx = _fishSplineSample.x + _fishSplineSample.nx * initLat;
-    const wz = _fishSplineSample.z + _fishSplineSample.nz * initLat;
-    const initDepthOffset = 0.18 + (i % 3) * 0.09;
-    const minWy = _fishSplineSample.bedY + 0.15;
-    const maxWy = spline.levelY - 0.12;
-    const wy = Math.max(minWy, Math.min(maxWy, spline.levelY - initDepthOffset));
-    const initYaw = Math.atan2(_fishSplineSample.tx * dir, _fishSplineSample.tz * dir);
-
     grp.position.set(wx, wy, wz);
     grp.rotation.set(0, initYaw, 0);
+    islandGroup.add(grp);
 
     const cruiseSpeed = 0.78 + (i % 5) * 0.16; // calm natural 0.78–1.42 m/s
     handles.push({
@@ -1629,309 +1853,13 @@ export function buildRiverFishGroup(
 }
 
 /**
- * Populates riverbeds, streams, and lakes with tactile underwater scenery in just 3 GPU-instanced draw calls:
- * 1) Smooth water-worn river rocks & partially emerging mossy bank cobbles
- * 2) Multi-toned rounded riverbed pebbles carpeting shallow-to-mid channels
- * 3) Underwater swaying aquatic ribbon greenery & bank reeds animated on the GPU via TSL
+ * Populates riverbeds, streams, and lakes with tactile underwater scenery in GPU-instanced draw calls.
  */
 export function buildRiverbedEcosystemGroup(
   terrain: TerrainData,
   timeUniform: { value: number }
 ): THREE.Group | null {
-  const waterBodies = terrain.waterBodies ?? [];
-  const sampleCenters: { x: number; z: number; waterY: number; bankDist: number }[] = [];
-
-  // Deterministic lightweight hash PRNG so riverbed props stay identical across reloads
-  let seed = 0x51a7b3d1;
-  const nextRand = () => {
-    seed = (seed + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-
-  // Collect river/stream spine samples and lake basin rings
-  const riverBodies = waterBodies.filter(
-    (wb) => (wb.kind === 'river' || wb.kind === 'stream') && (wb.points?.length ?? 0) >= 2
-  );
-  const lakeBodies = waterBodies.filter((wb) => wb.kind === 'lake' || wb.kind === 'pond');
-
-  const addRibbonSamples = (pts: [number, number][], width: number, waterY: number) => {
-    const curve = new THREE.CatmullRomCurve3(pts.map(([px, pz]) => new THREE.Vector3(px, 0, pz)));
-    const len = curve.getLength();
-    const steps = Math.max(24, Math.min(95, Math.floor(len * 0.85)));
-    const halfW = Math.max(1.4, width * 0.56);
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const pt = curve.getPointAt(t);
-      const tang = curve.getTangentAt(t);
-      const nx = -tang.z;
-      const nz = tang.x;
-      for (let k = 0; k < 5; k++) {
-        const latNorm = (nextRand() * 2 - 1) * 1.12;
-        const px = pt.x + nx * latNorm * halfW + (nextRand() - 0.5) * 0.8;
-        const pz = pt.z + nz * latNorm * halfW + (nextRand() - 0.5) * 0.8;
-        sampleCenters.push({ x: px, z: pz, waterY, bankDist: Math.abs(latNorm) });
-      }
-    }
-  };
-
-  if (riverBodies.length > 0) {
-    for (const wb of riverBodies) {
-      addRibbonSamples(
-        wb.points!,
-        Math.max(2.6, wb.width || 4.2),
-        IslandTerrain.waterLevel + (wb.waterLevelOffset ?? 0)
-      );
-    }
-  } else if (!terrain.freeformWorld) {
-    // Fallback default main island river channel (classic template only)
-    addRibbonSamples(
-      [
-        [-58, -12],
-        [-26, -15],
-        [0, -14],
-        [26, -11],
-        [58, -14],
-      ],
-      5.2,
-      IslandTerrain.waterLevel
-    );
-  }
-
-  for (const wb of lakeBodies) {
-    const waterY = IslandTerrain.waterLevel + (wb.waterLevelOffset ?? 0);
-    const rx = Math.max(2.5, wb.radiusX || 6);
-    const rz = Math.max(2.5, wb.radiusZ || 6);
-    const count = Math.min(90, Math.max(28, Math.round((rx + rz) * 3.5)));
-    for (let i = 0; i < count; i++) {
-      const ang = nextRand() * Math.PI * 2;
-      // Bias slightly toward shallow shores & clear mid-shallows so rocks & reeds frame lakes naturally
-      const radNorm = Math.pow(nextRand(), 0.62);
-      const px = wb.center[0] + Math.cos(ang) * rx * radNorm;
-      const pz = wb.center[1] + Math.sin(ang) * rz * radNorm;
-      sampleCenters.push({ x: px, z: pz, waterY, bankDist: radNorm });
-    }
-  }
-
-  if (sampleCenters.length === 0) return null;
-
-  const rockTransforms: { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number; rx: number; rz: number; col: string }[] = [];
-  const pebbleTransforms: { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number; col: string }[] = [];
-  const weedTransforms: { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number; col: string }[] = [];
-
-  const rockColors = ['#697173', '#7A796E', '#56645B', '#887B68', '#5E666B'];
-  const pebbleColors = ['#9E9583', '#7D8280', '#B3A48B', '#6A716A', '#8A7A66', '#A8A9A1'];
-  const weedColors = ['#2E7D43', '#3E8E4B', '#256B45', '#529A46', '#2D734C'];
-
-  for (let i = 0; i < sampleCenters.length; i++) {
-    const s = sampleCenters[i];
-    const groundY = sampleTerrainHeight(terrain, s.x, s.z);
-    const depth = s.waterY - groundY;
-
-    // 1. Smooth water-worn river rocks & emerging bank stones (-0.18m..1.65m water depth)
-    if (depth > -0.16 && depth < 1.75 && rockTransforms.length < 155 && nextRand() < 0.24) {
-      const isBankBoulder = depth < 0.42 && s.bankDist > 0.55;
-      const baseR = isBankBoulder ? 0.34 + nextRand() * 0.48 : 0.22 + nextRand() * 0.34;
-      rockTransforms.push({
-        x: s.x,
-        y: groundY + baseR * 0.22,
-        z: s.z,
-        sx: baseR * (0.95 + nextRand() * 0.55),
-        sy: baseR * (0.48 + nextRand() * 0.28),
-        sz: baseR * (0.85 + nextRand() * 0.55),
-        ry: nextRand() * Math.PI * 2,
-        rx: (nextRand() - 0.5) * 0.28,
-        rz: (nextRand() - 0.5) * 0.28,
-        col: rockColors[Math.floor(nextRand() * rockColors.length)],
-      });
-    }
-
-    // 2. Smooth riverbed pebbles carpeting shallow-to-mid submerged floor (0.04m..2.15m depth)
-    if (depth > 0.04 && depth < 2.2 && pebbleTransforms.length < 320 && nextRand() < 0.58) {
-      const pScale = 0.09 + nextRand() * 0.14;
-      pebbleTransforms.push({
-        x: s.x + (nextRand() - 0.5) * 0.65,
-        y: groundY + pScale * 0.24,
-        z: s.z + (nextRand() - 0.5) * 0.65,
-        sx: pScale * (0.95 + nextRand() * 0.55),
-        sy: pScale * (0.38 + nextRand() * 0.24),
-        sz: pScale * (0.85 + nextRand() * 0.55),
-        ry: nextRand() * Math.PI * 2,
-        col: pebbleColors[Math.floor(nextRand() * pebbleColors.length)],
-      });
-    }
-
-    // 3. Underwater swaying aquatic greenery / ribbon grass & shallow reeds (0.08m..1.6m depth)
-    if (depth > 0.08 && depth < 1.65 && weedTransforms.length < 185 && nextRand() < 0.34) {
-      // Keep underwater weeds submerged neatly below the water surface, or emerging gently right at banks
-      const maxH = depth < 0.35 ? 0.52 + nextRand() * 0.34 : Math.max(0.28, Math.min(0.88, depth * 0.82));
-      weedTransforms.push({
-        x: s.x + (nextRand() - 0.5) * 0.5,
-        y: groundY - 0.03,
-        z: s.z + (nextRand() - 0.5) * 0.5,
-        sx: 0.72 + nextRand() * 0.58,
-        sy: maxH,
-        sz: 0.72 + nextRand() * 0.58,
-        ry: nextRand() * Math.PI * 2,
-        col: weedColors[Math.floor(nextRand() * weedColors.length)],
-      });
-    }
-  }
-
-  const group = new THREE.Group();
-  group.name = 'RiverbedEcosystemGroup';
-  const dummy = new THREE.Object3D();
-  const tmpCol = new THREE.Color();
-
-  // Helper for smooth water-worn rounded stone geometry
-  const createSmoothRiverStoneGeo = (detail: number) => {
-    const geo = new THREE.IcosahedronGeometry(1.0, detail);
-    const pos = geo.attributes.position as THREE.BufferAttribute;
-    for (let v = 0; v < pos.count; v++) {
-      const vx = pos.getX(v);
-      const vy = pos.getY(v);
-      const vz = pos.getZ(v);
-      const n =
-        1.0 +
-        Math.sin(vx * 3.1 + vz * 2.4) * 0.11 +
-        Math.cos(vy * 3.5 - vx * 2.2) * 0.08;
-      // Gently flatten underside so stones nest snugly into riverbed sand
-      const yFlat = vy < 0 ? vy * 0.68 : vy;
-      pos.setXYZ(v, vx * n, yFlat * n, vz * n);
-    }
-    geo.computeVertexNormals();
-    return geo;
-  };
-
-  if (rockTransforms.length > 0) {
-    const rockGeo = createSmoothRiverStoneGeo(1);
-    const rockMat = new THREE.MeshStandardMaterial({
-      color: '#FFFFFF',
-      roughness: 0.68,
-      metalness: 0.04,
-    });
-    const rockMesh = new THREE.InstancedMesh(rockGeo, rockMat, rockTransforms.length);
-    rockMesh.name = 'RiverbedRocks';
-    rockMesh.castShadow = false;
-    rockMesh.receiveShadow = true;
-    for (let i = 0; i < rockTransforms.length; i++) {
-      const r = rockTransforms[i];
-      dummy.position.set(r.x, r.y, r.z);
-      dummy.rotation.set(r.rx, r.ry, r.rz);
-      dummy.scale.set(r.sx, r.sy, r.sz);
-      dummy.updateMatrix();
-      rockMesh.setMatrixAt(i, dummy.matrix);
-      rockMesh.setColorAt(i, tmpCol.set(r.col));
-    }
-    rockMesh.instanceMatrix.needsUpdate = true;
-    if (rockMesh.instanceColor) rockMesh.instanceColor.needsUpdate = true;
-    group.add(rockMesh);
-  }
-
-  if (pebbleTransforms.length > 0) {
-    const pebbleGeo = createSmoothRiverStoneGeo(0);
-    const pebbleMat = new THREE.MeshStandardMaterial({
-      color: '#FFFFFF',
-      roughness: 0.62,
-      metalness: 0.02,
-    });
-    const pebbleMesh = new THREE.InstancedMesh(pebbleGeo, pebbleMat, pebbleTransforms.length);
-    pebbleMesh.name = 'RiverbedPebbles';
-    pebbleMesh.castShadow = false;
-    pebbleMesh.receiveShadow = true;
-    for (let i = 0; i < pebbleTransforms.length; i++) {
-      const p = pebbleTransforms[i];
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(0, p.ry, 0);
-      dummy.scale.set(p.sx, p.sy, p.sz);
-      dummy.updateMatrix();
-      pebbleMesh.setMatrixAt(i, dummy.matrix);
-      pebbleMesh.setColorAt(i, tmpCol.set(p.col));
-    }
-    pebbleMesh.instanceMatrix.needsUpdate = true;
-    if (pebbleMesh.instanceColor) pebbleMesh.instanceColor.needsUpdate = true;
-    group.add(pebbleMesh);
-  }
-
-  if (weedTransforms.length > 0) {
-    // Sculpted 5-blade aquatic ribbon grass / riverbed kelp tuft (1 single instanced draw call!)
-    const positions: number[] = [];
-    const normals: number[] = [];
-    const indices: number[] = [];
-    const bladeCount = 5;
-    let vertOffset = 0;
-    for (let b = 0; b < bladeCount; b++) {
-      const ang = (b / bladeCount) * Math.PI * 2 + 0.25;
-      const cosA = Math.cos(ang);
-      const sinA = Math.sin(ang);
-      const sideX = -sinA;
-      const sideZ = cosA;
-      const leanOut = 0.16 + (b % 2) * 0.08;
-      const bladeH = 0.78 + (b % 3) * 0.14;
-      const segs = 3;
-      for (let s = 0; s <= segs; s++) {
-        const t = s / segs;
-        const halfW = 0.065 * (1 - t * 0.82);
-        const y = t * bladeH;
-        const out = Math.pow(t, 1.45) * leanOut;
-        const cx = cosA * out;
-        const cz = sinA * out;
-        positions.push(cx - sideX * halfW, y, cz - sideZ * halfW);
-        positions.push(cx + sideX * halfW, y, cz + sideZ * halfW);
-        normals.push(cosA, 0.35, sinA, cosA, 0.35, sinA);
-      }
-      for (let s = 0; s < segs; s++) {
-        const r0 = vertOffset + s * 2;
-        const r1 = r0 + 2;
-        indices.push(r0, r0 + 1, r1, r0 + 1, r1 + 1, r1);
-      }
-      vertOffset += (segs + 1) * 2;
-    }
-    const weedGeo = new THREE.BufferGeometry();
-    weedGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    weedGeo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-    weedGeo.setIndex(indices);
-    weedGeo.computeVertexNormals();
-
-    const uTime = asIslandFloatUniformNode(timeUniform, 0);
-    const weedMat = new MeshStandardNodeMaterial({
-      color: '#FFFFFF',
-      roughness: 0.76,
-      metalness: 0.0,
-      side: THREE.DoubleSide,
-    });
-    // GPU-driven gentle underwater current sway (zero CPU cost!)
-    weedMat.positionNode = Fn(() => {
-      const pos = positionLocal;
-      const wp = positionWorld;
-      const bend = clamp(pos.y, 0.0, 1.0);
-      const bendSq = bend.mul(bend);
-      const phase = wp.x.mul(0.55).add(wp.z.mul(0.45)).add(uTime.mul(2.15));
-      const swayX = sin(phase).mul(0.16).mul(bendSq);
-      const swayZ = cos(phase.mul(0.85)).mul(0.11).mul(bendSq);
-      return vec3(pos.x.add(swayX), pos.y, pos.z.add(swayZ));
-    })();
-
-    const weedMesh = new THREE.InstancedMesh(weedGeo, weedMat, weedTransforms.length);
-    weedMesh.name = 'RiverbedGreenery';
-    weedMesh.castShadow = false;
-    weedMesh.receiveShadow = true;
-    for (let i = 0; i < weedTransforms.length; i++) {
-      const w = weedTransforms[i];
-      dummy.position.set(w.x, w.y, w.z);
-      dummy.rotation.set(0, w.ry, 0);
-      dummy.scale.set(w.sx, w.sy, w.sz);
-      dummy.updateMatrix();
-      weedMesh.setMatrixAt(i, dummy.matrix);
-      weedMesh.setColorAt(i, tmpCol.set(w.col));
-    }
-    weedMesh.instanceMatrix.needsUpdate = true;
-    if (weedMesh.instanceColor) weedMesh.instanceColor.needsUpdate = true;
-    group.add(weedMesh);
-  }
-
-  return group.children.length > 0 ? group : null;
+  return buildWaterEcosystemPropsGroup(terrain, timeUniform);
 }
 
 const _fishTargetSample: RiverSwimSplineSample = {
@@ -1941,7 +1869,9 @@ const _fishTargetSample: RiverSwimSplineSample = {
   tz: 1,
   nx: -1,
   nz: 0,
-  safeHalfW: 1,
+  safeHalfW: 0.5,
+  safeLeft: 0.5,
+  safeRight: 0.5,
   bedY: -1,
 };
 
@@ -1974,12 +1904,11 @@ export function updateRiverFishAnimations(
       const vis = dpx * dpx + dpz * dpz <= maxDistSq;
       f.group.visible = vis;
       if (!vis) {
-        // Lightly advance spline anchor while offscreen so schools stay distributed
         f.s += f.dir * f.cruiseSpeed * 0.75 * dt;
         if (spline.isLoop) {
           f.s = ((f.s % spline.length) + spline.length) % spline.length;
         } else {
-          const pad = Math.min(4.5, spline.length * 0.14);
+          const pad = Math.min(3.5, spline.length * 0.15);
           if (f.s > spline.length - pad) {
             f.s = spline.length - pad;
             f.dir = -1;
@@ -1989,7 +1918,11 @@ export function updateRiverFishAnimations(
           }
         }
         sampleRiverSwimSpline(spline, f.s, _fishSplineSample);
-        const clampedLat = THREE.MathUtils.clamp(f.lat, -_fishSplineSample.safeHalfW * 0.8, _fishSplineSample.safeHalfW * 0.8);
+        const clampedLat = THREE.MathUtils.clamp(
+          f.lat,
+          -_fishSplineSample.safeLeft * 0.75,
+          _fishSplineSample.safeRight * 0.75
+        );
         f.wx = _fishSplineSample.x + _fishSplineSample.nx * clampedLat;
         f.wz = _fishSplineSample.z + _fishSplineSample.nz * clampedLat;
         f.yaw = Math.atan2(_fishSplineSample.tx * f.dir, _fishSplineSample.tz * f.dir);
@@ -1999,89 +1932,135 @@ export function updateRiverFishAnimations(
 
     // 1. Burst-and-glide propulsion envelope (2-3 tail strokes, then smooth hydrodynamic coasting)
     const cyclePos = ((elapsedTime / f.cyclePeriod + f.phase * 0.17) % 1 + 1) % 1;
-    // Active propulsion phase during [0.0..0.46], calm glide during [0.46..1.0]
     const burstRaw =
       cyclePos < 0.46 ? Math.sin((cyclePos / 0.46) * Math.PI) : 0;
     const effort = 0.22 + 0.78 * (burstRaw * burstRaw);
     const targetSpeed = f.cruiseSpeed * (0.56 + 0.62 * effort);
     f.currentSpeed = THREE.MathUtils.damp(f.currentSpeed, targetSpeed, 2.8, dt);
 
-    // 2. Leisurely lateral lane & depth meandering (changes slowly every 4-8 seconds)
+    // 2. Leisurely lateral lane & depth meandering strictly inside verified asymmetric wet bank bounds
     f.latTimer -= dt;
     sampleRiverSwimSpline(spline, f.s, _fishSplineSample);
-    const safeLat = Math.max(0.28, _fishSplineSample.safeHalfW * 0.82);
+    const minSafeLat = -_fishSplineSample.safeLeft * 0.76;
+    const maxSafeLat = _fishSplineSample.safeRight * 0.76;
     if (f.latTimer <= 0) {
       f.latTimer = 4.2 + ((Math.sin(elapsedTime * 1.1 + f.phase * 3.1) * 0.5 + 0.5) * 4.5);
       const lanePick = Math.sin(elapsedTime * 0.53 + f.phase * 2.3);
-      f.targetLat = lanePick * safeLat;
-      f.targetDepthOffset = 0.16 + (Math.cos(elapsedTime * 0.41 + f.phase * 1.9) * 0.5 + 0.5) * 0.26;
+      f.targetLat = lanePick < 0 ? lanePick * (-minSafeLat) : lanePick * maxSafeLat;
+      f.targetDepthOffset = 0.18 + (Math.cos(elapsedTime * 0.41 + f.phase * 1.9) * 0.5 + 0.5) * 0.28;
     }
-    f.targetLat = THREE.MathUtils.clamp(f.targetLat, -safeLat, safeLat);
-    f.lat = THREE.MathUtils.damp(f.lat, f.targetLat, 0.75, dt);
+    f.targetLat = THREE.MathUtils.clamp(f.targetLat, minSafeLat, maxSafeLat);
+    f.lat = THREE.MathUtils.damp(f.lat, f.targetLat, 0.85, dt);
     f.depthOffset = THREE.MathUtils.damp(f.depthOffset, f.targetDepthOffset, 0.9, dt);
 
-    // 3. Advance spline anchor along current travel direction & gracefully reverse near river ends
+    // 3. Advance spline anchor along current travel direction & gracefully reverse before ends
     const toAnchorX = _fishSplineSample.x - f.wx;
     const toAnchorZ = _fishSplineSample.z - f.wz;
-    const alongAnchor = toAnchorX * (_fishSplineSample.tx * f.dir) + toAnchorZ * (_fishSplineSample.tz * f.dir);
-    // Keep anchor synced to the fish's actual nose progress so turns never race ahead or stall
+    const alongAnchor =
+      toAnchorX * (_fishSplineSample.tx * f.dir) + toAnchorZ * (_fishSplineSample.tz * f.dir);
     const anchorAdvance = alongAnchor < 1.2 ? f.currentSpeed * dt : f.currentSpeed * 0.35 * dt;
     f.s += f.dir * anchorAdvance;
 
     if (spline.isLoop) {
       f.s = ((f.s % spline.length) + spline.length) % spline.length;
     } else {
-      const turnPad = Math.min(5.2, spline.length * 0.14);
+      const turnPad = Math.min(3.8, spline.length * 0.18);
       if (f.dir === 1 && f.s >= spline.length - turnPad) {
         f.dir = -1;
-        f.targetLat = (f.lat >= 0 ? -1 : 1) * safeLat * 0.65;
+        f.targetLat = f.lat >= 0 ? minSafeLat * 0.6 : maxSafeLat * 0.6;
       } else if (f.dir === -1 && f.s <= turnPad) {
         f.dir = 1;
-        f.targetLat = (f.lat >= 0 ? -1 : 1) * safeLat * 0.65;
+        f.targetLat = f.lat >= 0 ? minSafeLat * 0.6 : maxSafeLat * 0.6;
       }
-      f.s = THREE.MathUtils.clamp(f.s, 0.6, spline.length - 0.6);
+      f.s = THREE.MathUtils.clamp(f.s, 0.4, Math.max(0.4, spline.length - 0.4));
     }
 
-    // 4. Smooth look-ahead carrot steering (fish always swims nose-first, carving smooth curved arcs)
-    const lookAhead = Math.min(3.4, Math.max(1.5, spline.halfWidth * 0.85));
+    // 4. Smooth look-ahead steering inside verified water lane
+    const lookAhead = Math.min(2.6, Math.max(1.0, spline.halfWidth * 0.65));
     sampleRiverSwimSpline(spline, f.s + f.dir * lookAhead, _fishTargetSample);
-    const clampedTargetLat = THREE.MathUtils.clamp(f.lat, -_fishTargetSample.safeHalfW * 0.82, _fishTargetSample.safeHalfW * 0.82);
+    const clampedTargetLat = THREE.MathUtils.clamp(
+      f.lat,
+      -_fishTargetSample.safeLeft * 0.74,
+      _fishTargetSample.safeRight * 0.74
+    );
     const goalX = _fishTargetSample.x + _fishTargetSample.nx * clampedTargetLat;
     const goalZ = _fishTargetSample.z + _fishTargetSample.nz * clampedTargetLat;
 
     const desiredYaw = Math.atan2(goalX - f.wx, goalZ - f.wz);
     const yawErr = Math.atan2(Math.sin(desiredYaw - f.yaw), Math.cos(desiredYaw - f.yaw));
-    const maxTurnRate = 1.95; // smooth natural turning radius, zero sudden snaps
-    const desiredYawRate = THREE.MathUtils.clamp(yawErr * 2.35, -maxTurnRate, maxTurnRate);
-    f.yawRate = THREE.MathUtils.damp(f.yawRate, desiredYawRate, 5.2, dt);
+    const maxTurnRate = 2.65;
+    const desiredYawRate = THREE.MathUtils.clamp(yawErr * 3.1, -maxTurnRate, maxTurnRate);
+    f.yawRate = THREE.MathUtils.damp(f.yawRate, desiredYawRate, 6.0, dt);
     f.yaw += f.yawRate * dt;
 
-    // 5. Move strictly nose-first along heading
-    f.wx += Math.sin(f.yaw) * f.currentSpeed * dt;
-    f.wz += Math.cos(f.yaw) * f.currentSpeed * dt;
+    // 5. Move nose-first, then enforce hard channel & live terrain-depth water containment!
+    let nextWx = f.wx + Math.sin(f.yaw) * f.currentSpeed * dt;
+    let nextWz = f.wz + Math.cos(f.yaw) * f.currentSpeed * dt;
 
-    // Gentle channel containment so fish never beach on riverbanks during tight bends
-    const relX = f.wx - _fishSplineSample.x;
-    const relZ = f.wz - _fishSplineSample.z;
+    // Hard lateral clamp against verified wet bank clearance so turns never cut across dry bends
+    const relX = nextWx - _fishSplineSample.x;
+    const relZ = nextWz - _fishSplineSample.z;
     const curLat = relX * _fishSplineSample.nx + relZ * _fishSplineSample.nz;
-    const maxAllowedLat = Math.max(0.45, _fishSplineSample.safeHalfW * 1.05);
-    if (Math.abs(curLat) > maxAllowedLat) {
-      const excess = curLat - Math.sign(curLat) * maxAllowedLat;
-      const pull = Math.min(1, dt * 3.5);
-      f.wx -= _fishSplineSample.nx * excess * pull;
-      f.wz -= _fishSplineSample.nz * excess * pull;
+    if (curLat < minSafeLat || curLat > maxSafeLat) {
+      const clampedLat = THREE.MathUtils.clamp(curLat, minSafeLat, maxSafeLat);
+      const excess = curLat - clampedLat;
+      nextWx -= _fishSplineSample.nx * excess;
+      nextWz -= _fishSplineSample.nz * excess;
     }
 
-    // 6. Smooth vertical depth tracking (safely submerged under surface & above riverbed)
-    const minWy = _fishSplineSample.bedY + 0.14;
-    const maxWy = spline.levelY - 0.11;
+    // Direct live terrain height guard at both body & nose-ahead so fish can NEVER enter dry land!
+    let bedAtPos = sampleTerrainHeight(spline.terrain, nextWx, nextWz);
+    const noseBed = sampleTerrainHeight(
+      spline.terrain,
+      nextWx + Math.sin(f.yaw) * 0.45,
+      nextWz + Math.cos(f.yaw) * 0.45
+    );
+    if (
+      spline.levelY - bedAtPos < MIN_FISH_WATER_DEPTH - 0.04 ||
+      spline.levelY - noseBed < MIN_FISH_WATER_DEPTH - 0.08
+    ) {
+      // Pull directly back onto the verified wet spline centerline and re-aim along channel
+      const centerBed = sampleTerrainHeight(
+        spline.terrain,
+        _fishSplineSample.x,
+        _fishSplineSample.z
+      );
+      if (spline.levelY - centerBed >= MIN_FISH_WATER_DEPTH - 0.06) {
+        const snapT = spline.levelY - bedAtPos < MIN_FISH_WATER_DEPTH - 0.04 ? 1.0 : 0.45;
+        nextWx = THREE.MathUtils.lerp(nextWx, _fishSplineSample.x, snapT);
+        nextWz = THREE.MathUtils.lerp(nextWz, _fishSplineSample.z, snapT);
+        bedAtPos = sampleTerrainHeight(spline.terrain, nextWx, nextWz);
+      } else {
+        // Keep previous wet coordinates if spline anchor is somehow shallow
+        nextWx = f.wx;
+        nextWz = f.wz;
+        bedAtPos = sampleTerrainHeight(spline.terrain, nextWx, nextWz);
+      }
+      const channelYaw = Math.atan2(_fishSplineSample.tx * f.dir, _fishSplineSample.tz * f.dir);
+      const corrErr = Math.atan2(Math.sin(channelYaw - f.yaw), Math.cos(channelYaw - f.yaw));
+      f.yaw += corrErr * Math.min(1, dt * 8.0);
+    }
+
+    f.wx = nextWx;
+    f.wz = nextWz;
+
+    // Final safety visibility gate: never render a fish if terrain at its position isn't genuinely submerged
+    if (spline.levelY - bedAtPos < 0.24) {
+      f.group.visible = false;
+      continue;
+    }
+    f.group.visible = true;
+
+    // 6. Strict submerged vertical depth tracking (always beneath water surface AND above riverbed)
+    const maxWy = spline.levelY - 0.14;
+    const minWy = Math.min(maxWy, bedAtPos + 0.12);
     const desiredY = THREE.MathUtils.clamp(
       spline.levelY - f.depthOffset + Math.sin(elapsedTime * 1.15 + f.phase) * 0.025,
       minWy,
-      Math.max(minWy, maxWy)
+      maxWy
     );
     const prevY = f.wy;
-    f.wy = THREE.MathUtils.damp(f.wy, desiredY, 2.6, dt);
+    f.wy = THREE.MathUtils.clamp(THREE.MathUtils.damp(f.wy, desiredY, 3.2, dt), minWy, maxWy);
     const vy = (f.wy - prevY) / Math.max(0.001, dt);
 
     const targetPitch = THREE.MathUtils.clamp(-Math.atan2(vy, Math.max(0.45, f.currentSpeed)), -0.24, 0.24);
@@ -2099,14 +2078,12 @@ export function updateRiverFishAnimations(
     const waveAmp = 0.24 + 0.76 * effort + turnIntensity * 0.28;
     const turnBend = THREE.MathUtils.clamp(f.yawRate * 0.24, -0.42, 0.42);
 
-    // Head/front torso has subtle counter-yaw; mid-body and forked tail trail with increasing amplitude
     f.bodyGroup.rotation.y = Math.sin(f.swimPhase) * 0.05 * waveAmp;
     f.midBodyGroup.rotation.y =
       Math.sin(f.swimPhase - 0.95) * 0.17 * waveAmp - turnBend * 0.55;
     f.tailGroup.rotation.y =
       Math.sin(f.swimPhase - 1.95) * 0.36 * waveAmp - turnBend * 0.65;
 
-    // Pectoral fins gently feather during gliding and tuck back slightly during swimming bursts
     if (f.pectoralL && f.pectoralR) {
       const glideFeather = 1.0 - effort * 0.52;
       const scull = Math.sin(f.swimPhase * 0.58 + 0.4) * 0.22 * glideFeather;
@@ -2150,12 +2127,13 @@ export function buildWaterBodiesGroup(
 
   for (const wb of waterBodies) {
     let geo: THREE.BufferGeometry;
-    if ((wb.kind === 'river' || wb.kind === 'stream') && wb.points && wb.points.length >= 2) {
+    if (wb.points && wb.points.length >= 2) {
       const pts3 = wb.points.map(([px, pz]) => new THREE.Vector3(px, 0, pz));
       const curve = new THREE.CatmullRomCurve3(pts3);
-      const segs = Math.max(20, pts3.length * 10);
+      const segs = Math.max(22, pts3.length * 10);
       const samples = curve.getSpacedPoints(segs);
-      const halfW = Math.max(0.8, wb.width * 0.5);
+      const isBasinRibbon = wb.kind === 'lake' || wb.kind === 'pond';
+      const halfW = Math.max(0.8, wb.width * (isBasinRibbon ? 0.66 : 0.56));
       const positions: number[] = [];
       const uvs: number[] = [];
       const indices: number[] = [];
@@ -2173,7 +2151,7 @@ export function buildWaterBodiesGroup(
         tz /= len;
         const nx = -tz;
         const nz = tx;
-        const edgeWobble = Math.sin(i * 0.72 + wb.center[0] * 0.3) * (wb.shoreNoise * 0.42 * halfW);
+        const edgeWobble = Math.sin(i * 0.72 + wb.center[0] * 0.3) * (wb.shoreNoise * 0.32 * halfW);
         const w = halfW + edgeWobble;
         positions.push(cur.x - nx * w, 0, cur.z - nz * w);
         positions.push(cur.x + nx * w, 0, cur.z + nz * w);
@@ -2184,6 +2162,34 @@ export function buildWaterBodiesGroup(
           indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
         }
       }
+
+      // Add organic rounded start & end caps so painted creeks/rivers/lakes never end in blunt square edges
+      const addCap = (center: THREE.Vector3, dirX: number, dirZ: number, capR: number) => {
+        const capCenterIdx = positions.length / 3;
+        positions.push(center.x, 0, center.z);
+        uvs.push(0.5, 0.5);
+        const capSegs = 12;
+        const baseAngle = Math.atan2(dirZ, dirX) - Math.PI * 0.5;
+        for (let ci = 0; ci <= capSegs; ci++) {
+          const a = baseAngle + (ci / capSegs) * Math.PI;
+          positions.push(center.x + Math.cos(a) * capR, 0, center.z + Math.sin(a) * capR);
+          uvs.push(0.5 + Math.cos(a) * 0.5, 0.5 + Math.sin(a) * 0.5);
+          if (ci < capSegs) {
+            indices.push(capCenterIdx, capCenterIdx + 1 + ci, capCenterIdx + 2 + ci);
+          }
+        }
+      };
+      if (samples.length >= 2) {
+        const s0 = samples[0];
+        const s1 = samples[1];
+        const len0 = Math.max(0.0001, Math.hypot(s0.x - s1.x, s0.z - s1.z));
+        addCap(s0, (s0.x - s1.x) / len0, (s0.z - s1.z) / len0, halfW);
+        const e0 = samples[samples.length - 1];
+        const e1 = samples[samples.length - 2];
+        const lenE = Math.max(0.0001, Math.hypot(e0.x - e1.x, e0.z - e1.z));
+        addCap(e0, (e0.x - e1.x) / lenE, (e0.z - e1.z) / lenE, halfW);
+      }
+
       geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
@@ -2232,7 +2238,7 @@ export function buildWaterBodiesGroup(
     const rad = (wb.flowAngleDeg * Math.PI) / 180;
     const uFlowDirX = uniform(Math.cos(rad));
     const uFlowDirZ = uniform(Math.sin(rad));
-    const uSelected = uniform(0);
+    const uSelected = uniform(wb.highlighted ? 1 : 0);
 
     const mat = new MeshStandardNodeMaterial({
       color: new THREE.Color(wb.waterColor),
@@ -2275,7 +2281,10 @@ export function buildWaterBodiesGroup(
     group.add(mesh);
 
     // Floating layered surface mist blanket hovering directly over murky swamp mires
-    if ((wb.murkiness ?? 0) >= 0.8 && wb.kind !== 'river') {
+    const showMist =
+      wb.swampMist === true ||
+      (wb.swampMist !== false && (wb.murkiness ?? 0) >= 0.8 && wb.kind !== 'river');
+    if (showMist) {
       const mistLayers: Array<{ yOff: number; alphaMax: number; speed: number; scale: number; tint: THREE.Color }> = [
         { yOff: 0.24, alphaMax: 0.34, speed: 0.14, scale: 0.068, tint: new THREE.Color('#C4D3BE') },
         { yOff: 0.78, alphaMax: 0.22, speed: -0.1, scale: 0.048, tint: new THREE.Color('#DCE6D8') },
@@ -2376,96 +2385,412 @@ export function buildWaterBodiesGroup(
         const rad = (wb.flowAngleDeg * Math.PI) / 180;
         b.uFlowDirX.value = Math.cos(rad);
         b.uFlowDirZ.value = Math.sin(rad);
-        b.uSelected.value = selectedWaterBodyId === wb.id ? 1 : 0;
+        b.uSelected.value = wb.highlighted || selectedWaterBodyId === wb.id ? 1 : 0;
         b.mesh.position.y = IslandTerrain.waterLevel + wb.waterLevelOffset + 0.03;
       }
     },
   };
 }
 
+function createRoadGrassClumpGeometry(): THREE.BufferGeometry {
+  // Compact 5-blade hardy road-tuft clump (low ~0.22m height so players stride cleanly over it)
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  const bladeCount = 5;
+  for (let b = 0; b < bladeCount; b++) {
+    const ang = (b / bladeCount) * Math.PI * 2 + (b % 2) * 0.25;
+    const ca = Math.cos(ang);
+    const sa = Math.sin(ang);
+    const lean = 0.065 + (b % 3) * 0.025;
+    const h = 0.16 + (b % 3) * 0.055;
+    const halfW = 0.028;
+    const ox = ca * 0.025;
+    const oz = sa * 0.025;
+    const px = -sa * halfW;
+    const pz = ca * halfW;
+    const baseIdx = b * 5;
+    // Left base, right base, left mid, right mid, tapered tip
+    positions.push(
+      ox - px, 0, oz - pz,
+      ox + px, 0, oz + pz,
+      ox - px * 0.62 + ca * lean * 0.45, h * 0.55, oz - pz * 0.62 + sa * lean * 0.45,
+      ox + px * 0.62 + ca * lean * 0.45, h * 0.55, oz + pz * 0.62 + sa * lean * 0.45,
+      ox + ca * lean, h, oz + sa * lean
+    );
+    for (let v = 0; v < 5; v++) {
+      normals.push(ca * 0.35, 0.92, sa * 0.35);
+    }
+    indices.push(
+      baseIdx, baseIdx + 1, baseIdx + 2,
+      baseIdx + 1, baseIdx + 3, baseIdx + 2,
+      baseIdx + 2, baseIdx + 3, baseIdx + 4
+    );
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function createRoadPuddleDiscGeometry(): THREE.BufferGeometry {
+  // Organic irregular 12-lobe flat puddle sheet (radius ~0.44m)
+  const segs = 12;
+  const positions: number[] = [0, 0, 0];
+  const normals: number[] = [0, 1, 0];
+  const indices: number[] = [];
+  for (let i = 0; i < segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    const rMod = 0.42 * (0.82 + 0.22 * Math.sin(a * 3 + 0.6) + 0.12 * Math.cos(a * 2 - 0.4));
+    positions.push(Math.cos(a) * rMod, 0, Math.sin(a) * rMod);
+    normals.push(0, 1, 0);
+  }
+  for (let i = 0; i < segs; i++) {
+    const next = ((i + 1) % segs) + 1;
+    indices.push(0, next, i + 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setIndex(indices);
+  return geo;
+}
+
 export function buildDirtPebblesGroup(
   terrain: TerrainData,
   dirtConfig?: DirtAndRoadConfig
-): THREE.InstancedMesh | null {
+): THREE.Group | null {
   const cfg = dirtConfig ?? createDefaultDirtAndRoadConfig();
-  if (cfg.pebbleDensity <= 0.02) return null;
+  const pebblesActive = cfg.roadPebblesEnabled !== false && cfg.pebbleDensity > 0.02;
+  const grassDensity = cfg.roadGrassDensity ?? 0.52;
+  const grassActive = cfg.roadGrassClumpsEnabled !== false && grassDensity > 0.02;
+  const effectivePuddleDensity = Math.max(
+    cfg.puddleDensity ?? 0,
+    cfg.surfaceTextureStyle === 'puddles' ? 0.58 : 0
+  );
+  const puddlesActive = cfg.roadPuddleObjectsEnabled !== false && effectivePuddleDensity > 0.02;
 
-  const dirtCells: [number, number][] = [];
+  if (!pebblesActive && !grassActive && !puddlesActive) return null;
+
+  const width = terrain.size + 1;
   const terrainRadius = getTerrainRadius(terrain);
   const step = (terrainRadius * 2) / terrain.size;
+  const shoreLimit = getTerrainShoreRadius(terrain) - 4;
+
+  const hasBareEarthDefault = Boolean(terrain.freeformWorld);
+  const strokes = terrain.paintedRoadStrokes ?? [];
+  const liveHalfW = Math.max(1.2, cfg.defaultRoadWidth ?? 3.2);
+
+  // Distance to nearest painted road centerline (normalized u in [0..∞] where 1.0 = outer edge)
+  const sampleMinStrokeNormDist = (wx: number, wz: number): number => {
+    if (strokes.length === 0) return Infinity;
+    let bestNorm = Infinity;
+    for (let si = 0; si < strokes.length; si++) {
+      const st = strokes[si];
+      const pts = st.points;
+      if (pts.length === 0) continue;
+      const hw = liveHalfW * (st.widthScale ?? 1);
+      if (pts.length === 1) {
+        const d = Math.hypot(wx - pts[0][0], wz - pts[0][1]) / hw;
+        if (d < bestNorm) bestNorm = d;
+        continue;
+      }
+      for (let pi = 0; pi < pts.length - 1; pi++) {
+        const ax = pts[pi][0];
+        const az = pts[pi][1];
+        const bx = pts[pi + 1][0];
+        const bz = pts[pi + 1][1];
+        const abx = bx - ax;
+        const abz = bz - az;
+        const lenSq = abx * abx + abz * abz;
+        let t = 0;
+        if (lenSq > 0.0001) {
+          t = Math.max(0, Math.min(1, ((wx - ax) * abx + (wz - az) * abz) / lenSq));
+        }
+        const px = ax + abx * t;
+        const pz = az + abz * t;
+        const d = Math.hypot(wx - px, wz - pz) / hw;
+        if (d < bestNorm) bestNorm = d;
+      }
+    }
+    return bestNorm;
+  };
+
+  // Classify road/dirt cells into full-road vs center-strip (middle) vs flat puddle hollows
+  const allPebbleCells: [number, number][] = [];
+  const allRoadCells: [number, number][] = [];
+  const centerRoadCells: [number, number][] = [];
+  const puddleRoadCells: [number, number][] = [];
+
   for (let row = 1; row < terrain.size; row++) {
     for (let col = 1; col < terrain.size; col++) {
-      const idx = row * (terrain.size + 1) + col;
+      const idx = row * width + col;
       const layer = terrain.layers[idx];
       const h = terrain.heights[idx];
-      if ((layer === 6 || layer === 8 || layer === 1) && h > IslandTerrain.waterLevel + 0.08) {
-        const wx = -terrainRadius + col * step;
-        const wz = -terrainRadius + row * step;
-        if (terrain.freeformWorld || Math.hypot(wx, wz) < getTerrainShoreRadius(terrain) - 4) {
-          dirtCells.push([wx, wz]);
+      if (h <= IslandTerrain.waterLevel + 0.1) continue;
+      // On freeform worlds, unpainted bare earth is layer 6; only layer 8 represents painted road beds!
+      const isRoadLayer = hasBareEarthDefault ? layer === 8 : layer === 6 || layer === 8;
+      if (!isRoadLayer && (hasBareEarthDefault || layer !== 1)) continue;
+
+      const wx = -terrainRadius + col * step;
+      const wz = -terrainRadius + row * step;
+      if (!terrain.freeformWorld && Math.hypot(wx, wz) >= shoreLimit) continue;
+
+      allPebbleCells.push([wx, wz]);
+      if (!isRoadLayer) continue;
+
+      allRoadCells.push([wx, wz]);
+      const strokeU = sampleMinStrokeNormDist(wx, wz);
+      if (strokeU < Infinity) {
+        if (strokeU <= 0.34) {
+          centerRoadCells.push([wx, wz]);
         }
+      } else {
+        const lN = terrain.layers[(row - 1) * width + col];
+        const lS = terrain.layers[(row + 1) * width + col];
+        const lW = terrain.layers[row * width + (col - 1)];
+        const lE = terrain.layers[row * width + (col + 1)];
+        const allNeighborsRoad = hasBareEarthDefault
+          ? lN === 8 && lS === 8 && lW === 8 && lE === 8
+          : (lN === 6 || lN === 8) &&
+            (lS === 6 || lS === 8) &&
+            (lW === 6 || lW === 8) &&
+            (lE === 6 || lE === 8);
+        if ((!hasBareEarthDefault && layer === 8) || allNeighborsRoad) {
+          centerRoadCells.push([wx, wz]);
+        }
+      }
+
+      // Check local flatness for 3D road puddles (sit only on gentle flat trail hollows)
+      const hN = terrain.heights[(row - 1) * width + col];
+      const hS = terrain.heights[(row + 1) * width + col];
+      const hW = terrain.heights[row * width + (col - 1)];
+      const hE = terrain.heights[row * width + (col + 1)];
+      const localSlope = Math.hypot((hE - hW) / (2 * step), (hS - hN) / (2 * step));
+      const avgNeighborH = (hN + hS + hW + hE) * 0.25;
+      if (localSlope < 0.18 && h <= avgNeighborH + 0.06) {
+        puddleRoadCells.push([wx, wz]);
       }
     }
   }
-  if (dirtCells.length === 0) return null;
 
-  const maxPebbles = terrain.size >= 256 ? 2600 : 880;
-  const targetCount = Math.min(maxPebbles, Math.max(16, Math.round(dirtCells.length * cfg.pebbleDensity * 1.25)));
-  const pebbleGeo = createFacetedRockGeometry(0.14, 1.22, 0.65, 1.05, 19);
-  const mat = new THREE.MeshStandardMaterial({
-    color: '#FFFFFF',
-    roughness: 0.88,
-    flatShading: true,
-  });
-  const instMesh = new THREE.InstancedMesh(pebbleGeo, mat, targetCount);
-  instMesh.castShadow = false;
-  instMesh.receiveShadow = true;
+  if (allPebbleCells.length === 0 && allRoadCells.length === 0) return null;
 
-  const baseColor = new THREE.Color(cfg.pebbleColor || '#7B746C');
-  const tmpColor = new THREE.Color();
+  const group = new THREE.Group();
+  group.name = 'RoadSurfaceObjectsGroup';
   const dummy = new THREE.Object3D();
+  const tmpColor = new THREE.Color();
 
-  let placed = 0;
-  for (let i = 0; i < targetCount; i++) {
-    const cellIdx = (i * 37 + 11) % dirtCells.length;
-    const [cx, cz] = dirtCells[cellIdx];
-    const hash1 = Math.sin(i * 12.9898 + cx * 0.47 + cz * 0.83) * 43758.5453;
-    const r1 = hash1 - Math.floor(hash1);
-    const hash2 = Math.sin(i * 78.233 - cz * 0.61) * 29432.1234;
-    const r2 = hash2 - Math.floor(hash2);
-    const hash3 = Math.sin(i * 45.164 + cx * 0.91) * 19341.732;
-    const r3 = hash3 - Math.floor(hash3);
-
-    const spreadRange = (0.35 + cfg.pebbleSpread * 1.45) * step;
-    const px = cx + (r1 - 0.5) * spreadRange;
-    const pz = cz + (r2 - 0.5) * spreadRange;
-    const py = sampleTerrainHeight(terrain, px, pz);
-    if (py < IslandTerrain.waterLevel + 0.1) continue;
-
-    const jitter = cfg.pebbleShapeRandomness;
-    const baseScale = 0.58 + r3 * 0.98;
-    const sx = baseScale * (1 + (r1 - 0.5) * 0.7 * jitter);
-    const sy = baseScale * (0.7 + (r2 - 0.5) * 0.5 * jitter);
-    const sz = baseScale * (1 + (r3 - 0.5) * 0.7 * jitter);
-
-    dummy.position.set(px, py + 0.02 * sy, pz);
-    dummy.rotation.set((r1 - 0.5) * 0.5 * jitter, r2 * Math.PI * 2, (r3 - 0.5) * 0.5 * jitter);
-    dummy.scale.set(sx, sy, sz);
-    dummy.updateMatrix();
-    instMesh.setMatrixAt(placed, dummy.matrix);
-
-    tmpColor.copy(baseColor).offsetHSL(
-      (r1 - 0.5) * 0.08 * cfg.pebbleHueVariance,
-      (r2 - 0.5) * 0.14 * cfg.pebbleHueVariance,
-      (r3 - 0.5) * 0.22 * cfg.pebbleHueVariance
+  // 1. ACTUAL 3D SMALL PEBBLES ON THE ROAD (strictly small pebbles — never large boulders!)
+  const pebbleSource =
+    cfg.pebblePlacement === 'middle'
+      ? centerRoadCells.length > 0
+        ? centerRoadCells
+        : allRoadCells
+      : allPebbleCells;
+  if (pebblesActive && pebbleSource.length > 0) {
+    const maxPebbles = terrain.size >= 256 ? 2400 : 840;
+    const targetCount = Math.min(
+      maxPebbles,
+      Math.max(16, Math.round(pebbleSource.length * cfg.pebbleDensity * 1.18))
     );
-    instMesh.setColorAt(placed, tmpColor);
-    placed++;
+    // Small pebble geometry (radius 0.068m -> ~5cm to 13cm stones, never boulders)
+    const pebbleGeo = createFacetedRockGeometry(0.068, 1.18, 0.56, 1.04, 19);
+    const pebbleMat = new THREE.MeshStandardMaterial({
+      color: '#FFFFFF',
+      roughness: 0.88,
+      flatShading: true,
+    });
+    const pebbleMesh = new THREE.InstancedMesh(pebbleGeo, pebbleMat, targetCount);
+    pebbleMesh.castShadow = false;
+    pebbleMesh.receiveShadow = true;
+
+    const baseColor = new THREE.Color(cfg.pebbleColor || '#7B746C');
+    const centerTight = cfg.pebblePlacement === 'middle' ? 0.42 : 1.0;
+    let placed = 0;
+    for (let i = 0; i < targetCount; i++) {
+      const cellIdx = (i * 37 + 11) % pebbleSource.length;
+      const [cx, cz] = pebbleSource[cellIdx];
+      const h1 = Math.sin(i * 12.9898 + cx * 0.47 + cz * 0.83) * 43758.5453;
+      const r1 = h1 - Math.floor(h1);
+      const h2 = Math.sin(i * 78.233 - cz * 0.61) * 29432.1234;
+      const r2 = h2 - Math.floor(h2);
+      const h3 = Math.sin(i * 45.164 + cx * 0.91) * 19341.732;
+      const r3 = h3 - Math.floor(h3);
+
+      const spreadRange = (0.28 + cfg.pebbleSpread * 1.15) * step * centerTight;
+      const px = cx + (r1 - 0.5) * spreadRange;
+      const pz = cz + (r2 - 0.5) * spreadRange;
+      const py = sampleTerrainHeight(terrain, px, pz);
+      if (py < IslandTerrain.waterLevel + 0.12) continue;
+
+      const jitter = cfg.pebbleShapeRandomness;
+      // Strictly clamped small pebble scale (never boulders on the road!)
+      const baseScale = 0.45 + r3 * 0.62;
+      const sx = baseScale * (1 + (r1 - 0.5) * 0.55 * jitter);
+      const sy = baseScale * (0.58 + (r2 - 0.5) * 0.42 * jitter);
+      const sz = baseScale * (1 + (r3 - 0.5) * 0.55 * jitter);
+
+      dummy.position.set(px, py + 0.015 * sy, pz);
+      dummy.rotation.set((r1 - 0.5) * 0.5 * jitter, r2 * Math.PI * 2, (r3 - 0.5) * 0.5 * jitter);
+      dummy.scale.set(sx, sy, sz);
+      dummy.updateMatrix();
+      pebbleMesh.setMatrixAt(placed, dummy.matrix);
+
+      tmpColor.copy(baseColor).offsetHSL(
+        (r1 - 0.5) * 0.08 * cfg.pebbleHueVariance,
+        (r2 - 0.5) * 0.14 * cfg.pebbleHueVariance,
+        (r3 - 0.5) * 0.22 * cfg.pebbleHueVariance
+      );
+      pebbleMesh.setColorAt(placed, tmpColor);
+      placed++;
+    }
+    pebbleMesh.count = placed;
+    pebbleMesh.instanceMatrix.needsUpdate = true;
+    if (pebbleMesh.instanceColor) pebbleMesh.instanceColor.needsUpdate = true;
+    if (placed > 0) group.add(pebbleMesh);
   }
-  instMesh.count = placed;
-  instMesh.instanceMatrix.needsUpdate = true;
-  if (instMesh.instanceColor) instMesh.instanceColor.needsUpdate = true;
-  return instMesh;
+
+  // 2. ACTUAL 3D CLUMPS OF GRASS ON THE ROAD (Middle Center Crown vs Random across path)
+  const grassPlacement = cfg.roadGrassPlacement ?? 'middle';
+  const grassSource =
+    grassPlacement === 'middle'
+      ? centerRoadCells.length > 0
+        ? centerRoadCells
+        : allRoadCells
+      : allRoadCells;
+  if (grassActive && grassSource.length > 0) {
+    const maxClumps = terrain.size >= 256 ? 1800 : 680;
+    const targetCount = Math.min(
+      maxClumps,
+      Math.max(12, Math.round(grassSource.length * grassDensity * 0.95))
+    );
+    const clumpGeo = createRoadGrassClumpGeometry();
+    const clumpMat = new THREE.MeshStandardMaterial({
+      color: '#FFFFFF',
+      roughness: 0.86,
+      side: THREE.DoubleSide,
+    });
+    const grassMesh = new THREE.InstancedMesh(clumpGeo, clumpMat, targetCount);
+    grassMesh.castShadow = false;
+    grassMesh.receiveShadow = true;
+
+    const baseGrassCol = new THREE.Color(cfg.roadGrassColor || '#5E8B3D');
+    const grassSpread = cfg.roadGrassSpread ?? 0.55;
+    const grassShapeJitter = cfg.roadGrassShapeRandomness ?? 0.62;
+    const grassHueVar = cfg.roadGrassHueVariance ?? 0.32;
+    const centerTight = grassPlacement === 'middle' ? 0.38 : 0.95;
+
+    let placed = 0;
+    for (let i = 0; i < targetCount; i++) {
+      const cellIdx = (i * 53 + 17) % grassSource.length;
+      const [cx, cz] = grassSource[cellIdx];
+      const h1 = Math.sin(i * 19.137 + cx * 0.63 + cz * 0.41) * 31874.213;
+      const r1 = h1 - Math.floor(h1);
+      const h2 = Math.sin(i * 67.419 - cz * 0.77) * 23819.731;
+      const r2 = h2 - Math.floor(h2);
+      const h3 = Math.sin(i * 33.911 + cx * 0.89) * 17921.447;
+      const r3 = h3 - Math.floor(h3);
+
+      const spreadRange = (0.24 + grassSpread * 1.1) * step * centerTight;
+      const gx = cx + (r1 - 0.5) * spreadRange;
+      const gz = cz + (r2 - 0.5) * spreadRange;
+      const gy = sampleTerrainHeight(terrain, gx, gz);
+      if (gy < IslandTerrain.waterLevel + 0.14) continue;
+
+      const baseScale = 0.62 + r3 * 0.78;
+      const sx = baseScale * (0.85 + (r1 - 0.5) * 0.65 * grassShapeJitter);
+      const sy = baseScale * (0.75 + (r2 - 0.5) * 0.72 * grassShapeJitter);
+      const sz = baseScale * (0.85 + (r3 - 0.5) * 0.65 * grassShapeJitter);
+
+      dummy.position.set(gx, gy - 0.012, gz);
+      dummy.rotation.set((r1 - 0.5) * 0.18 * grassShapeJitter, r2 * Math.PI * 2, (r3 - 0.5) * 0.18 * grassShapeJitter);
+      dummy.scale.set(sx, sy, sz);
+      dummy.updateMatrix();
+      grassMesh.setMatrixAt(placed, dummy.matrix);
+
+      tmpColor.copy(baseGrassCol).offsetHSL(
+        (r1 - 0.5) * 0.08 * grassHueVar,
+        (r2 - 0.5) * 0.22 * grassHueVar,
+        (r3 - 0.5) * 0.2 * grassHueVar
+      );
+      grassMesh.setColorAt(placed, tmpColor);
+      placed++;
+    }
+    grassMesh.count = placed;
+    grassMesh.instanceMatrix.needsUpdate = true;
+    if (grassMesh.instanceColor) grassMesh.instanceColor.needsUpdate = true;
+    if (placed > 0) group.add(grassMesh);
+  }
+
+  // 3. ACTUAL 3D REFLECTIVE WATER PUDDLES ON FLAT ROAD DEPRESSIONS
+  if (puddlesActive && puddleRoadCells.length > 0) {
+    const maxPuddles = terrain.size >= 256 ? 320 : 120;
+    const puddleScale = Math.max(0.4, Math.min(2.0, cfg.puddleScale ?? 1.0));
+    const targetCount = Math.min(
+      maxPuddles,
+      Math.max(4, Math.round(puddleRoadCells.length * effectivePuddleDensity * 0.14))
+    );
+    const puddleGeo = createRoadPuddleDiscGeometry();
+    const puddleMat = new THREE.MeshStandardMaterial({
+      color: '#4B6B7F',
+      roughness: 0.07,
+      metalness: 0.28,
+      transparent: true,
+      opacity: 0.78,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    const puddleMesh = new THREE.InstancedMesh(puddleGeo, puddleMat, targetCount);
+    puddleMesh.castShadow = false;
+    puddleMesh.receiveShadow = true;
+
+    const placedPts: [number, number][] = [];
+    const minPuddleSep = Math.max(1.2, 1.35 * puddleScale);
+    let placed = 0;
+    for (let i = 0; i < targetCount * 2 && placed < targetCount; i++) {
+      const cellIdx = (i * 71 + 29) % puddleRoadCells.length;
+      const [cx, cz] = puddleRoadCells[cellIdx];
+      const h1 = Math.sin(i * 23.71 + cx * 0.37 + cz * 0.59) * 39127.31;
+      const r1 = h1 - Math.floor(h1);
+      const h2 = Math.sin(i * 51.19 - cz * 0.43) * 28411.17;
+      const r2 = h2 - Math.floor(h2);
+      const h3 = Math.sin(i * 89.31 + cx * 0.29) * 19231.91;
+      const r3 = h3 - Math.floor(h3);
+
+      const px = cx + (r1 - 0.5) * step * 0.6;
+      const pz = cz + (r2 - 0.5) * step * 0.6;
+      let overlaps = false;
+      for (const [ox, oz] of placedPts) {
+        if (Math.hypot(ox - px, oz - pz) < minPuddleSep) {
+          overlaps = true;
+          break;
+        }
+      }
+      if (overlaps) continue;
+
+      const py = sampleTerrainHeight(terrain, px, pz);
+      if (py < IslandTerrain.waterLevel + 0.18) continue;
+
+      const s = (0.72 + r3 * 0.55) * puddleScale;
+      const aspect = 0.72 + r1 * 0.62;
+      dummy.position.set(px, py + 0.028, pz);
+      dummy.rotation.set(0, r2 * Math.PI * 2, 0);
+      dummy.scale.set(s * aspect, 1, s / Math.sqrt(aspect));
+      dummy.updateMatrix();
+      puddleMesh.setMatrixAt(placed, dummy.matrix);
+      placedPts.push([px, pz]);
+      placed++;
+    }
+    puddleMesh.count = placed;
+    puddleMesh.instanceMatrix.needsUpdate = true;
+    if (placed > 0) group.add(puddleMesh);
+  }
+
+  return group.children.length > 0 ? group : null;
 }
 
 export function buildCavesGroup(
@@ -2527,20 +2852,20 @@ export function buildCavesGroup(
     const baseStone = enableDiffuseRoughnessEon(
       new THREE.MeshStandardMaterial({
         map: atlas.craggyCaveRock,
-        color: '#6C7382',
-        roughness: 0.9,
+        color: '#7E8796',
+        roughness: 0.88,
         flatShading: true,
       }),
-      0.92
+      0.90
     ) as THREE.MeshStandardMaterial;
     const baseDark = enableDiffuseRoughnessEon(
       new THREE.MeshStandardMaterial({
         map: atlas.craggyCaveRock,
-        color: '#464C59',
-        roughness: 0.94,
+        color: '#68707E',
+        roughness: 0.90,
         flatShading: true,
       }),
-      0.94
+      0.92
     ) as THREE.MeshStandardMaterial;
 
     if (customCaveTex?.enabled && customCaveTex.textureId) {
@@ -3203,7 +3528,7 @@ export function buildCavesGroup(
     const wallMat = (mats.stone as THREE.MeshStandardMaterial).clone();
     wallMat.vertexColors = true;
     wallMat.side = THREE.DoubleSide;
-    const floorMat = (mats.dark as THREE.MeshStandardMaterial).clone();
+    const floorMat = (mats.stone as THREE.MeshStandardMaterial).clone();
     floorMat.vertexColors = true;
     floorMat.side = THREE.DoubleSide;
 
@@ -3251,7 +3576,19 @@ export function buildCavesGroup(
     markXRayMesh(xFloorMesh, 42);
     xRayTunnelGroup.add(xVaultMesh, xWireMesh, xFloorMesh);
 
-    // 2. Collect instanced matrices across tunnel nodes so stalactites, stalagmites, crystals, moss & grass render in 5 draw calls!
+    // 2. Filter frames strictly inside the mountain volume (never outside entrance/exit portals)
+    const frames = tunnelGeo.sampledFrames;
+    const interiorFrames = frames.filter((f, idx) => {
+      return f.clearance > 0.35 && idx >= 1 && idx <= frames.length - 2;
+    });
+    const activeFrames = interiorFrames.length > 0 ? interiorFrames : frames;
+
+    // 3. Collect instanced matrices using strict aesthetic placement rules:
+    // - Torches/Lanterns: Mounted FLUSH against left/right rock walls at eye-level, NEVER floating in the middle!
+    // - Stalactites: Hang strictly from upper vaulted ceiling arch, pointing down.
+    // - Stalagmites & Crystals: Anchored strictly on left/right floor margins (|lat| in [0.68, 0.90]), keeping central walkway 100% clear.
+    // - Puddles & Drips: Flat on floor with drips falling directly from stalactites above.
+    // - Bats: Roost upside-down from high ceiling crown in deep interior frames.
     const mossMatrices: THREE.Matrix4[] = [];
     const stalactiteMatrices: THREE.Matrix4[] = [];
     const stalagmiteMatrices: THREE.Matrix4[] = [];
@@ -3260,203 +3597,197 @@ export function buildCavesGroup(
     const dummy = new THREE.Object3D();
     let torchLightCount = 0;
 
-    cave.tunnelNodes.forEach((node, nIdx) => {
-      const nodeFloorY = cave.floorElevation ?? node.floorY ?? baseFloorY;
-      const rad = Math.max(2.0, node.radius || 3.4);
-      const ceilH = Math.max(2.8, node.height || 4.0);
+    // A. Wall-Mounted Torches & Lanterns (Alternating left/right walls flush against stone, NEVER in the middle!)
+    const torchTotal = Math.max(0, cave.torchCount ?? 3);
+    if (torchTotal > 0 && activeFrames.length > 0) {
+      const stepInterval = Math.max(1, Math.floor(activeFrames.length / (torchTotal + 1)));
+      for (let ti = 0; ti < torchTotal; ti++) {
+        const frameIdx = Math.min(activeFrames.length - 1, (ti + 1) * stepInterval);
+        const f = activeFrames[frameIdx];
+        const side = ti % 2 === 0 ? 1 : -1;
+        const tx = f.x + side * f.rx * (f.radius * 0.92);
+        const tz = f.z + side * f.rz * (f.radius * 0.92);
+        const ty = f.y + Math.min(1.85, f.height * 0.52);
+        const nx = -side * f.rx;
+        const nz = -side * f.rz;
+        const addLight = torchLightCount < 4;
+        if (addLight) torchLightCount++;
+        addWallTorch(
+          tunnelGroup,
+          tx,
+          ty,
+          tz,
+          nx,
+          nz,
+          flameMeshes,
+          torchLights,
+          addLight,
+          ti * 1.9 + frameIdx
+        );
+      }
+    }
 
-      // Moss carpets
-      const mossAmt = node.moss ?? cave.mossDensity ?? 0.65;
-      if (mossAmt > 0.08) {
-        const mossCount = Math.max(1, Math.min(5, Math.round(mossAmt * 4)));
-        for (let m = 0; m < mossCount; m++) {
-          const ang = (m / mossCount) * Math.PI * 2 + nIdx * 1.1;
-          const dist = ((m * 0.37) % 0.68) * rad;
+    // B. Ecosystem Formations Distributed Along Interior Tunnel Frames
+    const stalAmt = cave.stalactiteDensity ?? 0.65;
+    const stagAmt = cave.stalagmiteDensity ?? 0.5;
+    const cryAmt = cave.crystalDensity ?? 0.45;
+    const mossAmt = cave.mossDensity ?? 0.65;
+    const grassAmt = cave.grassDensity ?? 0.25;
+    const puddleAmt = cave.puddleDensity ?? 0.45;
+    const hasDrips = cave.hasCeilingDrips !== false && (cave.dripRate ?? 0.6) > 0.05;
+
+    for (let fi = 0; fi < activeFrames.length; fi++) {
+      const f = activeFrames[fi];
+      const rad = f.radius;
+      const ceilH = f.height;
+      const floorY = f.y;
+
+      // Ceiling Stalactites (hanging from upper ceiling vault)
+      if (stalAmt > 0.08 && fi % Math.max(1, Math.round(2.2 - stalAmt)) === 0) {
+        const count = Math.min(4, Math.max(1, Math.round(stalAmt * 3)));
+        for (let si = 0; si < count; si++) {
+          const lat = ((si / Math.max(1, count - 1 || 1)) - 0.5) * 0.95;
+          const theta = (lat * 0.5 + 0.5) * Math.PI;
+          const sc = 0.72 + ((fi + si) % 3) * 0.25;
+          const sx = f.x + f.rx * (lat * rad * 0.82);
+          const sz = f.z + f.rz * (lat * rad * 0.82);
+          const sy = floorY + Math.pow(Math.sin(theta), 0.82) * ceilH - 0.14;
+          dummy.position.set(sx, sy, sz);
+          dummy.rotation.set(Math.PI, fi * 0.9 + si * 1.2, 0);
+          dummy.scale.set(sc, sc * 1.15, sc);
+          dummy.updateMatrix();
+          stalactiteMatrices.push(dummy.matrix.clone());
+
+          // Optional water drip directly below stalactite
+          if (hasDrips && si === 0 && fi % 2 === 0) {
+            spawnCeilingDrip(
+              tunnelGroup,
+              sx,
+              sy - 0.1,
+              floorY + 0.02,
+              sz,
+              sx,
+              sz,
+              cave.dripRate ?? 0.6,
+              fi * 1.7 + si * 2.3
+            );
+          }
+        }
+      }
+
+      // Floor Stalagmites (Placed strictly on left/right margins: |lat| in [0.68, 0.90], center clear!)
+      if (stagAmt > 0.08 && fi % Math.max(1, Math.round(2.6 - stagAmt)) === 0) {
+        const count = Math.min(3, Math.max(1, Math.round(stagAmt * 2.5)));
+        for (let smi = 0; smi < count; smi++) {
+          const side = (fi + smi) % 2 === 0 ? 1 : -1;
+          const lat = side * (0.7 + (smi % 2) * 0.16);
+          const sc = 0.72 + ((fi + smi) % 3) * 0.24;
+          const mx = f.x + f.rx * (lat * rad);
+          const mz = f.z + f.rz * (lat * rad);
+          dummy.position.set(mx, floorY + 0.38 * sc, mz);
+          dummy.rotation.set(0, fi * 1.4 + smi * 1.1, 0);
+          dummy.scale.set(sc, sc * 1.08, sc);
+          dummy.updateMatrix();
+          stalagmiteMatrices.push(dummy.matrix.clone());
+        }
+      }
+
+      // Glowing Hexagonal Crystals (Placed strictly on left/right rock margins, center clear!)
+      if (cryAmt > 0.08 && fi % Math.max(1, Math.round(2.8 - cryAmt)) === 0) {
+        const count = Math.min(3, Math.max(1, Math.round(cryAmt * 2.4)));
+        for (let ci = 0; ci < count; ci++) {
+          const side = (fi * 2 + ci) % 2 === 0 ? 1 : -1;
+          const lat = side * (0.72 + (ci % 2) * 0.15);
+          const cx = f.x + f.rx * (lat * rad);
+          const cz = f.z + f.rz * (lat * rad);
+          dummy.position.set(cx, floorY + 0.36 + (ci % 2) * 0.14, cz);
+          dummy.rotation.set(0.18 * side, fi * 1.9 + ci * 0.8, 0.15);
+          dummy.scale.set(0.75, 1.55, 0.75);
+          dummy.updateMatrix();
+          crystalMatrices.push(dummy.matrix.clone());
+        }
+      }
+
+      // Reflective Floor Puddles (Flat on level stone floor)
+      if (puddleAmt > 0.12 && fi % 3 === 1) {
+        const pR = Math.min(rad * 0.58, (0.65 + puddleAmt * 0.85) * (rad / 3.4));
+        const puddleGroup = buildOrganicPuddleMeshGroup(
+          pR,
+          fi * 57 + 31,
+          f.x + f.rx * (0.15 * ((fi % 3) - 1)),
+          floorY + 0.035,
+          f.z + f.rz * (0.15 * ((fi % 3) - 1))
+        );
+        tunnelGroup.add(puddleGroup);
+      }
+
+      // Moss Patches (Clinging to damp lower rock wall foot)
+      if (mossAmt > 0.08 && fi % 2 === 0) {
+        const mCount = Math.max(1, Math.min(3, Math.round(mossAmt * 2.5)));
+        for (let mi = 0; mi < mCount; mi++) {
+          const side = (fi + mi) % 2 === 0 ? 1 : -1;
+          const lat = side * (0.76 + (mi % 2) * 0.14);
           dummy.position.set(
-            node.x + Math.cos(ang) * dist,
-            nodeFloorY + 0.05 + (m % 3) * 0.004,
-            node.z + Math.sin(ang) * dist
+            f.x + f.rx * (lat * rad),
+            floorY + 0.05 + mi * 0.005,
+            f.z + f.rz * (lat * rad)
           );
-          dummy.rotation.set(0, ang, 0);
-          dummy.scale.set(0.65 + mossAmt * 0.5, 0.09, 0.55 + mossAmt * 0.48);
+          dummy.rotation.set(0, fi + mi * 1.2, 0);
+          dummy.scale.set(0.65 + mossAmt * 0.45, 0.08, 0.55 + mossAmt * 0.42);
           dummy.updateMatrix();
           mossMatrices.push(dummy.matrix.clone());
         }
       }
 
-      // Organic reflective floor puddles (spaced gently to avoid clutter)
-      const puddleAmt = node.puddle ?? cave.puddleDensity ?? 0.45;
-      if (puddleAmt > 0.12 && nIdx % 2 === 0) {
-        const puddleR = Math.min(rad * 0.62, (0.65 + puddleAmt * 0.95) * (rad / 3.2));
-        const puddleGroup = buildOrganicPuddleMeshGroup(
-          puddleR,
-          nIdx * 57 + 31,
-          node.x + 0.15 * Math.sin(nIdx),
-          nodeFloorY + 0.04 + (nIdx % 3) * 0.003,
-          node.z - 0.15 * Math.cos(nIdx)
-        );
-        tunnelGroup.add(puddleGroup);
-      }
-
-      // Cave grass tufts (instanced)
-      const grassAmt = node.grass ?? cave.grassDensity ?? 0.25;
-      if (grassAmt > 0.08) {
-        const tuftCount = Math.max(1, Math.min(5, Math.round(grassAmt * 4)));
-        for (let gi = 0; gi < tuftCount; gi++) {
-          const ang = (gi / tuftCount) * Math.PI * 2 + nIdx * 0.7;
-          const dist = (0.28 + ((gi * 0.29) % 0.52)) * rad;
-          const gx = node.x + Math.cos(ang) * dist;
-          const gz = node.z + Math.sin(ang) * dist;
-          const sc = 0.82 + (gi % 3) * 0.2;
-          for (let b = 0; b < 3; b++) {
-            const bAng = (b / 3) * Math.PI * 2 + gi + nIdx;
-            dummy.position.set(
-              gx + Math.cos(bAng) * 0.08 * sc,
-              nodeFloorY + 0.16 * sc,
-              gz + Math.sin(bAng) * 0.08 * sc
-            );
-            dummy.rotation.set(Math.sin(bAng) * 0.25, bAng, Math.cos(bAng) * 0.25);
-            dummy.scale.setScalar(sc);
-            dummy.updateMatrix();
-            grassMatrices.push(dummy.matrix.clone());
-          }
-        }
-      }
-
-      // Ceiling stalactites (instanced)
-      const stalAmt = node.stalactites ?? cave.stalactiteDensity ?? 0.65;
-      const stalCount = Math.min(6, Math.round(stalAmt * 5));
-      for (let si = 0; si < stalCount; si++) {
-        const ang = (si / Math.max(1, stalCount)) * Math.PI * 2 + nIdx * 0.9;
-        const dist = (0.18 + ((si * 0.31) % 0.56)) * rad;
-        const sc = 0.75 + (si % 3) * 0.26;
-        dummy.position.set(
-          node.x + Math.cos(ang) * dist,
-          nodeFloorY + ceilH * (0.94 - (dist / rad) * 0.18) - 0.25,
-          node.z + Math.sin(ang) * dist
-        );
-        dummy.rotation.set(Math.PI, ang, 0);
-        dummy.scale.set(sc, sc * 1.15, sc);
-        dummy.updateMatrix();
-        stalactiteMatrices.push(dummy.matrix.clone());
-      }
-
-      // Floor stalagmites (instanced)
-      const stagAmt = node.stalagmites ?? cave.stalagmiteDensity ?? 0.5;
-      const stagCount = Math.min(4, Math.round(stagAmt * 3.5));
-      for (let smi = 0; smi < stagCount; smi++) {
-        const ang = (smi / Math.max(1, stagCount)) * Math.PI * 2 + nIdx * 1.4 + 0.5;
-        const dist = (0.58 + ((smi * 0.19) % 0.28)) * rad;
-        const sc = 0.72 + (smi % 3) * 0.22;
-        dummy.position.set(
-          node.x + Math.cos(ang) * dist,
-          nodeFloorY + 0.4 * sc,
-          node.z + Math.sin(ang) * dist
-        );
-        dummy.rotation.set(0, ang, 0);
-        dummy.scale.set(sc, sc * 1.08, sc);
-        dummy.updateMatrix();
-        stalagmiteMatrices.push(dummy.matrix.clone());
-      }
-
-      // Glowing crystal clusters (instanced)
-      const cryAmt = node.crystals ?? cave.crystalDensity ?? 0.5;
-      const cryCount = Math.min(4, Math.round(cryAmt * 3.5));
-      for (let ci = 0; ci < cryCount; ci++) {
-        const ang = (ci / Math.max(1, cryCount)) * Math.PI * 2 + nIdx * 1.9;
-        const dist = (0.55 + ((ci * 0.23) % 0.32)) * rad;
-        dummy.position.set(
-          node.x + Math.cos(ang) * dist,
-          nodeFloorY + 0.38 + (ci % 2) * 0.18,
-          node.z + Math.sin(ang) * dist
-        );
-        dummy.rotation.set(0.2, ang, 0.18);
-        dummy.scale.set(0.75, 1.55, 0.75);
-        dummy.updateMatrix();
-        crystalMatrices.push(dummy.matrix.clone());
-      }
-
-      // Animated ceiling drips (capped sensibly per tunnel)
-      const hasDrips = node.hasDrips ?? cave.hasCeilingDrips !== false;
-      if (hasDrips && (cave.dripRate ?? 0.6) > 0.05 && nIdx % 2 === 0) {
-        const dripsInNode = Math.max(1, Math.min(2, Math.round((cave.dripRate ?? 0.6) * 2)));
-        for (let di = 0; di < dripsInNode; di++) {
-          const ang = di * 2.2 + nIdx * 1.3;
-          const dist = (0.14 + (di % 3) * 0.2) * rad;
-          const wx = node.x + Math.cos(ang) * dist;
-          const wz = node.z + Math.sin(ang) * dist;
-          spawnCeilingDrip(
-            tunnelGroup,
-            wx,
-            nodeFloorY + ceilH - 0.35,
-            nodeFloorY + 0.02,
-            wz,
-            wx,
-            wz,
-            cave.dripRate ?? 0.6,
-            nIdx * 1.7 + di * 2.3
+      // Cave Grass Tufts
+      if (grassAmt > 0.08 && fi % 3 === 0) {
+        const side = fi % 2 === 0 ? 1 : -1;
+        const lat = side * 0.74;
+        const gx = f.x + f.rx * (lat * rad);
+        const gz = f.z + f.rz * (lat * rad);
+        const sc = 0.82;
+        for (let b = 0; b < 3; b++) {
+          const bAng = (b / 3) * Math.PI * 2 + fi;
+          dummy.position.set(
+            gx + Math.cos(bAng) * 0.08 * sc,
+            floorY + 0.16 * sc,
+            gz + Math.sin(bAng) * 0.08 * sc
           );
+          dummy.rotation.set(Math.sin(bAng) * 0.25, bAng, Math.cos(bAng) * 0.25);
+          dummy.scale.setScalar(sc);
+          dummy.updateMatrix();
+          grassMatrices.push(dummy.matrix.clone());
         }
       }
+    }
 
-      // Upside-down hanging bats
-      const nodeBats =
-        typeof node.batCount === 'number'
-          ? node.batCount
-          : node.hasBats || cave.hasHangingBats !== false
-          ? Math.max(
-              0,
-              Math.min(
-                2,
-                Math.round((cave.batCount ?? 5) / Math.max(1, cave.tunnelNodes!.length))
-              )
-            )
-          : 0;
-      for (let bi = 0; bi < nodeBats; bi++) {
-        const ang = (bi / Math.max(1, nodeBats)) * Math.PI * 2 + nIdx * 1.5;
-        const dist = (0.16 + ((bi * 0.25) % 0.4)) * rad;
-        const wx = node.x + Math.cos(ang) * dist;
-        const wz = node.z + Math.sin(ang) * dist;
-        const hangY = nodeFloorY + ceilH - 0.38;
+    // C. Upside-Down Hanging Bats (Roosting strictly in high ceiling crown of deep interior frames)
+    const wantsBats = cave.hasHangingBats !== false && (cave.batCount ?? 5) > 0;
+    if (wantsBats && activeFrames.length > 0) {
+      const deepFrames = activeFrames.filter((f) => f.clearance > 0.85);
+      const batTargetFrames = deepFrames.length > 0 ? deepFrames : activeFrames;
+      const batTotal = Math.min(16, Math.max(1, cave.batCount ?? 5));
+      for (let bi = 0; bi < batTotal; bi++) {
+        const frameIdx = Math.floor((bi / batTotal) * batTargetFrames.length);
+        const f = batTargetFrames[frameIdx];
+        const lat = (((bi * 37) % 7) / 7 - 0.5) * 0.65;
+        const bx = f.x + f.rx * (lat * f.radius);
+        const bz = f.z + f.rz * (lat * f.radius);
+        const hangY = f.y + f.height - 0.28;
         spawnHangingBat(
           tunnelGroup,
           cave.id,
-          wx,
+          bx,
           hangY,
-          wz,
-          wx,
+          bz,
+          bx,
           hangY,
-          wz,
+          bz,
           cave.batScareRadius ?? 6.5,
-          nIdx * 2.1 + bi * 1.4
+          bi * 1.55 + frameIdx
         );
       }
-
-      // Flickering cave wall torches (cap dynamic PointLights to keep WebGPU light count fast!)
-      const wantsTorch =
-        Boolean(node.hasTorch) ||
-        ((cave.torchCount ?? 2) > 0 &&
-          nIdx % Math.max(2, Math.floor(cave.tunnelNodes!.length / Math.max(1, cave.torchCount ?? 2))) === 0);
-      if (wantsTorch) {
-        const tAng = nIdx * 1.8 + 0.6;
-        const tx = node.x + Math.cos(tAng) * (rad * 0.84);
-        const tz = node.z + Math.sin(tAng) * (rad * 0.84);
-        const addLight = torchLightCount < 3;
-        if (addLight) torchLightCount++;
-        addWallTorch(
-          tunnelGroup,
-          tx,
-          nodeFloorY + Math.min(ceilH * 0.58, 2.05),
-          tz,
-          -Math.cos(tAng),
-          -Math.sin(tAng),
-          flameMeshes,
-          torchLights,
-          addLight,
-          nIdx * 1.9
-        );
-      }
-    });
+    }
 
     const addInstancedBatch = (
       geo: THREE.BufferGeometry,
@@ -3480,8 +3811,8 @@ export function buildCavesGroup(
     };
 
     addInstancedBatch(createFacetedRockGeometry(1.0, 1.0, 1.0, 1.0, 73), mossMat, mossMatrices);
-    addInstancedBatch(createDripstoneGeometry(0.18, 0.92, 8, 31), mats.dark, stalactiteMatrices);
-    addInstancedBatch(createDripstoneGeometry(0.22, 1.02, 8, 47), mats.dark, stalagmiteMatrices);
+    addInstancedBatch(createDripstoneGeometry(0.18, 0.92, 8, 31), mats.stone, stalactiteMatrices);
+    addInstancedBatch(createDripstoneGeometry(0.22, 1.02, 8, 47), mats.stone, stalagmiteMatrices);
     addInstancedBatch(createHexCrystalClusterGeometry(0.48), crystalMat, crystalMatrices);
     addInstancedBatch(new THREE.ConeGeometry(0.06, 0.42, 4), caveGrassMat, grassMatrices);
 
@@ -3694,9 +4025,15 @@ export function buildCavesGroup(
     const archSharp = cave.archSharpness ?? 0.45;
     const hasCarvedTunnel = Boolean(cave.tunnelNodes && cave.tunnelNodes.length > 0);
 
-    // X-Ray see-through interior overlay for standard non-tunnel grotto (carved tunnels draw their own unified continuous X-ray vault!)
-    if (!hasCarvedTunnel) {
-      const grottoXRayG = new THREE.Group();
+    // Carved tunnel caves are 100% self-contained seamless rock tunnels.
+    // Skip building legacy grotto box shells or entrance boulder piles that clutter the passage with mesh trash!
+    if (hasCarvedTunnel) {
+      renderCarvedTunnelNodes(cave, mats, crystalMat);
+      continue;
+    }
+
+    // X-Ray see-through interior overlay for standard non-tunnel grotto
+    const grottoXRayG = new THREE.Group();
       const grottoDomeGeo = new THREE.SphereGeometry(1.65 * Math.max(cw, cd), 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.52);
       const grottoXDome = new THREE.Mesh(grottoDomeGeo, xRaySafeDomeMat);
       grottoXDome.position.set(0, 0.1, -0.95 * cd);
@@ -3710,7 +4047,6 @@ export function buildCavesGroup(
       grottoXRayG.add(grottoXDome, grottoXWire, grottoXFloor);
       registerXRayOverlay(grottoXRayG);
       g.add(grottoXRayG);
-    }
 
     // 1. Continuous Sculpted Bedrock Chamber Shell & Flared Entrance Collar behind the grotto boulders
     // Ensures 100% solid rock backing with zero gaps between boulders or terrain triangles!
@@ -3949,10 +4285,6 @@ export function buildCavesGroup(
     // Optional Interior Spring / Creek
     if (cave.hasSpring) {
       attachInteriorSpring(g, 0, -0.75 * cd, 1.8 * cw, 2.2 * cd, cave.springFlow ?? 0.75);
-    }
-
-    if (hasCarvedTunnel) {
-      renderCarvedTunnelNodes(cave, mats, crystalMat);
     }
 
     mergeStaticCaveSubtree(g, cave.id);

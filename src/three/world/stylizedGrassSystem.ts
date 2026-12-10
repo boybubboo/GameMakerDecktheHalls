@@ -54,10 +54,13 @@ import { getSharedSnowUniforms } from './snowWeatherSystem';
 import {
   ensureUpgradedTerrain,
   getTerrainRadius,
+  grassPresetCodeToId,
   type GrassExclusionRect,
   IslandTerrain,
   isInsideCarvedCave,
   isInsideMountainCave,
+  resolveEffectiveGrassPresetConfig,
+  resolveGrassZoneConfig,
   sampleTerrainHeight,
   terrainHasMainMountainCave,
 } from '../../utils/terrain';
@@ -69,18 +72,20 @@ export function createDefaultGrassConfig(): GrassFieldConfig {
   return {
     enabled: true,
     quality: 'ultra',
-    viewDistance: 84,
-    bladeHeight: 0.27,
-    bladeWidth: 0.042,
-    windWaveStrength: 1.0,
+    presetId: 'lawn',
+    viewDistance: 116,
+    bladeHeight: 0.16,
+    bladeWidth: 0.017,
+    windWaveStrength: 0.9,
     tipGlow: 0.64,
     interactiveParting: true,
-    primaryColor: '#54B049',
-    secondaryColor: '#98D954',
+    primaryColor: '#36A844',
+    secondaryColor: '#8AE254',
     mixNoiseScale: 1.0,
-    carexMix: 0.28,
-    tuftClumpiness: 0.18,
-    grassCoverage: 2.1,
+    carexMix: 0.18,
+    tuftClumpiness: 0.16,
+    grassCoverage: 2.0,
+    underlayerCoverage: 1.0,
   };
 }
 
@@ -91,31 +96,16 @@ export function resolveGrassConfig(cfg?: Partial<GrassFieldConfig> | null): Gras
     ...base,
     ...cfg,
   };
-  // Auto-upgrade legacy default grass configs so existing saved worlds get shorter, thinner, ultra-dense grass
-  if (
-    typeof cfg.bladeHeight === 'number' &&
-    cfg.bladeHeight >= 0.41 &&
-    cfg.bladeHeight <= 0.50 &&
-    typeof cfg.bladeWidth === 'number' &&
-    cfg.bladeWidth >= 0.068 &&
-    cfg.bladeWidth <= 0.086
-  ) {
-    merged.bladeHeight = base.bladeHeight;
-    merged.bladeWidth = base.bladeWidth;
-  }
-  if (typeof cfg.tuftClumpiness === 'number' && cfg.tuftClumpiness > 0.28) {
-    merged.tuftClumpiness = base.tuftClumpiness;
-  }
-  if (typeof cfg.grassCoverage !== 'number' || cfg.grassCoverage <= 1.8) {
-    merged.grassCoverage = base.grassCoverage;
-  }
-  if (merged.quality === 'lush') {
-    merged.quality = 'ultra';
-  }
-  if (typeof cfg.viewDistance === 'number' && cfg.viewDistance >= 58 && cfg.viewDistance <= 68) {
-    merged.viewDistance = base.viewDistance;
-  }
   return merged;
+}
+
+function resolveNormalGrassDensityFactor(cfg: GrassFieldConfig): number {
+  const list = cfg.grassVarieties;
+  if (!list || list.length === 0) return 1.0;
+  const normalSlot = list.find((v) => v.kind === 'normal');
+  if (!normalSlot) return 1.0;
+  if (!normalSlot.enabled) return 0.0;
+  return THREE.MathUtils.clamp(normalSlot.density, 0.05, 1.6);
 }
 
 interface BiomeGrassPalette {
@@ -219,7 +209,7 @@ export function getBiomeGrassPalette(
  */
 export function createNearBladeGeometry(widthScale = 1.0): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
-  const hw = 0.5 * widthScale;
+  const hw = 0.26 * widthScale;
   const segs = 5;
 
   const positions: number[] = [];
@@ -228,8 +218,8 @@ export function createNearBladeGeometry(widthScale = 1.0): THREE.BufferGeometry 
 
   for (let i = 0; i < segs; i++) {
     const t = i / segs;
-    // Smooth botanical blade silhouette: broad base tapering continuously toward tip
-    const taper = Math.pow(Math.max(0, 1 - t * 0.86), 0.64) * Math.cos(t * Math.PI * 0.44);
+    // Fine slender botanical blade silhouette tapering smoothly to a crisp point
+    const taper = Math.pow(Math.max(0, 1 - t * 0.9), 0.72) * Math.cos(t * Math.PI * 0.44);
     const w = hw * taper;
     // C2-continuous natural cantilever baseline curve
     const z = 0.16 * (t * t * (1.4 - 0.4 * t));
@@ -258,19 +248,93 @@ export function createNearBladeGeometry(widthScale = 1.0): THREE.BufferGeometry 
 }
 
 /**
+ * Builds a fine multi-blade fanned micro-cluster geometry (2 slender blades for Dense, 3 slender blades for Ultra)
+ * spread apart so Ultra creates a lush, ultra-fine carpet instead of thick chunky stalks.
+ */
+function createNearClusterBladeGeometry(
+  bladesInCluster: 2 | 3,
+  widthScale = 1.0
+): THREE.BufferGeometry {
+  const geo = new THREE.BufferGeometry();
+  const hw = 0.24 * widthScale;
+  const segs = 4;
+
+  const specs =
+    bladesInCluster === 3
+      ? [
+          { ox: -0.92, oz: -0.04, yaw: -0.64, hMul: 0.91, wMul: 0.95, arch: 0.21 },
+          { ox: 0.04, oz: 0.06, yaw: 0.12, hMul: 1.08, wMul: 1.02, arch: 0.16 },
+          { ox: 0.94, oz: -0.03, yaw: 0.72, hMul: 0.87, wMul: 0.94, arch: 0.23 },
+        ]
+      : [
+          { ox: -0.62, oz: -0.025, yaw: -0.44, hMul: 0.94, wMul: 0.98, arch: 0.19 },
+          { ox: 0.62, oz: 0.03, yaw: 0.48, hMul: 1.05, wMul: 1.0, arch: 0.18 },
+        ];
+
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (const sp of specs) {
+    const vStart = positions.length / 3;
+    const cY = Math.cos(sp.yaw);
+    const sY = Math.sin(sp.yaw);
+    for (let i = 0; i < segs; i++) {
+      const t = i / segs;
+      const taper = Math.pow(Math.max(0, 1 - t * 0.84), 0.62) * Math.cos(t * Math.PI * 0.43);
+      const w = hw * sp.wMul * taper;
+      const localZ = sp.arch * (t * t * (1.4 - 0.4 * t));
+      const py = t * sp.hMul;
+
+      const lx0 = -w;
+      const lx1 = w;
+      positions.push(
+        sp.ox + lx0 * cY + localZ * sY,
+        py,
+        sp.oz - lx0 * sY + localZ * cY,
+        sp.ox + lx1 * cY + localZ * sY,
+        py,
+        sp.oz - lx1 * sY + localZ * cY
+      );
+      uvs.push(0.0, t, 1.0, t);
+    }
+    const tipIndex = vStart + segs * 2;
+    positions.push(
+      sp.ox + sp.arch * sY,
+      sp.hMul,
+      sp.oz + sp.arch * cY
+    );
+    uvs.push(0.5, 1.0);
+
+    for (let i = 0; i < segs - 1; i++) {
+      const r0 = vStart + i * 2;
+      const r1 = (i + 1) * 2 + vStart;
+      indices.push(r0, r0 + 1, r1, r1, r0 + 1, r1 + 1);
+    }
+    const lastRow = vStart + (segs - 1) * 2;
+    indices.push(lastRow, lastRow + 1, tipIndex);
+  }
+
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2));
+  geo.setIndex(new THREE.BufferAttribute(new Uint16Array(indices), 1));
+  return geo;
+}
+
+/**
  * Builds a 3-blade fanned grass tuft card (3 smooth vertical segments per sub-blade, zero alpha overdraw)
  * for the camera-facing far LOD tier, eliminating mid-blade corners while keeping 3x distant meadow density.
  */
 function createFarTuftCardGeometry(widthScale = 1.0): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
-  const hw = 0.55 * widthScale;
+  const hw = 0.3 * widthScale;
   const segs = 3;
 
   // 3 fanned sub-blades: left lean, tall center, right lean
   const specs: { baseOffX: number; leanX: number; heightScale: number; bladeW: number; archZ: number }[] = [
-    { baseOffX: -hw * 0.85, leanX: -hw * 1.05, heightScale: 0.86, bladeW: hw * 0.88, archZ: 0.08 },
-    { baseOffX: 0.0,        leanX: 0.0,        heightScale: 1.04, bladeW: hw * 0.96, archZ: 0.14 },
-    { baseOffX: hw * 0.85,  leanX: hw * 1.05,  heightScale: 0.88, bladeW: hw * 0.88, archZ: 0.08 },
+    { baseOffX: -hw * 1.15, leanX: -hw * 1.35, heightScale: 0.86, bladeW: hw * 0.84, archZ: 0.08 },
+    { baseOffX: 0.0,        leanX: 0.0,        heightScale: 1.04, bladeW: hw * 0.92, archZ: 0.14 },
+    { baseOffX: hw * 1.15,  leanX: hw * 1.35,  heightScale: 0.88, bladeW: hw * 0.84, archZ: 0.08 },
   ];
 
   const positions: number[] = [];
@@ -658,6 +722,117 @@ function populateTerrainAndColorTextures(
   }
 }
 
+/**
+ * Populates per-cell painted Grass Preset style textures so multiple painted grass strips
+ * (Lawn, Wildflower Meadow, Forest Floor, Golden Prairie, Clover Glade, Marsh & Reeds, Scratch)
+ * keep their own distinct height, density, blade width, clumpiness, and base/tip colors simultaneously!
+ *
+ * presetStyleData RGBA8: R = height/1.8, G = coverage/2.6, B = clumpiness, A = 255 if painted preset else 0
+ * presetColorData RGBA8: RGB = sunlit tip color, A = bladeWidth/0.08
+ * groundColorData RGB (when A=255): base grass color for that painted preset
+ */
+function populatePresetStyleTextures(
+  terrain: TerrainData,
+  rootCfg: GrassFieldConfig,
+  presetStyleData: Uint8Array,
+  presetColorData: Uint8Array,
+  groundColorData: Uint8Array,
+  bounds?: { minRow: number; maxRow: number; minCol: number; maxCol: number }
+): void {
+  const size = terrain.size;
+  const width = size + 1;
+  const rStart = bounds ? Math.max(0, bounds.minRow) : 0;
+  const rEnd = bounds ? Math.min(size, bounds.maxRow) : size;
+  const cStart = bounds ? Math.max(0, bounds.minCol) : 0;
+  const cEnd = bounds ? Math.min(size, bounds.maxCol) : size;
+
+  const packEntry = (cfg: GrassFieldConfig) => {
+    const nf = resolveNormalGrassDensityFactor(cfg);
+    const prim = new THREE.Color(cfg.primaryColor ?? '#48A042');
+    const sec = new THREE.Color(cfg.secondaryColor ?? '#8CD252');
+    return {
+      hByte: Math.round(THREE.MathUtils.clamp((cfg.bladeHeight ?? 0.22) / 1.8, 0.03, 1.0) * 255),
+      covByte: Math.round(THREE.MathUtils.clamp(((cfg.grassCoverage ?? 1.8) * nf) / 2.6, 0.0, 1.0) * 255),
+      clumpByte: Math.round(THREE.MathUtils.clamp(cfg.tuftClumpiness ?? 0.2, 0.0, 1.0) * 255),
+      wByte: Math.round(THREE.MathUtils.clamp((cfg.bladeWidth ?? 0.017) / 0.08, 0.06, 1.0) * 255),
+      pr: Math.round(prim.r * 255),
+      pg: Math.round(prim.g * 255),
+      pb: Math.round(prim.b * 255),
+      sr: Math.round(sec.r * 255),
+      sg: Math.round(sec.g * 255),
+      sb: Math.round(sec.b * 255),
+    };
+  };
+
+  const fallbackEntry = packEntry(rootCfg);
+  const entryCache = new Map<number, ReturnType<typeof packEntry>>();
+  entryCache.set(0, fallbackEntry);
+  for (let code = 1; code <= 7; code++) {
+    const pid = grassPresetCodeToId(code);
+    entryCache.set(
+      code,
+      pid ? packEntry(resolveEffectiveGrassPresetConfig(pid, rootCfg)) : fallbackEntry
+    );
+  }
+  const getEntryForCode = (code: number) => {
+    const existing = entryCache.get(code);
+    if (existing) return existing;
+    const built = packEntry(resolveGrassZoneConfig(code, rootCfg));
+    entryCache.set(code, built);
+    return built;
+  };
+
+  const presetGrid = terrain.grassPresetGrid;
+  const hasGrid = Boolean(presetGrid && presetGrid.length === width * width);
+  const selectGrassArr = terrain.selectedGrassMask;
+  const hasSelectGrass = Boolean(selectGrassArr && selectGrassArr.length === width * width);
+
+  for (let row = rStart; row <= rEnd; row++) {
+    const rowOff = row * width;
+    for (let col = cStart; col <= cEnd; col++) {
+      const idx = rowOff + col;
+      const o = idx * 4;
+      const code = hasGrid ? (presetGrid![idx] ?? 0) : 0;
+      const selW = hasSelectGrass ? THREE.MathUtils.clamp(selectGrassArr![idx] ?? 0, 0, 1) : 0;
+
+      if (code >= 1) {
+        const e = getEntryForCode(code);
+        presetStyleData[o] = e.hByte;
+        presetStyleData[o + 1] = e.covByte;
+        presetStyleData[o + 2] = e.clumpByte;
+        presetStyleData[o + 3] = 255;
+        presetColorData[o] = e.sr;
+        presetColorData[o + 1] = e.sg;
+        presetColorData[o + 2] = e.sb;
+        presetColorData[o + 3] = e.wByte;
+        groundColorData[o] = e.pr;
+        groundColorData[o + 1] = e.pg;
+        groundColorData[o + 2] = e.pb;
+      } else {
+        // Fill RGB with active fallback so bilinear border blending never fades to black or 0-height
+        presetStyleData[o] = fallbackEntry.hByte;
+        presetStyleData[o + 1] = fallbackEntry.covByte;
+        presetStyleData[o + 2] = fallbackEntry.clumpByte;
+        presetStyleData[o + 3] = selW > 0.12 ? 255 : 0;
+        presetColorData[o] = fallbackEntry.sr;
+        presetColorData[o + 1] = fallbackEntry.sg;
+        presetColorData[o + 2] = fallbackEntry.sb;
+        presetColorData[o + 3] = fallbackEntry.wByte;
+      }
+
+      if (selW > 0.12) {
+        const t = THREE.MathUtils.smoothstep(selW, 0.12, 0.72) * 0.86;
+        groundColorData[o] = Math.round(THREE.MathUtils.lerp(groundColorData[o], 216, t));
+        groundColorData[o + 1] = Math.round(THREE.MathUtils.lerp(groundColorData[o + 1], 74, t));
+        groundColorData[o + 2] = Math.round(THREE.MathUtils.lerp(groundColorData[o + 2], 12, t));
+        presetColorData[o] = Math.round(THREE.MathUtils.lerp(presetColorData[o], 255, t));
+        presetColorData[o + 1] = Math.round(THREE.MathUtils.lerp(presetColorData[o + 1], 148, t));
+        presetColorData[o + 2] = Math.round(THREE.MathUtils.lerp(presetColorData[o + 2], 38, t));
+      }
+    }
+  }
+}
+
 function packTerrainHalfFloat(
   floatData: Float32Array,
   halfData: Uint16Array,
@@ -754,6 +929,8 @@ const gNoise2DTsl = Fn(([p]: [any]) => {
 function createGrassNodeMaterial(opts: {
   terrainTex: THREE.DataTexture;
   groundColorTex: THREE.DataTexture;
+  presetStyleTex: THREE.DataTexture;
+  presetColorTex: THREE.DataTexture;
   trailTex: THREE.DataTexture;
   climateTex: THREE.DataTexture;
   terrainTexSize: number;
@@ -846,6 +1023,8 @@ function createGrassNodeMaterial(opts: {
   const vDualBlend = varying(float());
   const vCloudShade = varying(float());
   const vGroundTint = varying(vec3());
+  const vPresetTipTint = varying(vec3());
+  const vHasPreset = varying(float());
   const vClimateTint = varying(vec3());
   const vSwampDeadMask = varying(float());
   const vWorldPos = varying(vec3());
@@ -914,16 +1093,23 @@ function createGrassNodeMaterial(opts: {
         .add(0.5)
         .div(uTerrainTexSize);
       const tData = texture(opts.terrainTex, tUv);
+      const presetStyle = texture(opts.presetStyleTex, tUv);
+      const presetCol = texture(opts.presetColorTex, tUv);
+      const hasPreset = clamp(float(presetStyle.a), 0.0, 1.0);
+      const effCoverage = mix(uGrassCoverage, float(presetStyle.g).mul(2.6), hasPreset);
+      const effBladeHeight = mix(uBladeHeight, float(presetStyle.r).mul(1.8), hasPreset);
+      const effBladeWidth = mix(uBladeWidth, float(presetCol.a).mul(0.08), hasPreset);
+      const effClump = mix(uTuftClumpiness, float(presetStyle.b), hasPreset);
 
       const terrainY = float(tData.r);
       const grassMask = float(tData.g);
 
-      If(grassMask.mul(max(float(1.0), uGrassCoverage)).greaterThanEqual(0.05), () => {
+      If(grassMask.mul(effCoverage).greaterThanEqual(0.04), () => {
         const densityRnd = float(gHash21Tsl(hashSeed.add(vec2(17.3, 5.9))));
         // Single shared organic meadow noise drives density drift, LOD breakup, height variation & species patches
         const meadowNoise = gNoise2DTsl(worldXZ.mul(0.09).add(vec2(3.1, 8.7)));
-        const baseNaturalDensity = mix(0.92, 1.0, smoothstep(0.1, 0.78, meadowNoise));
-        const covBoost = clamp(uGrassCoverage, 0.25, 2.5);
+        const baseNaturalDensity = mix(0.94, 1.0, smoothstep(0.1, 0.78, meadowNoise));
+        const covBoost = clamp(effCoverage, 0.0, 2.8);
         const covMask = smoothstep(0.02, 0.42, grassMask.mul(max(float(1.0), covBoost)));
         const covKeep = clamp(covMask.mul(baseNaturalDensity).mul(min(float(1.0), covBoost)), 0.0, 1.0);
         const maskKeep = densityRnd.lessThanEqual(covKeep);
@@ -984,29 +1170,29 @@ function createGrassNodeMaterial(opts: {
               ).mul(clamp(uCarexMix.mul(1.35), 0.0, 1.0));
 
               const patchHeightVar = gNoise2DTsl(worldXZ.mul(0.22).add(vec2(9.8, 51.3)));
-              const clumpHeightSpan = mix(0.12, 0.38, clamp(uTuftClumpiness, 0.0, 1.0));
+              const clumpHeightSpan = mix(0.10, 0.44, clamp(effClump, 0.0, 1.0));
               const clumpScaledMul = float(1.0).sub(clumpHeightSpan.mul(0.35)).add(patchHeightVar.mul(clumpHeightSpan));
 
             // Thinner & taller wispy wild-meadow blade variety (~25% of blades rise slender & airy above the turf)
             const wispyRnd = gHash21Tsl(hashSeed.add(vec2(61.3, 19.7)));
-            const isWispy = smoothstep(0.68, 0.93, wispyRnd);
+            const isWispy = smoothstep(0.68, 0.93, wispyRnd).mul(smoothstep(0.06, 0.35, effClump.add(uCarexMix)));
 
             const borderShrink = smoothstep(0.08, 0.65, grassMask);
             const tallPatchBoost = clamp(grassMask.sub(1.0).div(0.8), 0.0, 1.0);
-            const speciesHeightMul = mix(0.86, 1.18, isCarex)
-              .mul(mix(1.0, 1.36, tallPatchBoost))
-              .mul(mix(float(1.0), float(1.22).add(bladeRnd.mul(0.24)), isWispy));
-            const heightScale = uBladeHeight
-              .mul(float(0.72).add(meadowNoise.mul(0.32)).add(bladeRnd.mul(0.22)))
+            const speciesHeightMul = mix(0.88, 1.18, isCarex)
+              .mul(mix(1.0, 1.32, tallPatchBoost))
+              .mul(mix(float(1.0), float(1.18).add(bladeRnd.mul(0.22)), isWispy));
+            const heightScale = effBladeHeight
+              .mul(float(0.76).add(meadowNoise.mul(0.26)).add(bladeRnd.mul(0.18)))
               .mul(clumpScaledMul)
               .mul(speciesHeightMul)
               .mul(borderShrink)
               .mul(lodScale);
-            const widthScale = uBladeWidth
-              .mul(mix(0.98, 0.74, isCarex))
-              .mul(mix(float(1.0), float(0.48).add(bladeRnd.mul(0.12)), isWispy))
-              .mul(float(0.82).add(bladeRnd.mul(0.32)))
-              .mul(float(0.72).add(lodScale.mul(0.28)));
+            const widthScale = effBladeWidth
+              .mul(mix(0.98, 0.72, isCarex))
+              .mul(mix(float(1.0), float(0.52).add(bladeRnd.mul(0.12)), isWispy))
+              .mul(float(0.82).add(bladeRnd.mul(0.28)))
+              .mul(float(0.78).add(lodScale.mul(0.22)));
 
             const tnx = tData.b.mul(2.0).sub(1.0);
             const tnz = tData.a.mul(2.0).sub(1.0);
@@ -1034,11 +1220,11 @@ function createGrassNodeMaterial(opts: {
             const hT = bladeUv.y;
             const side = bladeUv.x.mul(2.0).sub(1.0);
 
-            // View-space edge-on blade thickening on near 3D blades to prevent thin disappearing slivers
+            // Subtle edge-on thickening so slender blades stay crisp without looking chunky
             const faceAlign = abs(dot(vec2(sy.negate(), cy), toCamXZ));
             const edgeThicken = opts.isFarTuft
-              ? float(1.16)
-              : float(1.0).add(pow(float(1.0).sub(faceAlign), 2.0).mul(0.88));
+              ? float(1.08)
+              : float(1.0).add(pow(float(1.0).sub(faceAlign), 2.0).mul(0.36));
 
             // Smooth C2 cantilever beam deflection profile (zero curvature jump along blade height)
             const bendProfile = hT.mul(hT).mul(float(1.45).sub(hT.mul(0.45)));
@@ -1182,6 +1368,8 @@ function createGrassNodeMaterial(opts: {
             vDualBlend.assign(smoothstep(0.22, 0.78, patchNoiseV.mul(0.72).add(isCarex.mul(0.28))));
             vCloudShade.assign(createDriftingCloudShadowNode(vec2(worldPos.x, worldPos.z)));
             vGroundTint.assign(groundSample);
+            vPresetTipTint.assign(presetCol.rgb);
+            vHasPreset.assign(hasPreset);
             const climateData = texture(opts.climateTex, worldNormUv);
             const cLush = float(climateData.r);
             const cWarmth = float(climateData.g);
@@ -1212,13 +1400,16 @@ function createGrassNodeMaterial(opts: {
   mat.colorNode = Fn(() => {
     const meadowVar = vMeadowVar;
     const dualBlend = vDualBlend;
-    const customRoot = mix(uPrimaryCol.mul(0.62), uSecondaryCol.mul(0.62), dualBlend);
-    const customMid = mix(uPrimaryCol, uSecondaryCol, dualBlend);
-    const customTip = mix(uPrimaryCol.mul(1.24), uSecondaryCol.mul(1.28), dualBlend);
+    const stripPrimary = mix(uPrimaryCol, vGroundTint, vHasPreset);
+    const stripSecondary = mix(uSecondaryCol, vPresetTipTint, vHasPreset);
+    const customRoot = mix(stripPrimary.mul(0.58), stripSecondary.mul(0.58), dualBlend.mul(0.35));
+    const customMid = mix(stripPrimary, stripSecondary, dualBlend.mul(0.55));
+    const customTip = mix(stripPrimary.mul(1.16), stripSecondary.mul(1.22), float(0.45).add(dualBlend.mul(0.55)));
+    const useDualTone = max(uUseCustomDualTone, vHasPreset);
 
-    const liveRoot = mix(uRootColor, customRoot, uUseCustomDualTone);
-    const liveMid = mix(uMidColor, customMid, uUseCustomDualTone);
-    const liveTip = mix(uTipColor, customTip, uUseCustomDualTone);
+    const liveRoot = mix(uRootColor, customRoot, useDualTone);
+    const liveMid = mix(uMidColor, customMid, useDualTone);
+    const liveTip = mix(uTipColor, customTip, useDualTone);
 
     // Dead withered marsh straw palette for Mirehollow Swamp
     const deadRoot = vec3(0.28, 0.22, 0.12);
@@ -1246,8 +1437,10 @@ function createGrassNodeMaterial(opts: {
       clamp(crestMask.mul(0.54), 0.0, 0.68)
     ).mul(ridgeShade);
 
-    // Blend blade roots & lower body softly toward the underlying painted terrain color map
-    const groundBlendFactor = clamp(float(0.52).sub(vHeight.mul(0.24)), 0.16, 0.52);
+    // Keep 3D grass blades 100% independent of ground undertexture sparsity so sparse undertexture never darkens or thins 3D grass
+    const groundBlendFactor = clamp(float(0.08).sub(vHeight.mul(0.06)), 0.0, 0.08).mul(
+      float(1.0).sub(vHasPreset)
+    );
     const groundMatched = styledCol.mul(vGroundTint).mul(1.26);
     const baseCol = mix(styledCol, groundMatched, groundBlendFactor).toVar();
 
@@ -1394,9 +1587,12 @@ export interface LodTierSpec {
   nearCellsPerSide: number;
   nearSpacing: number;
   nearBladesPerCell: number;
+  nearClusterBlades: 1 | 2 | 3;
+  nearWidthBoost: number;
   farCellsPerSide: number;
   farSpacing: number;
   farBladesPerCell: number;
+  farWidthBoost: number;
 }
 
 export function getLodTierSpec(quality: GrassQuality): LodTierSpec {
@@ -1404,39 +1600,51 @@ export function getLodTierSpec(quality: GrassQuality): LodTierSpec {
     case 'light':
       return {
         nearCellsPerSide: 20,
-        nearSpacing: GRASS_CHUNK_SIZE / 20, // 0.90m
+        nearSpacing: GRASS_CHUNK_SIZE / 20, // 0.90m (~3.7 blades/m²)
         nearBladesPerCell: 3,
-        farCellsPerSide: 12,
-        farSpacing: GRASS_CHUNK_SIZE / 12, // 1.50m (each instance = 3-blade tuft card)
+        nearClusterBlades: 1,
+        nearWidthBoost: 0.96,
+        farCellsPerSide: 10,
+        farSpacing: GRASS_CHUNK_SIZE / 10,
         farBladesPerCell: 2,
+        farWidthBoost: 0.92,
+      };
+    case 'lush':
+      return {
+        nearCellsPerSide: 28,
+        nearSpacing: GRASS_CHUNK_SIZE / 28, // 0.64m (~9.7 blades/m²)
+        nearBladesPerCell: 4,
+        nearClusterBlades: 1,
+        nearWidthBoost: 1.02,
+        farCellsPerSide: 15,
+        farSpacing: GRASS_CHUNK_SIZE / 15,
+        farBladesPerCell: 2,
+        farWidthBoost: 0.98,
       };
     case 'dense':
       return {
-        nearCellsPerSide: 32,
-        nearSpacing: GRASS_CHUNK_SIZE / 32, // 0.5625m
+        nearCellsPerSide: 34,
+        nearSpacing: GRASS_CHUNK_SIZE / 34, // 0.53m × 4 × 2 slender blades
         nearBladesPerCell: 4,
-        farCellsPerSide: 18,
-        farSpacing: GRASS_CHUNK_SIZE / 18, // 1.00m
-        farBladesPerCell: 2,
+        nearClusterBlades: 2,
+        nearWidthBoost: 1.0,
+        farCellsPerSide: 22,
+        farSpacing: GRASS_CHUNK_SIZE / 22,
+        farBladesPerCell: 3,
+        farWidthBoost: 1.0,
       };
     case 'ultra':
-      return {
-        nearCellsPerSide: 30,
-        nearSpacing: GRASS_CHUNK_SIZE / 30, // 0.60m
-        nearBladesPerCell: 4,
-        farCellsPerSide: 16,
-        farSpacing: GRASS_CHUNK_SIZE / 16, // 1.125m
-        farBladesPerCell: 2,
-      };
-    case 'lush':
     default:
       return {
-        nearCellsPerSide: 28,
-        nearSpacing: GRASS_CHUNK_SIZE / 28, // 0.64m
-        nearBladesPerCell: 4,
-        farCellsPerSide: 15,
-        farSpacing: GRASS_CHUNK_SIZE / 15, // 1.20m
-        farBladesPerCell: 2,
+        nearCellsPerSide: 42,
+        nearSpacing: GRASS_CHUNK_SIZE / 42, // 0.43m × 6 × 3 fine blades (~98 fine blades/m² velvet carpet!)
+        nearBladesPerCell: 6,
+        nearClusterBlades: 3,
+        nearWidthBoost: 1.02,
+        farCellsPerSide: 28,
+        farSpacing: GRASS_CHUNK_SIZE / 28,
+        farBladesPerCell: 4,
+        farWidthBoost: 1.04,
       };
   }
 }
@@ -1464,6 +1672,7 @@ export interface GrassCullingStats {
 interface BakedGrassMapSnapshot {
   heightsRef: TerrainData['heights'];
   layersRef: TerrainData['layers'];
+  grassPresetGridRef: TerrainData['grassPresetGrid'];
   revision: number;
   size: number;
   worldRadius: number;
@@ -1495,6 +1704,11 @@ export class StylizedGrassSystem {
   private terrainTexHalfData: Uint16Array;
   private groundColorTex: THREE.DataTexture;
   private groundColorData: Uint8Array;
+  private presetStyleTex: THREE.DataTexture;
+  private presetStyleData: Uint8Array;
+  private presetColorTex: THREE.DataTexture;
+  private presetColorData: Uint8Array;
+  private lastTerrainRef: TerrainData;
   private buffersSharedFromCache = false;
   private readonly trailTex: THREE.DataTexture;
   private readonly trailData: Uint8Array;
@@ -1587,11 +1801,12 @@ export class StylizedGrassSystem {
     const palette = getBiomeGrassPalette(opts.biome, opts.biomeGroundHex, opts.biomeDetailHex);
     this.densityBias = palette.densityBias;
 
-    const clampedBladeHeight = THREE.MathUtils.clamp(resolved.bladeHeight, 0.14, 1.85);
-    this.maxBladeHeight = clampedBladeHeight * 2.15;
+    const clampedBladeHeight = THREE.MathUtils.clamp(resolved.bladeHeight, 0.08, 1.85);
+    this.maxBladeHeight = Math.max(clampedBladeHeight, 0.65) * 2.15;
     const maxBladeHeightMilli = Math.round(this.maxBladeHeight * 1000);
 
     const upgraded = ensureUpgradedTerrain(opts.terrain);
+    this.lastTerrainRef = upgraded;
     this.terrainTexSize = upgraded.size + 1;
     this.terrainWorldRadius = getTerrainRadius(upgraded);
     const texLen = this.terrainTexSize * this.terrainTexSize * 4;
@@ -1606,13 +1821,15 @@ export class StylizedGrassSystem {
     const wmOriginX = opts.worldMapCtx?.activeRegionOrigin?.[0] ?? 0;
     const wmOriginZ = opts.worldMapCtx?.activeRegionOrigin?.[1] ?? 0;
     const hasExcl = (opts.excludeRects?.length ?? 0) > 0;
+    const hasPresetGrid = Boolean(upgraded.grassPresetGrid && upgraded.grassPresetGrid.length > 0);
 
-    const cacheIdx = hasExcl
+    const cacheIdx = hasExcl || hasPresetGrid
       ? -1
       : bakedGrassMapCache.findIndex(
       (c) =>
         c.heightsRef === upgraded.heights &&
         c.layersRef === upgraded.layers &&
+        c.grassPresetGridRef === upgraded.grassPresetGrid &&
         c.revision === (upgraded.revision ?? 0) &&
         c.size === upgraded.size &&
         c.worldRadius === this.terrainWorldRadius &&
@@ -1660,10 +1877,11 @@ export class StylizedGrassSystem {
       this.worldCellMaxY = new Float32Array(totalWorldCells);
       this.recomputeChunkBounds();
 
-      if (!hasExcl) {
+      if (!hasExcl && !hasPresetGrid) {
         bakedGrassMapCache.unshift({
         heightsRef: upgraded.heights,
         layersRef: upgraded.layers,
+        grassPresetGridRef: upgraded.grassPresetGrid,
         revision: upgraded.revision ?? 0,
         size: upgraded.size,
         worldRadius: this.terrainWorldRadius,
@@ -1691,6 +1909,16 @@ export class StylizedGrassSystem {
         this.buffersSharedFromCache = true;
       }
     }
+
+    this.presetStyleData = new Uint8Array(texLen);
+    this.presetColorData = new Uint8Array(texLen);
+    populatePresetStyleTextures(
+      upgraded,
+      resolved,
+      this.presetStyleData,
+      this.presetColorData,
+      this.groundColorData
+    );
 
     this.terrainTex = new THREE.DataTexture(
       this.terrainTexHalfData,
@@ -1721,6 +1949,36 @@ export class StylizedGrassSystem {
     this.groundColorTex.generateMipmaps = false;
     this.groundColorTex.needsUpdate = true;
 
+    this.presetStyleTex = new THREE.DataTexture(
+      this.presetStyleData,
+      this.terrainTexSize,
+      this.terrainTexSize,
+      THREE.RGBAFormat,
+      THREE.UnsignedByteType
+    );
+    this.presetStyleTex.colorSpace = THREE.NoColorSpace;
+    this.presetStyleTex.minFilter = THREE.LinearFilter;
+    this.presetStyleTex.magFilter = THREE.LinearFilter;
+    this.presetStyleTex.wrapS = THREE.ClampToEdgeWrapping;
+    this.presetStyleTex.wrapT = THREE.ClampToEdgeWrapping;
+    this.presetStyleTex.generateMipmaps = false;
+    this.presetStyleTex.needsUpdate = true;
+
+    this.presetColorTex = new THREE.DataTexture(
+      this.presetColorData,
+      this.terrainTexSize,
+      this.terrainTexSize,
+      THREE.RGBAFormat,
+      THREE.UnsignedByteType
+    );
+    this.presetColorTex.colorSpace = THREE.NoColorSpace;
+    this.presetColorTex.minFilter = THREE.LinearFilter;
+    this.presetColorTex.magFilter = THREE.LinearFilter;
+    this.presetColorTex.wrapS = THREE.ClampToEdgeWrapping;
+    this.presetColorTex.wrapT = THREE.ClampToEdgeWrapping;
+    this.presetColorTex.generateMipmaps = false;
+    this.presetColorTex.needsUpdate = true;
+
     const trailPixels = TRAIL_TEX_SIZE * TRAIL_TEX_SIZE;
     this.trailData = new Uint8Array(trailPixels * 4);
     this.inActiveTrail = new Uint8Array(trailPixels);
@@ -1745,7 +2003,7 @@ export class StylizedGrassSystem {
     this.trailTex.generateMipmaps = false;
     this.trailTex.needsUpdate = true;
 
-    const viewDist = THREE.MathUtils.clamp(resolved.viewDistance, 26, 98);
+    const viewDist = THREE.MathUtils.clamp(resolved.viewDistance, 26, 136);
     const spec = getLodTierSpec(resolved.quality);
 
     // Push Near->Far transition well past the 3rd-person character with wide overlapping diffuse bands
@@ -1760,19 +2018,19 @@ export class StylizedGrassSystem {
     this.nearEnd = nearEnd;
     this.farStart = farStart;
 
-    this.nearBaseBlade = createNearBladeGeometry(0.98);
-    this.farBaseBlade = createFarTuftCardGeometry(0.94);
+    this.nearBaseBlade =
+      spec.nearClusterBlades === 1
+        ? createNearBladeGeometry(spec.nearWidthBoost)
+        : createNearClusterBladeGeometry(spec.nearClusterBlades, spec.nearWidthBoost);
+    this.farBaseBlade = createFarTuftCardGeometry(spec.farWidthBoost);
 
-    const grassCoverage = THREE.MathUtils.clamp(resolved.grassCoverage ?? 1.95, 0.25, 2.2);
-    const boostedNearBladesPerCell =
-      !opts.isSoftwareGl && !isIOSDevice() && grassCoverage >= 1.4
-        ? Math.min(5, spec.nearBladesPerCell + 1)
-        : spec.nearBladesPerCell;
+    const normalFactor = resolveNormalGrassDensityFactor(resolved);
+    const grassCoverage = THREE.MathUtils.clamp((resolved.grassCoverage ?? 1.95) * normalFactor, 0.0, 2.8);
 
     const nearInst = buildChunkInstancedGeometry(
       this.nearBaseBlade,
       spec.nearCellsPerSide,
-      boostedNearBladesPerCell,
+      spec.nearBladesPerCell,
       GRASS_CHUNK_SIZE
     );
     const farInst = buildChunkInstancedGeometry(
@@ -1786,7 +2044,7 @@ export class StylizedGrassSystem {
     this.nearInstancesPerChunk = nearInst.instanceCount;
     this.farInstancesPerChunk = farInst.instanceCount;
 
-    const bladeWidthBase = THREE.MathUtils.clamp(resolved.bladeWidth, 0.016, 0.22);
+    const bladeWidthBase = THREE.MathUtils.clamp(resolved.bladeWidth, 0.008, 0.14);
     const windWaveStr = THREE.MathUtils.clamp(resolved.windWaveStrength, 0.1, 2.5);
     const tipGlowVal = THREE.MathUtils.clamp(resolved.tipGlow, 0, 1.4);
     const celMode = opts.visualStyle === 'celToon';
@@ -1801,6 +2059,8 @@ export class StylizedGrassSystem {
     const nearBundle = createGrassNodeMaterial({
       terrainTex: this.terrainTex,
       groundColorTex: this.groundColorTex,
+      presetStyleTex: this.presetStyleTex,
+      presetColorTex: this.presetColorTex,
       trailTex: this.trailTex,
       climateTex,
       terrainTexSize: this.terrainTexSize,
@@ -1835,6 +2095,8 @@ export class StylizedGrassSystem {
     const farBundle = createGrassNodeMaterial({
       terrainTex: this.terrainTex,
       groundColorTex: this.groundColorTex,
+      presetStyleTex: this.presetStyleTex,
+      presetColorTex: this.presetColorTex,
       trailTex: this.trailTex,
       climateTex,
       terrainTexSize: this.terrainTexSize,
@@ -2010,6 +2272,7 @@ export class StylizedGrassSystem {
     }
     const terrain = ensureUpgradedTerrain(rawTerrain);
     if (terrain.size + 1 !== this.terrainTexSize) return;
+    this.lastTerrainRef = terrain;
 
     if (this.buffersSharedFromCache) {
       this.terrainTexData = this.terrainTexData.slice();
@@ -2051,25 +2314,40 @@ export class StylizedGrassSystem {
       this.worldMapCtx,
       this.excludeRects
     );
+    populatePresetStyleTextures(
+      terrain,
+      this.config,
+      this.presetStyleData,
+      this.presetColorData,
+      this.groundColorData,
+      bounds
+    );
     packTerrainHalfFloat(this.terrainTexData, this.terrainTexHalfData, this.terrainTexSize, bounds);
     this.terrainTex.needsUpdate = true;
     this.groundColorTex.needsUpdate = true;
+    this.presetStyleTex.needsUpdate = true;
+    this.presetColorTex.needsUpdate = true;
     this.recomputeChunkBounds(brushArea);
   }
 
   public applyConfigUniforms(cfg?: Partial<GrassFieldConfig> | null): void {
     const resolved = resolveGrassConfig(cfg);
     this.config = resolved;
-    this.group.visible = resolved.enabled && resolved.quality !== 'off';
-    const bladeH = THREE.MathUtils.clamp(resolved.bladeHeight, 0.14, 1.85);
-    const bladeW = THREE.MathUtils.clamp(resolved.bladeWidth, 0.016, 0.22);
+    const normalFactor = resolveNormalGrassDensityFactor(resolved);
+    const hasPaintedStrips = Boolean(
+      this.lastTerrainRef?.grassPresetGrid?.some((code) => code > 0)
+    );
+    this.group.visible =
+      resolved.enabled && resolved.quality !== 'off' && (normalFactor > 0.01 || hasPaintedStrips);
+    const bladeH = THREE.MathUtils.clamp(resolved.bladeHeight, 0.08, 1.85);
+    const bladeW = THREE.MathUtils.clamp(resolved.bladeWidth, 0.008, 0.14);
     const windStr = THREE.MathUtils.clamp(resolved.windWaveStrength, 0.1, 2.5);
     const tipGlow = THREE.MathUtils.clamp(resolved.tipGlow, 0, 1.4);
     const useDual = resolved.primaryColor || resolved.secondaryColor ? 1.0 : 0.0;
     const mixScale = THREE.MathUtils.clamp(resolved.mixNoiseScale ?? 1.0, 0.2, 3.0);
     const carex = THREE.MathUtils.clamp(resolved.carexMix ?? 0.28, 0.0, 1.0);
     const clump = THREE.MathUtils.clamp(resolved.tuftClumpiness ?? 0.36, 0.0, 1.0);
-    const coverage = THREE.MathUtils.clamp(resolved.grassCoverage ?? 1.95, 0.25, 2.2);
+    const coverage = THREE.MathUtils.clamp((resolved.grassCoverage ?? 1.95) * normalFactor, 0.0, 2.8);
 
     for (const u of [this.nearUniforms, this.farUniforms]) {
       u.uBladeHeight.value = bladeH;
@@ -2083,6 +2361,25 @@ export class StylizedGrassSystem {
       u.uCarexMix.value = carex;
       u.uTuftClumpiness.value = clump;
       u.uGrassCoverage.value = coverage;
+    }
+
+    // Refresh per-cell painted grass strip styles live so editing a preset updates only its strips!
+    if (this.lastTerrainRef) {
+      if (this.buffersSharedFromCache) {
+        this.groundColorData = this.groundColorData.slice();
+        (this.groundColorTex.image as { data: Uint8Array }).data = this.groundColorData;
+        this.buffersSharedFromCache = false;
+      }
+      populatePresetStyleTextures(
+        this.lastTerrainRef,
+        resolved,
+        this.presetStyleData,
+        this.presetColorData,
+        this.groundColorData
+      );
+      this.presetStyleTex.needsUpdate = true;
+      this.presetColorTex.needsUpdate = true;
+      this.groundColorTex.needsUpdate = true;
     }
   }
 
@@ -2410,6 +2707,8 @@ export class StylizedGrassSystem {
   public dispose(): void {
     this.terrainTex.dispose();
     this.groundColorTex.dispose();
+    this.presetStyleTex.dispose();
+    this.presetColorTex.dispose();
     this.trailTex.dispose();
     this.nearGeo.dispose();
     this.farGeo.dispose();

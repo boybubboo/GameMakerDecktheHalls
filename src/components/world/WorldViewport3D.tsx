@@ -154,6 +154,11 @@ import { PLATFORMER_MODULE_DRAG_MIME } from '../../data/platformerCatalog';
 export interface TerrainBrushStrokeMeta {
   isStart: boolean;
   sampledHeight: number;
+  strokeDirX?: number;
+  strokeDirZ?: number;
+  roadBaselineHeights?: number[];
+  roadStrokeId?: string;
+  waterStrokeId?: string;
 }
 
 export interface BuildingCurveGuidePreview {
@@ -180,7 +185,9 @@ const HEIGHT_MODIFYING_BRUSHES = new Set<TerrainBrush>([
   'hydraulicErosion',
   'weatherErode',
   'paintWaterLake',
+  'eraseWater',
   'paintRoad',
+  'eraseRoad',
 ]);
 
 function getBrushAccentHex(brush: TerrainBrush): string {
@@ -226,6 +233,8 @@ function getBrushAccentHex(brush: TerrainBrush): string {
     case 'sculptCracks':
       return '#D97706';
     case 'selectTexture':
+    case 'selectGrass':
+    case 'selectWater':
       return '#FF8C24';
     case 'eraseTexture':
       return '#F2545B';
@@ -238,8 +247,12 @@ function getBrushAccentHex(brush: TerrainBrush): string {
     case 'paintDirt':
     case 'paintRoad':
       return '#D97706';
+    case 'eraseRoad':
+      return '#EF4444';
     case 'paintWaterLake':
       return '#0EA5E9';
+    case 'eraseWater':
+      return '#EF4444';
     case 'weatherMoss':
       return '#4B8B3B';
     case 'weatherCracks':
@@ -417,6 +430,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
   const defaultCharacterPresetsVersion = useDefaultCharacterPresetsVersion();
   const [texInvalidationTick, setTexInvalidationTick] = useState(0);
   const [sculptFinalizeNonce, setSculptFinalizeNonce] = useState(0);
+  const [grassEcoFinalizeNonce, setGrassEcoFinalizeNonce] = useState(0);
   const [isDragOver, setIsDragOver] = useState(false);
   const [dragKind, setDragKind] = useState<'fx' | 'asset' | 'platformer' | null>(null);
   const [shiftHeld, setShiftHeld] = useState(false);
@@ -1088,6 +1102,14 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     let movedFar = false;
     let strokeSampledHeight = 0;
     let strokeModifiedHeight = false;
+    let strokeModifiedGrass = false;
+    let strokeRoadBaselineHeights: number[] | undefined = undefined;
+    let strokeRoadId: string | undefined = undefined;
+    let strokeWaterId: string | undefined = undefined;
+    let strokePrevX: number | null = null;
+    let strokePrevZ: number | null = null;
+    let strokeDirX: number | undefined = undefined;
+    let strokeDirZ: number | undefined = undefined;
     let lastStrokeTimeMs = 0;
     let lockedCaveFloorY: number | null = null;
     let caveDrawPoints: CaveStrokePoint[] = [];
@@ -1751,11 +1773,31 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
               (c) => Math.hypot(hit.x - c.x, hit.z - c.z) < r + 15
             );
           strokeModifiedHeight = HEIGHT_MODIFYING_BRUSHES.has(curBrush) || nearCaveForWeather;
+          strokeModifiedGrass = curBrush.startsWith('paint') || curBrush === 'eraseRoad' || curBrush === 'eraseWater';
           lastSculptAreaRef.current = { x: hit.x, z: hit.z, radius: r };
           lastStrokeTimeMs = performance.now();
+          strokeRoadBaselineHeights =
+            curBrush === 'paintRoad' && curLevel.terrain?.heights
+              ? [...curLevel.terrain.heights]
+              : undefined;
+          strokeRoadId =
+            curBrush === 'paintRoad'
+              ? `rd-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+              : undefined;
+          strokeWaterId =
+            curBrush === 'carveRiver' || curBrush === 'paintWaterLake'
+              ? `wt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+              : undefined;
+          strokePrevX = hit.x;
+          strokePrevZ = hit.z;
+          strokeDirX = undefined;
+          strokeDirZ = undefined;
           propsRef.current.onBrushStroke(hit.x, hit.z, {
             isStart: true,
             sampledHeight: strokeSampledHeight,
+            roadBaselineHeights: strokeRoadBaselineHeights,
+            roadStrokeId: strokeRoadId,
+            waterStrokeId: strokeWaterId,
           });
         }
         return;
@@ -1898,18 +1940,28 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
           refs.brushInnerRing.scale.setScalar(isWorldMapEdit ? 0.88 : getFalloffInnerRatio(falloff));
           refs.brushGroup.visible = true;
           refs.brushGroup.position.set(hit.x, hit.y + 0.16, hit.z);
-          refs.brushGroup.scale.setScalar(r);
+          const displayRadius =
+            !isWorldMapEdit && curBrush === 'paintRoad'
+              ? Math.max(1.2, propsRef.current.level.terrain?.dirtAndRoadConfig?.defaultRoadWidth ?? 3.0)
+              : !isWorldMapEdit && (curBrush === 'carveRiver' || curBrush === 'paintWaterLake')
+                ? Math.max(
+                    1.4,
+                    propsRef.current.level.terrain?.waterMakerConfig?.defaultWidth ?? r
+                  )
+                : r;
+          refs.brushGroup.scale.setScalar(displayRadius);
           if (activeMode === 'brush') {
             const now = performance.now();
             if (now - lastStrokeTimeMs >= 22) {
+              const effR = displayRadius;
               if (strokeAabbRef.current) {
-                strokeAabbRef.current.minX = Math.min(strokeAabbRef.current.minX, hit.x - r);
-                strokeAabbRef.current.maxX = Math.max(strokeAabbRef.current.maxX, hit.x + r);
-                strokeAabbRef.current.minZ = Math.min(strokeAabbRef.current.minZ, hit.z - r);
-                strokeAabbRef.current.maxZ = Math.max(strokeAabbRef.current.maxZ, hit.z + r);
+                strokeAabbRef.current.minX = Math.min(strokeAabbRef.current.minX, hit.x - effR);
+                strokeAabbRef.current.maxX = Math.max(strokeAabbRef.current.maxX, hit.x + effR);
+                strokeAabbRef.current.minZ = Math.min(strokeAabbRef.current.minZ, hit.z - effR);
+                strokeAabbRef.current.maxZ = Math.max(strokeAabbRef.current.maxZ, hit.z + effR);
                 lastSculptAreaRef.current = { ...strokeAabbRef.current };
               } else {
-                lastSculptAreaRef.current = { x: hit.x, z: hit.z, radius: r };
+                lastSculptAreaRef.current = { x: hit.x, z: hit.z, radius: effR };
               }
               followLocalViewAtPoint(hit.x, hit.y, hit.z);
               if (isWorldMapEdit) {
@@ -1925,9 +1977,28 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
               ) {
                 strokeModifiedHeight = true;
               }
+              if (curBrush.startsWith('paint') || curBrush === 'eraseRoad' || curBrush === 'eraseWater') {
+                strokeModifiedGrass = true;
+              }
+              if (strokePrevX !== null && strokePrevZ !== null) {
+                const moveDx = hit.x - strokePrevX;
+                const moveDz = hit.z - strokePrevZ;
+                const moveLen = Math.hypot(moveDx, moveDz);
+                if (moveLen > 0.25) {
+                  strokeDirX = moveDx / moveLen;
+                  strokeDirZ = moveDz / moveLen;
+                  strokePrevX = hit.x;
+                  strokePrevZ = hit.z;
+                }
+              }
               propsRef.current.onBrushStroke(hit.x, hit.z, {
                 isStart: false,
                 sampledHeight: strokeSampledHeight,
+                strokeDirX,
+                strokeDirZ,
+                roadBaselineHeights: strokeRoadBaselineHeights,
+                roadStrokeId: strokeRoadId,
+                waterStrokeId: strokeWaterId,
               });
             }
           }
@@ -2078,8 +2149,13 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         syncSculptSceneryVisibility(false);
         if (strokeModifiedHeight) {
           strokeModifiedHeight = false;
+          strokeModifiedGrass = false;
           // Finalize scatter/trees/caves seating once after live sculpt drag completes
           setSculptFinalizeNonce((n) => n + 1);
+        } else if (strokeModifiedGrass) {
+          strokeModifiedGrass = false;
+          // Refresh per-strip clover, daisies, dandelions, moss, plumes & weeds immediately after painting grass
+          setGrassEcoFinalizeNonce((n) => n + 1);
         }
         // Invalidate terrain revision ref so the final stroke state guarantees a complete, seamless chunk synchronization
         lastTerrainRevRef.current = -1;
@@ -3258,6 +3334,8 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
           wb.radiusZ,
           wb.width,
           wb.shoreNoise,
+          wb.waterLevelOffset ?? 0,
+          wb.swampMist ?? null,
         ])
       ),
     [level.terrain?.waterBodies]
@@ -3380,13 +3458,62 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     }
 
     const scatterArr = level.terrain?.scatter ?? [];
+    const roadsideSig = (level.terrain?.dirtAndRoadConfig?.roadsideScenery ?? [])
+      .map((s) => `${s.id}:${s.enabled ? 1 : 0}:${s.kind}:${s.density.toFixed(2)}:${s.customAssetId ?? ''}`)
+      .join(',');
+    const roadStrokePtsTotal = (level.terrain?.paintedRoadStrokes ?? []).reduce(
+      (sum, st) => sum + st.points.length,
+      0
+    );
     const scatterSig = `${scatterArr.length}:${scatterArr[0]?.id ?? ''}:${
       scatterArr[scatterArr.length - 1]?.id ?? ''
-    }`;
-    const grassFieldKey = `${level.grass?.quality ?? 'lush'}:${level.grass?.viewDistance ?? 55}:${level.grass?.underlayerOverhang ?? true}:${level.grass?.underlayerThickness ?? 0.88}`;
-    const pebbleSig = level.terrain?.dirtAndRoadConfig
-      ? `${level.terrain.dirtAndRoadConfig.pebbleDensity}:${level.terrain.dirtAndRoadConfig.pebbleSpread}:${level.terrain.dirtAndRoadConfig.pebbleShapeRandomness}:${level.terrain.dirtAndRoadConfig.pebbleColor}:${level.terrain.dirtAndRoadConfig.pebbleHueVariance}:${level.terrain.dirtAndRoadConfig.heroColor}:${level.terrain.dirtAndRoadConfig.secondaryColor}`
+    }:${roadsideSig}:${roadStrokePtsTotal}`;
+    const grassFieldKey = `${level.grass?.quality ?? 'ultra'}:${level.grass?.viewDistance ?? 116}:${level.grass?.underlayerOverhang ?? true}:${level.grass?.underlayerThickness ?? 0.88}`;
+    const drc = level.terrain?.dirtAndRoadConfig;
+    const pebbleSig = drc
+      ? [
+          drc.roadPebblesEnabled ?? true,
+          drc.pebblePlacement ?? 'random',
+          drc.pebbleDensity,
+          drc.pebbleSpread,
+          drc.pebbleShapeRandomness,
+          drc.pebbleColor,
+          drc.pebbleHueVariance,
+          drc.roadGrassClumpsEnabled ?? true,
+          drc.roadGrassPlacement ?? 'middle',
+          drc.roadGrassDensity ?? 0.52,
+          drc.roadGrassSpread ?? 0.55,
+          drc.roadGrassShapeRandomness ?? 0.62,
+          drc.roadGrassColor ?? '#5E8B3D',
+          drc.roadGrassHueVariance ?? 0.32,
+          drc.roadPuddleObjectsEnabled ?? true,
+          drc.puddleDensity ?? 0,
+          drc.puddleScale ?? 1,
+          drc.surfaceTextureStyle ?? 'grooved',
+          drc.heroColor,
+          drc.secondaryColor,
+          drc.defaultRoadWidth ?? 3.0,
+          (level.terrain?.paintedRoadStrokes ?? []).length,
+        ].join(':')
       : 'default';
+    const wmc = level.terrain?.waterMakerConfig;
+    const waterStrokePtsTotal = (level.terrain?.paintedWaterStrokes ?? []).reduce(
+      (sum, st) => sum + st.points.length,
+      0
+    );
+    const waterEcosystemSig = wmc
+      ? [
+          wmc.presetId ?? '',
+          wmc.includeOceanLife ? 1 : 0,
+          wmc.swampMist ? 1 : 0,
+          wmc.bedTintColor ?? '',
+          wmc.bankTintColor ?? '',
+          (wmc.ecosystemProps ?? [])
+            .map((p) => `${p.kind}:${p.enabled ? 1 : 0}:${p.density.toFixed(2)}`)
+            .join(','),
+          waterStrokePtsTotal,
+        ].join('|')
+      : `default|${waterStrokePtsTotal}`;
 
     const isWorldMapMode = worldEditorScope === 'worldMap' && Boolean(worldMap);
     const activeRegion = worldMap?.regions.find((r) => r.code === activeWorldRegionCode);
@@ -3429,6 +3556,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       pebbleSig,
       mountainCfgSig,
       waterBodiesGeoSig,
+      waterEcosystemSig,
       roadsSig,
       level.customWallBoxes ?? null,
       level.sideScrollerConfig ?? null,
@@ -3507,6 +3635,10 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         refs.islandHandles.updateMountainUniforms?.(liveTerrain.mountainConfig);
         refs.islandHandles.updateDirtUniforms?.(liveTerrain.dirtAndRoadConfig);
         refs.islandHandles.updateTexturePaletteUniforms?.(liveTerrain.texturePaletteSettings);
+        refs.islandHandles.updateWaterBodiesUniforms?.(
+          liveTerrain.waterBodies,
+          propsRef.current.selectedWaterBodyId
+        );
         lastTerrainRevRef.current = curTerrainRev;
         lastWorldMapRevRef.current = curWorldMapRev;
         didInPlaceUpdate = true;
@@ -3567,7 +3699,10 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     handles.updateTerrainQualityUniforms?.(propsRef.current.terrainQuality ?? 'balanced');
     handles.updateDirtUniforms?.(liveTerrain.dirtAndRoadConfig);
     handles.updateTexturePaletteUniforms?.(liveTerrain.texturePaletteSettings);
-    handles.updateUnderlayerUniforms?.(level.grass?.underlayerContrast ?? 0.92);
+    handles.updateUnderlayerUniforms?.(
+      level.grass?.underlayerContrast ?? 0.92,
+      level.grass?.underlayerCoverage ?? 1.0
+    );
     handles.setCaveXRayMode?.(
       propsRef.current.activeWorldDomain === 'caves' && winSculptFlags.__makerDisableCaveXRay !== true
     );
@@ -3606,6 +3741,8 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     level.terrain?.roads,
     level.terrain?.scatter,
     level.terrain?.waterBodies,
+    level.terrain?.waterMakerConfig,
+    level.terrain?.paintedWaterStrokes,
     level.terrain?.freeformWorld,
     level.customWallBoxes,
     level.sideScrollerConfig,
@@ -3659,6 +3796,17 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         // ignore if aborted mid-reseat
       });
   }, [sculptFinalizeNonce]);
+
+  // Instant in-place refresh of per-strip grass flora (clover, moss, daisies, dandelions, plumes, weeds) after brushing grass
+  useEffect(() => {
+    if (grassEcoFinalizeNonce === 0) return;
+    const refs = sceneRefs.current;
+    const curLevel = propsRef.current.level;
+    if (!refs?.islandHandles) return;
+    if (getEnvironmentType(curLevel) !== 'openWorld' || propsRef.current.worldEditorScope === 'worldMap') return;
+    refs.islandHandles.updateGrassEcosystemInPlace?.(curLevel);
+    refs.markShadowDirty();
+  }, [grassEcoFinalizeNonce]);
 
   // Camera angle lock, Shift pan & bottom-bar Pan/Rotate mode sync
   useEffect(() => {
@@ -3735,9 +3883,31 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
   }, [cameraPresetRequest]);
 
   // 60fps Live Uniform Sync for Grass, Underlayer, Mountains, Dirt & Per-Body Water (zero full rebuild!)
+  const lastGrassEcoSigRef = useRef<string>('');
   useEffect(() => {
     sceneRefs.current?.islandHandles?.grassSystem?.applyConfigUniforms(level.grass);
-    sceneRefs.current?.islandHandles?.updateUnderlayerUniforms?.(level.grass?.underlayerContrast ?? 0.92);
+    sceneRefs.current?.islandHandles?.updateUnderlayerUniforms?.(
+      level.grass?.underlayerContrast ?? 0.92,
+      level.grass?.underlayerCoverage ?? 1.0
+    );
+    const ecoSig = JSON.stringify([
+      level.grass?.enabled ?? true,
+      level.grass?.quality ?? 'ultra',
+      level.grass?.presetId ?? null,
+      Math.round((level.grass?.bladeHeight ?? 0.16) * 50),
+      Math.round((level.grass?.windWaveStrength ?? 1.0) * 20),
+      level.grass?.grassVarieties ?? null,
+      level.grass?.extraProps ?? null,
+      level.grass?.presetOverrides ?? null,
+      level.grass?.customStyleZones ?? null,
+    ]);
+    if (lastGrassEcoSigRef.current && lastGrassEcoSigRef.current !== ecoSig) {
+      if (level.terrain) {
+        sceneRefs.current?.islandHandles?.grassSystem?.updateTerrainData(level.terrain);
+      }
+      sceneRefs.current?.islandHandles?.updateGrassEcosystemInPlace?.(level);
+    }
+    lastGrassEcoSigRef.current = ecoSig;
   }, [level.grass]);
 
   useEffect(() => {

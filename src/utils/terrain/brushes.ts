@@ -2,9 +2,12 @@ import { evaluateBrushFalloff, organicMossPatch, quinticSmooth } from './core';
 import type {
   CaveGrotto,
   CaveTunnelNode,
+  PaintedRoadStroke,
+  PaintedWaterStroke,
   RockScatterStyleConfig,
   RockShapeKind,
   RockSizeClass,
+  RoadsideSceneryKind,
   ScatterItem,
   TerrainBrush,
   TerrainBrushEdgeStyle,
@@ -15,11 +18,19 @@ import type {
   TerrainTextureSlotId,
 } from '../../types/maker';
 import {
+  createDefaultWaterMakerConfig,
+  rebuildPaintedWaterOnTerrain,
+  resolveWaterEcosystemProps,
+  syncWaterBaselineAfterNonWaterEdit,
+} from './waterEcosystem';
+import { grassPresetIdToCode } from './grassEcosystem';
+import {
   applyProceduralTerrainStamp,
 } from '../world/proceduralTerrain';
 import {
   createDefaultDirtAndRoadConfig,
   createDefaultWaterBodies,
+  evaluateRoadCrossSectionOffset,
   normalizeCaveGrotto,
   IslandTerrain,
   IslandRiver,
@@ -29,6 +40,8 @@ import {
   sampleTerrainHeight,
   packTerrainWeathering,
   unpackTerrainWeathering,
+  resolveRoadEdgeBounds,
+  resolveRoadsideScenery,
   resolveTexturePaletteSettings,
 } from './core';
 
@@ -182,6 +195,436 @@ function getUnpaintedBaseLayer(terrain: TerrainData, idx: number): number {
   return terrain.freeformWorld ? 6 : 0;
 }
 
+function deterministicRoadHash(a: number, b: number, c: number, d: number): number {
+  const s = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719 + d * 19.137) * 43758.5453123;
+  return s - Math.floor(s);
+}
+
+function hashStringSimple(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) % 10000;
+}
+
+function mapRoadsideKindToSpec(
+  rKind: RoadsideSceneryKind,
+  hPick: number,
+  customId?: string
+): {
+  kind: ScatterItem['kind'];
+  sizeMin: number;
+  sizeMax: number;
+  rockClass?: RockSizeClass;
+  customAssetId?: string;
+} | null {
+  switch (rKind) {
+    case 'weeds':
+      return {
+        kind: hPick < 0.52 ? 'fern' : 'tallGrass',
+        sizeMin: 0.55,
+        sizeMax: 1.05,
+      };
+    case 'grass':
+      return { kind: 'tallGrass', sizeMin: 0.85, sizeMax: 1.48 };
+    case 'flowers':
+      return { kind: 'flower', sizeMin: 0.68, sizeMax: 1.18 };
+    case 'rocks':
+      return {
+        kind: 'rock',
+        sizeMin: 0.48,
+        sizeMax: 1.18,
+        rockClass: hPick > 0.7 ? 'boulder' : 'rock',
+      };
+    case 'ferns':
+      return { kind: 'fern', sizeMin: 0.72, sizeMax: 1.25 };
+    case 'bushes':
+      return { kind: 'bush', sizeMin: 0.68, sizeMax: 1.18 };
+    case 'berryBush':
+      return { kind: 'berryBush', sizeMin: 0.68, sizeMax: 1.15 };
+    case 'reeds':
+      return { kind: 'reed', sizeMin: 0.78, sizeMax: 1.28 };
+    case 'mushrooms':
+      return { kind: 'mushroom', sizeMin: 0.55, sizeMax: 0.98 };
+    case 'broadleaf':
+      return { kind: 'broadleaf', sizeMin: 0.68, sizeMax: 1.16 };
+    case 'custom':
+      return customId
+        ? { kind: 'custom', sizeMin: 0.7, sizeMax: 1.2, customAssetId: customId }
+        : null;
+  }
+}
+
+/**
+ * Non-destructively rebuilds all hand-painted roads (heights, layers, cross-section shape,
+ * width, depth, edge angle, ruts, center crown, and deterministic roadside scenery) from
+ * `terrain.paintedRoadStrokes` and the current `terrain.dirtAndRoadConfig`.
+ */
+export function rebuildPaintedRoadsOnTerrain(rawTerrain: TerrainData): TerrainData {
+  const terrain = ensureUpgradedTerrain(rawTerrain);
+  const size = terrain.size;
+  const width = size + 1;
+  const cellCount = width * width;
+  const worldRadius = getTerrainRadius(terrain);
+  const step = (2 * worldRadius) / size;
+  const roadCfg = terrain.dirtAndRoadConfig ?? createDefaultDirtAndRoadConfig();
+  const strokes = (terrain.paintedRoadStrokes ?? []).filter((s) => s.points.length > 0);
+
+  const hasValidBaseline =
+    terrain.roadPreSculptHeights &&
+    terrain.roadPreSculptHeights.length === cellCount &&
+    terrain.roadPreSculptLayers &&
+    terrain.roadPreSculptLayers.length === cellCount;
+
+  const baseHeights = hasValidBaseline ? terrain.roadPreSculptHeights! : terrain.heights;
+  const baseLayers = hasValidBaseline ? terrain.roadPreSculptLayers! : terrain.layers;
+
+  const nextHeights = [...baseHeights];
+  const nextLayers = [...baseLayers];
+  const nonRoadScatter = terrain.scatter.filter((item) => !item.roadGenerated);
+
+  if (strokes.length === 0) {
+    return {
+      ...terrain,
+      heights: nextHeights,
+      layers: nextLayers,
+      scatter: nonRoadScatter,
+      paintedRoadStrokes: [],
+      roadPreSculptHeights: undefined,
+      roadPreSculptLayers: undefined,
+      revision: terrain.revision + 1,
+    };
+  }
+
+  const liveHalfW = Math.max(1.2, Math.min(12.0, roadCfg.defaultRoadWidth ?? 3.0));
+  const roadEdgeBounds = resolveRoadEdgeBounds(roadCfg);
+  const edgeRough = Math.max(0, Math.min(1, roadCfg.edgeRoughness ?? 0.62));
+  const minSafe = IslandTerrain.waterLevel + 0.45;
+
+  // Precompute stroke bounding boxes & global AABB for O(road-area) fast rebuild
+  interface StrokeEval {
+    stroke: PaintedRoadStroke;
+    halfW: number;
+    minX: number;
+    maxX: number;
+    minZ: number;
+    maxZ: number;
+  }
+  const strokeEvals: StrokeEval[] = [];
+  let globalMinX = Infinity;
+  let globalMaxX = -Infinity;
+  let globalMinZ = Infinity;
+  let globalMaxZ = -Infinity;
+
+  for (const st of strokes) {
+    const hw = Math.max(1.0, liveHalfW * (st.widthScale ?? 1.0));
+    const pad = hw * 1.18 + step * 2;
+    let sMinX = Infinity;
+    let sMaxX = -Infinity;
+    let sMinZ = Infinity;
+    let sMaxZ = -Infinity;
+    for (const [px, pz] of st.points) {
+      if (px - pad < sMinX) sMinX = px - pad;
+      if (px + pad > sMaxX) sMaxX = px + pad;
+      if (pz - pad < sMinZ) sMinZ = pz - pad;
+      if (pz + pad > sMaxZ) sMaxZ = pz + pad;
+    }
+    strokeEvals.push({ stroke: st, halfW: hw, minX: sMinX, maxX: sMaxX, minZ: sMinZ, maxZ: sMaxZ });
+    if (sMinX < globalMinX) globalMinX = sMinX;
+    if (sMaxX > globalMaxX) globalMaxX = sMaxX;
+    if (sMinZ < globalMinZ) globalMinZ = sMinZ;
+    if (sMaxZ > globalMaxZ) globalMaxZ = sMaxZ;
+  }
+
+  const sampleMinNormDist = (wx: number, wz: number): number => {
+    let bestU = Infinity;
+    for (let si = 0; si < strokeEvals.length; si++) {
+      const ev = strokeEvals[si];
+      if (wx < ev.minX || wx > ev.maxX || wz < ev.minZ || wz > ev.maxZ) continue;
+      const pts = ev.stroke.points;
+      const invHw = 1 / ev.halfW;
+      if (pts.length === 1) {
+        const u = Math.hypot(wx - pts[0][0], wz - pts[0][1]) * invHw;
+        if (u < bestU) bestU = u;
+        continue;
+      }
+      for (let pi = 0; pi < pts.length - 1; pi++) {
+        const ax = pts[pi][0];
+        const az = pts[pi][1];
+        const bx = pts[pi + 1][0];
+        const bz = pts[pi + 1][1];
+        const abx = bx - ax;
+        const abz = bz - az;
+        const lenSq = abx * abx + abz * abz;
+        let t = 0;
+        if (lenSq > 0.0001) {
+          t = Math.max(0, Math.min(1, ((wx - ax) * abx + (wz - az) * abz) / lenSq));
+        }
+        const px = ax + abx * t;
+        const pz = az + abz * t;
+        const u = Math.hypot(wx - px, wz - pz) * invHw;
+        if (u < bestU) bestU = u;
+      }
+    }
+    return bestU;
+  };
+
+  const minCol = Math.max(0, Math.floor(((globalMinX + worldRadius) / (2 * worldRadius)) * size) - 1);
+  const maxCol = Math.min(size, Math.ceil(((globalMaxX + worldRadius) / (2 * worldRadius)) * size) + 1);
+  const minRow = Math.max(0, Math.floor(((globalMinZ + worldRadius) / (2 * worldRadius)) * size) - 1);
+  const maxRow = Math.min(size, Math.ceil(((globalMaxZ + worldRadius) / (2 * worldRadius)) * size) + 1);
+
+  const isFreeform = Boolean(terrain.freeformWorld);
+
+  for (let row = minRow; row <= maxRow; row++) {
+    const vz = -worldRadius + row * step;
+    for (let col = minCol; col <= maxCol; col++) {
+      const vx = -worldRadius + col * step;
+      const minU = sampleMinNormDist(vx, vz);
+      if (minU > 1.05) continue;
+
+      const idx = row * width + col;
+      const baseH = baseHeights[idx];
+      // Don't carve roads underneath deep ocean floor
+      if (baseH <= IslandTerrain.waterLevel - 0.15) continue;
+
+      const offsetY = evaluateRoadCrossSectionOffset(Math.min(1, minU), roadCfg);
+      nextHeights[idx] = Math.max(minSafe, baseH + offsetY);
+
+      const fineNoise =
+        Math.sin(vx * 3.7 + vz * 2.9) * 0.45 +
+        Math.cos(vx * 7.3 - vz * 6.1) * 0.35 +
+        Math.sin(vx * 13.1 + vz * 11.7) * 0.2;
+      const jitteredU = minU + fineNoise * 0.08 * edgeRough;
+
+      if (isFreeform) {
+        // On freeform worlds, unpainted ground is layer 6; painting layer 8 across the full road track makes roads vividly textured & colored
+        if (jitteredU <= roadEdgeBounds.trackEdge * 1.04) {
+          nextLayers[idx] = 8;
+        }
+      } else {
+        if (minU <= roadEdgeBounds.trackEdge * 0.72) {
+          nextLayers[idx] = 8;
+        } else if (jitteredU <= roadEdgeBounds.trackEdge * 1.04) {
+          nextLayers[idx] = 6;
+        }
+      }
+    }
+  }
+
+  // Keep the carved road track clear of non-road small ground clutter
+  const clearableKinds = new Set<ScatterItem['kind']>([
+    'rock',
+    'flower',
+    'tallGrass',
+    'fern',
+    'bush',
+    'berryBush',
+    'broadleaf',
+    'mushroom',
+  ]);
+  const keptNonRoadScatter = nonRoadScatter.filter((item) => {
+    if (!clearableKinds.has(item.kind)) return true;
+    return sampleMinNormDist(item.x, item.z) > roadEdgeBounds.trackEdge * 0.86;
+  });
+
+  // Deterministic live roadside scenery generation along every stroke's left & right verges
+  const activeRoadside = resolveRoadsideScenery(roadCfg).filter(
+    (slot) => slot.enabled && slot.density > 0.02
+  );
+  const generatedRoadside: ScatterItem[] = [];
+  if (activeRoadside.length > 0 && keptNonRoadScatter.length < 4100) {
+    const tempTerrainForSample: TerrainData = {
+      ...terrain,
+      heights: nextHeights,
+      layers: nextLayers,
+    };
+    const walkStep = 1.35;
+
+    for (let si = 0; si < strokeEvals.length; si++) {
+      const ev = strokeEvals[si];
+      const pts = ev.stroke.points;
+      const hw = ev.halfW;
+      const strokeHash = hashStringSimple(ev.stroke.id) + si * 31;
+      const minBand = hw * Math.max(0.84, roadEdgeBounds.outerEdge + 0.04);
+      const maxBand = hw * (roadEdgeBounds.outerEdge + 0.62) + 1.25;
+
+      // Build uniform arc-length stations along the stroke polyline
+      const stations: Array<{ x: number; z: number; tx: number; tz: number }> = [];
+      if (pts.length === 1) {
+        for (let k = 0; k < 6; k++) {
+          const ang = (k / 6) * Math.PI * 2;
+          stations.push({ x: pts[0][0], z: pts[0][1], tx: Math.cos(ang), tz: Math.sin(ang) });
+        }
+      } else {
+        let carry = 0;
+        for (let pi = 0; pi < pts.length - 1; pi++) {
+          const ax = pts[pi][0];
+          const az = pts[pi][1];
+          const bx = pts[pi + 1][0];
+          const bz = pts[pi + 1][1];
+          const segDx = bx - ax;
+          const segDz = bz - az;
+          const segLen = Math.hypot(segDx, segDz);
+          if (segLen < 0.05) continue;
+          const tx = segDx / segLen;
+          const tz = segDz / segLen;
+          let d = carry;
+          while (d <= segLen) {
+            stations.push({
+              x: ax + tx * d,
+              z: az + tz * d,
+              tx,
+              tz,
+            });
+            d += walkStep;
+          }
+          carry = d - segLen;
+        }
+      }
+
+      for (let stIdx = 0; stIdx < stations.length; stIdx++) {
+        const stPt = stations[stIdx];
+        const nx = -stPt.tz;
+        const nz = stPt.tx;
+
+        for (let slotIdx = 0; slotIdx < activeRoadside.length; slotIdx++) {
+          const slot = activeRoadside[slotIdx];
+          const slotHash = hashStringSimple(slot.id) + slotIdx * 97;
+          const attemptsPerSide = Math.max(1, Math.min(3, Math.ceil(slot.density * 1.45)));
+          const minSep = Math.max(0.55, 2.2 - Math.min(1.55, slot.density * 1.05));
+
+          for (const side of [-1, 1]) {
+            for (let att = 0; att < attemptsPerSide; att++) {
+              if (keptNonRoadScatter.length + generatedRoadside.length >= 4200) break;
+              const hChance = deterministicRoadHash(strokeHash, stIdx, slotHash, side * 13 + att * 7 + 1);
+              const spawnProb = Math.min(0.94, (slot.density / attemptsPerSide) * 0.86);
+              if (hChance > spawnProb) continue;
+
+              const hPick = deterministicRoadHash(strokeHash, stIdx, slotHash, side * 13 + att * 7 + 2);
+              const spec = mapRoadsideKindToSpec(slot.kind, hPick, slot.customAssetId);
+              if (!spec) continue;
+
+              const hBand = deterministicRoadHash(strokeHash, stIdx, slotHash, side * 13 + att * 7 + 3);
+              const hAlong = deterministicRoadHash(strokeHash, stIdx, slotHash, side * 13 + att * 7 + 4);
+              const hSize = deterministicRoadHash(strokeHash, stIdx, slotHash, side * 13 + att * 7 + 5);
+              const hRot = deterministicRoadHash(strokeHash, stIdx, slotHash, side * 13 + att * 7 + 6);
+
+              const bandDist = minBand + hBand * Math.max(0.45, maxBand - minBand);
+              const alongJitter = (hAlong - 0.5) * walkStep * 0.9;
+              const sx = stPt.x + nx * side * bandDist + stPt.tx * alongJitter;
+              const sz = stPt.z + nz * side * bandDist + stPt.tz * alongJitter;
+
+              if (
+                isFreeform
+                  ? Math.abs(sx) > worldRadius * 0.96 || Math.abs(sz) > worldRadius * 0.96
+                  : Math.hypot(sx, sz) > worldRadius * 0.94
+              ) {
+                continue;
+              }
+
+              // Never spawn roadside objects inside ANY painted road bed
+              if (sampleMinNormDist(sx, sz) <= Math.max(0.8, roadEdgeBounds.trackEdge * 1.06)) {
+                continue;
+              }
+
+              const sh = sampleTerrainHeight(tempTerrainForSample, sx, sz);
+              if (sh <= IslandTerrain.waterLevel + 0.25) continue;
+
+              let tooClose = false;
+              for (let k = generatedRoadside.length - 1; k >= 0; k--) {
+                const ex = generatedRoadside[k];
+                if (ex.kind !== spec.kind) continue;
+                if (Math.hypot(ex.x - sx, ex.z - sz) < minSep) {
+                  tooClose = true;
+                  break;
+                }
+              }
+              if (tooClose) continue;
+
+              generatedRoadside.push({
+                id: `road-${ev.stroke.id}-${slot.id}-${stIdx}-${side > 0 ? 'r' : 'l'}-${att}`,
+                kind: spec.kind,
+                customAssetId: spec.customAssetId,
+                rockClass: spec.rockClass,
+                roadGenerated: true,
+                roadSlotId: slot.id,
+                x: sx,
+                z: sz,
+                size: spec.sizeMin + hSize * (spec.sizeMax - spec.sizeMin),
+                rotation: hRot * Math.PI * 2,
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    ...terrain,
+    heights: nextHeights,
+    layers: nextLayers,
+    scatter: [...keptNonRoadScatter, ...generatedRoadside],
+    paintedRoadStrokes: strokes,
+    roadPreSculptHeights: hasValidBaseline ? terrain.roadPreSculptHeights : [...baseHeights],
+    roadPreSculptLayers: hasValidBaseline ? terrain.roadPreSculptLayers : [...baseLayers],
+    revision: terrain.revision + 1,
+  };
+}
+
+/**
+ * Erases all hand-painted roads and cleanly restores the underlying ground heights, layers, and non-road scatter.
+ */
+export function clearAllPaintedRoads(rawTerrain: TerrainData): TerrainData {
+  const terrain = ensureUpgradedTerrain(rawTerrain);
+  if (!terrain.paintedRoadStrokes?.length && !terrain.roadPreSculptHeights) {
+    return terrain;
+  }
+  return rebuildPaintedRoadsOnTerrain({
+    ...terrain,
+    paintedRoadStrokes: [],
+  });
+}
+
+function syncRoadBaselineAfterNonRoadEdit(
+  prevTerrain: TerrainData,
+  nextTerrain: TerrainData
+): TerrainData {
+  const preH = prevTerrain.roadPreSculptHeights;
+  const preL = prevTerrain.roadPreSculptLayers;
+  if (
+    !preH ||
+    !preL ||
+    preH.length !== nextTerrain.heights.length ||
+    preL.length !== nextTerrain.layers.length
+  ) {
+    return nextTerrain;
+  }
+  let changed = false;
+  const nextPreH = [...preH];
+  const nextPreL = [...preL];
+  for (let i = 0; i < nextPreH.length; i++) {
+    const dh = nextTerrain.heights[i] - prevTerrain.heights[i];
+    if (Math.abs(dh) > 0.00001) {
+      nextPreH[i] += dh;
+      changed = true;
+    }
+    if (nextTerrain.layers[i] !== prevTerrain.layers[i]) {
+      nextPreL[i] = nextTerrain.layers[i];
+      changed = true;
+    }
+  }
+  if (!changed) return nextTerrain;
+  return {
+    ...nextTerrain,
+    roadPreSculptHeights: nextPreH,
+    roadPreSculptLayers: nextPreL,
+  };
+}
+
 export function applyTerrainBrush(
   rawTerrain: TerrainData,
   brush: TerrainBrush,
@@ -216,10 +659,236 @@ export function applyTerrainBrush(
     brush === 'lowerGround' ||
     brush === 'smoothGround' ||
     brush === 'flattenGround' ||
-    brush === 'plateauCliff' ||
-    brush === 'carveRiver' ||
-    brush === 'paintWaterLake' ||
-    brush === 'paintRoad';
+    brush === 'plateauCliff';
+
+  // Live non-destructive Paint Road brush: records smooth continuous polylines & rebuilds live
+  if (brush === 'paintRoad') {
+    const cellCount = width * width;
+    const roadCfg = terrain.dirtAndRoadConfig ?? createDefaultDirtAndRoadConfig();
+    const liveHalfW = Math.max(1.2, Math.min(12.0, roadCfg.defaultRoadWidth ?? 3.0));
+    const existingStrokes = (terrain.paintedRoadStrokes ?? []).map((st) => ({
+      ...st,
+      points: st.points.map((p) => [p[0], p[1]] as [number, number]),
+    }));
+
+    const preH =
+      terrain.roadPreSculptHeights && terrain.roadPreSculptHeights.length === cellCount
+        ? terrain.roadPreSculptHeights
+        : [...terrain.heights];
+    const preL =
+      terrain.roadPreSculptLayers && terrain.roadPreSculptLayers.length === cellCount
+        ? terrain.roadPreSculptLayers
+        : [...terrain.layers];
+
+    const strokeId = options?.roadStrokeId;
+    const widthScale = strokeId ? 1.0 : Math.max(0.45, radius / liveHalfW);
+    const existingIdx = strokeId ? existingStrokes.findIndex((s) => s.id === strokeId) : -1;
+
+    if (existingIdx >= 0) {
+      const target = existingStrokes[existingIdx];
+      const lastPt = target.points[target.points.length - 1];
+      if (!lastPt || Math.hypot(x - lastPt[0], z - lastPt[1]) >= 0.72) {
+        target.points.push([x, z]);
+      }
+    } else {
+      existingStrokes.push({
+        id: strokeId ?? uid(),
+        points: [[x, z]],
+        widthScale,
+      });
+    }
+
+    return rebuildPaintedRoadsOnTerrain({
+      ...terrain,
+      paintedRoadStrokes: existingStrokes,
+      roadPreSculptHeights: preH,
+      roadPreSculptLayers: preL,
+    });
+  }
+
+  // Non-destructive Erase Road brush: clips painted road strokes in brush radius & restores underlying terrain
+  if (brush === 'eraseRoad') {
+    const strokes = terrain.paintedRoadStrokes ?? [];
+    if (strokes.length === 0) return terrain;
+    const eraseR = Math.max(1.5, radius);
+    const nextStrokes: PaintedRoadStroke[] = [];
+    let erasedAny = false;
+
+    for (const st of strokes) {
+      let currentRun: [number, number][] = [];
+      for (let i = 0; i < st.points.length; i++) {
+        const pt = st.points[i];
+        const hitPt = Math.hypot(pt[0] - x, pt[1] - z) <= eraseR;
+        if (hitPt) {
+          erasedAny = true;
+          if (currentRun.length > 0) {
+            nextStrokes.push({
+              id: `${st.id}-${nextStrokes.length}`,
+              points: currentRun,
+              widthScale: st.widthScale,
+            });
+            currentRun = [];
+          }
+        } else {
+          // Also check if segment from previous kept point crosses eraser circle
+          if (currentRun.length > 0) {
+            const prev = currentRun[currentRun.length - 1];
+            const mx = (prev[0] + pt[0]) * 0.5;
+            const mz = (prev[1] + pt[1]) * 0.5;
+            if (Math.hypot(mx - x, mz - z) <= eraseR) {
+              erasedAny = true;
+              nextStrokes.push({
+                id: `${st.id}-${nextStrokes.length}`,
+                points: currentRun,
+                widthScale: st.widthScale,
+              });
+              currentRun = [pt];
+              continue;
+            }
+          }
+          currentRun.push(pt);
+        }
+      }
+      if (currentRun.length > 0) {
+        nextStrokes.push({
+          id: currentRun.length === st.points.length ? st.id : `${st.id}-${nextStrokes.length}`,
+          points: currentRun,
+          widthScale: st.widthScale,
+        });
+      }
+    }
+
+    if (!erasedAny) return terrain;
+    return rebuildPaintedRoadsOnTerrain({
+      ...terrain,
+      paintedRoadStrokes: nextStrokes,
+    });
+  }
+
+  // Live non-destructive Paint River / Stream / Lake / Pond / Swamp brushes
+  if (brush === 'carveRiver' || brush === 'paintWaterLake') {
+    const cellCount = width * width;
+    const waterCfg = terrain.waterMakerConfig ?? createDefaultWaterMakerConfig();
+    const liveHalfW = Math.max(1.4, Math.min(18.0, waterCfg.defaultWidth ?? 5.5));
+    const mode: 'channel' | 'basin' = brush === 'paintWaterLake' ? 'basin' : 'channel';
+    const existingStrokes: PaintedWaterStroke[] = (terrain.paintedWaterStrokes ?? []).map((st) => ({
+      ...st,
+      points: st.points.map((p) => [p[0], p[1]] as [number, number]),
+    }));
+
+    const preH =
+      terrain.waterPreSculptHeights && terrain.waterPreSculptHeights.length === cellCount
+        ? terrain.waterPreSculptHeights
+        : [...terrain.heights];
+    const preL =
+      terrain.waterPreSculptLayers && terrain.waterPreSculptLayers.length === cellCount
+        ? terrain.waterPreSculptLayers
+        : [...terrain.layers];
+
+    const strokeId = options?.waterStrokeId;
+    const widthScale = strokeId ? 1.0 : Math.max(0.5, Math.min(2.2, radius / liveHalfW));
+    const existingIdx = strokeId ? existingStrokes.findIndex((s) => s.id === strokeId) : -1;
+
+    if (existingIdx >= 0) {
+      const target = existingStrokes[existingIdx];
+      const lastPt = target.points[target.points.length - 1];
+      if (!lastPt || Math.hypot(x - lastPt[0], z - lastPt[1]) >= 0.85) {
+        target.points.push([x, z]);
+      }
+      if (!target.config) {
+        target.config = {
+          ...waterCfg,
+          ecosystemProps: resolveWaterEcosystemProps(waterCfg).map((p) => ({ ...p })),
+        };
+      }
+    } else {
+      existingStrokes.push({
+        id: strokeId ?? uid(),
+        mode,
+        points: [[x, z]],
+        widthScale,
+        config: {
+          ...waterCfg,
+          ecosystemProps: resolveWaterEcosystemProps(waterCfg).map((p) => ({ ...p })),
+        },
+      });
+    }
+
+    return rebuildPaintedWaterOnTerrain({
+      ...terrain,
+      waterMakerConfig: waterCfg,
+      paintedWaterStrokes: existingStrokes,
+      waterPreSculptHeights: preH,
+      waterPreSculptLayers: preL,
+    });
+  }
+
+  // Non-destructive Erase Water brush: clips painted water strokes & restores underlying ground
+  if (brush === 'eraseWater') {
+    const strokes = terrain.paintedWaterStrokes ?? [];
+    if (strokes.length === 0) return terrain;
+    const eraseR = Math.max(2.0, radius);
+    const nextStrokes: PaintedWaterStroke[] = [];
+    let erasedAny = false;
+
+    for (const st of strokes) {
+      let currentRun: [number, number][] = [];
+      for (let i = 0; i < st.points.length; i++) {
+        const pt = st.points[i];
+        const hitPt = Math.hypot(pt[0] - x, pt[1] - z) <= eraseR;
+        if (hitPt) {
+          erasedAny = true;
+          if (currentRun.length > 0) {
+            nextStrokes.push({
+              id: `${st.id}-${nextStrokes.length}`,
+              mode: st.mode,
+              points: currentRun,
+              widthScale: st.widthScale,
+              highlighted: st.highlighted,
+              config: st.config,
+            });
+            currentRun = [];
+          }
+        } else {
+          if (currentRun.length > 0) {
+            const prev = currentRun[currentRun.length - 1];
+            const mx = (prev[0] + pt[0]) * 0.5;
+            const mz = (prev[1] + pt[1]) * 0.5;
+            if (Math.hypot(mx - x, mz - z) <= eraseR) {
+              erasedAny = true;
+              nextStrokes.push({
+                id: `${st.id}-${nextStrokes.length}`,
+                mode: st.mode,
+                points: currentRun,
+                widthScale: st.widthScale,
+                highlighted: st.highlighted,
+                config: st.config,
+              });
+              currentRun = [pt];
+              continue;
+            }
+          }
+          currentRun.push(pt);
+        }
+      }
+      if (currentRun.length > 0) {
+        nextStrokes.push({
+          id: currentRun.length === st.points.length ? st.id : `${st.id}-${nextStrokes.length}`,
+          mode: st.mode,
+          points: currentRun,
+          widthScale: st.widthScale,
+          highlighted: st.highlighted,
+          config: st.config,
+        });
+      }
+    }
+
+    if (!erasedAny) return terrain;
+    return rebuildPaintedWaterOnTerrain({
+      ...terrain,
+      paintedWaterStrokes: nextStrokes,
+    });
+  }
 
   const paintLayerMap: Partial<Record<TerrainBrush, number>> = {
     paintGrass: 0,
@@ -273,10 +942,23 @@ export function applyTerrainBrush(
   }
 
   if (brush === 'paintGrassErase') {
+    const cellCount = width * width;
     const updatedLayers = [...terrain.layers];
     const updatedPaintedMask =
-      terrain.paintedTextureMask && terrain.paintedTextureMask.length === width * width
+      terrain.paintedTextureMask && terrain.paintedTextureMask.length === cellCount
         ? [...terrain.paintedTextureMask]
+        : null;
+    const updatedGrassPreset =
+      terrain.grassPresetGrid && terrain.grassPresetGrid.length === cellCount
+        ? [...terrain.grassPresetGrid]
+        : null;
+    const updatedGrassUnderlayer =
+      terrain.grassUnderlayerGrid && terrain.grassUnderlayerGrid.length === cellCount
+        ? [...terrain.grassUnderlayerGrid]
+        : null;
+    const updatedSelectedGrass =
+      terrain.selectedGrassMask && terrain.selectedGrassMask.length === cellCount
+        ? [...terrain.selectedGrassMask]
         : null;
     for (let row = minRow; row <= maxRow; row++) {
       for (let col = minCol; col <= maxCol; col++) {
@@ -285,9 +967,12 @@ export function applyTerrainBrush(
         const d = Math.hypot(vx - x, vz - z);
         if (d > radius) continue;
         const idx = row * width + col;
-        if (updatedLayers[idx] === 0 || updatedLayers[idx] === 4) {
+        if (updatedLayers[idx] === 0 || updatedLayers[idx] === 4 || updatedLayers[idx] === 9) {
           updatedLayers[idx] = 6; // bare earth under cleared grass
           if (updatedPaintedMask) updatedPaintedMask[idx] = 0;
+          if (updatedGrassPreset) updatedGrassPreset[idx] = 0;
+          if (updatedGrassUnderlayer) updatedGrassUnderlayer[idx] = 1.0;
+          if (updatedSelectedGrass) updatedSelectedGrass[idx] = 0;
         }
       }
     }
@@ -298,6 +983,9 @@ export function applyTerrainBrush(
       ...terrain,
       layers: updatedLayers,
       ...(updatedPaintedMask ? { paintedTextureMask: updatedPaintedMask } : {}),
+      ...(updatedGrassPreset ? { grassPresetGrid: updatedGrassPreset } : {}),
+      ...(updatedGrassUnderlayer ? { grassUnderlayerGrid: updatedGrassUnderlayer } : {}),
+      ...(updatedSelectedGrass ? { selectedGrassMask: updatedSelectedGrass } : {}),
       scatter: nextScatter,
       revision: terrain.revision + 1,
     };
@@ -666,7 +1354,6 @@ export function applyTerrainBrush(
         ? options.flattenHeight
         : sampleTerrainHeight(terrain, x, z);
     const cliffTarget = Math.min(22, Math.ceil((centerH + 0.5) / 2.4) * 2.4);
-    const roadCfg = terrain.dirtAndRoadConfig ?? createDefaultDirtAndRoadConfig();
 
     for (let row = minRow; row <= maxRow; row++) {
       for (let col = minCol; col <= maxCol; col++) {
@@ -708,43 +1395,19 @@ export function applyTerrainBrush(
               ? cliffTarget
               : original[idx] + (cliffTarget - original[idx]) * soft * 0.78;
           updated[idx] = original[idx] + (terrace - original[idx]) * Math.min(1, 0.52 * strength);
-        } else if (brush === 'carveRiver' || brush === 'paintWaterLake') {
-          const riverFloor = IslandTerrain.waterLevel - (brush === 'paintWaterLake' ? 1.55 : 1.25);
-          const nextH =
-            original[idx] + (riverFloor - original[idx]) * Math.min(1, soft * 0.62 * strength);
-          updated[idx] = nextH;
-          if (brush === 'carveRiver') {
-            if (nextH <= IslandTerrain.waterLevel - 0.18) {
-              updatedLayers[idx] = 5; // pebbly riverbed floor only
-            } else if (soft > 0.14) {
-              updatedLayers[idx] = 6; // natural dirt banks sloping down to the riverbed
-            }
-          } else if (soft > 0.18) {
-            updatedLayers[idx] = nextH <= IslandTerrain.waterLevel - 0.35 ? 5 : 1;
-          }
-        } else if (brush === 'paintRoad') {
-          const normD = distance / Math.max(0.001, radius);
-          const minSafe = IslandTerrain.waterLevel + 0.45;
-          const str = Math.min(1, strength);
-          if (normD <= 0.58) {
-            const u = normD / 0.58;
-            const centerDepression = roadCfg.defaultRoadRecess * (0.82 - 0.34 * u * u) * str;
-            updated[idx] = Math.max(minSafe, original[idx] - centerDepression);
-            updatedLayers[idx] = u <= 0.52 ? 8 : 6; // worn darker dirt in centre, road dirt on outer track
-          } else if (normD <= 0.96) {
-            const s = (normD - 0.58) / 0.38;
-            const shoulderBerm = roadCfg.defaultRoadRecess * 0.28 * Math.sin(s * Math.PI) * (1 - s * 0.25) * str;
-            updated[idx] = Math.max(minSafe, original[idx] + shoulderBerm);
-          }
         }
       }
     }
-    return {
-      ...terrain,
-      heights: updated,
-      layers: updatedLayers,
-      revision: terrain.revision + 1,
-    };
+
+    return syncWaterBaselineAfterNonWaterEdit(
+      terrain,
+      syncRoadBaselineAfterNonRoadEdit(terrain, {
+        ...terrain,
+        heights: updated,
+        layers: updatedLayers,
+        revision: terrain.revision + 1,
+      })
+    );
   }
 
   const isWeatherBrush =
@@ -972,12 +1635,148 @@ export function applyTerrainBrush(
     };
   }
 
+  if (brush === 'selectGrass') {
+    const cellCount = width * width;
+    const nextMask =
+      terrain.selectedGrassMask && terrain.selectedGrassMask.length === cellCount
+        ? [...terrain.selectedGrassMask]
+        : new Array<number>(cellCount).fill(0);
+
+    for (let row = minRow; row <= maxRow; row++) {
+      for (let col = minCol; col <= maxCol; col++) {
+        const vx = -worldRadius + col * step;
+        const vz = -worldRadius + row * step;
+        const distance = Math.hypot(vx - x, vz - z);
+        if (distance > radius) continue;
+        const idx = row * width + col;
+        const layer = terrain.layers[idx] ?? 0;
+        if (layer !== 0 && layer !== 4 && layer !== 9) continue;
+        const soft = evaluateBrushFalloff(distance / Math.max(0.01, radius), falloffMode);
+        const prevMask = nextMask[idx] ?? 0;
+        const val = Math.min(1, Math.max(prevMask, Math.min(1, soft * 1.45 * strength)));
+        nextMask[idx] = val;
+      }
+    }
+
+    return {
+      ...terrain,
+      selectedGrassMask: nextMask,
+      selectedTextureMask: undefined,
+      selectedWaterMask: undefined,
+      revision: terrain.revision + 1,
+    };
+  }
+
+  if (brush === 'selectWater') {
+    const cellCount = width * width;
+    const nextMask =
+      terrain.selectedWaterMask && terrain.selectedWaterMask.length === cellCount
+        ? [...terrain.selectedWaterMask]
+        : new Array<number>(cellCount).fill(0);
+
+    for (let row = minRow; row <= maxRow; row++) {
+      for (let col = minCol; col <= maxCol; col++) {
+        const vx = -worldRadius + col * step;
+        const vz = -worldRadius + row * step;
+        const distance = Math.hypot(vx - x, vz - z);
+        if (distance > radius) continue;
+        const idx = row * width + col;
+        const h = terrain.heights[idx];
+        // Highlight carved water beds and bank slopes around water bodies
+        if (h > IslandTerrain.waterLevel + 1.8) continue;
+        const soft = evaluateBrushFalloff(distance / Math.max(0.01, radius), falloffMode);
+        const prevMask = nextMask[idx] ?? 0;
+        const val = Math.min(1, Math.max(prevMask, Math.min(1, soft * 1.45 * strength)));
+        nextMask[idx] = val;
+      }
+    }
+
+    const strokes = (terrain.paintedWaterStrokes ?? []).map((st) => {
+      if (st.highlighted) return st;
+      const baseW = Math.max(1.5, (st.config?.defaultWidth ?? terrain.waterMakerConfig?.defaultWidth ?? 5.0) * (st.widthScale ?? 1));
+      const hitDist = radius + baseW * 1.35;
+      let hit = false;
+      if (st.points.length === 1) {
+        hit = Math.hypot(st.points[0][0] - x, st.points[0][1] - z) <= hitDist;
+      } else {
+        for (let pi = 0; pi < st.points.length - 1; pi++) {
+          const ax = st.points[pi][0];
+          const az = st.points[pi][1];
+          const bx = st.points[pi + 1][0];
+          const bz = st.points[pi + 1][1];
+          const abx = bx - ax;
+          const abz = bz - az;
+          const lenSq = abx * abx + abz * abz;
+          const t = lenSq > 0.0001 ? Math.max(0, Math.min(1, ((x - ax) * abx + (z - az) * abz) / lenSq)) : 0;
+          const dx = x - (ax + abx * t);
+          const dz = z - (az + abz * t);
+          if (Math.hypot(dx, dz) <= hitDist) {
+            hit = true;
+            break;
+          }
+        }
+      }
+      return hit ? { ...st, highlighted: true } : st;
+    });
+
+    const updatedWaterBodies = (terrain.waterBodies ?? []).map((wb) => {
+      if (wb.id.startsWith('water-stroke-')) {
+        const strokeId = wb.id.slice('water-stroke-'.length);
+        const st = strokes.find((s) => s.id === strokeId);
+        return st ? { ...wb, highlighted: Boolean(st.highlighted) } : wb;
+      }
+      if (wb.highlighted) return wb;
+      const hitDist = radius + Math.max(wb.width * 0.6, wb.radiusX, wb.radiusZ, 3.0);
+      let hit = Math.hypot(wb.center[0] - x, wb.center[1] - z) <= hitDist;
+      if (!hit && wb.points && wb.points.length >= 2) {
+        for (const [px, pz] of wb.points) {
+          if (Math.hypot(px - x, pz - z) <= radius + (wb.width || 4.0) * 0.8) {
+            hit = true;
+            break;
+          }
+        }
+      }
+      return hit ? { ...wb, highlighted: true } : wb;
+    });
+
+    return {
+      ...terrain,
+      selectedWaterMask: nextMask,
+      selectedTextureMask: undefined,
+      selectedGrassMask: undefined,
+      paintedWaterStrokes: strokes,
+      waterBodies: updatedWaterBodies,
+      revision: terrain.revision + 1,
+    };
+  }
+
   const paintIdx = paintLayerMap[brush];
   if (paintIdx !== undefined) {
     const updated = [...terrain.layers];
     const paletteCfg = resolveTexturePaletteSettings(terrain.texturePaletteSettings);
     const cellCount = width * width;
     const updatedPaintedMask = ensurePaintedTextureMask(terrain);
+    const isGrassPresetPaint = brush === 'paintGrass';
+    const grassPresetCode = isGrassPresetPaint
+      ? options?.grassZoneCode ?? grassPresetIdToCode(options?.grassPresetId)
+      : 0;
+    const grassUnderlayerCov = isGrassPresetPaint
+      ? Math.max(0, Math.min(1, options?.grassUnderlayerCoverage ?? 1.0))
+      : 1.0;
+    const updatedGrassPresetGrid = isGrassPresetPaint
+      ? terrain.grassPresetGrid && terrain.grassPresetGrid.length === cellCount
+        ? [...terrain.grassPresetGrid]
+        : new Array<number>(cellCount).fill(0)
+      : terrain.grassPresetGrid && terrain.grassPresetGrid.length === cellCount
+      ? [...terrain.grassPresetGrid]
+      : null;
+    const updatedGrassUnderlayerGrid = isGrassPresetPaint
+      ? terrain.grassUnderlayerGrid && terrain.grassUnderlayerGrid.length === cellCount
+        ? [...terrain.grassUnderlayerGrid]
+        : new Array<number>(cellCount).fill(1.0)
+      : terrain.grassUnderlayerGrid && terrain.grassUnderlayerGrid.length === cellCount
+      ? [...terrain.grassUnderlayerGrid]
+      : null;
     const updatedBaselineLayers =
       terrain.selectedTextureBaselineLayers &&
       terrain.selectedTextureBaselineLayers.length === cellCount
@@ -1029,6 +1828,12 @@ export function applyTerrainBrush(
           }
           updated[idx] = paintIdx;
           updatedPaintedMask[idx] = 1;
+          if (updatedGrassPresetGrid) {
+            updatedGrassPresetGrid[idx] = isGrassPresetPaint ? grassPresetCode : 0;
+          }
+          if (updatedGrassUnderlayerGrid) {
+            updatedGrassUnderlayerGrid[idx] = isGrassPresetPaint ? grassUnderlayerCov : 1.0;
+          }
           if (updatedBaselineLayers) {
             updatedBaselineLayers[idx] = paintIdx;
           }
@@ -1058,6 +1863,8 @@ export function applyTerrainBrush(
       ...terrain,
       layers: updated,
       paintedTextureMask: updatedPaintedMask,
+      ...(updatedGrassPresetGrid ? { grassPresetGrid: updatedGrassPresetGrid } : {}),
+      ...(updatedGrassUnderlayerGrid ? { grassUnderlayerGrid: updatedGrassUnderlayerGrid } : {}),
       ...(updatedWeather ? { weathering: updatedWeather } : {}),
       ...(updatedBaselineLayers
         ? { selectedTextureBaselineLayers: updatedBaselineLayers }
@@ -1278,34 +2085,143 @@ export function commitCaveSplineStroke(
     Math.max(-18.0, Math.min(14.0, stroke.floorY)).toFixed(2)
   );
 
-  // Grade open portal mouths only where the tunnel starts/ends near exterior terrain above water level
-  const portalIndices = pts.length > 1 ? [0, pts.length - 1] : [0];
+  // 1. Verify stroke reaches an actual mountain or hillside:
+  let maxTerrainH = -Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const th = sampleTerrainHeight(terrain, pts[i].x, pts[i].z);
+    if (th > maxTerrainH) maxTerrainH = th;
+  }
+  const typicalH = pts[0]?.height || 4.2;
+  const minMountainFaceH = clampedFloorY + Math.max(2.8, typicalH * 0.72);
+  if (maxTerrainH < minMountainFaceH) {
+    // The stroke was drawn entirely on flat plains without entering any mountain.
+    // Do not dig a sinkhole in the flat ground!
+    return { terrain, caveId: stroke.targetCaveId ?? '' };
+  }
+
+  // 2. Mountain Slope Trimming:
+  // Caves must start AT the mountain face, never in an underground sinkhole out in the flat meadow/desert.
+  // We locate where the stroke enters the mountain slope (threshold >= minMountainFaceH)
+  // and discard any leading points dragged across the flat plains.
+  const mountainThreshold = minMountainFaceH;
+  let activePts = pts;
+  let firstIn = -1;
+  let lastIn = -1;
+  for (let i = 0; i < pts.length; i++) {
+    const th = sampleTerrainHeight(terrain, pts[i].x, pts[i].z);
+    if (th >= mountainThreshold) {
+      if (firstIn === -1) firstIn = i;
+      lastIn = i;
+    }
+  }
+
+  if (firstIn !== -1 && lastIn !== -1) {
+    const trimmed: typeof pts = [];
+    // If stroke started in flat plains before the mountain, interpolate the portal mouth
+    // right on the mountain face threshold
+    if (firstIn > 0) {
+      const pPrev = pts[firstIn - 1];
+      const pIn = pts[firstIn];
+      const hPrev = sampleTerrainHeight(terrain, pPrev.x, pPrev.z);
+      const hIn = sampleTerrainHeight(terrain, pIn.x, pIn.z);
+      const t = Math.max(0, Math.min(1, (mountainThreshold - hPrev) / Math.max(0.1, hIn - hPrev)));
+      trimmed.push({
+        x: Number((pPrev.x + (pIn.x - pPrev.x) * t).toFixed(2)),
+        z: Number((pPrev.z + (pIn.z - pPrev.z) * t).toFixed(2)),
+        radius: pIn.radius,
+        height: pIn.height,
+      });
+    }
+    for (let i = firstIn; i <= lastIn; i++) {
+      trimmed.push(pts[i]);
+    }
+    // If stroke exited the mountain into flat plains on the far side, interpolate the exit portal
+    if (lastIn < pts.length - 1) {
+      const pIn = pts[lastIn];
+      const pNext = pts[lastIn + 1];
+      const hIn = sampleTerrainHeight(terrain, pIn.x, pIn.z);
+      const hNext = sampleTerrainHeight(terrain, pNext.x, pNext.z);
+      const t = Math.max(0, Math.min(1, (mountainThreshold - hIn) / Math.max(0.1, hNext - hIn)));
+      trimmed.push({
+        x: Number((pIn.x + (pNext.x - pIn.x) * t).toFixed(2)),
+        z: Number((pIn.z + (pNext.z - pIn.z) * t).toFixed(2)),
+        radius: pIn.radius,
+        height: pIn.height,
+      });
+    }
+    if (trimmed.length >= 1) {
+      activePts = trimmed;
+    }
+  }
+
+  const mouthPt = activePts[0];
+  const terminusPt = activePts[activePts.length - 1];
+  const portalR0 = Math.max(3.2, mouthPt.radius * 1.05);
+  const portalRLast = Math.max(3.2, terminusPt.radius * 1.05);
+
+  // 3. Prevent Mountain Mesh Tears Inside the Cave:
+  // For interior nodes beneath the mountain, ensure the mountain rock ridge directly overhead
+  // is at least clampedFloorY + tunnelHeight + 0.65m thick so mountain triangles never clip into the ceiling.
+  // CRITICAL: We strictly protect the portal mouths and doorway approaches from being raised!
+  for (let i = 1; i < activePts.length - 1; i++) {
+    const pt = activePts[i];
+    const reqRoof = clampedFloorY + pt.height + 0.65;
+    const corridorR = pt.radius * 1.35;
+    const minCol = Math.max(0, Math.floor(((pt.x - corridorR + worldRadius) / (2 * worldRadius)) * size));
+    const maxCol = Math.min(size, Math.ceil(((pt.x + corridorR + worldRadius) / (2 * worldRadius)) * size));
+    const minRow = Math.max(0, Math.floor(((pt.z - corridorR + worldRadius) / (2 * worldRadius)) * size));
+    const maxRow = Math.min(size, Math.ceil(((pt.z + corridorR + worldRadius) / (2 * worldRadius)) * size));
+    for (let row = minRow; row <= maxRow; row++) {
+      for (let col = minCol; col <= maxCol; col++) {
+        const vx = -worldRadius + col * step;
+        const vz = -worldRadius + row * step;
+        const d = Math.hypot(vx - pt.x, vz - pt.z);
+        if (d > corridorR) continue;
+
+        // Never raise vertices in the immediate vicinity of entrance or exit portal mouths!
+        const d0 = Math.hypot(vx - mouthPt.x, vz - mouthPt.z);
+        const dLast = Math.hypot(vx - terminusPt.x, vz - terminusPt.z);
+        if (d0 < portalR0 * 1.15 || dLast < portalRLast * 1.15) continue;
+
+        const idx = row * width + col;
+        if (updatedHeights[idx] < reqRoof) {
+          updatedHeights[idx] = reqRoof;
+          updatedLayers[idx] = 2; // solid mountain rock
+        }
+      }
+    }
+  }
+
+  // 4. Clean Entrance Threshold Apron (Zero sinkholes, 100% walkable flat sill!):
+  // At the portal mouth, level the doorway floor to clampedFloorY and ensure a smooth flat entrance apron
+  const portalIndices = activePts.length > 1 ? [0, activePts.length - 1] : [0];
   for (const pIdx of portalIndices) {
-    const pt = pts[pIdx];
-    const surfH = sampleTerrainHeight(terrain, pt.x, pt.z);
-    if (clampedFloorY >= IslandTerrain.waterLevel + 0.35 && surfH <= clampedFloorY + pt.height * 1.1) {
-      const portalR = Math.max(3.4, pt.radius * 1.35);
-      const minCol = Math.max(0, Math.floor(((pt.x - portalR + worldRadius) / (2 * worldRadius)) * size));
-      const maxCol = Math.min(size, Math.ceil(((pt.x + portalR + worldRadius) / (2 * worldRadius)) * size));
-      const minRow = Math.max(0, Math.floor(((pt.z - portalR + worldRadius) / (2 * worldRadius)) * size));
-      const maxRow = Math.min(size, Math.ceil(((pt.z + portalR + worldRadius) / (2 * worldRadius)) * size));
-      for (let row = minRow; row <= maxRow; row++) {
-        for (let col = minCol; col <= maxCol; col++) {
-          const vx = -worldRadius + col * step;
-          const vz = -worldRadius + row * step;
-          const d = Math.hypot(vx - pt.x, vz - pt.z);
-          if (d > portalR) continue;
-          const idx = row * width + col;
-          if (updatedHeights[idx] < clampedFloorY + 3.0) {
-            const soft = quinticSmooth(1 - d / portalR);
-            if (d < portalR * 0.7) {
-              const targetH = Math.max(IslandTerrain.waterLevel + 0.45, clampedFloorY - 0.08);
-              updatedHeights[idx] =
-                updatedHeights[idx] + (targetH - updatedHeights[idx]) * soft * Math.min(1, 0.82 * strength);
-              updatedLayers[idx] = 2; // rock threshold
-            } else {
-              updatedLayers[idx] = 4; // mossy cave entrance rim
-            }
+    const pt = activePts[pIdx];
+    const portalR = Math.max(3.2, pt.radius * 1.05);
+    const minCol = Math.max(0, Math.floor(((pt.x - portalR * 1.5 + worldRadius) / (2 * worldRadius)) * size));
+    const maxCol = Math.min(size, Math.ceil(((pt.x + portalR * 1.5 + worldRadius) / (2 * worldRadius)) * size));
+    const minRow = Math.max(0, Math.floor(((pt.z - portalR * 1.5 + worldRadius) / (2 * worldRadius)) * size));
+    const maxRow = Math.min(size, Math.ceil(((pt.z + portalR * 1.5 + worldRadius) / (2 * worldRadius)) * size));
+
+    for (let row = minRow; row <= maxRow; row++) {
+      for (let col = minCol; col <= maxCol; col++) {
+        const vx = -worldRadius + col * step;
+        const vz = -worldRadius + row * step;
+        const d = Math.hypot(vx - pt.x, vz - pt.z);
+        if (d > portalR * 1.35) continue;
+        const idx = row * width + col;
+
+        // Inside the immediate doorway sill (d <= portalR * 0.75):
+        // Floor is perfectly flat and level with the cave floor
+        if (d <= portalR * 0.75) {
+          updatedHeights[idx] = clampedFloorY;
+          updatedLayers[idx] = 2; // walkable rock sill
+        } else if (d <= portalR * 1.35) {
+          // Transition apron leading into doorway: smooth toward clampedFloorY so no step exists
+          const soft = quinticSmooth(1 - (d - portalR * 0.75) / (portalR * 0.6));
+          updatedHeights[idx] = updatedHeights[idx] + (clampedFloorY - updatedHeights[idx]) * soft * 0.9;
+          if (updatedLayers[idx] === 6 || updatedLayers[idx] === 1) {
+            updatedLayers[idx] = 2; // rock trail
           }
         }
       }
@@ -1330,21 +2246,21 @@ export function commitCaveSplineStroke(
               floorY: baseFloorY,
               radius: Math.max(3.2, 4.0 * (targetCave.scale || 1)),
               height: 4.4,
-              moss: targetCave.mossDensity ?? 0.72,
-              puddle: targetCave.puddleDensity ?? 0.6,
-              grass: targetCave.grassDensity ?? 0.3,
+              moss: targetCave.mossDensity ?? 0.65,
+              puddle: targetCave.puddleDensity ?? 0.45,
+              grass: targetCave.grassDensity ?? 0.25,
               stalactites: targetCave.stalactiteDensity ?? 0.65,
-              stalagmites: targetCave.stalagmiteDensity ?? 0.55,
-              crystals: targetCave.crystalDensity ?? 0.35,
-              hasDrips: Boolean(targetCave.hasCeilingDrips),
-              hasBats: Boolean(targetCave.hasHangingBats),
+              stalagmites: targetCave.stalagmiteDensity ?? 0.5,
+              crystals: targetCave.crystalDensity ?? 0.45,
+              hasDrips: targetCave.hasCeilingDrips !== false,
+              hasBats: targetCave.hasHangingBats !== false,
               hasTorch: true,
             },
           ];
 
-    for (let i = 0; i < pts.length; i++) {
+    for (let i = 0; i < activePts.length; i++) {
       if (existingNodes.length >= 160) break;
-      const pt = pts[i];
+      const pt = activePts[i];
       const last = existingNodes[existingNodes.length - 1];
       if (i === 0 && last && Math.hypot(pt.x - last.x, pt.z - last.z) < Math.max(1.2, pt.radius * 0.35)) {
         continue;
@@ -1356,14 +2272,14 @@ export function commitCaveSplineStroke(
         floorY: baseFloorY,
         radius: pt.radius,
         height: pt.height,
-        moss: targetCave.mossDensity ?? 0.72,
-        puddle: targetCave.puddleDensity ?? 0.6,
-        grass: targetCave.grassDensity ?? 0.3,
+        moss: targetCave.mossDensity ?? 0.65,
+        puddle: targetCave.puddleDensity ?? 0.45,
+        grass: targetCave.grassDensity ?? 0.25,
         stalactites: targetCave.stalactiteDensity ?? 0.65,
-        stalagmites: targetCave.stalagmiteDensity ?? 0.55,
-        crystals: targetCave.crystalDensity ?? 0.35,
-        hasDrips: Boolean(targetCave.hasCeilingDrips),
-        hasBats: existingNodes.length % 3 === 0 && Boolean(targetCave.hasHangingBats),
+        stalagmites: targetCave.stalagmiteDensity ?? 0.5,
+        crystals: targetCave.crystalDensity ?? 0.45,
+        hasDrips: targetCave.hasCeilingDrips !== false,
+        hasBats: existingNodes.length % 3 === 0 && targetCave.hasHangingBats !== false,
         hasTorch: existingNodes.length % 3 === 1,
       });
     }
@@ -1384,29 +2300,89 @@ export function commitCaveSplineStroke(
   }
 
   // Create a brand new CaveGrotto oriented outward from the initial tunnel direction
-  const p0 = pts[0];
-  const p1 = pts[Math.min(1, pts.length - 1)];
+  const p0 = activePts[0];
+  const p1 = activePts[Math.min(1, activePts.length - 1)];
   const dirDx = p1.x - p0.x;
   const dirDz = p1.z - p0.z;
   const entranceRot =
     Math.hypot(dirDx, dirDz) > 0.25 ? Math.atan2(-dirDx, -dirDz) : Math.atan2(-p0.x, -p0.z);
 
-  const newNodes: CaveTunnelNode[] = pts.map((pt, idx) => ({
+  // Connect new cave tunnels directly to the active cave paint config & ecosystem defaults
+  const winCfg =
+    typeof window !== 'undefined'
+      ? (window as unknown as { __makerCavePaintConfig?: Record<string, unknown> }).__makerCavePaintConfig
+      : undefined;
+
+  const prevCave = caves[caves.length - 1];
+  const defaultMoss =
+    typeof winCfg?.mossDensity === 'number'
+      ? winCfg.mossDensity
+      : (prevCave?.mossDensity ?? 0.65);
+  const defaultPuddle =
+    typeof winCfg?.puddleDensity === 'number'
+      ? winCfg.puddleDensity
+      : (prevCave?.puddleDensity ?? 0.45);
+  const defaultGrass =
+    typeof winCfg?.grassDensity === 'number'
+      ? winCfg.grassDensity
+      : (prevCave?.grassDensity ?? 0.25);
+  const defaultStal =
+    typeof winCfg?.stalactiteDensity === 'number'
+      ? winCfg.stalactiteDensity
+      : (prevCave?.stalactiteDensity ?? 0.65);
+  const defaultStag =
+    typeof winCfg?.stalagmiteDensity === 'number'
+      ? winCfg.stalagmiteDensity
+      : (prevCave?.stalagmiteDensity ?? 0.5);
+  const defaultCrys =
+    typeof winCfg?.crystalDensity === 'number'
+      ? winCfg.crystalDensity
+      : (prevCave?.crystalDensity ?? 0.45);
+  const defaultCrystalColor =
+    typeof winCfg?.crystalColor === 'string'
+      ? winCfg.crystalColor
+      : (prevCave?.crystalColor ?? '#67E8F9');
+  const defaultDrips =
+    typeof winCfg?.hasCeilingDrips === 'boolean'
+      ? winCfg.hasCeilingDrips
+      : (prevCave?.hasCeilingDrips !== false);
+  const defaultDripRate =
+    typeof winCfg?.dripRate === 'number'
+      ? winCfg.dripRate
+      : (prevCave?.dripRate ?? 0.6);
+  const defaultBats =
+    typeof winCfg?.hasHangingBats === 'boolean'
+      ? winCfg.hasHangingBats
+      : (prevCave?.hasHangingBats !== false);
+  const defaultBatCount =
+    typeof winCfg?.batCount === 'number'
+      ? winCfg.batCount
+      : (prevCave?.batCount ?? 6);
+  const defaultBatRadius =
+    typeof winCfg?.batScareRadius === 'number'
+      ? winCfg.batScareRadius
+      : (prevCave?.batScareRadius ?? 6.5);
+  const defaultTorches =
+    typeof winCfg?.torchCount === 'number'
+      ? winCfg.torchCount
+      : (prevCave?.torchCount ?? 3);
+
+  const newNodes: CaveTunnelNode[] = activePts.map((pt, idx) => ({
     id: uid(),
     x: pt.x,
     z: pt.z,
     floorY: clampedFloorY,
     radius: pt.radius,
     height: pt.height,
-    moss: 0.72,
-    puddle: 0.55,
-    grass: 0.28,
-    stalactites: 0.68,
-    stalagmites: 0.52,
-    crystals: 0.42,
-    hasDrips: idx % 2 === 0,
-    hasBats: idx > 0 && idx % 3 === 0,
-    hasTorch: idx % 3 === 0,
+    moss: defaultMoss,
+    puddle: defaultPuddle,
+    grass: defaultGrass,
+    stalactites: defaultStal,
+    stalagmites: defaultStag,
+    crystals: defaultCrys,
+    hasDrips: defaultDrips && idx % 2 === 0,
+    hasBats: defaultBats && idx > 0 && idx % 3 === 0,
+    hasTorch: defaultTorches > 0 && idx % Math.max(2, Math.floor(6 / Math.max(1, defaultTorches))) === 1,
   }));
 
   const newCave = normalizeCaveGrotto(
@@ -1417,6 +2393,19 @@ export function commitCaveSplineStroke(
       floorElevation: clampedFloorY,
       rotation: Number(entranceRot.toFixed(3)),
       scale: Number(Math.max(0.95, Math.min(2.0, p0.radius / 3.6)).toFixed(2)),
+      mossDensity: defaultMoss,
+      puddleDensity: defaultPuddle,
+      grassDensity: defaultGrass,
+      stalactiteDensity: defaultStal,
+      stalagmiteDensity: defaultStag,
+      crystalDensity: defaultCrys,
+      crystalColor: defaultCrystalColor,
+      hasCeilingDrips: defaultDrips,
+      dripRate: defaultDripRate,
+      hasHangingBats: defaultBats,
+      batCount: defaultBatCount,
+      batScareRadius: defaultBatRadius,
+      torchCount: defaultTorches,
       tunnelNodes: newNodes,
     },
     caves.length
@@ -1553,6 +2542,7 @@ export function clearSelectedTextureMask(rawTerrain: TerrainData): TerrainData {
       selectedElevationOffset: 0,
       selectedTopElevationOffset: 0,
       selectedBottomElevationOffset: 0,
+      selectedEdgeBlend: 0,
     },
     revision: terrain.revision + 1,
   };
@@ -1593,6 +2583,7 @@ export function selectAllTickedTextureCells(
       selectedElevationOffset: 0,
       selectedTopElevationOffset: 0,
       selectedBottomElevationOffset: 0,
+      selectedEdgeBlend: 0,
     },
     revision: terrain.revision + 1,
   };
@@ -1710,13 +2701,14 @@ export function applySelectedTextureElevation(
   const baseOffset = Math.max(-120, Math.min(120, nextCfg.selectedElevationOffset));
   const topOffset = Math.max(-120, Math.min(120, nextCfg.selectedTopElevationOffset));
   const bottomOffset = Math.max(-120, Math.min(120, nextCfg.selectedBottomElevationOffset));
+  const edgeBlend = Math.max(0, Math.min(1, nextCfg.selectedEdgeBlend));
+  const hasAltitudeShift =
+    Math.abs(baseOffset) >= 0.01 ||
+    Math.abs(topOffset) >= 0.01 ||
+    Math.abs(bottomOffset) >= 0.01;
 
-  // At zero offset across all elevation sliders, restore the exact baseline textures and highlight mask cleanly.
-  if (
-    Math.abs(baseOffset) < 0.01 &&
-    Math.abs(topOffset) < 0.01 &&
-    Math.abs(bottomOffset) < 0.01
-  ) {
+  // At zero offset across all elevation sliders AND zero shape smoothing, restore exact baseline cleanly.
+  if (!hasAltitudeShift && edgeBlend <= 0.01) {
     return {
       ...terrain,
       layers: [...baseLayers],
@@ -1808,9 +2800,10 @@ export function applySelectedTextureElevation(
     Math.abs(baseOffset + topOffset),
     Math.abs(baseOffset + bottomOffset)
   );
+  const smoothPadCells = Math.ceil(edgeBlend * 14 + 6);
   const padCells = Math.min(
     size,
-    Math.max(12, Math.ceil((maxAbsOffset * 10 + 10) / Math.max(0.25, step)))
+    Math.max(14, smoothPadCells, Math.ceil((maxAbsOffset * 10 + 10) / Math.max(0.25, step)))
   );
   const bMinR = Math.max(0, minRow - padCells);
   const bMaxR = Math.min(size, maxRow + padCells);
@@ -1828,8 +2821,10 @@ export function applySelectedTextureElevation(
     }
   }
 
-  // Completely flat terrain has no elevation contour to slide along; keep textures & heights unchanged.
-  if (localMaxH - localMinH < 0.12) {
+  const canWalkSlope = hasAltitudeShift && localMaxH - localMinH >= 0.12;
+
+  // Completely flat terrain with no shape smoothing has nothing to change; restore baseline cleanly.
+  if (!canWalkSlope && edgeBlend <= 0.01) {
     return {
       ...terrain,
       layers: [...baseLayers],
@@ -2046,7 +3041,6 @@ export function applySelectedTextureElevation(
     }
   }
 
-  const edgeBlend = Math.max(0, Math.min(1, nextCfg.selectedEdgeBlend));
   const guard = Math.max(0, Math.min(1, nextCfg.selectedEnvironmentGuard));
   const hasIndependentEdgeOffsets =
     Math.abs(topOffset) >= 0.01 || Math.abs(bottomOffset) >= 0.01;
@@ -2056,10 +3050,14 @@ export function applySelectedTextureElevation(
   const walkStepCells = 0.45;
   const maxWalkSteps = Math.min(300, Math.max(48, padCells * 2));
 
-  if (newSpan > 0.02) {
+  // Step 1: Build the projected (altitude-shifted or baseline) shape mask and source-cell map over the bbox
+  const projectedMask = new Float32Array(bboxW * bboxH);
+  const projectedSrcIdx = new Int32Array(bboxW * bboxH).fill(-1);
+
+  if (canWalkSlope && newSpan > 0.02) {
     for (let row = bMinR; row <= bMaxR; row++) {
       const rowOff = row * width;
-      const vz = -worldRadius + row * step;
+      const brOff = (row - bMinR) * bboxW;
       for (let col = bMinC; col <= bMaxC; col++) {
         const idx = rowOff + col;
         const h0 = heights[idx] ?? 1.15;
@@ -2145,22 +3143,146 @@ export function applySelectedTextureElevation(
           }
         }
 
-      if (rawM <= 0.02 || sourceIdx < 0) continue;
-
-      // Apply Edge Blend (0 = crisp lip .. 1 = soft organic feathered fade)
-      const vx = -worldRadius + col * step;
-      let effectiveM = rawM;
-      if (edgeBlend <= 0.15) {
-        effectiveM = rawM >= 0.42 ? 1.0 : 0.0;
-      } else {
-        const macroN = (organicMossPatch(vx * 0.48, vz * 0.48) + 1) * 0.5;
-        const fineN = Math.sin(vx * 1.45 + vz * 1.25) * 0.5 + 0.5;
-        const featherNoise = macroN * 0.7 + fineN * 0.3;
-        const dithered = rawM + (featherNoise - 0.5) * edgeBlend * 0.65;
-        effectiveM = dithered >= 0.48 ? Math.max(rawM, Math.min(1, dithered)) : 0;
+        if (rawM > 0.02 && sourceIdx >= 0) {
+          const bi = brOff + (col - bMinC);
+          projectedMask[bi] = rawM;
+          projectedSrcIdx[bi] = sourceIdx;
+        }
       }
-      if (effectiveM <= 0.05) continue;
+    }
+  } else if (!hasAltitudeShift) {
+    // Zero altitude offset: start from the baseline highlighted shape directly so shape smoothing works everywhere
+    for (let row = bMinR; row <= bMaxR; row++) {
+      const rowOff = row * width;
+      const brOff = (row - bMinR) * bboxW;
+      for (let col = bMinC; col <= bMaxC; col++) {
+        const idx = rowOff + col;
+        const bm = baseMask[idx] ?? 0;
+        if (bm > 0.02 && cellMatchesActive(idx)) {
+          const bi = brOff + (col - bMinC);
+          projectedMask[bi] = bm;
+          projectedSrcIdx[bi] = idx;
+        }
+      }
+    }
+  }
 
+  // Step 2: Iterative separable Gaussian silhouette smoothing (rounds blocky corners & staircases into smooth curves)
+  let smoothedMask: Float32Array = projectedMask;
+  let isoThresh = 0.42;
+
+  if (edgeBlend > 0.01) {
+    // Propagate nearest matched source cell outward across bbox via BFS so newly smoothed curved corners inherit the right texture
+    let sqHead = 0;
+    let sqTail = 0;
+    for (let bi = 0; bi < bboxW * bboxH; bi++) {
+      if (projectedSrcIdx[bi] >= 0) {
+        bfsQueue[sqTail++] = bi;
+      }
+    }
+    while (sqHead < sqTail) {
+      const curBi = bfsQueue[sqHead++];
+      const curSrc = projectedSrcIdx[curBi];
+      const br = Math.floor(curBi / bboxW);
+      const bc = curBi - br * bboxW;
+      if (br > 0 && projectedSrcIdx[curBi - bboxW] === -1) {
+        projectedSrcIdx[curBi - bboxW] = curSrc;
+        bfsQueue[sqTail++] = curBi - bboxW;
+      }
+      if (br + 1 < bboxH && projectedSrcIdx[curBi + bboxW] === -1) {
+        projectedSrcIdx[curBi + bboxW] = curSrc;
+        bfsQueue[sqTail++] = curBi + bboxW;
+      }
+      if (bc > 0 && projectedSrcIdx[curBi - 1] === -1) {
+        projectedSrcIdx[curBi - 1] = curSrc;
+        bfsQueue[sqTail++] = curBi - 1;
+      }
+      if (bc + 1 < bboxW && projectedSrcIdx[curBi + 1] === -1) {
+        projectedSrcIdx[curBi + 1] = curSrc;
+        bfsQueue[sqTail++] = curBi + 1;
+      }
+    }
+
+    // Measure original area so level-set contour smoothing preserves thin strokes without shrinking them away
+    let origArea = 0;
+    for (let bi = 0; bi < bboxW * bboxH; bi++) {
+      origArea += projectedMask[bi];
+    }
+
+    // Separable 1D [1, 2, 1]/4 Gaussian blur passes (1..22 passes -> sigma up to ~3.3 cells)
+    const maskA = new Float32Array(projectedMask);
+    const maskB = new Float32Array(bboxW * bboxH);
+    const blurPasses = Math.max(1, Math.round(edgeBlend * edgeBlend * 18 + edgeBlend * 4));
+    for (let pass = 0; pass < blurPasses; pass++) {
+      // Horizontal pass: maskA -> maskB
+      for (let br = 0; br < bboxH; br++) {
+        const off = br * bboxW;
+        for (let bc = 0; bc < bboxW; bc++) {
+          const l = bc > 0 ? maskA[off + bc - 1] : 0;
+          const m = maskA[off + bc];
+          const r = bc + 1 < bboxW ? maskA[off + bc + 1] : 0;
+          maskB[off + bc] = (l + m * 2 + r) * 0.25;
+        }
+      }
+      // Vertical pass: maskB -> maskA
+      for (let br = 0; br < bboxH; br++) {
+        const off = br * bboxW;
+        const upOff = br > 0 ? off - bboxW : -1;
+        const dnOff = br + 1 < bboxH ? off + bboxW : -1;
+        for (let bc = 0; bc < bboxW; bc++) {
+          const u = upOff >= 0 ? maskB[upOff + bc] : 0;
+          const m = maskB[off + bc];
+          const d = dnOff >= 0 ? maskB[dnOff + bc] : 0;
+          maskA[off + bc] = (u + m * 2 + d) * 0.25;
+        }
+      }
+    }
+    smoothedMask = maskA;
+
+    // Area-preserving iso-contour threshold via binary search (rounds blocky corners symmetrically)
+    if (origArea > 0.5) {
+      let lo = 0.14;
+      let hi = 0.62;
+      for (let iter = 0; iter < 10; iter++) {
+        const mid = (lo + hi) * 0.5;
+        let cnt = 0;
+        for (let bi = 0; bi < bboxW * bboxH; bi++) {
+          if (smoothedMask[bi] >= mid) cnt++;
+        }
+        if (cnt > origArea) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      isoThresh = (lo + hi) * 0.5;
+    }
+  }
+
+  // Step 3: Write smoothed curved texture layers, weathering, and soft contoured orange highlight mask
+  const halfBand = edgeBlend <= 0.01 ? 0.02 : 0.06 + edgeBlend * 0.22;
+
+  for (let row = bMinR; row <= bMaxR; row++) {
+    const rowOff = row * width;
+    const brOff = (row - bMinR) * bboxW;
+    for (let col = bMinC; col <= bMaxC; col++) {
+      const idx = rowOff + col;
+      const bi = brOff + (col - bMinC);
+      const sv = smoothedMask[bi];
+      const sourceIdx = projectedSrcIdx[bi];
+      if (sourceIdx < 0 || sv <= 0.005) continue;
+
+      let highlightM: number;
+      if (edgeBlend <= 0.01) {
+        highlightM = sv >= 0.42 ? 1.0 : 0.0;
+      } else {
+        const u = (sv - (isoThresh - halfBand)) / (2 * halfBand);
+        highlightM = u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+      }
+      const insideLayer = edgeBlend <= 0.01 ? sv >= 0.42 : sv >= isoThresh;
+      if (highlightM <= 0.02 && !insideLayer) continue;
+
+      const h0 = heights[idx] ?? 1.15;
       const srcLayer = baseLayers[sourceIdx] ?? 6;
       const srcPrimarySlot =
         tracksCracks && unpackTerrainWeathering(baseWeather[sourceIdx] ?? 0).cracks >= 0.14
@@ -2168,6 +3290,7 @@ export function applySelectedTextureElevation(
           : LAYER_TO_PRIMARY_SLOT[srcLayer] ?? activeSlots[0];
 
       // Apply Neighbor & Environment Guard on newly reached destination cells
+      let guardMul = 1.0;
       const wasOriginallySelected = (baseMask[idx] ?? 0) > 0.05;
       if (guard > 0.02 && !wasOriginallySelected) {
         // 1. Water edge guard (protect shorelines for non-sand/pebble textures)
@@ -2176,7 +3299,7 @@ export function applySelectedTextureElevation(
           srcPrimarySlot !== 'pebbles' &&
           h0 <= IslandTerrain.waterLevel + 0.12 + guard * 0.35
         ) {
-          effectiveM *= Math.max(0, 1 - guard * 1.2);
+          guardMul *= Math.max(0, 1 - guard * 1.2);
         }
         // 2. Steep cliff guard for soft floor textures
         if (SOFT_FLOOR_SLOTS.has(srcPrimarySlot)) {
@@ -2192,7 +3315,7 @@ export function applySelectedTextureElevation(
             (2 * step);
           const slope = Math.hypot(sgx, sgz);
           if (slope > 0.92 - guard * 0.32) {
-            effectiveM *= Math.max(0, 1 - guard * 1.2);
+            guardMul *= Math.max(0, 1 - guard * 1.2);
           }
         }
         // 3. Competing deliberate painted neighbor guard
@@ -2201,44 +3324,49 @@ export function applySelectedTextureElevation(
           guard >= 0.3 &&
           !activeLayerIds.has(destLayer) &&
           DELIBERATE_FEATURE_LAYERS.has(destLayer) &&
-          rawM < 0.35 + guard * 0.45
+          sv < 0.35 + guard * 0.45
         ) {
-          effectiveM = 0;
+          guardMul = 0;
         }
       }
 
-      if (effectiveM <= 0.05) continue;
+      if (guardMul <= 0.05) continue;
 
-      nextMask[idx] = Math.min(1, Math.max(nextMask[idx], effectiveM));
-
-      if (activeLayerIds.has(srcLayer)) {
-        nextLayers[idx] = srcLayer;
-        nextPaintedMask[idx] = 1;
+      const finalHighlightM = highlightM * guardMul;
+      if (finalHighlightM > 0.02) {
+        nextMask[idx] = Math.min(1, Math.max(nextMask[idx], finalHighlightM));
       }
 
-      if (tracksCracks || tracksWeatherMoss) {
-        const srcW = unpackTerrainWeathering(baseWeather[sourceIdx] ?? 0);
-        const dstW = unpackTerrainWeathering(nextWeather[idx] ?? 0);
-        const nextCracks =
-          tracksCracks && srcW.cracks >= 0.14
-            ? Math.max(dstW.cracks, Math.min(1, srcW.cracks * effectiveM))
-            : dstW.cracks;
-        const nextMoss =
-          tracksWeatherMoss && srcLayer !== 4 && srcW.moss >= 0.15
-            ? Math.max(dstW.moss, Math.min(1, srcW.moss * effectiveM))
-            : dstW.moss;
-        if (nextCracks !== dstW.cracks || nextMoss !== dstW.moss) {
-          nextWeather[idx] = packTerrainWeathering(
-            nextMoss,
-            nextCracks,
-            dstW.scorch,
-            dstW.mud,
-            dstW.frost
-          );
+      if (insideLayer && guardMul >= 0.45) {
+        if (activeLayerIds.has(srcLayer)) {
+          nextLayers[idx] = srcLayer;
+          nextPaintedMask[idx] = 1;
+        }
+
+        if (tracksCracks || tracksWeatherMoss) {
+          const srcW = unpackTerrainWeathering(baseWeather[sourceIdx] ?? 0);
+          const dstW = unpackTerrainWeathering(nextWeather[idx] ?? 0);
+          const weatherStrength = Math.max(0.5, finalHighlightM);
+          const nextCracks =
+            tracksCracks && srcW.cracks >= 0.14
+              ? Math.max(dstW.cracks, Math.min(1, srcW.cracks * weatherStrength))
+              : dstW.cracks;
+          const nextMoss =
+            tracksWeatherMoss && srcLayer !== 4 && srcW.moss >= 0.15
+              ? Math.max(dstW.moss, Math.min(1, srcW.moss * weatherStrength))
+              : dstW.moss;
+          if (nextCracks !== dstW.cracks || nextMoss !== dstW.moss) {
+            nextWeather[idx] = packTerrainWeathering(
+              nextMoss,
+              nextCracks,
+              dstW.scorch,
+              dstW.mud,
+              dstW.frost
+            );
+          }
         }
       }
     }
-  }
   }
 
   return {
@@ -2605,5 +3733,82 @@ export function apply2DOverviewBrushStroke(
   }
   return { ...terrain, scatter: nextScatter, revision: terrain.revision + 1 };
 }
+
+export function selectAllGrassCells(rawTerrain: TerrainData): TerrainData {
+  const terrain = ensureUpgradedTerrain(rawTerrain);
+  const cellCount = (terrain.size + 1) * (terrain.size + 1);
+  const nextMask = new Array<number>(cellCount).fill(0);
+  for (let i = 0; i < cellCount; i++) {
+    const l = terrain.layers[i] ?? 0;
+    if (l === 0 || l === 4 || l === 9) {
+      nextMask[i] = 1.0;
+    }
+  }
+  return {
+    ...terrain,
+    selectedGrassMask: nextMask,
+    selectedTextureMask: undefined,
+    selectedWaterMask: undefined,
+    revision: terrain.revision + 1,
+  };
+}
+
+export function clearSelectedGrassMask(rawTerrain: TerrainData): TerrainData {
+  const terrain = ensureUpgradedTerrain(rawTerrain);
+  return {
+    ...terrain,
+    selectedGrassMask: undefined,
+    revision: terrain.revision + 1,
+  };
+}
+
+export function selectAllWaterCells(rawTerrain: TerrainData): TerrainData {
+  const terrain = ensureUpgradedTerrain(rawTerrain);
+  const cellCount = (terrain.size + 1) * (terrain.size + 1);
+  const nextMask = new Array<number>(cellCount).fill(0);
+  for (let i = 0; i < cellCount; i++) {
+    const h = terrain.heights[i];
+    if (h <= IslandTerrain.waterLevel + 0.85) {
+      nextMask[i] = 1.0;
+    }
+  }
+  const strokes = (terrain.paintedWaterStrokes ?? []).map((st) => ({
+    ...st,
+    highlighted: true,
+  }));
+  const waterBodies = (terrain.waterBodies ?? []).map((wb) => ({
+    ...wb,
+    highlighted: true,
+  }));
+  return {
+    ...terrain,
+    selectedWaterMask: nextMask,
+    selectedTextureMask: undefined,
+    selectedGrassMask: undefined,
+    paintedWaterStrokes: strokes,
+    waterBodies,
+    revision: terrain.revision + 1,
+  };
+}
+
+export function clearSelectedWaterMask(rawTerrain: TerrainData): TerrainData {
+  const terrain = ensureUpgradedTerrain(rawTerrain);
+  const strokes = (terrain.paintedWaterStrokes ?? []).map((st) => ({
+    ...st,
+    highlighted: false,
+  }));
+  const waterBodies = (terrain.waterBodies ?? []).map((wb) => ({
+    ...wb,
+    highlighted: false,
+  }));
+  return {
+    ...terrain,
+    selectedWaterMask: undefined,
+    paintedWaterStrokes: strokes,
+    waterBodies,
+    revision: terrain.revision + 1,
+  };
+}
+
 
 

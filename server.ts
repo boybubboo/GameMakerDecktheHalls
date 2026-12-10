@@ -212,6 +212,7 @@ interface AiGenerateBody {
   userPrompt?: unknown;
   temperature?: unknown;
   customBaseUrl?: unknown;
+  apiKey?: unknown;
   referenceImage?: unknown;
 }
 
@@ -335,6 +336,10 @@ async function startServer(): Promise<void> {
         typeof rec.openaiModel === 'string' && rec.openaiModel.trim()
           ? rec.openaiModel.trim().slice(0, 160)
           : 'gpt-4o-mini',
+      openaiApiKey:
+        typeof rec.openaiApiKey === 'string'
+          ? rec.openaiApiKey.trim().slice(0, 300)
+          : '',
       temperature: tempRaw,
       autoApplyOnGenerate:
         typeof rec.autoApplyOnGenerate === 'boolean' ? rec.autoApplyOnGenerate : true,
@@ -342,7 +347,8 @@ async function startServer(): Promise<void> {
     };
   };
 
-  const getOpenAiCompatApiKey = (): string =>
+  const getOpenAiCompatApiKey = (reqKey?: unknown): string =>
+    (typeof reqKey === 'string' ? reqKey.trim() : '') ||
     process.env.OPENAI_COMPAT_API_KEY?.trim() ||
     process.env.CHEAPER_INFERENCE_API_KEY?.trim() ||
     '';
@@ -382,15 +388,15 @@ async function startServer(): Promise<void> {
   });
 
   app.post('/api/ai/openai-models', async (req: Request, res: Response) => {
-    const openAiKey = getOpenAiCompatApiKey();
+    const body = (req.body ?? {}) as { baseUrl?: unknown; apiKey?: unknown };
+    const openAiKey = getOpenAiCompatApiKey(body.apiKey);
     if (!openAiKey) {
       res.status(422).json({
         error:
-          'OPENAI_COMPAT_API_KEY is not configured on the server. Add it in AI Studio Settings → Secrets (or .env) to query remote cloud models.',
+          'API key is not configured. Enter your CheaperInference API key in AI Preferences.',
       });
       return;
     }
-    const body = (req.body ?? {}) as { baseUrl?: unknown };
     const rawBaseUrl =
       typeof body.baseUrl === 'string' && body.baseUrl.trim()
         ? body.baseUrl.trim()
@@ -548,11 +554,11 @@ async function startServer(): Promise<void> {
     }
 
     // OpenAI-compatible remote HTTPS inference proxy
-    const openAiKey = getOpenAiCompatApiKey();
+    const openAiKey = getOpenAiCompatApiKey(body.apiKey);
     if (!openAiKey) {
       res.status(422).json({
         error:
-          'OPENAI_COMPAT_API_KEY is not configured on the server. Add it in AI Studio Settings → Secrets (or .env) or use Local AI / Gemini.',
+          'API key is not configured. Enter your CheaperInference API key in AI Preferences.',
       });
       return;
     }
