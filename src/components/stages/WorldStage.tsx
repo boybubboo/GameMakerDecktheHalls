@@ -113,6 +113,7 @@ import type {
   SideScrollerThemeId,
   StorybookThemeId,
   TerrainBrush,
+  TerrainTextureSlotId,
   VehicleCustomSpec,
   VehicleRoofStyle,
   VehicleWheelStyle,
@@ -155,6 +156,7 @@ import {
   getSideScrollerThemeLayers,
   levelBoardToWorld,
   levelWorldToBoard,
+  resolveTexturePaletteSettings,
   sampleTerrainHeight,
   uid,
 } from '../../utils/terrain';
@@ -238,12 +240,31 @@ const DropKinds: EntityKind[] = [
   'checkpoint',
 ];
 
+const SLOT_TO_TERRAIN_BRUSH: Record<TerrainTextureSlotId, TerrainBrush> = {
+  grass: 'paintGrass',
+  dirt: 'paintDirt',
+  soil: 'paintClumpyDirt',
+  sand: 'paintSand',
+  rocks: 'paintRock',
+  snow: 'paintSnow',
+  cracks: 'weatherCracks',
+  pebbles: 'paintCobble',
+  moss: 'paintMoss',
+  leaves: 'paintLeaves',
+};
+
 export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const { currentProject, currentLevel, currentEntity } = store;
   const tool = store.worldTool;
   const setTool = store.setWorldTool;
   const brush = store.terrainBrush;
   const setBrush = store.setTerrainBrush;
+  const lastPaintBrushRef = useRef<TerrainBrush>('paintGrass');
+  useEffect(() => {
+    if (brush !== 'eraseTexture') {
+      lastPaintBrushRef.current = brush;
+    }
+  }, [brush]);
   const isWorldMapDockActive =
     (currentLevel ? getEnvironmentType(currentLevel) : 'openWorld') === 'openWorld' &&
     store.worldEditorScope === 'worldMap';
@@ -363,7 +384,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
   // Auto-return to brush mode whenever the user picks a new tool, brush, domain, or step
   useEffect(() => {
-    setCameraNavMode('brush');
+    setCameraNavMode((cur) => (cur !== 'brush' ? 'brush' : cur));
   }, [
     brush,
     tool,
@@ -389,17 +410,19 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   );
 
   // Hotkey 'L' toggles camera angle lock (ignored when typing in inputs/textareas/selects)
+  const storeRef = useRef(store);
+  storeRef.current = store;
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'l' || e.key === 'L') {
-        store.setCameraAngleLocked(!store.cameraAngleLocked);
+        storeRef.current.setCameraAngleLocked(!storeRef.current.cameraAngleLocked);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [store]);
+  }, []);
 
   const prevSelectedEntityIdRef = useRef<string | null>(store.selectedEntityID);
   useEffect(() => {
@@ -956,10 +979,23 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         'smoothGround',
         'flattenGround',
         'plateauCliff',
+        'proceduralCrag',
+        'sculptCracks',
+        'hydraulicErosion',
         'weatherCracks',
         'weatherErode',
         'paintRock',
         'paintSnow',
+        'paintGrass',
+        'paintDirt',
+        'paintClumpyDirt',
+        'paintSand',
+        'paintCobble',
+        'paintMoss',
+        'paintLeaves',
+        'paintTallGrass',
+        'selectTexture',
+        'eraseTexture',
       ]);
       if (!mountainSet.has(brush)) setBrush('raiseGround');
     } else if (domainId === 'water') {
@@ -5135,28 +5171,70 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
             <div
               className={`pointer-events-auto inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl max-w-full ${SKEUO_CHROME_BAR}`}
             >
-              <SkeuoHoverTip
-                title="Sculpt & Paint Brush"
-                description="Click **BRUSH** to sculpt hills or paint ground textures on your 3D Land, and drag the slider to change your brush size."
-                placement="top"
-              >
-                <button
-                  type="button"
-                  data-testid="bottom-mode-brush"
-                  onClick={() => {
-                    setCameraNavMode('brush');
-                    setTool('terrain');
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black border-2 transition-colors ${
-                    cameraNavMode === 'brush'
-                      ? 'bg-[#F3C454] text-[#171C18] border-[#254230] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]'
-                      : 'bg-[#0D1E14] text-[#DCE8DF] border-[#2F533C] hover:text-white'
-                  }`}
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0D1E14] border-2 border-[#2F533C]">
+                <SkeuoHoverTip
+                  title="Sculpt & Paint Brush"
+                  description="Click **BRUSH** to sculpt hills or paint ground textures on your 3D Land, and drag the slider to change your brush size."
+                  placement="top"
                 >
-                  <DrawnBrushModeIcon size={17} />
-                  <span>Brush</span>
-                </button>
-              </SkeuoHoverTip>
+                  <button
+                    type="button"
+                    data-testid="bottom-mode-brush"
+                    onClick={() => {
+                      setCameraNavMode('brush');
+                      setTool('terrain');
+                      if (brush === 'eraseTexture') {
+                        const ticked = resolveTexturePaletteSettings(
+                          currentLevel?.terrain?.texturePaletteSettings
+                        ).tickedTextures;
+                        const tickedSlot = (
+                          Object.keys(ticked) as TerrainTextureSlotId[]
+                        ).find((slot) => Boolean(ticked[slot]));
+                        setBrush(
+                          tickedSlot
+                            ? SLOT_TO_TERRAIN_BRUSH[tickedSlot]
+                            : lastPaintBrushRef.current || 'paintGrass'
+                        );
+                      }
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-black transition-colors ${
+                      cameraNavMode === 'brush' && brush !== 'eraseTexture'
+                        ? 'bg-[#F3C454] text-[#171C18] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]'
+                        : 'text-[#DCE8DF] hover:text-white'
+                    }`}
+                  >
+                    <DrawnBrushModeIcon size={16} />
+                    <span>Brush</span>
+                  </button>
+                </SkeuoHoverTip>
+
+                <SkeuoHoverTip
+                  title="Erase Painted Texture"
+                  description="Click **ERASE** to remove painted textures like snow or rock from the terrain so you can repaint cleanly."
+                  placement="top"
+                >
+                  <button
+                    type="button"
+                    data-testid="bottom-mode-erase"
+                    onClick={() => {
+                      if (brush !== 'eraseTexture') {
+                        lastPaintBrushRef.current = brush;
+                      }
+                      setCameraNavMode('brush');
+                      setTool('terrain');
+                      setBrush('eraseTexture');
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-black transition-colors ${
+                      cameraNavMode === 'brush' && brush === 'eraseTexture'
+                        ? 'bg-[#F2545B] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]'
+                        : 'text-[#DCE8DF] hover:text-white'
+                    }`}
+                  >
+                    <Eraser size={15} />
+                    <span>Erase</span>
+                  </button>
+                </SkeuoHoverTip>
+              </div>
 
               <input
                 type="range"

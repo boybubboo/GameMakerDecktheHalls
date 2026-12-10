@@ -319,6 +319,18 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
     [currentLevel?.terrain]
   );
 
+  const elevationLimit = useMemo(() => {
+    let minH = Infinity;
+    let maxH = -Infinity;
+    for (let i = 0; i < terrain.heights.length; i++) {
+      const h = terrain.heights[i] ?? 1.15;
+      if (h < minH) minH = h;
+      if (h > maxH) maxH = h;
+    }
+    const span = Number.isFinite(minH) && Number.isFinite(maxH) ? maxH - minH : 24;
+    return Math.max(30, Math.ceil(span + 6));
+  }, [terrain.heights]);
+
   const orderedCharacterIds = useMemo(() => {
     const ids: string[] = [];
     const seen = new Set<string>();
@@ -741,7 +753,11 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       patch: Partial<
         Pick<
           TerrainTexturePaletteSettings,
-          'selectedElevationOffset' | 'selectedEdgeBlend' | 'selectedEnvironmentGuard'
+          | 'selectedElevationOffset'
+          | 'selectedTopElevationOffset'
+          | 'selectedBottomElevationOffset'
+          | 'selectedEdgeBlend'
+          | 'selectedEnvironmentGuard'
         >
       >,
       recordUndo = false
@@ -799,15 +815,26 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       );
     };
 
-    const toggleTickedTexture = (slotId: TerrainTextureSlotId) => {
+    const slotToTextureBrush: Record<TerrainTextureSlotId, TerrainBrush> = {
+      grass: 'paintGrass',
+      dirt: 'paintDirt',
+      soil: 'paintClumpyDirt',
+      sand: 'paintSand',
+      rocks: 'paintRock',
+      snow: 'paintSnow',
+      cracks: 'weatherCracks',
+      pebbles: 'paintCobble',
+      moss: 'paintMoss',
+      leaves: 'paintLeaves',
+    };
+
+    const selectSingleTickedTexture = (slotId: TerrainTextureSlotId, keepTickedOnly = false) => {
       patchTexturePalette(
-        `toggle ${slotId} texture selection checkbox`,
+        `select ${slotId} texture`,
         (cur) => {
           const exists = Boolean(cur.tickedTextures[slotId]);
-          const nextTicked: Partial<Record<TerrainTextureSlotId, boolean>> = {
-            ...cur.tickedTextures,
-            [slotId]: !exists,
-          };
+          const nextTicked: Partial<Record<TerrainTextureSlotId, boolean>> =
+            keepTickedOnly || !exists ? { [slotId]: true } : {};
           return {
             ...cur,
             tickedTextures: nextTicked,
@@ -815,17 +842,24 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
         },
         true
       );
+      if (brush !== 'selectTexture') {
+        const currentlyTicked = Boolean(pal.tickedTextures[slotId]);
+        if (keepTickedOnly || !currentlyTicked) {
+          setTool('terrain');
+          setBrush(slotToTextureBrush[slotId]);
+        }
+      }
     };
 
     const highlightedCellCount = useMemo(() => {
-      const mask = terrain.selectedTextureMask;
+      const mask = terrain.selectedTextureBaselineMask ?? terrain.selectedTextureMask;
       if (!mask) return 0;
       let count = 0;
       for (let i = 0; i < mask.length; i++) {
         if ((mask[i] ?? 0) > 0.05) count++;
       }
       return count;
-    }, [terrain.selectedTextureMask]);
+    }, [terrain.selectedTextureBaselineMask, terrain.selectedTextureMask]);
 
     const sculptBrushes: {
       id: TerrainBrush;
@@ -1111,8 +1145,18 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             onClick={() => {
               setTerrainModeTab('texture');
               setTool('terrain');
-              if (!textureBrushes.some((b) => b.id === brush) && brush !== 'selectTexture') {
+              const tickedSlot = (
+                Object.keys(pal.tickedTextures) as TerrainTextureSlotId[]
+              ).find((k) => Boolean(pal.tickedTextures[k]));
+              if (tickedSlot && brush !== 'selectTexture') {
+                setBrush(slotToTextureBrush[tickedSlot]);
+              } else if (
+                !textureBrushes.some((b) => b.id === brush) &&
+                brush !== 'selectTexture' &&
+                brush !== 'eraseTexture'
+              ) {
                 setBrush('paintGrass');
+                selectSingleTickedTexture('grass', true);
               }
             }}
             className={`py-2.5 px-3 rounded-xl text-xs font-display font-black uppercase tracking-wide transition-all ${
@@ -1363,7 +1407,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               <div className="flex items-center justify-between pt-1 border-t-2 border-[#365B43]/50">
                 <FieldLabel text="10 Paint Textures" />
                 <span className="text-[10px] font-black uppercase text-[#D97706] dark:text-[#FFB366]">
-                  Tick [✓] for Select Brush
+                  Tick [✓] 1 Texture
                 </span>
               </div>
 
@@ -1385,6 +1429,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                           onClick={() => {
                             setTool('terrain');
                             setBrush(t.id);
+                            selectSingleTickedTexture(t.slotId, true);
                           }}
                           className={`w-full p-2.5 pr-7 rounded-2xl border-[3px] flex items-center gap-2 text-left transition-all active:translate-y-[1px] ${
                             active
@@ -1409,16 +1454,16 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                           </div>
                         </button>
 
-                        {/* Upper-Right Tick Box for Magic Select Texture Brush */}
+                        {/* Upper-Right Single-Select Tick Box */}
                         <button
                           type="button"
                           data-testid={`texture-tick-${t.slotId}`}
                           onClick={(e) => {
                             e.stopPropagation();
-                            toggleTickedTexture(t.slotId);
+                            selectSingleTickedTexture(t.slotId);
                           }}
-                          title={`Tick ${t.label} so SELECT TEXTURE highlights ${t.label} with an orange glow`}
-                          aria-label={`Tick ${t.label} for Select Texture`}
+                          title={`Tick ${t.label} (only 1 texture can be ticked at a time; paints without overwriting other textures)`}
+                          aria-label={`Tick ${t.label}`}
                           className={`absolute top-1.5 right-1.5 w-5 h-5 rounded-md border-2 flex items-center justify-center text-[11px] font-black transition-all ${
                             isTicked
                               ? 'bg-[#FF8C24] border-[#2A1402] text-[#17110B] shadow-xs scale-105'
@@ -1583,18 +1628,78 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 </div>
                 <input
                   type="range"
-                  min={-4.0}
-                  max={4.0}
-                  step={0.05}
-                  value={pal.selectedElevationOffset}
+                  min={-elevationLimit}
+                  max={elevationLimit}
+                  step={0.1}
+                  value={Math.max(-elevationLimit, Math.min(elevationLimit, pal.selectedElevationOffset))}
                   onChange={(e) =>
                     handleElevationSliderChange({
                       selectedElevationOffset: Number(e.target.value),
                     })
                   }
-                  onMouseUp={() =>
+                  onPointerUp={() =>
                     handleElevationSliderChange(
                       { selectedElevationOffset: pal.selectedElevationOffset },
+                      true
+                    )
+                  }
+                  className="w-full accent-[#FF8C24]"
+                />
+              </label>
+
+              <label className="block space-y-0.5">
+                <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                  <span>Texture Top Elevation</span>
+                  <span className="tabular-nums text-[#D97706] dark:text-[#FFB366]">
+                    {pal.selectedTopElevationOffset > 0 ? '+' : ''}
+                    {pal.selectedTopElevationOffset.toFixed(2)}m
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  data-testid="texture-top-elevation-slider"
+                  min={-elevationLimit}
+                  max={elevationLimit}
+                  step={0.1}
+                  value={Math.max(-elevationLimit, Math.min(elevationLimit, pal.selectedTopElevationOffset))}
+                  onChange={(e) =>
+                    handleElevationSliderChange({
+                      selectedTopElevationOffset: Number(e.target.value),
+                    })
+                  }
+                  onPointerUp={() =>
+                    handleElevationSliderChange(
+                      { selectedTopElevationOffset: pal.selectedTopElevationOffset },
+                      true
+                    )
+                  }
+                  className="w-full accent-[#FF8C24]"
+                />
+              </label>
+
+              <label className="block space-y-0.5">
+                <div className="flex justify-between text-[11px] font-extrabold text-slate-800 dark:text-[#EFE9DB]">
+                  <span>Texture Bottom Elevation</span>
+                  <span className="tabular-nums text-[#D97706] dark:text-[#FFB366]">
+                    {pal.selectedBottomElevationOffset > 0 ? '+' : ''}
+                    {pal.selectedBottomElevationOffset.toFixed(2)}m
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  data-testid="texture-bottom-elevation-slider"
+                  min={-elevationLimit}
+                  max={elevationLimit}
+                  step={0.1}
+                  value={Math.max(-elevationLimit, Math.min(elevationLimit, pal.selectedBottomElevationOffset))}
+                  onChange={(e) =>
+                    handleElevationSliderChange({
+                      selectedBottomElevationOffset: Number(e.target.value),
+                    })
+                  }
+                  onPointerUp={() =>
+                    handleElevationSliderChange(
+                      { selectedBottomElevationOffset: pal.selectedBottomElevationOffset },
                       true
                     )
                   }
@@ -1624,6 +1729,12 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                       selectedEdgeBlend: Number(e.target.value),
                     })
                   }
+                  onMouseUp={() =>
+                    handleElevationSliderChange(
+                      { selectedEdgeBlend: pal.selectedEdgeBlend },
+                      true
+                    )
+                  }
                   className="w-full accent-[#FF8C24]"
                 />
               </label>
@@ -1645,6 +1756,12 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                     handleElevationSliderChange({
                       selectedEnvironmentGuard: Number(e.target.value),
                     })
+                  }
+                  onMouseUp={() =>
+                    handleElevationSliderChange(
+                      { selectedEnvironmentGuard: pal.selectedEnvironmentGuard },
+                      true
+                    )
                   }
                   className="w-full accent-[#2BB673]"
                 />

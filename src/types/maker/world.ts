@@ -472,6 +472,7 @@ export type TerrainBrush =
   | 'sculptCracks'
   | 'hydraulicErosion'
   | 'selectTexture'
+  | 'eraseTexture'
   | 'scatterTree'
   | 'scatterRock'
   | 'scatterFlower'
@@ -509,8 +510,12 @@ export interface TerrainTexturePaletteSettings {
   brushEdgeNoise: number;
   /** 0..1 width/spread of the outer edge transition */
   brushEdgeSpread: number;
-  /** -4.0..+4.0m live elevation offset applied ONLY to orange-highlighted selected texture cells */
+  /** Live elevation offset (in meters) applied ONLY to orange-highlighted selected texture cells */
   selectedElevationOffset: number;
+  /** Independent elevation offset (in meters) raising or lowering ONLY the top edge of highlighted texture cells */
+  selectedTopElevationOffset: number;
+  /** Independent elevation offset (in meters) raising or lowering ONLY the bottom edge of highlighted texture cells */
+  selectedBottomElevationOffset: number;
   /** 0..1 outer boundary blend (0 = high contrast / crisp step, 1 = wide blurred feather into neighbors) */
   selectedEdgeBlend: number;
   /** 0..1 environment & neighbor awareness (protects competing textures, steep slopes & water edges) */
@@ -868,8 +873,18 @@ export interface TerrainData {
   floraScatterSettings?: FloraScatterSettings;
   /** 0..1 per-vertex selection mask painted by the Magic Select Texture brush (renders faint orange highlight glow in 3D) */
   selectedTextureMask?: number[];
-  /** Baseline height snapshot captured when selection is painted so the Texture Altitude slider adjusts non-destructively */
+  /** Legacy baseline height snapshot (kept optional for saved project compatibility; never overwrites heights) */
   selectedTextureBaselineHeights?: number[];
+  /** Baseline painted layers snapshot captured when selection is painted so Texture Altitude shifts painted layers non-destructively */
+  selectedTextureBaselineLayers?: number[];
+  /** Baseline weathering snapshot captured when selection is painted so weathering textures (e.g. Cracks, Moss) shift non-destructively */
+  selectedTextureBaselineWeathering?: number[];
+  /** Baseline selection mask snapshot captured when selection is painted so sliding altitude never loses the original selection */
+  selectedTextureBaselineMask?: number[];
+  /** Binary (0/1) per-vertex mask tracking cells explicitly painted with a texture so painting another texture won't overwrite them until erased */
+  paintedTextureMask?: number[];
+  /** Baseline paintedTextureMask snapshot captured when selection is painted */
+  selectedTextureBaselinePaintedMask?: number[];
   /** Per-texture tactile material, brush edge style, tick boxes & selection altitude settings */
   texturePaletteSettings?: TerrainTexturePaletteSettings;
   /** True when created from scratch or synced from WorldMapData (removes circular shore cutoff) */

@@ -460,7 +460,7 @@ import {
 } from '../../data/dualInteractions';
 
 const _bubbleProjVec = new THREE.Vector3();
-
+const DEFAULT_FALLBACK_PLAYER_BUILDING_CONFIG = defaultPlayerBuildingConfig();
 
 export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
   useCustomFontsVersion();
@@ -601,7 +601,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
 
   // In-Game Organic Cottage & Village Builder state
   const playerBuildingConfig = useMemo(
-    () => currentLevel?.playerBuilding ?? defaultPlayerBuildingConfig(),
+    () => currentLevel?.playerBuilding ?? DEFAULT_FALLBACK_PLAYER_BUILDING_CONFIG,
     [currentLevel?.playerBuilding]
   );
   const playerBuildingEnabled = Boolean(
@@ -1095,7 +1095,13 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
         currentLevel?.entities?.some((e) => Boolean(e.puzzleRequires || e.misfitAbility))
       );
     return usesMisfits ? ['skunkScent'] : [];
-  }, [currentProject?.heroBody, currentLevel]);
+  }, [
+    currentProject?.heroBody,
+    currentLevel?.gameplayMode,
+    currentLevel?.completeCondition,
+    currentLevel?.startWithDuckling,
+    currentLevel?.entities,
+  ]);
 
   const [unlockedPowers, setUnlockedPowers] = useState<MisfitAbilityId[]>(computeStarterMisfitPowers);
   const [activePower, setActivePower] = useState<MisfitAbilityId | null>(
@@ -1113,10 +1119,14 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
 
   useEffect(() => {
     const starter = computeStarterMisfitPowers();
-    setUnlockedPowers(starter);
+    setUnlockedPowers((prev) => {
+      if (prev.length === starter.length && prev.every((p, i) => p === starter[i])) return prev;
+      return starter;
+    });
     unlockedPowersRef.current = starter;
-    setActivePower(starter[0] ?? null);
-    activePowerRef.current = starter[0] ?? null;
+    const nextPower = starter[0] ?? null;
+    setActivePower((prev) => (prev === nextPower ? prev : nextPower));
+    activePowerRef.current = nextPower;
     setCoolingPowerId(null);
     setVultureLookoutActive(false);
   }, [currentProject?.id, currentLevel?.id, resetTick, computeStarterMisfitPowers]);
@@ -1918,7 +1928,7 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
     currentLevel?.cameraMode ?? (envType === 'sideScroller' ? 'sideScroll' : 'front');
   const [liveCamMode, setLiveCamMode] = useState<CameraMode>(baseCamMode);
   useEffect(() => {
-    setLiveCamMode(baseCamMode);
+    setLiveCamMode((cur) => (cur !== baseCamMode ? baseCamMode : cur));
   }, [baseCamMode, currentLevel?.id, resetTick]);
   const resolvedCamMode: CameraMode = isDrivingMode ? baseCamMode : liveCamMode;
   const resolvedCamModeRef = useRef<CameraMode>(resolvedCamMode);

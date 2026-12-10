@@ -687,6 +687,9 @@ export class WorldInteractivitySystem {
       else scatteredSmallCount++;
     }
 
+    // Blank/openWorld levels should only have rocks that were actually painted/placed into terrain.scatter
+    if (env === 'openWorld') return;
+
     // Place 2 friendly starter rocks & 1 starter carry-boulder reasonably near hero spawn so player sees them immediately!
     const nearAngles = [0.6, 2.35, -1.45, 3.9, 5.1];
     let nearSmall = 0;
@@ -740,7 +743,7 @@ export class WorldInteractivitySystem {
     collisionCtx?: CollisionFilterContext
   ): void {
     const env = getEnvironmentType(level);
-    if (env === 'sideScroller') return;
+    if (env === 'sideScroller' || env === 'openWorld') return;
     if (level.gameplayMode === 'driving') return;
 
     const worldR =
@@ -755,9 +758,6 @@ export class WorldInteractivitySystem {
       const swZ = bz + dirZ * 2.55;
       const h0 = sampleLevelHeight(level, bx, bz);
       const h1 = sampleLevelHeight(level, swX, swZ);
-      if (env === 'openWorld' && (h0 < IslandTerrain.waterLevel + 0.5 || h1 < IslandTerrain.waterLevel + 0.5)) {
-        return false;
-      }
       if (Math.abs(h1 - h0) > 0.75) return false;
       if (Math.hypot(bx - heroStartX, bz - heroStartZ) < 4.5) return false;
 

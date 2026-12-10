@@ -157,6 +157,31 @@ export function doesCellMatchTickedTextures(
   return false;
 }
 
+function ensurePaintedTextureMask(terrain: TerrainData): number[] {
+  const width = terrain.size + 1;
+  const cellCount = width * width;
+  if (terrain.paintedTextureMask && terrain.paintedTextureMask.length === cellCount) {
+    return [...terrain.paintedTextureMask];
+  }
+  const isFreeform = Boolean(terrain.freeformWorld);
+  const mask = new Array<number>(cellCount).fill(0);
+  for (let i = 0; i < cellCount; i++) {
+    const l = terrain.layers[i] ?? 6;
+    if (isFreeform) {
+      if (l !== 6 && l !== 1) mask[i] = 1;
+    } else {
+      if (l === 3 || l === 4 || l === 5 || l === 7 || l === 8) mask[i] = 1;
+    }
+  }
+  return mask;
+}
+
+function getUnpaintedBaseLayer(terrain: TerrainData, idx: number): number {
+  const h = terrain.heights[idx] ?? 1.15;
+  if (h <= IslandTerrain.waterLevel + 0.45) return 1;
+  return terrain.freeformWorld ? 6 : 0;
+}
+
 export function applyTerrainBrush(
   rawTerrain: TerrainData,
   brush: TerrainBrush,
@@ -249,14 +274,20 @@ export function applyTerrainBrush(
 
   if (brush === 'paintGrassErase') {
     const updatedLayers = [...terrain.layers];
+    const updatedPaintedMask =
+      terrain.paintedTextureMask && terrain.paintedTextureMask.length === width * width
+        ? [...terrain.paintedTextureMask]
+        : null;
     for (let row = minRow; row <= maxRow; row++) {
       for (let col = minCol; col <= maxCol; col++) {
         const vx = -worldRadius + col * step;
         const vz = -worldRadius + row * step;
         const d = Math.hypot(vx - x, vz - z);
         if (d > radius) continue;
-        if (updatedLayers[row * width + col] === 0 || updatedLayers[row * width + col] === 4) {
-          updatedLayers[row * width + col] = 6; // bare earth under cleared grass
+        const idx = row * width + col;
+        if (updatedLayers[idx] === 0 || updatedLayers[idx] === 4) {
+          updatedLayers[idx] = 6; // bare earth under cleared grass
+          if (updatedPaintedMask) updatedPaintedMask[idx] = 0;
         }
       }
     }
@@ -266,7 +297,78 @@ export function applyTerrainBrush(
     return {
       ...terrain,
       layers: updatedLayers,
+      ...(updatedPaintedMask ? { paintedTextureMask: updatedPaintedMask } : {}),
       scatter: nextScatter,
+      revision: terrain.revision + 1,
+    };
+  }
+
+  if (brush === 'eraseTexture') {
+    const cellCount = width * width;
+    const updatedLayers = [...terrain.layers];
+    const updatedPaintedMask = ensurePaintedTextureMask(terrain);
+    const updatedWeather =
+      terrain.weathering && terrain.weathering.length === cellCount
+        ? [...terrain.weathering]
+        : null;
+    const updatedSelectMask =
+      terrain.selectedTextureMask && terrain.selectedTextureMask.length === cellCount
+        ? [...terrain.selectedTextureMask]
+        : null;
+    const updatedBaselineLayers =
+      terrain.selectedTextureBaselineLayers &&
+      terrain.selectedTextureBaselineLayers.length === cellCount
+        ? [...terrain.selectedTextureBaselineLayers]
+        : null;
+    const updatedBaselineWeather =
+      terrain.selectedTextureBaselineWeathering &&
+      terrain.selectedTextureBaselineWeathering.length === cellCount
+        ? [...terrain.selectedTextureBaselineWeathering]
+        : null;
+    const updatedBaselineMask =
+      terrain.selectedTextureBaselineMask &&
+      terrain.selectedTextureBaselineMask.length === cellCount
+        ? [...terrain.selectedTextureBaselineMask]
+        : null;
+    const updatedBaselinePainted =
+      terrain.selectedTextureBaselinePaintedMask &&
+      terrain.selectedTextureBaselinePaintedMask.length === cellCount
+        ? [...terrain.selectedTextureBaselinePaintedMask]
+        : null;
+
+    for (let row = minRow; row <= maxRow; row++) {
+      for (let col = minCol; col <= maxCol; col++) {
+        const vx = -worldRadius + col * step;
+        const vz = -worldRadius + row * step;
+        const distance = Math.hypot(vx - x, vz - z);
+        if (distance > radius) continue;
+        const idx = row * width + col;
+        const baseLayer = getUnpaintedBaseLayer(terrain, idx);
+        updatedLayers[idx] = baseLayer;
+        updatedPaintedMask[idx] = 0;
+        if (updatedWeather) updatedWeather[idx] = 0;
+        if (updatedSelectMask) updatedSelectMask[idx] = 0;
+        if (updatedBaselineLayers) updatedBaselineLayers[idx] = baseLayer;
+        if (updatedBaselineWeather) updatedBaselineWeather[idx] = 0;
+        if (updatedBaselineMask) updatedBaselineMask[idx] = 0;
+        if (updatedBaselinePainted) updatedBaselinePainted[idx] = 0;
+      }
+    }
+
+    return {
+      ...terrain,
+      layers: updatedLayers,
+      paintedTextureMask: updatedPaintedMask,
+      ...(updatedWeather ? { weathering: updatedWeather } : {}),
+      ...(updatedSelectMask ? { selectedTextureMask: updatedSelectMask } : {}),
+      ...(updatedBaselineLayers ? { selectedTextureBaselineLayers: updatedBaselineLayers } : {}),
+      ...(updatedBaselineWeather
+        ? { selectedTextureBaselineWeathering: updatedBaselineWeather }
+        : {}),
+      ...(updatedBaselineMask ? { selectedTextureBaselineMask: updatedBaselineMask } : {}),
+      ...(updatedBaselinePainted
+        ? { selectedTextureBaselinePaintedMask: updatedBaselinePainted }
+        : {}),
       revision: terrain.revision + 1,
     };
   }
@@ -660,8 +762,15 @@ export function applyTerrainBrush(
       terrain.weathering && terrain.weathering.length === cellCount
         ? [...terrain.weathering]
         : new Array<number>(cellCount).fill(0);
+    const updatedBaselineWeather =
+      terrain.selectedTextureBaselineWeathering &&
+      terrain.selectedTextureBaselineWeathering.length === cellCount
+        ? [...terrain.selectedTextureBaselineWeathering]
+        : null;
     const updatedHeights = brush === 'weatherErode' ? [...terrain.heights] : null;
     const baseHeights = terrain.heights;
+    const crackPaintedMask =
+      brush === 'weatherCracks' ? ensurePaintedTextureMask(terrain) : null;
 
     for (let row = minRow; row <= maxRow; row++) {
       for (let col = minCol; col <= maxCol; col++) {
@@ -671,6 +780,14 @@ export function applyTerrainBrush(
         if (distance > radius) continue;
         const soft = evaluateBrushFalloff(distance / radius, falloffMode);
         const idx = row * width + col;
+        if (
+          crackPaintedMask &&
+          (crackPaintedMask[idx] ?? 0) > 0.5 &&
+          terrain.layers[idx] !== 2 &&
+          terrain.layers[idx] !== 6
+        ) {
+          continue;
+        }
 
         // Estimate local cliff slope for realistic rock/cave weathering
         const cLt = Math.max(0, col - 1);
@@ -727,7 +844,11 @@ export function applyTerrainBrush(
           frost *= clearMul;
         }
 
-        updatedWeather[idx] = packTerrainWeathering(moss, cracks, scorch, mud, frost);
+        const packed = packTerrainWeathering(moss, cracks, scorch, mud, frost);
+        updatedWeather[idx] = packed;
+        if (updatedBaselineWeather) {
+          updatedBaselineWeather[idx] = packed;
+        }
       }
     }
 
@@ -735,6 +856,9 @@ export function applyTerrainBrush(
       ...terrain,
       heights: updatedHeights ?? terrain.heights,
       weathering: updatedWeather,
+      ...(updatedBaselineWeather
+        ? { selectedTextureBaselineWeathering: updatedBaselineWeather }
+        : {}),
       revision: terrain.revision + 1,
     };
   }
@@ -742,15 +866,45 @@ export function applyTerrainBrush(
   if (brush === 'selectTexture') {
     const cellCount = width * width;
     const paletteCfg = resolveTexturePaletteSettings(terrain.texturePaletteSettings);
+    const hadShiftedOffset =
+      Math.abs(paletteCfg.selectedElevationOffset) > 0.005 ||
+      Math.abs(paletteCfg.selectedTopElevationOffset) > 0.005 ||
+      Math.abs(paletteCfg.selectedBottomElevationOffset) > 0.005;
+
     const nextMask =
       terrain.selectedTextureMask && terrain.selectedTextureMask.length === cellCount
         ? [...terrain.selectedTextureMask]
         : new Array<number>(cellCount).fill(0);
-    const nextBaseline =
-      terrain.selectedTextureBaselineHeights &&
-      terrain.selectedTextureBaselineHeights.length === cellCount
-        ? [...terrain.selectedTextureBaselineHeights]
-        : [...terrain.heights];
+
+    // If the user already shifted textures and now paints more highlight with the brush,
+    // bake the currently visible terrain state as the new baseline and reset offset to 0
+    // so previously moved textures stay put and newly highlighted cells do not jump mid-stroke.
+    const nextBaselineLayers =
+      !hadShiftedOffset &&
+      terrain.selectedTextureBaselineLayers &&
+      terrain.selectedTextureBaselineLayers.length === cellCount
+        ? [...terrain.selectedTextureBaselineLayers]
+        : [...terrain.layers];
+    const nextBaselineWeathering =
+      !hadShiftedOffset &&
+      terrain.selectedTextureBaselineWeathering &&
+      terrain.selectedTextureBaselineWeathering.length === cellCount
+        ? [...terrain.selectedTextureBaselineWeathering]
+        : terrain.weathering && terrain.weathering.length === cellCount
+        ? [...terrain.weathering]
+        : new Array<number>(cellCount).fill(0);
+    const nextBaselineMask =
+      !hadShiftedOffset &&
+      terrain.selectedTextureBaselineMask &&
+      terrain.selectedTextureBaselineMask.length === cellCount
+        ? [...terrain.selectedTextureBaselineMask]
+        : [...nextMask];
+    const nextBaselinePaintedMask =
+      !hadShiftedOffset &&
+      terrain.selectedTextureBaselinePaintedMask &&
+      terrain.selectedTextureBaselinePaintedMask.length === cellCount
+        ? [...terrain.selectedTextureBaselinePaintedMask]
+        : ensurePaintedTextureMask(terrain);
 
     // If no tick box is checked yet, auto-detect the texture at the brush center and tick it!
     const centerCol = Math.max(0, Math.min(size, Math.round(((x + worldRadius) / (2 * worldRadius)) * size)));
@@ -775,7 +929,7 @@ export function applyTerrainBrush(
     const hasAnyTicked = Object.values(paletteCfg.tickedTextures).some(Boolean);
     const effectiveTicked = hasAnyTicked
       ? paletteCfg.tickedTextures
-      : { ...paletteCfg.tickedTextures, [fallbackSlot]: true };
+      : { [fallbackSlot]: true };
 
     for (let row = minRow; row <= maxRow; row++) {
       for (let col = minCol; col <= maxCol; col++) {
@@ -789,39 +943,60 @@ export function applyTerrainBrush(
         }
         const soft = evaluateBrushFalloff(distance / Math.max(0.01, radius), falloffMode);
         const prevMask = nextMask[idx] ?? 0;
-        if (prevMask <= 0.001) {
-          nextBaseline[idx] = terrain.heights[idx] ?? 1.15;
-        }
-        nextMask[idx] = Math.min(1, Math.max(prevMask, Math.min(1, soft * 1.45 * strength)));
+        const val = Math.min(1, Math.max(prevMask, Math.min(1, soft * 1.45 * strength)));
+        nextMask[idx] = val;
+        nextBaselineMask[idx] = val;
       }
     }
 
-    const nextTerrain: TerrainData = {
+    return {
       ...terrain,
       selectedTextureMask: nextMask,
-      selectedTextureBaselineHeights: nextBaseline,
+      selectedTextureBaselineHeights: undefined,
+      selectedTextureBaselineLayers: nextBaselineLayers,
+      selectedTextureBaselineWeathering: nextBaselineWeathering,
+      selectedTextureBaselineMask: nextBaselineMask,
+      selectedTextureBaselinePaintedMask: nextBaselinePaintedMask,
       texturePaletteSettings: {
         ...paletteCfg,
         tickedTextures: effectiveTicked,
+        ...(hadShiftedOffset
+          ? {
+              selectedElevationOffset: 0,
+              selectedTopElevationOffset: 0,
+              selectedBottomElevationOffset: 0,
+            }
+          : {}),
       },
       revision: terrain.revision + 1,
     };
-
-    if (Math.abs(paletteCfg.selectedElevationOffset) > 0.005) {
-      return applySelectedTextureElevation(nextTerrain, {});
-    }
-    return nextTerrain;
   }
 
   const paintIdx = paintLayerMap[brush];
   if (paintIdx !== undefined) {
     const updated = [...terrain.layers];
     const paletteCfg = resolveTexturePaletteSettings(terrain.texturePaletteSettings);
-    // If painting a clean non-cracked surface texture, optionally clear cracks when strength is high
     const cellCount = width * width;
+    const updatedPaintedMask = ensurePaintedTextureMask(terrain);
+    const updatedBaselineLayers =
+      terrain.selectedTextureBaselineLayers &&
+      terrain.selectedTextureBaselineLayers.length === cellCount
+        ? [...terrain.selectedTextureBaselineLayers]
+        : null;
+    const updatedBaselinePaintedMask =
+      terrain.selectedTextureBaselinePaintedMask &&
+      terrain.selectedTextureBaselinePaintedMask.length === cellCount
+        ? [...terrain.selectedTextureBaselinePaintedMask]
+        : null;
+    // If painting a clean non-cracked surface texture, optionally clear cracks when strength is high
     const updatedWeather =
       terrain.weathering && terrain.weathering.length === cellCount
         ? [...terrain.weathering]
+        : null;
+    const updatedBaselineWeather =
+      terrain.selectedTextureBaselineWeathering &&
+      terrain.selectedTextureBaselineWeathering.length === cellCount
+        ? [...terrain.selectedTextureBaselineWeathering]
         : null;
     for (let row = minRow; row <= maxRow; row++) {
       for (let col = minCol; col <= maxCol; col++) {
@@ -844,17 +1019,36 @@ export function applyTerrainBrush(
           )
         ) {
           const idx = row * width + col;
+          const existingLayer = updated[idx] ?? 6;
+          const isSameTexture =
+            existingLayer === paintIdx ||
+            ((existingLayer === 0 || existingLayer === 9) && (paintIdx === 0 || paintIdx === 9));
+          // Never overwrite another already-painted texture (e.g. Snow) — user uses Erase brush to clear it first.
+          if ((updatedPaintedMask[idx] ?? 0) > 0.5 && !isSameTexture) {
+            continue;
+          }
           updated[idx] = paintIdx;
+          updatedPaintedMask[idx] = 1;
+          if (updatedBaselineLayers) {
+            updatedBaselineLayers[idx] = paintIdx;
+          }
+          if (updatedBaselinePaintedMask) {
+            updatedBaselinePaintedMask[idx] = 1;
+          }
           if (updatedWeather && paintIdx !== 2) {
             const cw = unpackTerrainWeathering(updatedWeather[idx]);
             if (cw.cracks > 0) {
-              updatedWeather[idx] = packTerrainWeathering(
-                 paintIdx === 4 ? cw.moss : cw.moss * 0.5,
+              const nextPacked = packTerrainWeathering(
+                paintIdx === 4 ? cw.moss : cw.moss * 0.5,
                 cw.cracks * 0.35,
                 cw.scorch,
                 cw.mud,
                 cw.frost
               );
+              updatedWeather[idx] = nextPacked;
+              if (updatedBaselineWeather) {
+                updatedBaselineWeather[idx] = nextPacked;
+              }
             }
           }
         }
@@ -863,7 +1057,17 @@ export function applyTerrainBrush(
     return {
       ...terrain,
       layers: updated,
+      paintedTextureMask: updatedPaintedMask,
       ...(updatedWeather ? { weathering: updatedWeather } : {}),
+      ...(updatedBaselineLayers
+        ? { selectedTextureBaselineLayers: updatedBaselineLayers }
+        : {}),
+      ...(updatedBaselinePaintedMask
+        ? { selectedTextureBaselinePaintedMask: updatedBaselinePaintedMask }
+        : {}),
+      ...(updatedBaselineWeather
+        ? { selectedTextureBaselineWeathering: updatedBaselineWeather }
+        : {}),
       revision: terrain.revision + 1,
     };
   }
@@ -1340,9 +1544,15 @@ export function clearSelectedTextureMask(rawTerrain: TerrainData): TerrainData {
     ...terrain,
     selectedTextureMask: undefined,
     selectedTextureBaselineHeights: undefined,
+    selectedTextureBaselineLayers: undefined,
+    selectedTextureBaselineWeathering: undefined,
+    selectedTextureBaselineMask: undefined,
+    selectedTextureBaselinePaintedMask: undefined,
     texturePaletteSettings: {
       ...paletteCfg,
       selectedElevationOffset: 0,
+      selectedTopElevationOffset: 0,
+      selectedBottomElevationOffset: 0,
     },
     revision: terrain.revision + 1,
   };
@@ -1359,7 +1569,6 @@ export function selectAllTickedTextureCells(
   const paletteCfg = resolveTexturePaletteSettings(terrain.texturePaletteSettings);
   const ticked = overrideTicked ?? paletteCfg.tickedTextures;
   const nextMask = new Array<number>(cellCount).fill(0);
-  const nextBaseline = [...terrain.heights];
 
   for (let idx = 0; idx < cellCount; idx++) {
     if (doesCellMatchTickedTextures(terrain, idx, ticked, null)) {
@@ -1370,29 +1579,78 @@ export function selectAllTickedTextureCells(
   return {
     ...terrain,
     selectedTextureMask: nextMask,
-    selectedTextureBaselineHeights: nextBaseline,
+    selectedTextureBaselineHeights: undefined,
+    selectedTextureBaselineLayers: [...terrain.layers],
+    selectedTextureBaselineWeathering:
+      terrain.weathering && terrain.weathering.length === cellCount
+        ? [...terrain.weathering]
+        : new Array<number>(cellCount).fill(0),
+    selectedTextureBaselineMask: [...nextMask],
+    selectedTextureBaselinePaintedMask: ensurePaintedTextureMask(terrain),
     texturePaletteSettings: {
       ...paletteCfg,
       tickedTextures: ticked,
       selectedElevationOffset: 0,
+      selectedTopElevationOffset: 0,
+      selectedBottomElevationOffset: 0,
     },
     revision: terrain.revision + 1,
   };
 }
 
+const SLOT_TO_LAYER_IDS: Record<TerrainTextureSlotId, number[]> = {
+  grass: [0, 9],
+  sand: [1],
+  rocks: [2],
+  snow: [3],
+  moss: [4],
+  pebbles: [5],
+  dirt: [6],
+  leaves: [7],
+  soil: [8],
+  cracks: [],
+};
+
+const LAYER_TO_PRIMARY_SLOT: Record<number, TerrainTextureSlotId> = {
+  0: 'grass',
+  1: 'sand',
+  2: 'rocks',
+  3: 'snow',
+  4: 'moss',
+  5: 'pebbles',
+  6: 'dirt',
+  7: 'leaves',
+  8: 'soil',
+  9: 'grass',
+};
+
+const SOFT_FLOOR_SLOTS = new Set<TerrainTextureSlotId>([
+  'grass',
+  'leaves',
+  'soil',
+  'sand',
+  'dirt',
+]);
+
+const DELIBERATE_FEATURE_LAYERS = new Set<number>([1, 3, 5, 7, 8]);
+
 /**
- * Non-destructively adjusts the altitude of all orange-highlighted texture cells (`selectedTextureMask`)
- * with real-time control over:
- * - `selectedElevationOffset` (-4.0m .. +4.0m)
- * - `selectedEdgeBlend` (0 = crisp high-contrast step edge .. 1 = wide blurred feather into neighboring textures)
- * - `selectedEnvironmentGuard` (0..1 awareness of competing neighboring textures, steep cliffs, and water level)
+ * Non-destructively adjusts the altitude of all orange-highlighted painted textures (`selectedTextureMask`)
+ * along the terrain/mountain slopes without modifying `terrain.heights` or `terrain.mountainConfig`:
+ * - `selectedElevationOffset` (-4.0m .. +4.0m): moves ONLY the highlighted texture(s) up or down the slope
+ * - `selectedEdgeBlend` (0 = crisp lip .. 1 = wide blurred feather into surrounding terrain)
+ * - `selectedEnvironmentGuard` (0..1 protects competing neighbor textures, steep cliffs, and water edges)
  */
 export function applySelectedTextureElevation(
   rawTerrain: TerrainData,
   patch: Partial<
     Pick<
       TerrainTexturePaletteSettings,
-      'selectedElevationOffset' | 'selectedEdgeBlend' | 'selectedEnvironmentGuard'
+      | 'selectedElevationOffset'
+      | 'selectedTopElevationOffset'
+      | 'selectedBottomElevationOffset'
+      | 'selectedEdgeBlend'
+      | 'selectedEnvironmentGuard'
     >
   >
 ): TerrainData {
@@ -1409,8 +1667,13 @@ export function applySelectedTextureElevation(
     ...patch,
   };
 
-  const mask = terrain.selectedTextureMask;
-  if (!mask || mask.length !== cellCount || !mask.some((v) => v > 0.001)) {
+  const baseMask =
+    terrain.selectedTextureBaselineMask &&
+    terrain.selectedTextureBaselineMask.length === cellCount
+      ? terrain.selectedTextureBaselineMask
+      : terrain.selectedTextureMask;
+
+  if (!baseMask || baseMask.length !== cellCount || !baseMask.some((v) => v > 0.001)) {
     return {
       ...terrain,
       texturePaletteSettings: nextCfg,
@@ -1418,37 +1681,579 @@ export function applySelectedTextureElevation(
     };
   }
 
-  const baseline =
-    terrain.selectedTextureBaselineHeights &&
-    terrain.selectedTextureBaselineHeights.length === cellCount
-      ? terrain.selectedTextureBaselineHeights
-      : terrain.heights;
+  const baseLayers =
+    terrain.selectedTextureBaselineLayers &&
+    terrain.selectedTextureBaselineLayers.length === cellCount
+      ? terrain.selectedTextureBaselineLayers
+      : terrain.layers;
 
-  const offset = Math.max(-4.5, Math.min(4.5, nextCfg.selectedElevationOffset));
+  const hasBaseWeather =
+    Boolean(
+      terrain.selectedTextureBaselineWeathering &&
+        terrain.selectedTextureBaselineWeathering.length === cellCount
+    ) || Boolean(terrain.weathering && terrain.weathering.length === cellCount);
 
-  // IMPORTANT: The Texture Altitude slider must NEVER deform or move the 3D mountain geometry (terrain.heights).
-  // It only shifts the altitude threshold of the selected texture (e.g. snow line / rock band / texture distribution) within the terrain!
-  const nextHeights = [...baseline];
+  const baseWeather =
+    terrain.selectedTextureBaselineWeathering &&
+    terrain.selectedTextureBaselineWeathering.length === cellCount
+      ? terrain.selectedTextureBaselineWeathering
+      : terrain.weathering && terrain.weathering.length === cellCount
+      ? terrain.weathering
+      : new Array<number>(cellCount).fill(0);
 
-  // If Snow or Rocks or other textures are ticked, update mountainConfig.snowStartHeight / rockStartHeight accordingly
-  let nextMountainCfg = terrain.mountainConfig ? { ...terrain.mountainConfig } : undefined;
-  if (nextMountainCfg) {
-    if (nextCfg.tickedTextures.snow) {
-      const baseSnow = 10.6;
-      nextMountainCfg.snowStartHeight = Math.max(2.0, Math.min(25.0, baseSnow + offset));
+  const basePaintedMask =
+    terrain.selectedTextureBaselinePaintedMask &&
+    terrain.selectedTextureBaselinePaintedMask.length === cellCount
+      ? terrain.selectedTextureBaselinePaintedMask
+      : ensurePaintedTextureMask(terrain);
+
+  const baseOffset = Math.max(-120, Math.min(120, nextCfg.selectedElevationOffset));
+  const topOffset = Math.max(-120, Math.min(120, nextCfg.selectedTopElevationOffset));
+  const bottomOffset = Math.max(-120, Math.min(120, nextCfg.selectedBottomElevationOffset));
+
+  // At zero offset across all elevation sliders, restore the exact baseline textures and highlight mask cleanly.
+  if (
+    Math.abs(baseOffset) < 0.01 &&
+    Math.abs(topOffset) < 0.01 &&
+    Math.abs(bottomOffset) < 0.01
+  ) {
+    return {
+      ...terrain,
+      layers: [...baseLayers],
+      paintedTextureMask: [...basePaintedMask],
+      ...(hasBaseWeather ? { weathering: [...baseWeather] } : {}),
+      selectedTextureMask: [...baseMask],
+      selectedTextureBaselineLayers: [...baseLayers],
+      selectedTextureBaselineWeathering: [...baseWeather],
+      selectedTextureBaselineMask: [...baseMask],
+      selectedTextureBaselinePaintedMask: [...basePaintedMask],
+      texturePaletteSettings: nextCfg,
+      revision: terrain.revision + 1,
+    };
+  }
+
+  // Determine which texture slots are participating in this highlight
+  let activeSlots = (Object.keys(nextCfg.tickedTextures) as TerrainTextureSlotId[]).filter((k) =>
+    Boolean(nextCfg.tickedTextures[k])
+  );
+  if (activeSlots.length === 0) {
+    const slotCounts: Partial<Record<TerrainTextureSlotId, number>> = {};
+    for (let i = 0; i < cellCount; i++) {
+      if ((baseMask[i] ?? 0) <= 0.02) continue;
+      const bw = unpackTerrainWeathering(baseWeather[i] ?? 0);
+      if (bw.cracks >= 0.14) slotCounts.cracks = (slotCounts.cracks ?? 0) + 1;
+      if (bw.moss >= 0.15) slotCounts.moss = (slotCounts.moss ?? 0) + 1;
+      const slot = LAYER_TO_PRIMARY_SLOT[baseLayers[i] ?? 6];
+      if (slot) slotCounts[slot] = (slotCounts[slot] ?? 0) + 1;
     }
-    if (nextCfg.tickedTextures.rocks) {
-      const baseRock = 5.5;
-      nextMountainCfg.rockStartHeight = Math.max(1.0, Math.min(18.0, baseRock + offset));
+    let bestSlot: TerrainTextureSlotId = 'snow';
+    let bestCount = -1;
+    for (const [k, v] of Object.entries(slotCounts) as [TerrainTextureSlotId, number][]) {
+      if (v > bestCount) {
+        bestCount = v;
+        bestSlot = k;
+      }
     }
+    activeSlots = [bestSlot];
+  }
+
+  const activeLayerIds = new Set<number>();
+  let tracksCracks = false;
+  let tracksWeatherMoss = false;
+  for (const s of activeSlots) {
+    for (const lid of SLOT_TO_LAYER_IDS[s]) {
+      activeLayerIds.add(lid);
+    }
+    if (s === 'cracks') tracksCracks = true;
+    if (s === 'moss') tracksWeatherMoss = true;
+  }
+
+  const cellMatchesActive = (idx: number): boolean => {
+    const lv = baseLayers[idx] ?? 6;
+    if (activeLayerIds.has(lv)) return true;
+    if (tracksCracks || tracksWeatherMoss) {
+      const bw = unpackTerrainWeathering(baseWeather[idx] ?? 0);
+      if (tracksCracks && bw.cracks >= 0.14) return true;
+      if (tracksWeatherMoss && bw.moss >= 0.15) return true;
+    }
+    return false;
+  };
+
+  // Bounding box & elevation band around highlighted cells + generous padding for slope projection
+  const heights = terrain.heights; // STRICTLY READ-ONLY
+  let minRow = size;
+  let maxRow = 0;
+  let minCol = size;
+  let maxCol = 0;
+  let baseMinH = Infinity;
+  let baseMaxH = -Infinity;
+  for (let r = 0; r <= size; r++) {
+    const rowOff = r * width;
+    for (let c = 0; c <= size; c++) {
+      const idx = rowOff + c;
+      if ((baseMask[idx] ?? 0) > 0.02) {
+        if (r < minRow) minRow = r;
+        if (r > maxRow) maxRow = r;
+        if (c < minCol) minCol = c;
+        if (c > maxCol) maxCol = c;
+        const ch = heights[idx] ?? 1.15;
+        if (ch < baseMinH) baseMinH = ch;
+        if (ch > baseMaxH) baseMaxH = ch;
+      }
+    }
+  }
+
+  const maxAbsOffset = Math.max(
+    Math.abs(baseOffset),
+    Math.abs(baseOffset + topOffset),
+    Math.abs(baseOffset + bottomOffset)
+  );
+  const padCells = Math.min(
+    size,
+    Math.max(12, Math.ceil((maxAbsOffset * 10 + 10) / Math.max(0.25, step)))
+  );
+  const bMinR = Math.max(0, minRow - padCells);
+  const bMaxR = Math.min(size, maxRow + padCells);
+  const bMinC = Math.max(0, minCol - padCells);
+  const bMaxC = Math.min(size, maxCol + padCells);
+
+  let localMinH = Infinity;
+  let localMaxH = -Infinity;
+  for (let r = bMinR; r <= bMaxR; r++) {
+    const rowOff = r * width;
+    for (let c = bMinC; c <= bMaxC; c++) {
+      const h = heights[rowOff + c] ?? 1.15;
+      if (h < localMinH) localMinH = h;
+      if (h > localMaxH) localMaxH = h;
+    }
+  }
+
+  // Completely flat terrain has no elevation contour to slide along; keep textures & heights unchanged.
+  if (localMaxH - localMinH < 0.12) {
+    return {
+      ...terrain,
+      layers: [...baseLayers],
+      paintedTextureMask: [...basePaintedMask],
+      ...(hasBaseWeather ? { weathering: [...baseWeather] } : {}),
+      selectedTextureMask: [...baseMask],
+      selectedTextureBaselineLayers: [...baseLayers],
+      selectedTextureBaselineWeathering: [...baseWeather],
+      selectedTextureBaselineMask: [...baseMask],
+      selectedTextureBaselinePaintedMask: [...basePaintedMask],
+      texturePaletteSettings: nextCfg,
+      revision: terrain.revision + 1,
+    };
+  }
+
+  // Two-pass 3x3 smoothed heightfield for macro gradient direction so walks never snag in 1-cell noise
+  const bboxW = bMaxC - bMinC + 1;
+  const bboxH = bMaxR - bMinR + 1;
+  const smoothA = new Float32Array(bboxW * bboxH);
+  const smoothB = new Float32Array(bboxW * bboxH);
+  for (let r = bMinR; r <= bMaxR; r++) {
+    const br = r - bMinR;
+    for (let c = bMinC; c <= bMaxC; c++) {
+      smoothA[br * bboxW + (c - bMinC)] = heights[r * width + c] ?? 1.15;
+    }
+  }
+  const blurPass = (src: Float32Array, dst: Float32Array) => {
+    for (let br = 0; br < bboxH; br++) {
+      const rUp = Math.max(0, br - 1);
+      const rDn = Math.min(bboxH - 1, br + 1);
+      for (let bc = 0; bc < bboxW; bc++) {
+        const cLt = Math.max(0, bc - 1);
+        const cRt = Math.min(bboxW - 1, bc + 1);
+        dst[br * bboxW + bc] =
+          (src[br * bboxW + bc] * 4 +
+            (src[br * bboxW + cLt] +
+              src[br * bboxW + cRt] +
+              src[rUp * bboxW + bc] +
+              src[rDn * bboxW + bc]) *
+              2 +
+            src[rUp * bboxW + cLt] +
+            src[rUp * bboxW + cRt] +
+            src[rDn * bboxW + cLt] +
+            src[rDn * bboxW + cRt]) /
+          16;
+      }
+    }
+  };
+  blurPass(smoothA, smoothB);
+  blurPass(smoothB, smoothA);
+
+  const sampleBilinearGrid = (arr: ArrayLike<number>, gc: number, gr: number): number => {
+    const cg = Math.max(0, Math.min(size, gc));
+    const rg = Math.max(0, Math.min(size, gr));
+    const c0 = Math.floor(cg);
+    const r0 = Math.floor(rg);
+    const c1 = Math.min(size, c0 + 1);
+    const r1 = Math.min(size, r0 + 1);
+    const tx = cg - c0;
+    const tz = rg - r0;
+    const v00 = arr[r0 * width + c0] ?? 0;
+    const v10 = arr[r0 * width + c1] ?? 0;
+    const v01 = arr[r1 * width + c0] ?? 0;
+    const v11 = arr[r1 * width + c1] ?? 0;
+    return (v00 + (v10 - v00) * tx) * (1 - tz) + (v01 + (v11 - v01) * tx) * tz;
+  };
+
+  const sampleSmooth = (gc: number, gr: number): number => {
+    const cg = Math.max(0, Math.min(bboxW - 1, gc - bMinC));
+    const rg = Math.max(0, Math.min(bboxH - 1, gr - bMinR));
+    const c0 = Math.floor(cg);
+    const r0 = Math.floor(rg);
+    const c1 = Math.min(bboxW - 1, c0 + 1);
+    const r1 = Math.min(bboxH - 1, r0 + 1);
+    const tx = cg - c0;
+    const tz = rg - r0;
+    const v00 = smoothA[r0 * bboxW + c0];
+    const v10 = smoothA[r0 * bboxW + c1];
+    const v01 = smoothA[r1 * bboxW + c0];
+    const v11 = smoothA[r1 * bboxW + c1];
+    return (v00 + (v10 - v00) * tx) * (1 - tz) + (v01 + (v11 - v01) * tx) * tz;
+  };
+
+  // Compute underlay layers for highlighted cells that get uncovered when shifted away.
+  // Multi-source BFS inward from surrounding non-selected cells restores the natural terrain underneath (e.g. Rock/Grass under Snow).
+  const underlay = new Int16Array(cellCount).fill(-1);
+  const bfsQueue = new Int32Array(bboxW * bboxH);
+  let qHead = 0;
+  let qTail = 0;
+
+  for (let r = bMinR; r <= bMaxR; r++) {
+    const rowOff = r * width;
+    for (let c = bMinC; c <= bMaxC; c++) {
+      const idx = rowOff + c;
+      if ((baseMask[idx] ?? 0) <= 0.02 && !activeLayerIds.has(baseLayers[idx] ?? 6)) {
+        underlay[idx] = baseLayers[idx] ?? 6;
+        bfsQueue[qTail++] = idx;
+      }
+    }
+  }
+
+  while (qHead < qTail) {
+    const cur = bfsQueue[qHead++];
+    const cr = Math.floor(cur / width);
+    const cc = cur - cr * width;
+    const ul = underlay[cur];
+    const neighbors = [
+      cr > bMinR ? cur - width : -1,
+      cr < bMaxR ? cur + width : -1,
+      cc > bMinC ? cur - 1 : -1,
+      cc < bMaxC ? cur + 1 : -1,
+    ];
+    for (let k = 0; k < 4; k++) {
+      const nb = neighbors[k];
+      if (nb >= 0 && underlay[nb] === -1) {
+        underlay[nb] = ul;
+        bfsQueue[qTail++] = nb;
+      }
+    }
+  }
+
+  // Fallback underlay if the entire bbox belonged to the selected texture
+  for (let r = bMinR; r <= bMaxR; r++) {
+    const rowOff = r * width;
+    for (let c = bMinC; c <= bMaxC; c++) {
+      const idx = rowOff + c;
+      if (underlay[idx] !== -1) continue;
+      const h = heights[idx] ?? 1.15;
+      if (h <= IslandTerrain.waterLevel + 0.55 && !activeLayerIds.has(1)) {
+        underlay[idx] = 1;
+      } else if (h >= 5.5 && !activeLayerIds.has(2)) {
+        underlay[idx] = 2;
+      } else if (!activeLayerIds.has(0)) {
+        underlay[idx] = 0;
+      } else if (!activeLayerIds.has(6)) {
+        underlay[idx] = 6;
+      } else {
+        underlay[idx] = 2;
+      }
+    }
+  }
+
+  const pickNearestMatchedSource = (sx: number, sz: number): number => {
+    const c0 = Math.max(0, Math.min(size, Math.floor(sx)));
+    const r0 = Math.max(0, Math.min(size, Math.floor(sz)));
+    const c1 = Math.min(size, c0 + 1);
+    const r1 = Math.min(size, r0 + 1);
+    const candidates = [
+      r0 * width + c0,
+      r0 * width + c1,
+      r1 * width + c0,
+      r1 * width + c1,
+    ];
+    let bestIdx = -1;
+    let bestScore = -Infinity;
+    for (let k = 0; k < candidates.length; k++) {
+      const ci = candidates[k];
+      const cm = baseMask[ci] ?? 0;
+      if (cm <= 0.02 || !cellMatchesActive(ci)) continue;
+      const cr = Math.floor(ci / width);
+      const cc = ci - cr * width;
+      const dist = Math.hypot(cc - sx, cr - sz);
+      const score = cm * 2.0 - dist;
+      if (score > bestScore) {
+        bestScore = score;
+        bestIdx = ci;
+      }
+    }
+    if (bestIdx >= 0) return bestIdx;
+    // Slight 1-cell fallback radius for soft mask fringes
+    const rc = Math.round(sz);
+    const cc = Math.round(sx);
+    for (let dr = -1; dr <= 1; dr++) {
+      const nr = Math.max(0, Math.min(size, rc + dr));
+      for (let dc = -1; dc <= 1; dc++) {
+        const nc = Math.max(0, Math.min(size, cc + dc));
+        const ni = nr * width + nc;
+        if ((baseMask[ni] ?? 0) > 0.02 && cellMatchesActive(ni)) {
+          return ni;
+        }
+      }
+    }
+    return -1;
+  };
+
+  const nextLayers = [...baseLayers];
+  const nextWeather = [...baseWeather];
+  const nextMask = new Array<number>(cellCount).fill(0);
+  const nextPaintedMask = [...basePaintedMask];
+
+  // First, clear shifted texture presence at originally selected cells; cells that remain
+  // covered at the new offset will be re-populated below.
+  for (let r = bMinR; r <= bMaxR; r++) {
+    const rowOff = r * width;
+    for (let c = bMinC; c <= bMaxC; c++) {
+      const idx = rowOff + c;
+      if ((baseMask[idx] ?? 0) <= 0.02) continue;
+      if (activeLayerIds.has(baseLayers[idx] ?? 6)) {
+        nextLayers[idx] = underlay[idx];
+        const ul = underlay[idx];
+        nextPaintedMask[idx] =
+          ul === (terrain.freeformWorld ? 6 : 0) || ul === 1 ? 0 : nextPaintedMask[idx];
+      }
+      if (tracksCracks || (tracksWeatherMoss && baseLayers[idx] !== 4)) {
+        const curW = unpackTerrainWeathering(nextWeather[idx] ?? 0);
+        nextWeather[idx] = packTerrainWeathering(
+          tracksWeatherMoss && baseLayers[idx] !== 4 ? 0 : curW.moss,
+          tracksCracks ? 0 : curW.cracks,
+          curW.scorch,
+          curW.mud,
+          curW.frost
+        );
+      }
+    }
+  }
+
+  const edgeBlend = Math.max(0, Math.min(1, nextCfg.selectedEdgeBlend));
+  const guard = Math.max(0, Math.min(1, nextCfg.selectedEnvironmentGuard));
+  const hasIndependentEdgeOffsets =
+    Math.abs(topOffset) >= 0.01 || Math.abs(bottomOffset) >= 0.01;
+  const newMinH = baseMinH + baseOffset + bottomOffset;
+  const newMaxH = baseMaxH + baseOffset + topOffset;
+  const newSpan = newMaxH - newMinH;
+  const walkStepCells = 0.45;
+  const maxWalkSteps = Math.min(300, Math.max(48, padCells * 2));
+
+  if (newSpan > 0.02) {
+    for (let row = bMinR; row <= bMaxR; row++) {
+      const rowOff = row * width;
+      const vz = -worldRadius + row * step;
+      for (let col = bMinC; col <= bMaxC; col++) {
+        const idx = rowOff + col;
+        const h0 = heights[idx] ?? 1.15;
+
+        if (hasIndependentEdgeOffsets && (h0 < newMinH - 0.04 || h0 > newMaxH + 0.04)) {
+          continue;
+        }
+
+        let hTarget: number;
+        if (hasIndependentEdgeOffsets) {
+          const u = Math.max(0, Math.min(1, (h0 - newMinH) / newSpan));
+          hTarget = baseMinH + u * (baseMaxH - baseMinH);
+        } else {
+          hTarget = h0 - baseOffset;
+        }
+
+        const cellWalkDir = hTarget < h0 ? -1 : 1;
+        if (cellWalkDir < 0 && hTarget < localMinH - 0.01) continue;
+
+        let gc = col;
+        let gr = row;
+        let prevGc = gc;
+        let prevGr = gr;
+        let hc = h0;
+        let prevH = h0;
+        let foundCrossing = false;
+        let srcX = gc;
+        let srcZ = gr;
+
+        for (let s = 0; s <= maxWalkSteps; s++) {
+          hc = sampleBilinearGrid(heights, gc, gr);
+          if (
+            (s === 0 && Math.abs(hc - hTarget) <= 1e-4) ||
+            (cellWalkDir < 0 ? hc <= hTarget : hc >= hTarget)
+          ) {
+            if (s === 0) {
+              srcX = gc;
+              srcZ = gr;
+            } else {
+              const denom = cellWalkDir < 0 ? prevH - hc : hc - prevH;
+              const numer = cellWalkDir < 0 ? prevH - hTarget : hTarget - prevH;
+              const t = denom > 1e-5 ? Math.max(0, Math.min(1, numer / denom)) : 1;
+              srcX = prevGc + (gc - prevGc) * t;
+              srcZ = prevGr + (gr - prevGr) * t;
+            }
+            foundCrossing = true;
+            break;
+          }
+
+          let gx = (sampleSmooth(gc + 0.75, gr) - sampleSmooth(gc - 0.75, gr)) / 1.5;
+          let gz = (sampleSmooth(gc, gr + 0.75) - sampleSmooth(gc, gr - 0.75)) / 1.5;
+          let gLen = Math.hypot(gx, gz);
+          if (gLen < 0.015) {
+            gx = (sampleSmooth(gc + 2.0, gr) - sampleSmooth(gc - 2.0, gr)) / 4.0;
+            gz = (sampleSmooth(gc, gr + 2.0) - sampleSmooth(gc, gr - 2.0)) / 4.0;
+            gLen = Math.hypot(gx, gz);
+          }
+          if (gLen < 0.012) {
+            break;
+          }
+
+          prevGc = gc;
+          prevGr = gr;
+          prevH = hc;
+          gc = Math.max(bMinC, Math.min(bMaxC, gc + (cellWalkDir * gx * walkStepCells) / gLen));
+          gr = Math.max(bMinR, Math.min(bMaxR, gr + (cellWalkDir * gz * walkStepCells) / gLen));
+        }
+
+        let rawM = 0;
+        let sourceIdx = -1;
+        if (foundCrossing) {
+          rawM = sampleBilinearGrid(baseMask, srcX, srcZ);
+          if (rawM > 0.02) {
+            sourceIdx = pickNearestMatchedSource(srcX, srcZ);
+          }
+        } else if (cellWalkDir > 0 && h0 <= newMaxH + 0.04) {
+          // Walking uphill reached a mountain summit peak before hitting hTarget:
+          // keep the peak cap covered if the summit itself was highlighted and remains below newMaxH.
+          const mEnd = sampleBilinearGrid(baseMask, gc, gr);
+          if (mEnd > 0.2 && hc >= h0 - 0.05) {
+            rawM = mEnd;
+            sourceIdx = pickNearestMatchedSource(gc, gr);
+          }
+        }
+
+      if (rawM <= 0.02 || sourceIdx < 0) continue;
+
+      // Apply Edge Blend (0 = crisp lip .. 1 = soft organic feathered fade)
+      const vx = -worldRadius + col * step;
+      let effectiveM = rawM;
+      if (edgeBlend <= 0.15) {
+        effectiveM = rawM >= 0.42 ? 1.0 : 0.0;
+      } else {
+        const macroN = (organicMossPatch(vx * 0.48, vz * 0.48) + 1) * 0.5;
+        const fineN = Math.sin(vx * 1.45 + vz * 1.25) * 0.5 + 0.5;
+        const featherNoise = macroN * 0.7 + fineN * 0.3;
+        const dithered = rawM + (featherNoise - 0.5) * edgeBlend * 0.65;
+        effectiveM = dithered >= 0.48 ? Math.max(rawM, Math.min(1, dithered)) : 0;
+      }
+      if (effectiveM <= 0.05) continue;
+
+      const srcLayer = baseLayers[sourceIdx] ?? 6;
+      const srcPrimarySlot =
+        tracksCracks && unpackTerrainWeathering(baseWeather[sourceIdx] ?? 0).cracks >= 0.14
+          ? 'cracks'
+          : LAYER_TO_PRIMARY_SLOT[srcLayer] ?? activeSlots[0];
+
+      // Apply Neighbor & Environment Guard on newly reached destination cells
+      const wasOriginallySelected = (baseMask[idx] ?? 0) > 0.05;
+      if (guard > 0.02 && !wasOriginallySelected) {
+        // 1. Water edge guard (protect shorelines for non-sand/pebble textures)
+        if (
+          srcPrimarySlot !== 'sand' &&
+          srcPrimarySlot !== 'pebbles' &&
+          h0 <= IslandTerrain.waterLevel + 0.12 + guard * 0.35
+        ) {
+          effectiveM *= Math.max(0, 1 - guard * 1.2);
+        }
+        // 2. Steep cliff guard for soft floor textures
+        if (SOFT_FLOOR_SLOTS.has(srcPrimarySlot)) {
+          const cLt = Math.max(0, col - 1);
+          const cRt = Math.min(size, col + 1);
+          const rUp = Math.max(0, row - 1);
+          const rDn = Math.min(size, row + 1);
+          const sgx =
+            ((heights[row * width + cRt] ?? h0) - (heights[row * width + cLt] ?? h0)) /
+            (2 * step);
+          const sgz =
+            ((heights[rDn * width + col] ?? h0) - (heights[rUp * width + col] ?? h0)) /
+            (2 * step);
+          const slope = Math.hypot(sgx, sgz);
+          if (slope > 0.92 - guard * 0.32) {
+            effectiveM *= Math.max(0, 1 - guard * 1.2);
+          }
+        }
+        // 3. Competing deliberate painted neighbor guard
+        const destLayer = baseLayers[idx] ?? 6;
+        if (
+          guard >= 0.3 &&
+          !activeLayerIds.has(destLayer) &&
+          DELIBERATE_FEATURE_LAYERS.has(destLayer) &&
+          rawM < 0.35 + guard * 0.45
+        ) {
+          effectiveM = 0;
+        }
+      }
+
+      if (effectiveM <= 0.05) continue;
+
+      nextMask[idx] = Math.min(1, Math.max(nextMask[idx], effectiveM));
+
+      if (activeLayerIds.has(srcLayer)) {
+        nextLayers[idx] = srcLayer;
+        nextPaintedMask[idx] = 1;
+      }
+
+      if (tracksCracks || tracksWeatherMoss) {
+        const srcW = unpackTerrainWeathering(baseWeather[sourceIdx] ?? 0);
+        const dstW = unpackTerrainWeathering(nextWeather[idx] ?? 0);
+        const nextCracks =
+          tracksCracks && srcW.cracks >= 0.14
+            ? Math.max(dstW.cracks, Math.min(1, srcW.cracks * effectiveM))
+            : dstW.cracks;
+        const nextMoss =
+          tracksWeatherMoss && srcLayer !== 4 && srcW.moss >= 0.15
+            ? Math.max(dstW.moss, Math.min(1, srcW.moss * effectiveM))
+            : dstW.moss;
+        if (nextCracks !== dstW.cracks || nextMoss !== dstW.moss) {
+          nextWeather[idx] = packTerrainWeathering(
+            nextMoss,
+            nextCracks,
+            dstW.scorch,
+            dstW.mud,
+            dstW.frost
+          );
+        }
+      }
+    }
+  }
   }
 
   return {
     ...terrain,
-    heights: nextHeights,
-    selectedTextureBaselineHeights: [...baseline],
+    layers: nextLayers,
+    paintedTextureMask: nextPaintedMask,
+    ...(hasBaseWeather || tracksCracks || tracksWeatherMoss
+      ? { weathering: nextWeather }
+      : {}),
+    selectedTextureMask: nextMask,
+    selectedTextureBaselineLayers: [...baseLayers],
+    selectedTextureBaselineWeathering: [...baseWeather],
+    selectedTextureBaselineMask: [...baseMask],
+    selectedTextureBaselinePaintedMask: [...basePaintedMask],
     texturePaletteSettings: nextCfg,
-    ...(nextMountainCfg ? { mountainConfig: nextMountainCfg } : {}),
     revision: terrain.revision + 1,
   };
 }

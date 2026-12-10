@@ -382,7 +382,13 @@ export function useMakerStore() {
   const [monsterMakerTargetEntityId, setMonsterMakerTargetEntityId] = useState<string | null>(null);
   const [monsterMakerInitialBlueprint, setMonsterMakerInitialBlueprint] = useState<MonsterBlueprint | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [playModalOpen, setPlayModalOpen] = useState(false);
+  const [playModalOpen, setPlayModalOpenRaw] = useState(false);
+  const setPlayModalOpen = useCallback((val: boolean | ((p: boolean) => boolean)) => {
+    setPlayModalOpenRaw((prev) => {
+      const next = typeof val === 'function' ? val(prev) : val;
+      return next === prev ? prev : next;
+    });
+  }, []);
   const [playFromPoint, setPlayFromPoint] = useState<BoardPoint | null>(null);
   const [playerTelemetry, setPlayerTelemetryRaw] = useState<PlayerTelemetry | null>(null);
   const setPlayerTelemetry = useCallback(
@@ -1202,6 +1208,8 @@ export function useMakerStore() {
                 vistaTreeDensity: 0,
                 vistaItems: [],
                 sceneryTextures: undefined,
+                hasPortal: false,
+                portalPoint: undefined,
                 entities: [],
                 promotedVillagePieces: [],
                 objectives: [],
@@ -2689,6 +2697,9 @@ export function useMakerStore() {
           vistaDensity: 0,
           vistaTreeDensity: 0,
           vistaItems: [],
+          hasPortal: false,
+          portalPoint: undefined,
+          objectives: [],
           canopyEngine: firstOpenLvl.canopyEngine?.enabled
             ? firstOpenLvl.canopyEngine
             : buildCanopyConfigFromUserDefaults(firstOpenLvl.canopyEngine),
@@ -3053,6 +3064,8 @@ export function useMakerStore() {
           vistaTreeDensity: 0,
           vistaItems: [],
           sceneryTextures: undefined,
+          hasPortal: false,
+          portalPoint: undefined,
           entities: [],
           promotedVillagePieces: [],
           objectives: [],
@@ -3108,8 +3121,11 @@ export function useMakerStore() {
                     vistaTreeDensity: 0,
                     vistaItems: [],
                     sceneryTextures: undefined,
+                    hasPortal: false,
+                    portalPoint: undefined,
                     entities: [],
                     promotedVillagePieces: [],
+                    objectives: [],
                     terrain: reg
                       ? syncLevelTerrainWithWorldMap(
                           createScratchOceanTerrain(),

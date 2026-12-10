@@ -236,7 +236,7 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
 
   useEffect(() => {
     if (syncedLandTool) {
-      setTool(syncedLandTool);
+      setTool((cur) => (cur !== syncedLandTool ? syncedLandTool : cur));
     }
   }, [syncedLandTool]);
 
@@ -446,9 +446,13 @@ export const Overview2DPainter: React.FC<Overview2DPainterProps> = ({
 
     if (!userAdjustedViewRef.current) {
       const fitted = computeLandFit();
-      setZoom(fitted.zoom);
-      setPan(fitted.pan);
-    } else if (nextOffsetX !== prevOffsetX || nextOffsetY !== prevOffsetY) {
+      setZoom((cur) => (Math.abs(cur - fitted.zoom) > 0.001 ? fitted.zoom : cur));
+      setPan((cur) =>
+        Math.abs(cur[0] - fitted.pan[0]) > 0.5 || Math.abs(cur[1] - fitted.pan[1]) > 0.5
+          ? fitted.pan
+          : cur
+      );
+    } else if (Math.abs(nextOffsetX - prevOffsetX) > 0.5 || Math.abs(nextOffsetY - prevOffsetY) > 0.5) {
       setPan((cur) => [cur[0] + (nextOffsetX - prevOffsetX), cur[1] + (nextOffsetY - prevOffsetY)]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

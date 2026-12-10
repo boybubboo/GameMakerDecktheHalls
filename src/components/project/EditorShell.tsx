@@ -635,13 +635,13 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
       {/* Main Stage */}
       <Profiler id={`EditorShell.Stage.${store.selectedTab}`} onRender={onEditorProfilerRender}>
         <div className="flex-1 min-h-0 overflow-hidden">
-          {store.selectedTab === 'world' && <WorldStage store={store} />}
-          {store.selectedTab === 'cast' && <CastStage store={store} />}
-          {store.selectedTab === 'motion' && <MotionStage store={store} />}
-          {store.selectedTab === 'logic' && <LogicStage store={store} />}
-          {store.selectedTab === 'audio' && <AudioStage store={store} />}
-          {store.selectedTab === 'interface' && <InterfaceStage store={store} />}
-          {store.selectedTab === 'vfx' && <ParticleStudioStage store={store} />}
+          {!store.isPlaying && store.selectedTab === 'world' && <WorldStage store={store} />}
+          {!store.isPlaying && store.selectedTab === 'cast' && <CastStage store={store} />}
+          {!store.isPlaying && store.selectedTab === 'motion' && <MotionStage store={store} />}
+          {!store.isPlaying && store.selectedTab === 'logic' && <LogicStage store={store} />}
+          {!store.isPlaying && store.selectedTab === 'audio' && <AudioStage store={store} />}
+          {!store.isPlaying && store.selectedTab === 'interface' && <InterfaceStage store={store} />}
+          {!store.isPlaying && store.selectedTab === 'vfx' && <ParticleStudioStage store={store} />}
         </div>
       </Profiler>
 

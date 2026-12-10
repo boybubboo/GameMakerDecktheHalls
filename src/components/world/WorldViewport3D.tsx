@@ -227,6 +227,8 @@ function getBrushAccentHex(brush: TerrainBrush): string {
       return '#D97706';
     case 'selectTexture':
       return '#FF8C24';
+    case 'eraseTexture':
+      return '#F2545B';
     case 'hydraulicErosion':
       return '#0284C7';
     case 'paintGrass':

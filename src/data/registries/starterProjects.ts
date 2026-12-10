@@ -2604,6 +2604,8 @@ export function projectFromTemplate(name: string, template: GameTemplate): GameP
       );
     default: {
       const level = createBlankLevel('Level 1', 'meadow', 'openWorld');
+      level.hasPortal = false;
+      level.objectives = [];
       return {
         id: uid(),
         name: cleanName,

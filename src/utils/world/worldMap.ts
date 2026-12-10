@@ -932,7 +932,7 @@ export function createLandLevelFromTemplate(
     godRaysEnabled: false,
     atmosphericDust: 0,
     hasStart: true,
-    hasPortal: true,
+    hasPortal: false,
     completeCondition: 'reachPortal',
     requiredCount: 0,
     objectives: [],
@@ -972,6 +972,5 @@ export function createLandLevelFromTemplate(
     canSwim: true,
     notes: '',
     startPoint: { x: 0.5, y: 0.55 },
-    portalPoint: { x: 0.56, y: 0.44 },
   };
 }

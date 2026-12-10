@@ -31,6 +31,8 @@ export function createDefaultTexturePaletteSettings(): TerrainTexturePaletteSett
     brushEdgeNoise: 0.65,
     brushEdgeSpread: 0.52,
     selectedElevationOffset: 0,
+    selectedTopElevationOffset: 0,
+    selectedBottomElevationOffset: 0,
     selectedEdgeBlend: 0.55,
     selectedEnvironmentGuard: 0.65,
     snow: {
@@ -92,10 +94,17 @@ export function resolveTexturePaletteSettings(
 ): TerrainTexturePaletteSettings {
   const def = createDefaultTexturePaletteSettings();
   if (!raw) return def;
+  const rawTicked = { ...def.tickedTextures, ...(raw.tickedTextures ?? {}) };
+  const firstTickedSlot = (
+    Object.keys(rawTicked) as (keyof TerrainTexturePaletteSettings['tickedTextures'])[]
+  ).find((k) => Boolean(rawTicked[k]));
+  const normalizedTicked: TerrainTexturePaletteSettings['tickedTextures'] = firstTickedSlot
+    ? { [firstTickedSlot]: true }
+    : {};
   return {
     ...def,
     ...raw,
-    tickedTextures: { ...def.tickedTextures, ...(raw.tickedTextures ?? {}) },
+    tickedTextures: normalizedTicked,
     snow: { ...def.snow, ...(raw.snow ?? {}) },
     moss: { ...def.moss, ...(raw.moss ?? {}) },
     rocks: { ...def.rocks, ...(raw.rocks ?? {}) },

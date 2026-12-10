@@ -59,6 +59,7 @@ const LUSH_FLORA_MIGRATION_KEY = 'maker.lushFlora.v1';
 const DUNGEON_BUILDER_FRONT_CAM_MIGRATION_KEY = 'maker.dungeonBuilderFrontCam.v1';
 const RIVERHAVEN_VILLAGE_MIGRATION_KEY = 'maker.riverhavenVillage.v1';
 const FLOATING_ISLAND_HUMANOID_CAST_MIGRATION_KEY = 'maker.floatingIslandHumanoidCast.v1';
+const BLANK_OPEN_WORLD_NO_PORTAL_KEY = 'maker.blankOpenWorldNoPortal.v1';
 export const BOTW_DEFAULT_CANOPY_MIGRATION_KEY = 'maker.botwDefaultCanopy.v1';
 export const DECATEGORIZE_MIXAMO_MIGRATION_KEY = 'maker.decategorizeMixamo.v1';
 
@@ -356,6 +357,8 @@ export function loadInitialProjects(): GameProject[] {
       localStorage.getItem(FLOATING_ISLAND_HUMANOID_CAST_MIGRATION_KEY) !== '1';
     const shouldBotwDefaultCanopy =
       localStorage.getItem(BOTW_DEFAULT_CANOPY_MIGRATION_KEY) !== '1';
+    const shouldClearBlankOpenWorldPortal =
+      localStorage.getItem(BLANK_OPEN_WORLD_NO_PORTAL_KEY) !== '1';
 
     const needsMigration =
       shouldWarmForest ||
@@ -366,7 +369,8 @@ export function loadInitialProjects(): GameProject[] {
       shouldDungeonBuilderFrontCam ||
       shouldDecategorizeMixamo ||
       shouldRiverhavenVillage ||
-      shouldFloatingIslandHumanoidCast;
+      shouldFloatingIslandHumanoidCast ||
+      shouldClearBlankOpenWorldPortal;
 
     const migrated = parsed.map((p) => {
       let base = migrateProject(p);
@@ -412,10 +416,22 @@ export function loadInitialProjects(): GameProject[] {
           if (shouldLushFlora && env === 'openWorld' && nextLvl.terrain) {
             nextLvl = { ...nextLvl, terrain: applyLushGroundFloraToTerrain(nextLvl.terrain) };
           }
+          const isEmptyBlankOpenWorld =
+            env === 'openWorld' &&
+            Boolean(nextLvl.terrain?.freeformWorld) &&
+            !isFloatingIslandLevel(nextLvl) &&
+            nextLvl.entities.length === 0 &&
+            (nextLvl.terrain?.scatter.length ?? 0) === 0 &&
+            (nextLvl.promotedVillagePieces?.length ?? 0) === 0 &&
+            (nextLvl.objectives?.length ?? 0) === 0;
+          if (shouldClearBlankOpenWorldPortal && isEmptyBlankOpenWorld && nextLvl.hasPortal && !nextLvl.portalPoint) {
+            nextLvl = { ...nextLvl, hasPortal: false };
+          }
           if (
             shouldInventoryStarter &&
             env === 'openWorld' &&
             lvlIdx === 0 &&
+            !isEmptyBlankOpenWorld &&
             !nextLvl.entities.some((e) => e.pickupItemId === 'wood_axe')
           ) {
             const updatedEntities = nextLvl.entities.map((e) =>
@@ -539,6 +555,9 @@ export function loadInitialProjects(): GameProject[] {
     }
     if (shouldBotwDefaultCanopy) {
       localStorage.setItem(BOTW_DEFAULT_CANOPY_MIGRATION_KEY, '1');
+    }
+    if (shouldClearBlankOpenWorldPortal) {
+      localStorage.setItem(BLANK_OPEN_WORLD_NO_PORTAL_KEY, '1');
     }
     return applyVault(migrated);
   } catch {
