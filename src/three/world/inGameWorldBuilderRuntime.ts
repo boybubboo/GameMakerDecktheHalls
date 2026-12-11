@@ -2176,6 +2176,9 @@ export class InGameWorldBuilderRuntime {
         falloff: this.brushFalloff,
         flattenHeight: this.flattenRefHeight,
         rockConfig: this.rockStyle,
+        grassPresetId: this.workingGrassConfig.presetId,
+        grassZoneCode: this.workingGrassConfig.activeZoneCode,
+        grassUnderlayerCoverage: this.workingGrassConfig.underlayerCoverage,
       }
     );
 

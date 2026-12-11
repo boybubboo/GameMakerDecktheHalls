@@ -230,7 +230,7 @@ export const CastScaleViewport3D: React.FC<CastScaleViewport3DProps> = ({
     renderer.toneMappingExposure = 1.08;
     if ('shadowMap' in renderer && renderer.shadowMap) {
       renderer.shadowMap.enabled = !isSoftwareGl;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
     }
     container.innerHTML = '';
     container.appendChild(renderer.domElement);

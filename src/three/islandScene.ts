@@ -885,8 +885,12 @@ export function buildIslandMesh(
       customScatterGroups.visible = visible;
       vistaContainer.visible = visible;
       if (dirtPebbleMesh) dirtPebbleMesh.visible = visible;
-      if (handles.grassSystem?.group) {
-        handles.grassSystem.group.visible = visible;
+      if (handles.grassSystem) {
+        if (visible) {
+          handles.grassSystem.syncVisibility();
+        } else {
+          handles.grassSystem.group.visible = false;
+        }
       }
       if (grassEcosystemGroup) {
         grassEcosystemGroup.visible = visible;
@@ -1201,7 +1205,7 @@ export function buildIslandMesh(
       handles.grassSystem = grassSystem;
       await options.onDeferredBatchReady(grassSystem.group);
       if (!deferSignal?.aborted) {
-        grassSystem.group.visible = true;
+        grassSystem.syncVisibility();
       }
     } else {
       grassContainer.add(grassSystem.group);

@@ -142,7 +142,7 @@ export function createMakerRenderer(isSoftwareGl: boolean, forceWebGL = false): 
     isSoftwareGl || isIOS ? 1 : Math.min(window.devicePixelRatio || 1, 1.5)
   );
   renderer.shadowMap.enabled = !isSoftwareGl;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   return renderer;
 }
 
@@ -179,15 +179,28 @@ export async function initMakerRenderer(
         featureLevel: 'compatibility',
       } as GPURequestAdapterOptions;
       const adapter = await navigator.gpu.requestAdapter(adapterOptions);
+      const nextLimits: Record<string, number> = {
+        ...(backend.parameters?.requiredLimits ?? {}),
+      };
+      let hasLimitOverrides = false;
       const adapterMaxLayers = adapter?.limits?.maxTextureArrayLayers;
       if (typeof adapterMaxLayers === 'number' && adapterMaxLayers > 256) {
         const clampedTarget = Math.min(desiredMaxTextureArrayLayers, adapterMaxLayers);
-        if (clampedTarget > 256 && backend.parameters) {
-          backend.parameters.requiredLimits = {
-            ...(backend.parameters.requiredLimits ?? {}),
-            maxTextureArrayLayers: clampedTarget,
-          };
+        if (clampedTarget > 256) {
+          nextLimits.maxTextureArrayLayers = clampedTarget;
+          hasLimitOverrides = true;
         }
+      }
+      const adapterMaxInterStage = adapter?.limits?.maxInterStageShaderVariables;
+      if (typeof adapterMaxInterStage === 'number' && adapterMaxInterStage > 16) {
+        const targetInterStage = Math.min(32, adapterMaxInterStage);
+        if (targetInterStage > 16) {
+          nextLimits.maxInterStageShaderVariables = targetInterStage;
+          hasLimitOverrides = true;
+        }
+      }
+      if (hasLimitOverrides && backend.parameters) {
+        backend.parameters.requiredLimits = nextLimits;
       }
     } catch {
       // Proceed with default limits if pre-inspection fails

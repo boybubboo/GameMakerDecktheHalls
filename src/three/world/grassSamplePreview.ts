@@ -310,12 +310,8 @@ export class GrassSamplePreview {
   }
 
   private createNodeMaterial(): MeshBasicNodeMaterial {
-    const vHeight = varying(float());
-    const vSide = varying(float());
-    const vWaveCrest = varying(float());
-    const vColorVar = varying(float());
-    const vSpeciesMix = varying(float());
-    const vWorldPos = varying(vec3());
+    const vBladeMeta = varying(vec4()); // x: hT, y: side, z: waveCrest, w: colorVar
+    const vWorldMeta = varying(vec4()); // xyz: worldPos, w: isCarex
     const vBladeNormal = varying(vec3());
 
     const mat = new MeshBasicNodeMaterial({
@@ -565,12 +561,10 @@ export class GrassSamplePreview {
           )
         );
 
-        vHeight.assign(hT);
-        vSide.assign(side);
-        vWaveCrest.assign(wavePulse.mul(clamp(uWindStrength.mul(0.85).add(0.35), 0.0, 1.35)));
-        vColorVar.assign(clumpNoise.mul(0.65).add(bladeRnd.mul(0.35)));
-        vSpeciesMix.assign(isCarex);
-        vWorldPos.assign(worldPos);
+        const waveCrestVal = wavePulse.mul(clamp(uWindStrength.mul(0.85).add(0.35), 0.0, 1.35));
+        const colorVarVal = clumpNoise.mul(0.65).add(bladeRnd.mul(0.35));
+        vBladeMeta.assign(vec4(hT, side, waveCrestVal, colorVarVal));
+        vWorldMeta.assign(vec4(worldPos.x, worldPos.y, worldPos.z, isCarex));
         vBladeNormal.assign(bladeN);
 
         clipPos.assign(cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(worldPos, 1.0)));
@@ -580,6 +574,13 @@ export class GrassSamplePreview {
     })();
 
     mat.colorNode = Fn(() => {
+      const vHeight = vBladeMeta.x;
+      const vSide = vBladeMeta.y;
+      const vWaveCrest = vBladeMeta.z;
+      const vColorVar = vBladeMeta.w;
+      const vWorldPos = vWorldMeta.xyz;
+      const vSpeciesMix = vWorldMeta.w;
+
       const patchNoise = gNoise2DSample(
         vec2(vWorldPos.x, vWorldPos.z).mul(float(0.32).mul(uMixNoiseScale))
       );

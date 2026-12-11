@@ -4240,6 +4240,21 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     });
     refs.islandHandles = handles;
     refs.islandContainer.add(handles.group);
+    const buildTerrainRev = curTerrainRev;
+    void handles.pendingFoliagePromise?.then(() => {
+      if (abortController.signal.aborted || sceneRefs.current?.islandHandles !== handles) return;
+      const latestLevel = propsRef.current.level;
+      if (latestLevel.terrain && (latestLevel.terrain.revision ?? 0) !== buildTerrainRev) {
+        handles.grassSystem?.updateTerrainData(latestLevel.terrain, undefined, worldMapContext?.worldMap && worldMapContext.activeRegionCode
+          ? {
+              worldMap: worldMapContext.worldMap,
+              activeRegionCode: worldMapContext.activeRegionCode,
+              activeRegionOrigin: worldMapContext.activeRegionOrigin,
+            }
+          : undefined);
+      }
+      handles.grassSystem?.applyConfigUniforms(latestLevel.grass);
+    });
     if (handles.volumetricAtmosphere) {
       refs.scene.userData.volumetricAtmosphere = handles.volumetricAtmosphere;
       const atmo = computeAtmosphereState(level);
@@ -4360,6 +4375,21 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     const curLevel = propsRef.current.level;
     if (!refs?.islandHandles) return;
     if (getEnvironmentType(curLevel) !== 'openWorld' || propsRef.current.worldEditorScope === 'worldMap') return;
+    if (curLevel.terrain) {
+      const wm = propsRef.current.worldMap;
+      const rc = propsRef.current.activeWorldRegionCode;
+      const ar = wm?.regions.find((r) => r.code === rc);
+      const wmCtx: WorldMapRenderContext | undefined = wm
+        ? {
+            mode: 'land',
+            worldMap: wm,
+            activeRegionCode: rc,
+            activeRegionOrigin: ar?.origin,
+          }
+        : undefined;
+      updateIslandTerrainGeometryInPlace(refs.islandHandles, curLevel.terrain, undefined, wmCtx);
+      lastTerrainRevRef.current = curLevel.terrain.revision ?? 0;
+    }
     refs.islandHandles.updateGrassEcosystemInPlace?.(curLevel);
     refs.markShadowDirty();
   }, [grassEcoFinalizeNonce]);
@@ -4625,7 +4655,14 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       level.grass?.quality ?? 'ultra',
       level.grass?.presetId ?? null,
       Math.round((level.grass?.bladeHeight ?? 0.16) * 50),
+      Math.round((level.grass?.bladeWidth ?? 0.045) * 200),
+      Math.round((level.grass?.grassCoverage ?? 1.95) * 50),
+      Math.round((level.grass?.underlayerCoverage ?? 1.0) * 50),
+      Math.round((level.grass?.carexMix ?? 0.28) * 50),
+      Math.round((level.grass?.tuftClumpiness ?? 0.36) * 50),
       Math.round((level.grass?.windWaveStrength ?? 1.0) * 20),
+      level.grass?.primaryColor ?? null,
+      level.grass?.secondaryColor ?? null,
       level.grass?.grassVarieties ?? null,
       level.grass?.extraProps ?? null,
       level.grass?.presetOverrides ?? null,

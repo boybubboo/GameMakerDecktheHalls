@@ -1015,20 +1015,13 @@ function createGrassNodeMaterial(opts: {
   const uHeroActive = uniform(0.0);
   const uHeroPos = uniform(new THREE.Vector3(0, -999, 0));
 
-  const vHeight = varying(float());
-  const vSide = varying(float());
-  const vWaveCrest = varying(float());
-  const vColorVar = varying(float());
-  const vMeadowVar = varying(float());
-  const vDualBlend = varying(float());
-  const vCloudShade = varying(float());
-  const vGroundTint = varying(vec3());
-  const vPresetTipTint = varying(vec3());
-  const vHasPreset = varying(float());
-  const vClimateTint = varying(vec3());
-  const vSwampDeadMask = varying(float());
+  // Pack all per-blade & per-cell attributes into 7 inter-stage varyings (<= 16 WebGPU limit with DoubleSide + MRT)
+  const vBladeMeta = varying(vec4()); // x: hT, y: side, z: waveCrest, w: colorVar
+  const vFieldMeta = varying(vec4()); // x: meadowVar, y: dualBlend, z: cloudShade, w: swampDeadMask
+  const vGroundMeta = varying(vec4()); // xyz: groundTint, w: hasPreset
+  const vPresetTipTnX = varying(vec4()); // xyz: presetTipTint, w: terrainNormal.x
+  const vClimateTnZ = varying(vec4()); // xyz: climateTint, w: terrainNormal.z
   const vWorldPos = varying(vec3());
-  const vTerrainNormal = varying(vec3());
   const vBladeNormal = varying(vec3());
 
   const mat = new MeshBasicNodeMaterial({
@@ -1343,19 +1336,15 @@ function createGrassNodeMaterial(opts: {
               )
             );
 
-            vHeight.assign(hT);
-            vSide.assign(side);
-            vWaveCrest.assign(wavePulse.mul(clamp(uWindStrength.mul(0.85).add(0.35), 0.0, 1.35)));
-            vColorVar.assign(clumpNoise.mul(0.65).add(bladeRnd.mul(0.35)));
+            const waveCrestVal = wavePulse.mul(clamp(uWindStrength.mul(0.85).add(0.35), 0.0, 1.35));
+            const colorVarVal = clumpNoise.mul(0.65).add(bladeRnd.mul(0.35));
+            vBladeMeta.assign(vec4(hT, side, waveCrestVal, colorVarVal));
             // Hoist per-fragment meadow variation & dual-tone patch blend to vertex shader (saves 12 hashes/fragment!)
             const dappleV = sin(worldXZ.x.mul(0.09).add(sin(worldXZ.y.mul(0.07)).mul(1.2))).mul(0.5);
-            vMeadowVar.assign(float(0.95).add(dappleV.mul(0.11)).add(clumpNoise.sub(0.5).mul(0.09)));
+            const meadowVarVal = float(0.95).add(dappleV.mul(0.11)).add(clumpNoise.sub(0.5).mul(0.09));
             const patchNoiseV = gNoise2DTsl(worldXZ.mul(float(0.045).mul(uMixNoiseScale)));
-            vDualBlend.assign(smoothstep(0.22, 0.78, patchNoiseV.mul(0.72).add(isCarex.mul(0.28))));
-            vCloudShade.assign(createDriftingCloudShadowNode(vec2(worldPos.x, worldPos.z)));
-            vGroundTint.assign(groundSample);
-            vPresetTipTint.assign(presetCol.rgb);
-            vHasPreset.assign(hasPreset);
+            const dualBlendVal = smoothstep(0.22, 0.78, patchNoiseV.mul(0.72).add(isCarex.mul(0.28)));
+            const cloudShadeVal = createDriftingCloudShadowNode(vec2(worldPos.x, worldPos.z));
             const climateData = texture(opts.climateTex, worldNormUv);
             const cLush = float(climateData.r);
             const cWarmth = float(climateData.g);
@@ -1363,14 +1352,18 @@ function createGrassNodeMaterial(opts: {
             const cShade = float(climateData.a);
             const warmGolden = mix(vec3(0.9, 0.96, 0.92), vec3(1.07, 1.04, 0.85), smoothstep(0.32, 0.88, cWarmth));
             const bogOlive = mix(warmGolden, vec3(0.75, 0.87, 0.66), smoothstep(0.55, 0.94, cHumidity));
-            vClimateTint.assign(bogOlive.mul(mix(float(1.0), float(0.86), cShade)));
+            const climateTintVal = bogOlive.mul(mix(float(1.0), float(0.86), cShade));
             // Mirehollow Swamp signature: high bog humidity + low warmth/lushness -> withered dead marsh grass
             const swampDead = smoothstep(0.68, 0.9, cHumidity)
               .mul(float(1.0).sub(smoothstep(0.32, 0.62, cWarmth)))
               .mul(float(1.0).sub(smoothstep(0.46, 0.78, cLush)));
-            vSwampDeadMask.assign(clamp(swampDead, 0.0, 1.0));
+            const swampDeadMaskVal = clamp(swampDead, 0.0, 1.0);
+
+            vFieldMeta.assign(vec4(meadowVarVal, dualBlendVal, cloudShadeVal, swampDeadMaskVal));
+            vGroundMeta.assign(vec4(groundSample.r, groundSample.g, groundSample.b, hasPreset));
+            vPresetTipTnX.assign(vec4(presetCol.r, presetCol.g, presetCol.b, terrainN.x));
+            vClimateTnZ.assign(vec4(climateTintVal.x, climateTintVal.y, climateTintVal.z, terrainN.z));
             vWorldPos.assign(worldPos);
-            vTerrainNormal.assign(terrainN);
             vBladeNormal.assign(bladeN);
 
             clipPos.assign(cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(worldPos, 1.0)));
@@ -1383,8 +1376,23 @@ function createGrassNodeMaterial(opts: {
   })();
 
   mat.colorNode = Fn(() => {
-    const meadowVar = vMeadowVar;
-    const dualBlend = vDualBlend;
+    const vHeight = vBladeMeta.x;
+    const vSide = vBladeMeta.y;
+    const vWaveCrest = vBladeMeta.z;
+    const vColorVar = vBladeMeta.w;
+    const meadowVar = vFieldMeta.x;
+    const dualBlend = vFieldMeta.y;
+    const vCloudShade = vFieldMeta.z;
+    const vSwampDeadMask = vFieldMeta.w;
+    const vGroundTint = vGroundMeta.xyz;
+    const vHasPreset = vGroundMeta.w;
+    const vPresetTipTint = vPresetTipTnX.xyz;
+    const vClimateTint = vClimateTnZ.xyz;
+    const tnx = vPresetTipTnX.w;
+    const tnz = vClimateTnZ.w;
+    const tny = sqrt(max(float(0.001), float(1.0).sub(tnx.mul(tnx)).sub(tnz.mul(tnz))));
+    const vTerrainNormal = vec3(tnx, tny, tnz);
+
     const stripPrimary = mix(uPrimaryCol, vGroundTint, vHasPreset);
     const stripSecondary = mix(uSecondaryCol, vPresetTipTint, vHasPreset);
     const customRoot = mix(stripPrimary.mul(0.58), stripSecondary.mul(0.58), dualBlend.mul(0.35));
@@ -2315,17 +2323,25 @@ export class StylizedGrassSystem {
     this.presetStyleTex.needsUpdate = true;
     this.presetColorTex.needsUpdate = true;
     this.recomputeChunkBounds(brushArea);
+    this.syncVisibility();
+  }
+
+  public syncVisibility(): void {
+    const normalFactor = resolveNormalGrassDensityFactor(this.config);
+    const hasPaintedStrips = Boolean(
+      this.lastTerrainRef?.grassPresetGrid?.some((code) => code > 0)
+    );
+    this.group.visible =
+      this.config.enabled &&
+      this.config.quality !== 'off' &&
+      (normalFactor > 0.01 || hasPaintedStrips);
   }
 
   public applyConfigUniforms(cfg?: Partial<GrassFieldConfig> | null): void {
     const resolved = resolveGrassConfig(cfg);
     this.config = resolved;
     const normalFactor = resolveNormalGrassDensityFactor(resolved);
-    const hasPaintedStrips = Boolean(
-      this.lastTerrainRef?.grassPresetGrid?.some((code) => code > 0)
-    );
-    this.group.visible =
-      resolved.enabled && resolved.quality !== 'off' && (normalFactor > 0.01 || hasPaintedStrips);
+    this.syncVisibility();
     const bladeH = THREE.MathUtils.clamp(resolved.bladeHeight, 0.08, 1.85);
     const bladeW = THREE.MathUtils.clamp(resolved.bladeWidth, 0.008, 0.14);
     const windStr = THREE.MathUtils.clamp(resolved.windWaveStrength, 0.1, 2.5);
