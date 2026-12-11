@@ -643,7 +643,19 @@ export function buildCarvedCaveTunnelGeometry(
   }
 
   // Gently smooth control path while pinning portals to eliminate sharp self-intersecting kinks
-  const pts = relaxCavePathCurvature(rawPts, 2);
+  const dedupedRaw: CaveStrokePoint[] = [];
+  for (let i = 0; i < rawPts.length; i++) {
+    const p = rawPts[i];
+    const prev = dedupedRaw[dedupedRaw.length - 1];
+    if (prev && Math.hypot(p.x - prev.x, p.z - prev.z) < 0.25) {
+      if (i === rawPts.length - 1 && dedupedRaw.length > 1) {
+        dedupedRaw[dedupedRaw.length - 1] = p;
+      }
+      continue;
+    }
+    dedupedRaw.push(p);
+  }
+  const pts = relaxCavePathCurvature(dedupedRaw.length >= 2 ? dedupedRaw : rawPts, 2);
   const { cumDists, totalDist } = buildCumDists(pts);
   const ctrl = pts.map((p) => new THREE.Vector3(p.x, baseFloorY, p.z));
   const curve = new THREE.CatmullRomCurve3(ctrl, false, 'centripetal', 0.5);
@@ -679,6 +691,31 @@ export function buildCarvedCaveTunnelGeometry(
       roofY,
       clearance,
     });
+  }
+
+  if (sampledFrames.length > 1) {
+    const f0 = sampledFrames[0];
+    const f1 = sampledFrames[1];
+    const cd0x = f1.x - f0.x;
+    const cd0z = f1.z - f0.z;
+    const cLen0 = Math.hypot(cd0x, cd0z);
+    if (cLen0 > 0.001 && f0.tx * cd0x + f0.tz * cd0z <= 0) {
+      f0.tx = cd0x / cLen0;
+      f0.tz = cd0z / cLen0;
+      f0.rx = -f0.tz;
+      f0.rz = f0.tx;
+    }
+    const fLast = sampledFrames[sampledFrames.length - 1];
+    const fPrev = sampledFrames[sampledFrames.length - 2];
+    const cdLx = fLast.x - fPrev.x;
+    const cdLz = fLast.z - fPrev.z;
+    const cLenL = Math.hypot(cdLx, cdLz);
+    if (cLenL > 0.001 && fLast.tx * cdLx + fLast.tz * cdLz <= 0) {
+      fLast.tx = cdLx / cLenL;
+      fLast.tz = cdLz / cLenL;
+      fLast.rx = -fLast.tz;
+      fLast.rz = fLast.tx;
+    }
   }
 
   // Compute smoothed tangents & inner-turn lateral scaling so wide curves NEVER fold through themselves
@@ -724,7 +761,7 @@ export function buildCarvedCaveTunnelGeometry(
     endF.x + endF.tx * 1.4,
     endF.z + endF.tz * 1.4
   );
-  const endIsOpen = Math.min(endF.roofY, endRoofOutside) <= endF.y + endF.height * 1.2;
+  const endIsOpen = Math.min(endF.roofY, endRoofOutside) <= endF.y + endF.height * 1.25;
   const endPortal: CavePortalDescriptor = {
     isOpen: endIsOpen,
     x: endF.x,

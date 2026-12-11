@@ -2093,7 +2093,8 @@ export function commitCaveSplineStroke(
   }
   const typicalH = pts[0]?.height || 4.2;
   const minMountainFaceH = baseFloorY + Math.max(2.6, typicalH * 0.68);
-  if (maxTerrainH < minMountainFaceH) {
+  const isExtendingExisting = Boolean(stroke.targetCaveId && caves.some((c) => c.id === stroke.targetCaveId));
+  if (!isExtendingExisting && maxTerrainH < minMountainFaceH) {
     // The stroke was drawn entirely on flat plains without entering any mountain.
     // Do not dig a sinkhole in the flat ground!
     return { terrain, caveId: stroke.targetCaveId ?? '' };
@@ -2117,6 +2118,13 @@ export function commitCaveSplineStroke(
 
   if (firstIn !== -1 && lastIn !== -1) {
     const trimmed: typeof pts = [];
+    const pushDedup = (p: (typeof pts)[number], minSpacing = 0.35) => {
+      const prev = trimmed[trimmed.length - 1];
+      if (prev && Math.hypot(p.x - prev.x, p.z - prev.z) < minSpacing) {
+        return;
+      }
+      trimmed.push(p);
+    };
     // If stroke started in flat plains before the mountain, interpolate the portal mouth
     // right on the mountain face threshold
     if (firstIn > 0) {
@@ -2125,7 +2133,7 @@ export function commitCaveSplineStroke(
       const hPrev = sampleTerrainHeight(terrain, pPrev.x, pPrev.z);
       const hIn = sampleTerrainHeight(terrain, pIn.x, pIn.z);
       const t = Math.max(0, Math.min(1, (mountainThreshold - hPrev) / Math.max(0.1, hIn - hPrev)));
-      trimmed.push({
+      pushDedup({
         x: Number((pPrev.x + (pIn.x - pPrev.x) * t).toFixed(2)),
         z: Number((pPrev.z + (pIn.z - pPrev.z) * t).toFixed(2)),
         radius: pIn.radius,
@@ -2133,7 +2141,7 @@ export function commitCaveSplineStroke(
       });
     }
     for (let i = firstIn; i <= lastIn; i++) {
-      trimmed.push(pts[i]);
+      pushDedup(pts[i], 0.25);
     }
     // If stroke exited the mountain into flat plains on the far side, interpolate the exit portal
     if (lastIn < pts.length - 1) {
@@ -2141,16 +2149,38 @@ export function commitCaveSplineStroke(
       const pNext = pts[lastIn + 1];
       const hIn = sampleTerrainHeight(terrain, pIn.x, pIn.z);
       const hNext = sampleTerrainHeight(terrain, pNext.x, pNext.z);
-      const t = Math.max(0, Math.min(1, (mountainThreshold - hIn) / Math.max(0.1, hNext - hIn)));
-      trimmed.push({
+      const t = Math.max(0, Math.min(1, (hIn - mountainThreshold) / Math.max(0.1, hIn - hNext)));
+      const exitPt = {
         x: Number((pIn.x + (pNext.x - pIn.x) * t).toFixed(2)),
         z: Number((pIn.z + (pNext.z - pIn.z) * t).toFixed(2)),
         radius: pIn.radius,
         height: pIn.height,
-      });
+      };
+      const prev = trimmed[trimmed.length - 1];
+      if (prev && Math.hypot(exitPt.x - prev.x, exitPt.z - prev.z) < 0.35 && trimmed.length > 1) {
+        trimmed[trimmed.length - 1] = exitPt;
+      } else {
+        pushDedup(exitPt, 0.25);
+      }
     }
     if (trimmed.length >= 1) {
       activePts = trimmed;
+    }
+  }
+
+  // If the user started deep/high on a mountain peak and dragged outward into open lower terrain,
+  // flip point order for a new cave so nodes[0] is the walkable outside mouth and nodes[last] is inside the mountain.
+  if (!stroke.targetCaveId && activePts.length > 1) {
+    const startH = sampleTerrainHeight(terrain, activePts[0].x, activePts[0].z);
+    const endH = sampleTerrainHeight(
+      terrain,
+      activePts[activePts.length - 1].x,
+      activePts[activePts.length - 1].z
+    );
+    const startBuried = startH > baseFloorY + activePts[0].height * 1.25;
+    const endOpenGround = endH <= baseFloorY + activePts[activePts.length - 1].height * 1.15;
+    if (startBuried && endOpenGround) {
+      activePts = [...activePts].reverse();
     }
   }
 
@@ -2167,10 +2197,33 @@ export function commitCaveSplineStroke(
     const len = Math.hypot(dx, dz) || 1;
     inOutX = -dx / len;
     inOutZ = -dz / len;
+  } else if (pts.length > 1 && Math.hypot(pts[pts.length - 1].x - pts[0].x, pts[pts.length - 1].z - pts[0].z) > 0.25) {
+    const dx = pts[pts.length - 1].x - pts[0].x;
+    const dz = pts[pts.length - 1].z - pts[0].z;
+    const len = Math.hypot(dx, dz) || 1;
+    inOutX = -dx / len;
+    inOutZ = -dz / len;
   } else {
-    const len = Math.hypot(mouthPt.x, mouthPt.z) || 1;
-    inOutX = -mouthPt.x / len;
-    inOutZ = -mouthPt.z / len;
+    // Orient single-click cave outward toward lowest nearby terrain slope
+    let bestH = Infinity;
+    let bestX = -mouthPt.x;
+    let bestZ = -mouthPt.z;
+    for (let ai = 0; ai < 12; ai++) {
+      const ang = (ai / 12) * Math.PI * 2;
+      const dx = Math.cos(ang);
+      const dz = Math.sin(ang);
+      const hProbe =
+        sampleTerrainHeight(terrain, mouthPt.x + dx * 4.0, mouthPt.z + dz * 4.0) * 0.6 +
+        sampleTerrainHeight(terrain, mouthPt.x + dx * 8.0, mouthPt.z + dz * 8.0) * 0.4;
+      if (hProbe < bestH) {
+        bestH = hProbe;
+        bestX = dx;
+        bestZ = dz;
+      }
+    }
+    const len = Math.hypot(bestX, bestZ) || 1;
+    inOutX = bestX / len;
+    inOutZ = bestZ / len;
   }
   const inRx = -inOutZ;
   const inRz = inOutX;
@@ -2191,24 +2244,39 @@ export function commitCaveSplineStroke(
   // Snap cave floor flush with outside flat approach ground so the floor never hovers above outside ground!
   let clampedFloorY = baseFloorY;
   if (!stroke.targetCaveId) {
-    const mouthR = Math.max(2.6, mouthPt.radius);
-    const outNear = sampleTerrainHeight(
-      terrain,
-      mouthPt.x + inOutX * (mouthR * 1.15),
-      mouthPt.z + inOutZ * (mouthR * 1.15)
-    );
-    const outMid = sampleTerrainHeight(
-      terrain,
-      mouthPt.x + inOutX * (mouthR * 1.85),
-      mouthPt.z + inOutZ * (mouthR * 1.85)
-    );
-    const outFar = sampleTerrainHeight(
-      terrain,
-      mouthPt.x + inOutX * (mouthR * 2.6),
-      mouthPt.z + inOutZ * (mouthR * 2.6)
-    );
-    const approachGroundY = Math.min(outNear, outMid, outFar);
-    if (approachGroundY < clampedFloorY && clampedFloorY - approachGroundY <= 2.4) {
+    const samplePortalApproach = (pt: (typeof activePts)[number], outX: number, outZ: number): number => {
+      const mouthR = Math.max(2.6, pt.radius);
+      const outNear = sampleTerrainHeight(
+        terrain,
+        pt.x + outX * (mouthR * 1.15),
+        pt.z + outZ * (mouthR * 1.15)
+      );
+      const outMid = sampleTerrainHeight(
+        terrain,
+        pt.x + outX * (mouthR * 1.85),
+        pt.z + outZ * (mouthR * 1.85)
+      );
+      const outFar = sampleTerrainHeight(
+        terrain,
+        pt.x + outX * (mouthR * 2.6),
+        pt.z + outZ * (mouthR * 2.6)
+      );
+      return Math.min(outNear, outMid, outFar);
+    };
+    const candidates = [samplePortalApproach(mouthPt, inOutX, inOutZ)];
+    if (activePts.length > 1) {
+      const endGround = sampleTerrainHeight(terrain, terminusPt.x, terminusPt.z);
+      if (endGround <= clampedFloorY + terminusPt.height * 1.2) {
+        candidates.push(samplePortalApproach(terminusPt, exitOutX, exitOutZ));
+      }
+    }
+    const approachGroundY = Math.min(...candidates);
+    const neededRoofH = approachGroundY + Math.max(2.6, typicalH * 0.68);
+    if (
+      approachGroundY < clampedFloorY &&
+      clampedFloorY - approachGroundY <= 3.8 &&
+      maxTerrainH >= neededRoofH
+    ) {
       clampedFloorY = Number(
         Math.max(IslandTerrain.waterLevel + 0.55, approachGroundY).toFixed(2)
       );
@@ -2296,23 +2364,47 @@ export function commitCaveSplineStroke(
     }
   }
 
+  let targetIdx = stroke.targetCaveId
+    ? caves.findIndex((c) => c.id === stroke.targetCaveId)
+    : -1;
+
+  const existingTarget = targetIdx >= 0 ? caves[targetIdx] : null;
+  const effectiveFloorY = existingTarget?.floorElevation ?? clampedFloorY;
+
   // 4. Directional Doorway Approach Sill (Leaves Mountain Flanks & Overhead Brow 100% Intact!):
-  // Levels the walkable doorway sill flush with clampedFloorY and blends smoothly into surrounding ground.
+  // Levels the walkable doorway sill flush with effectiveFloorY and blends smoothly into surrounding ground.
   const openPortals: Array<{
     pt: (typeof activePts)[number];
     outX: number;
     outZ: number;
     rx: number;
     rz: number;
-  }> = [{ pt: mouthPt, outX: inOutX, outZ: inOutZ, rx: inRx, rz: inRz }];
-  if (hasOpenExit) {
-    openPortals.push({ pt: terminusPt, outX: exitOutX, outZ: exitOutZ, rx: exitRx, rz: exitRz });
+  }> = [];
+  if (existingTarget && existingTarget.tunnelNodes && existingTarget.tunnelNodes.length > 0) {
+    const firstExisting = existingTarget.tunnelNodes[0];
+    const lastExisting = existingTarget.tunnelNodes[existingTarget.tunnelNodes.length - 1];
+    const dToFirst = Math.hypot(mouthPt.x - firstExisting.x, mouthPt.z - firstExisting.z);
+    const dToLast = Math.hypot(mouthPt.x - lastExisting.x, mouthPt.z - lastExisting.z);
+    if (dToFirst <= dToLast) {
+      openPortals.push({ pt: mouthPt, outX: inOutX, outZ: inOutZ, rx: inRx, rz: inRz });
+    }
+    if (hasOpenExit) {
+      openPortals.push({ pt: terminusPt, outX: exitOutX, outZ: exitOutZ, rx: exitRx, rz: exitRz });
+    }
+  } else {
+    openPortals.push({ pt: mouthPt, outX: inOutX, outZ: inOutZ, rx: inRx, rz: inRz });
+    if (hasOpenExit) {
+      openPortals.push({ pt: terminusPt, outX: exitOutX, outZ: exitOutZ, rx: exitRx, rz: exitRz });
+    }
   }
 
   for (const portal of openPortals) {
     const { pt, outX, outZ, rx, rz } = portal;
     const portalR = Math.max(2.6, pt.radius);
-    const maxFwd = portalR * 2.5 + 2.4;
+    const probeH1 = sampleTerrainHeight(terrain, pt.x + outX * (portalR * 1.4), pt.z + outZ * (portalR * 1.4));
+    const probeH2 = sampleTerrainHeight(terrain, pt.x + outX * (portalR * 2.4), pt.z + outZ * (portalR * 2.4));
+    const maxDeltaH = Math.max(Math.abs(effectiveFloorY - probeH1), Math.abs(effectiveFloorY - probeH2));
+    const maxFwd = Math.max(portalR * 2.5 + 2.4, maxDeltaH * 2.4 + 3.2);
     const reach = maxFwd + 1.8;
     const minCol = Math.max(0, Math.floor(((pt.x - reach + worldRadius) / (2 * worldRadius)) * size));
     const maxCol = Math.min(size, Math.ceil(((pt.x + reach + worldRadius) / (2 * worldRadius)) * size));
@@ -2334,22 +2426,22 @@ export function commitCaveSplineStroke(
 
         const idx = row * width + col;
         const curH = updatedHeights[idx];
-        // Protect overhead mountain brow vertices strictly above the interior tunnel arch
+        // Protect overhead mountain brow vertices behind the portal collar strictly above the tunnel arch
         const tLat = Math.min(0.99, absLat / Math.max(0.5, portalR));
         const archAtLat =
-          clampedFloorY + Math.pow(Math.sqrt(Math.max(0, 1 - tLat * tLat)), 0.82) * pt.height;
-        if (absLat < portalR * 0.86 && fwd < 0.08 && curH >= archAtLat + 0.1) {
+          effectiveFloorY + Math.pow(Math.sqrt(Math.max(0, 1 - tLat * tLat)), 0.82) * pt.height;
+        if (absLat < portalR * 0.9 && fwd < -0.35 && curH >= archAtLat + 0.25) {
           continue;
         }
 
         const latBlend =
-          absLat <= portalR * 0.84
+          absLat <= portalR * 0.9
             ? 1
-            : quinticSmooth(1 - (absLat - portalR * 0.84) / Math.max(0.15, portalR * 0.71));
-        // On flanks (outside walk width), ramp fwdBlend smoothly from -0.25 -> +1.55 so no sharp cliff step appears
-        const flankFrac = Math.max(0, Math.min(1, (absLat - portalR * 0.72) / Math.max(0.2, portalR * 0.48)));
-        const startFwdFull = -0.35 + flankFrac * 1.45;
-        const startFwdFade = -0.95 + flankFrac * 0.7;
+            : quinticSmooth(1 - (absLat - portalR * 0.9) / Math.max(0.15, portalR * 0.65));
+        // On outer shoulders (beyond 0.88 * portalR), ramp fwdBlend smoothly so diagonal cliff slopes never form jagged steps
+        const flankFrac = Math.max(0, Math.min(1, (absLat - portalR * 0.88) / Math.max(0.2, portalR * 0.45)));
+        const startFwdFull = -0.35 + flankFrac * 1.15;
+        const startFwdFade = -0.95 + flankFrac * 0.65;
         const fwdInBlend =
           fwd >= startFwdFull
             ? 1
@@ -2363,7 +2455,7 @@ export function commitCaveSplineStroke(
 
         const blend = latBlend * fwdInBlend * fwdOutBlend;
         if (blend > 0.01) {
-          updatedHeights[idx] = curH + (clampedFloorY - curH) * blend;
+          updatedHeights[idx] = curH + (effectiveFloorY - curH) * blend;
           if (blend > 0.42 && (updatedLayers[idx] === 6 || updatedLayers[idx] === 1 || updatedLayers[idx] === 0)) {
             updatedLayers[idx] = 2; // walkable rock approach sill
           }
@@ -2388,7 +2480,7 @@ export function commitCaveSplineStroke(
               fwd >= -1.2 &&
               fwd <= portalR * 2.1 + 1.8 &&
               absLat <= portalR + 1.5 &&
-              itemH <= clampedFloorY + pt.height + 0.85
+              itemH <= effectiveFloorY + pt.height + 0.85
             ) {
               return false;
             }
@@ -2407,7 +2499,7 @@ export function commitCaveSplineStroke(
             const pz = a.z + segDz * t;
             const localR = a.radius + (b.radius - a.radius) * t;
             const localH = a.height + (b.height - a.height) * t;
-            if (Math.hypot(item.x - px, item.z - pz) <= localR + 1.05 && itemH <= clampedFloorY + localH + 0.85) {
+            if (Math.hypot(item.x - px, item.z - pz) <= localR + 1.05 && itemH <= effectiveFloorY + localH + 0.85) {
               return false;
             }
           }
@@ -2415,63 +2507,140 @@ export function commitCaveSplineStroke(
         })
       : terrain.scatter;
 
-  let targetIdx = stroke.targetCaveId
-    ? caves.findIndex((c) => c.id === stroke.targetCaveId)
-    : -1;
-
   if (targetIdx >= 0) {
     const targetCave = { ...caves[targetIdx] };
-    const baseFloorY = targetCave.floorElevation ?? clampedFloorY;
-    const existingNodes: CaveTunnelNode[] =
-      targetCave.tunnelNodes && targetCave.tunnelNodes.length > 0
-        ? targetCave.tunnelNodes.map((n) => ({ ...n, floorY: n.floorY ?? baseFloorY }))
-        : [
-            {
-              id: uid(),
-              x: targetCave.x,
-              z: targetCave.z,
-              floorY: baseFloorY,
-              radius: Math.max(3.2, 4.0 * (targetCave.scale || 1)),
-              height: 4.4,
-              moss: targetCave.mossDensity ?? 0.65,
-              puddle: targetCave.puddleDensity ?? 0.45,
-              grass: targetCave.grassDensity ?? 0.25,
-              stalactites: targetCave.stalactiteDensity ?? 0.65,
-              stalagmites: targetCave.stalagmiteDensity ?? 0.5,
-              crystals: targetCave.crystalDensity ?? 0.45,
-              hasDrips: targetCave.hasCeilingDrips !== false,
-              hasBats: targetCave.hasHangingBats !== false,
-              hasTorch: true,
-            },
-          ];
+    const extFloorY = targetCave.floorElevation ?? clampedFloorY;
+    const makeNode = (pt: (typeof activePts)[number], idxSeed: number): CaveTunnelNode => ({
+      id: uid(),
+      x: pt.x,
+      z: pt.z,
+      floorY: extFloorY,
+      radius: pt.radius,
+      height: pt.height,
+      moss: targetCave.mossDensity ?? 0.65,
+      puddle: targetCave.puddleDensity ?? 0.45,
+      grass: targetCave.grassDensity ?? 0.25,
+      stalactites: targetCave.stalactiteDensity ?? 0.65,
+      stalagmites: targetCave.stalagmiteDensity ?? 0.5,
+      crystals: targetCave.crystalDensity ?? 0.45,
+      hasDrips: targetCave.hasCeilingDrips !== false,
+      hasBats: idxSeed % 3 === 0 && targetCave.hasHangingBats !== false,
+      hasTorch: idxSeed % 3 === 1,
+    });
 
-    for (let i = 0; i < activePts.length; i++) {
-      if (existingNodes.length >= 160) break;
-      const pt = activePts[i];
-      const last = existingNodes[existingNodes.length - 1];
-      if (i === 0 && last && Math.hypot(pt.x - last.x, pt.z - last.z) < Math.max(1.2, pt.radius * 0.35)) {
-        continue;
+    let existingNodes: CaveTunnelNode[];
+    if (targetCave.tunnelNodes && targetCave.tunnelNodes.length > 0) {
+      existingNodes = targetCave.tunnelNodes.map((n) => ({ ...n, floorY: n.floorY ?? extFloorY }));
+      const firstNode = existingNodes[0];
+      const lastNode = existingNodes[existingNodes.length - 1];
+      const distStart = Math.hypot(mouthPt.x - firstNode.x, mouthPt.z - firstNode.z);
+      const distEnd = Math.hypot(mouthPt.x - lastNode.x, mouthPt.z - lastNode.z);
+      if (existingNodes.length >= 2 && distStart < distEnd) {
+        // User started near the cave mouth: if dragging outward beyond mouth, prepend reversed points to extend mouth
+        const secondNode = existingNodes[1];
+        const inDx = secondNode.x - firstNode.x;
+        const inDz = secondNode.z - firstNode.z;
+        const strokeDx = terminusPt.x - mouthPt.x;
+        const strokeDz = terminusPt.z - mouthPt.z;
+        const outwardExtend = strokeDx * inDx + strokeDz * inDz < 0;
+        if (outwardExtend) {
+          const toPrepend: CaveTunnelNode[] = [];
+          for (let i = activePts.length - 1; i >= 0; i--) {
+            if (existingNodes.length + toPrepend.length >= 160) break;
+            const pt = activePts[i];
+            const nextAnchor = toPrepend.length > 0 ? toPrepend[toPrepend.length - 1] : firstNode;
+            if (Math.hypot(pt.x - nextAnchor.x, pt.z - nextAnchor.z) < 0.45) continue;
+            toPrepend.push(makeNode(pt, toPrepend.length));
+          }
+          existingNodes = [...toPrepend.reverse(), ...existingNodes];
+          targetCave.x = existingNodes[0].x;
+          targetCave.z = existingNodes[0].z;
+          if (existingNodes.length > 1) {
+            targetCave.rotation = Number(
+              Math.atan2(
+                existingNodes[0].x - existingNodes[1].x,
+                existingNodes[0].z - existingNodes[1].z
+              ).toFixed(3)
+            );
+          }
+        } else {
+          // Dragged inward along existing mouth -> append from last node only if termini actually reach deeper
+          const lastDist = Math.hypot(terminusPt.x - lastNode.x, terminusPt.z - lastNode.z);
+          if (lastDist > 0.75) {
+            for (let i = 0; i < activePts.length; i++) {
+              if (existingNodes.length >= 160) break;
+              const pt = activePts[i];
+              const tail = existingNodes[existingNodes.length - 1];
+              if (Math.hypot(pt.x - tail.x, pt.z - tail.z) < 0.45) continue;
+              // Skip leading points that overlap already-carved entrance region
+              if (
+                existingNodes.some((en) => Math.hypot(pt.x - en.x, pt.z - en.z) < Math.max(1.0, pt.radius * 0.4))
+              ) {
+                continue;
+              }
+              existingNodes.push(makeNode(pt, existingNodes.length));
+            }
+          }
+        }
+      } else {
+        for (let i = 0; i < activePts.length; i++) {
+          if (existingNodes.length >= 160) break;
+          const pt = activePts[i];
+          const last = existingNodes[existingNodes.length - 1];
+          if (last && Math.hypot(pt.x - last.x, pt.z - last.z) < (i === 0 ? Math.max(1.2, pt.radius * 0.35) : 0.45)) {
+            continue;
+          }
+          existingNodes.push(makeNode(pt, existingNodes.length));
+        }
       }
-      existingNodes.push({
-        id: uid(),
-        x: pt.x,
-        z: pt.z,
-        floorY: baseFloorY,
-        radius: pt.radius,
-        height: pt.height,
-        moss: targetCave.mossDensity ?? 0.65,
-        puddle: targetCave.puddleDensity ?? 0.45,
-        grass: targetCave.grassDensity ?? 0.25,
-        stalactites: targetCave.stalactiteDensity ?? 0.65,
-        stalagmites: targetCave.stalagmiteDensity ?? 0.5,
-        crystals: targetCave.crystalDensity ?? 0.45,
-        hasDrips: targetCave.hasCeilingDrips !== false,
-        hasBats: existingNodes.length % 3 === 0 && targetCave.hasHangingBats !== false,
-        hasTorch: existingNodes.length % 3 === 1,
-      });
+    } else {
+      // Upgrading a non-tunnel starter grotto into a tunnel: avoid prepending anchor ahead of mouthPt (which causes a hairpin fold)
+      const gOutX = Math.sin(targetCave.rotation || 0);
+      const gOutZ = Math.cos(targetCave.rotation || 0);
+      const mouthAheadOfAnchor = (mouthPt.x - targetCave.x) * gOutX + (mouthPt.z - targetCave.z) * gOutZ > 0.6;
+      if (activePts.length >= 2 && mouthAheadOfAnchor) {
+        existingNodes = activePts.map((pt, idx) => makeNode(pt, idx));
+        targetCave.x = existingNodes[0].x;
+        targetCave.z = existingNodes[0].z;
+        targetCave.rotation = Number(
+          Math.atan2(
+            existingNodes[0].x - existingNodes[1].x,
+            existingNodes[0].z - existingNodes[1].z
+          ).toFixed(3)
+        );
+      } else {
+        existingNodes = [
+          {
+            id: uid(),
+            x: targetCave.x,
+            z: targetCave.z,
+            floorY: extFloorY,
+            radius: Math.max(3.2, 4.0 * (targetCave.scale || 1)),
+            height: 4.4,
+            moss: targetCave.mossDensity ?? 0.65,
+            puddle: targetCave.puddleDensity ?? 0.45,
+            grass: targetCave.grassDensity ?? 0.25,
+            stalactites: targetCave.stalactiteDensity ?? 0.65,
+            stalagmites: targetCave.stalagmiteDensity ?? 0.5,
+            crystals: targetCave.crystalDensity ?? 0.45,
+            hasDrips: targetCave.hasCeilingDrips !== false,
+            hasBats: targetCave.hasHangingBats !== false,
+            hasTorch: true,
+          },
+        ];
+        for (let i = 0; i < activePts.length; i++) {
+          if (existingNodes.length >= 160) break;
+          const pt = activePts[i];
+          const last = existingNodes[existingNodes.length - 1];
+          if (last && Math.hypot(pt.x - last.x, pt.z - last.z) < (i === 0 ? Math.max(1.2, pt.radius * 0.35) : 0.45)) {
+            continue;
+          }
+          existingNodes.push(makeNode(pt, existingNodes.length));
+        }
+      }
     }
 
-    targetCave.floorElevation = baseFloorY;
+    targetCave.floorElevation = extFloorY;
     targetCave.tunnelNodes = existingNodes;
     caves[targetIdx] = targetCave;
     return {
@@ -2489,11 +2658,7 @@ export function commitCaveSplineStroke(
 
   // Create a brand new CaveGrotto oriented outward from the initial tunnel direction
   const p0 = activePts[0];
-  const p1 = activePts[Math.min(1, activePts.length - 1)];
-  const dirDx = p1.x - p0.x;
-  const dirDz = p1.z - p0.z;
-  const entranceRot =
-    Math.hypot(dirDx, dirDz) > 0.25 ? Math.atan2(-dirDx, -dirDz) : Math.atan2(-p0.x, -p0.z);
+  const entranceRot = Math.atan2(inOutX, inOutZ);
 
   // Connect new cave tunnels directly to the active cave paint config & ecosystem defaults
   const winCfg =

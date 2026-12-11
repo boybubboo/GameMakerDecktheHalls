@@ -212,12 +212,12 @@ function isPointInsideArchPortal(
   const rz = c.rz ?? outX;
   const fwd = dx * outX + dz * outZ;
   const lat = dx * rx + dz * rz;
-  const archHalfW = c.halfW * 1.02;
+  const archHalfW = c.halfW * 1.05;
   if (Math.abs(lat) >= archHalfW) {
     return { inBox: false, inArch: false, fwd };
   }
   const latFrac = Math.abs(lat) / Math.max(0.5, archHalfW);
-  const maxFwd = 0.42 - Math.max(0, latFrac - 0.55) * 0.48;
+  const maxFwd = 0.85;
   const minFwd = -(c.halfW * 1.65 + 2.2);
   if (fwd < minFwd || fwd > maxFwd) {
     return { inBox: false, inArch: false, fwd };
@@ -227,6 +227,79 @@ function isPointInsideArchPortal(
   const archRoofY =
     (c.floorY ?? 0) + Math.pow(vertArch, 0.78) * (c.height ?? 4.2) * 1.06 + 0.25;
   return { inBox: true, inArch: y <= archRoofY, fwd };
+}
+
+function doesSegmentIntersectArchPortal(
+  xA: number,
+  yA: number,
+  zA: number,
+  xB: number,
+  yB: number,
+  zB: number,
+  c: CavePortalCutout,
+  requireAboveFloor: boolean
+): boolean {
+  const outX = c.outX ?? 0;
+  const outZ = c.outZ ?? 1;
+  const rx = c.rx ?? -outZ;
+  const rz = c.rz ?? outX;
+  const archHalfW = c.halfW * 1.05;
+  const maxFwd = 0.85;
+  const minFwd = -(c.halfW * 1.65 + 2.2);
+
+  const dxA = xA - c.cx;
+  const dzA = zA - c.cz;
+  const dxB = xB - c.cx;
+  const dzB = zB - c.cz;
+  const fwdA = dxA * outX + dzA * outZ;
+  const fwdB = dxB * outX + dzB * outZ;
+  const latA = dxA * rx + dzA * rz;
+  const latB = dxB * rx + dzB * rz;
+
+  let tMin = 0;
+  let tMax = 1;
+  const clipRange = (vA: number, vB: number, lo: number, hi: number): boolean => {
+    const dv = vB - vA;
+    if (Math.abs(dv) < 1e-6) {
+      return vA >= lo && vA <= hi;
+    }
+    let t0 = (lo - vA) / dv;
+    let t1 = (hi - vA) / dv;
+    if (t0 > t1) {
+      const tmp = t0;
+      t0 = t1;
+      t1 = tmp;
+    }
+    tMin = Math.max(tMin, t0);
+    tMax = Math.min(tMax, t1);
+    return tMin <= tMax;
+  };
+
+  if (!clipRange(fwdA, fwdB, minFwd, maxFwd)) return false;
+  if (!clipRange(latA, latB, -archHalfW, archHalfW)) return false;
+
+  const floorY = c.floorY ?? 0;
+  const portalH = c.height ?? 4.2;
+  const checkT = (t: number): boolean => {
+    const f = fwdA + (fwdB - fwdA) * t;
+    const l = latA + (latB - latA) * t;
+    const latFrac = Math.min(0.999, Math.abs(l) / Math.max(0.5, archHalfW));
+    const vertArch = Math.sqrt(Math.max(0, 1 - latFrac * latFrac));
+    const archRoofY = floorY + Math.pow(vertArch, 0.78) * portalH * 1.06 + 0.25;
+    const y = yA + (yB - yA) * t;
+    if (y > archRoofY) return false;
+    if (requireAboveFloor && f >= -0.35 && y <= floorY + 0.35) return false;
+    return true;
+  };
+
+  const span = tMax - tMin;
+  return (
+    checkT(tMin) ||
+    checkT(tMin + span * 0.25) ||
+    checkT(tMin + span * 0.5) ||
+    checkT(tMin + span * 0.75) ||
+    checkT(tMax)
+  );
 }
 
 function buildFilteredChunkIndexBundle(
@@ -258,6 +331,14 @@ function buildFilteredChunkIndexBundle(
     for (let ci = 0; ci < cutouts.length; ci++) {
       const c = cutouts[ci];
       if (c.kind === 'archPortal') {
+        if (
+          Math.max(x0, x1, x2) < c.cx - c.radius - 2.5 ||
+          Math.min(x0, x1, x2) > c.cx + c.radius + 2.5 ||
+          Math.max(z0, z1, z2) < c.cz - c.radius - 2.5 ||
+          Math.min(z0, z1, z2) > c.cz + c.radius + 2.5
+        ) {
+          continue;
+        }
         const floorY = c.floorY ?? 0;
         const maxY = Math.max(y0, y1, y2);
         const r0 = isPointInsideArchPortal(x0, y0, z0, c);
@@ -265,14 +346,39 @@ function buildFilteredChunkIndexBundle(
         const r2 = isPointInsideArchPortal(x2, y2, z2, c);
         const rc = isPointInsideArchPortal(cx, cy, cz, c);
         const minFwd = Math.min(r0.fwd, r1.fwd, r2.fwd);
+        const maxTriFwd = Math.max(r0.fwd, r1.fwd, r2.fwd);
 
-        // Preserve pure flat ground triangles at and outside the threshold sill so no sky strip appears
-        if (minFwd >= -0.4 && maxY <= floorY + 0.24) {
+        // Preserve flat ground triangles at and outside the threshold sill so no sky strip appears
+        if (minFwd >= -0.45 && maxY <= floorY + 0.32) {
           continue;
         }
+
+        // If triangle extends past the floor apron (fwd > 1.20), only cull if it actually obstructs above floor inside the portal
+        const extendsPastApron = maxTriFwd > 1.2;
+        if (extendsPastApron) {
+          const obstructs =
+            (rc.inArch && cy > floorY + 0.35) ||
+            (r0.inArch && y0 > floorY + 0.35) ||
+            (r1.inArch && y1 > floorY + 0.35) ||
+            (r2.inArch && y2 > floorY + 0.35) ||
+            doesSegmentIntersectArchPortal(x0, y0, z0, x1, y1, z1, c, true) ||
+            doesSegmentIntersectArchPortal(x1, y1, z1, x2, y2, z2, c, true) ||
+            doesSegmentIntersectArchPortal(x2, y2, z2, x0, y0, z0, c, true);
+          if (obstructs) {
+            return true;
+          }
+          continue;
+        }
+
         const inCount = (r0.inArch ? 1 : 0) + (r1.inArch ? 1 : 0) + (r2.inArch ? 1 : 0);
-        // Cull triangles whose interior/centroid lies inside the arch or directly across the recessed mouth
-        if (rc.inArch || inCount >= 2 || (inCount >= 1 && minFwd <= -0.15)) {
+        if (
+          rc.inArch ||
+          inCount >= 2 ||
+          (inCount >= 1 && minFwd <= 0.45) ||
+          doesSegmentIntersectArchPortal(x0, y0, z0, x1, y1, z1, c, false) ||
+          doesSegmentIntersectArchPortal(x1, y1, z1, x2, y2, z2, c, false) ||
+          doesSegmentIntersectArchPortal(x2, y2, z2, x0, y0, z0, c, false)
+        ) {
           return true;
         }
       } else {
@@ -662,12 +768,61 @@ export class ChunkedTerrainSystem {
     let minY = Infinity;
     let maxY = -Infinity;
 
+    const cutouts = !isWorldMap ? getCavePortalCutouts(terrain) : [];
+    const chunkCutouts = cutouts.filter(
+      (c) =>
+        c.cx + c.radius + 3.2 >= chunk.minX &&
+        c.cx - c.radius - 3.2 <= chunk.maxX &&
+        c.cz + c.radius + 3.2 >= chunk.minZ &&
+        c.cz - c.radius - 3.2 <= chunk.maxZ
+    );
+    const archCutouts = chunkCutouts.filter((c) => c.kind === 'archPortal');
+
+    const samplePortalAdjustedH = (wx: number, wz: number): number => {
+      let hVal = sampleTerrainHeight(terrain, wx, wz);
+      for (let ci = 0; ci < archCutouts.length; ci++) {
+        const c = archCutouts[ci];
+        const dx = wx - c.cx;
+        const dz = wz - c.cz;
+        if (Math.abs(dx) > c.radius + 3.5 || Math.abs(dz) > c.radius + 3.5) continue;
+        const outX = c.outX ?? 0;
+        const outZ = c.outZ ?? 1;
+        const rx = c.rx ?? -outZ;
+        const rz = c.rz ?? outX;
+        const fwd = dx * outX + dz * outZ;
+        if (fwd < -0.75 || fwd > 3.2) continue;
+        const absLat = Math.abs(dx * rx + dz * rz);
+        const latLimit = c.halfW * 1.22;
+        if (absLat >= latLimit) continue;
+        const floorY = c.floorY ?? 0;
+        if (hVal <= floorY) continue;
+        const portalH = c.height ?? 4.2;
+        const tLat = Math.min(0.999, absLat / Math.max(0.5, c.halfW * 1.05));
+        const archRoofY =
+          floorY + Math.pow(Math.sqrt(Math.max(0, 1 - tLat * tLat)), 0.78) * portalH * 1.06 + 0.45;
+        // Behind the portal collar (fwd < -0.15), preserve vertices above the arch roof as mountain brow
+        if (fwd < -0.15 && hVal > archRoofY) continue;
+        const latW =
+          absLat <= c.halfW * 0.98
+            ? 1
+            : 1 - Math.min(1, (absLat - c.halfW * 0.98) / Math.max(0.15, latLimit - c.halfW * 0.98));
+        const latSmooth = latW * latW * (3 - 2 * latW);
+        const fwdIn = fwd >= -0.35 ? 1 : Math.max(0, Math.min(1, (fwd + 0.75) / 0.4));
+        const fwdOut = fwd <= 2.35 ? 1 : Math.max(0, Math.min(1, (3.2 - fwd) / 0.85));
+        const w = latSmooth * fwdIn * fwdOut;
+        if (w > 0) {
+          hVal = hVal + (floorY - hVal) * w;
+        }
+      }
+      return hVal;
+    };
+
     const sampleH = (wx: number, wz: number): number => {
       if (isWorldMap && wm) {
         const wmS = sampleWorldMapInto(wm, wx, wz, _chunkWmScratch);
         return wmS.land === 1 ? (wmS.isBorder ? 0.55 : IslandTerrain.baseTop) : IslandTerrain.seaFloor;
       }
-      return sampleTerrainHeight(terrain, wx, wz);
+      return archCutouts.length > 0 ? samplePortalAdjustedH(wx, wz) : sampleTerrainHeight(terrain, wx, wz);
     };
 
     for (let lr = 0; lr < CHUNK_STRIDE; lr++) {
@@ -687,7 +842,7 @@ export class ChunkedTerrainSystem {
           wmSample = sampleWorldMapInto(wm, vx, vz, _chunkWmScratch);
           h = wmSample.land === 1 ? (wmSample.isBorder ? 0.55 : IslandTerrain.baseTop) : IslandTerrain.seaFloor;
         } else {
-          h = sampleTerrainHeight(terrain, vx, vz);
+          h = archCutouts.length > 0 ? samplePortalAdjustedH(vx, vz) : sampleTerrainHeight(terrain, vx, vz);
           if (checkOtherLand && wm) {
             wmSample = sampleWorldMapInto(wm, activeOriginX + vx, activeOriginZ + vz, _chunkWmScratch);
           }
@@ -916,14 +1071,6 @@ export class ChunkedTerrainSystem {
     }
 
     // Punch clean cave entrance portals on chunks overlapping open cave mouths while sharing indices everywhere else
-    const cutouts = !isWorldMap ? getCavePortalCutouts(terrain) : [];
-    const chunkCutouts = cutouts.filter(
-      (c) =>
-        c.cx + c.radius + 2.0 >= chunk.minX &&
-        c.cx - c.radius - 2.0 <= chunk.maxX &&
-        c.cz + c.radius + 2.0 >= chunk.minZ &&
-        c.cz - c.radius - 2.0 <= chunk.maxZ
-    );
     if (chunkCutouts.length > 0) {
       const bundle = buildFilteredChunkIndexBundle(positions, chunkCutouts);
       chunk.customRanges = bundle.ranges;

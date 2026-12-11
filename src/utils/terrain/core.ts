@@ -873,31 +873,12 @@ export function sampleCaveBoundsAt(
   z: number,
   actorY?: number
 ): { inside: boolean; floorY: number; ceilingY: number; isMainMountainCave: boolean; caveId?: string } {
-  if (terrainHasMainMountainCave(terrain)) {
-    const { lx, lz } = toMountainCaveLocal(x, z);
-    const surf = sampleMountainCaveLocalSurface(lx, lz, 0.25);
-    if (surf.inside) {
-      // When actorY is unknown (surface scatter/foliage), only claim open mouth portal area (lz >= -3.8),
-      // never snapping hillside trees/grass/NPCs overhead down into deep underground caverns!
-      const inOpenMouthPortal = lz >= -3.8 && Math.abs(lx) <= 3.6;
-      const actorUndergroundOrInCave =
-        actorY !== undefined ? actorY <= surf.ceilingY + 0.35 : inOpenMouthPortal;
-      if (actorUndergroundOrInCave) {
-        return {
-          inside: true,
-          floorY: surf.floorY,
-          ceilingY: surf.ceilingY,
-          isMainMountainCave: true,
-          caveId: 'mainMountainCave',
-        };
-      }
-    }
-  }
   const carved = isInsideCarvedCave(terrain, x, z, 0.2);
+  let carvedResult: { inside: boolean; floorY: number; ceilingY: number; isMainMountainCave: boolean; caveId?: string } | null = null;
   if (carved.inside) {
     if (actorY !== undefined) {
-      if (actorY <= carved.ceilingY + 0.35) {
-        return {
+      if (actorY <= carved.ceilingY + 0.35 && actorY >= carved.floorY - 0.95) {
+        carvedResult = {
           inside: true,
           floorY: carved.floorY,
           ceilingY: carved.ceilingY,
@@ -908,7 +889,7 @@ export function sampleCaveBoundsAt(
     } else {
       const surfH = sampleTerrainHeight(terrain ?? undefined, x, z);
       if (carved.ceilingY >= surfH - 0.35) {
-        return {
+        carvedResult = {
           inside: true,
           floorY: carved.floorY,
           ceilingY: carved.ceilingY,
@@ -917,6 +898,45 @@ export function sampleCaveBoundsAt(
         };
       }
     }
+  }
+
+  if (terrainHasMainMountainCave(terrain)) {
+    const { lx, lz } = toMountainCaveLocal(x, z);
+    const surf = sampleMountainCaveLocalSurface(lx, lz, 0.25);
+    if (surf.inside) {
+      // When actorY is unknown (surface scatter/foliage), only claim open mouth portal area (lz >= -3.8),
+      // never snapping hillside trees/grass/NPCs overhead down into deep underground caverns!
+      const inOpenMouthPortal = lz >= -3.8 && Math.abs(lx) <= 3.6;
+      const actorUndergroundOrInCave =
+        actorY !== undefined ? actorY <= surf.ceilingY + 0.35 : inOpenMouthPortal;
+      if (actorUndergroundOrInCave) {
+        const mainCloserVertically =
+          !carvedResult ||
+          (actorY !== undefined &&
+            Math.abs(actorY - surf.floorY) + 0.25 < Math.abs(actorY - carvedResult.floorY));
+        if (mainCloserVertically) {
+          return {
+            inside: true,
+            floorY: surf.floorY,
+            ceilingY: surf.ceilingY,
+            isMainMountainCave: true,
+            caveId: 'mainMountainCave',
+          };
+        }
+      }
+    }
+  }
+  if (carvedResult) {
+    return carvedResult;
+  }
+  if (carved.inside && actorY !== undefined && actorY <= carved.ceilingY + 0.35) {
+    return {
+      inside: true,
+      floorY: carved.floorY,
+      ceilingY: carved.ceilingY,
+      isMainMountainCave: false,
+      caveId: carved.caveId,
+    };
   }
   if (terrain?.caves && terrain.caves.length > 0) {
     for (let ci = 0; ci < terrain.caves.length; ci++) {
@@ -967,6 +987,43 @@ export function isInsideAnyCave(
   return sampleCaveBoundsAt(terrain, x, z, actorY).inside;
 }
 
+export function isNearOpenCavePortal(
+  terrain: TerrainData | undefined | null,
+  x: number,
+  z: number,
+  actorY?: number
+): boolean {
+  if (!terrain) return false;
+  const cutouts = getCavePortalCutouts(terrain);
+  for (let i = 0; i < cutouts.length; i++) {
+    const c = cutouts[i];
+    if (c.kind === 'archPortal') {
+      const outX = c.outX ?? 0;
+      const outZ = c.outZ ?? 1;
+      const rx = c.rx ?? -outZ;
+      const rz = c.rz ?? outX;
+      const dx = x - c.cx;
+      const dz = z - c.cz;
+      const fwd = dx * outX + dz * outZ;
+      const absLat = Math.abs(dx * rx + dz * rz);
+      if (fwd >= -1.2 && fwd <= c.halfW * 2.2 + 2.2 && absLat <= c.halfW * 0.96) {
+        if (actorY === undefined || actorY <= (c.floorY ?? 0) + (c.height ?? 4.4) + 0.5) {
+          return true;
+        }
+      }
+    } else if (c.kind === 'rect') {
+      const dx = x - c.cx;
+      const dz = z - c.cz;
+      const lx = dx * c.cos - dz * c.sin;
+      const lz = dx * c.sin + dz * c.cos;
+      if (Math.abs(lx) <= c.halfW && Math.abs(lz) <= c.halfD + 2.4) {
+        if (actorY === undefined || actorY <= 5.0) return true;
+      }
+    }
+  }
+  return false;
+}
+
 export interface CavePortalCutout {
   kind: 'rect' | 'circle' | 'archPortal';
   cx: number;
@@ -1012,7 +1069,11 @@ export function getCavePortalCutouts(terrain?: TerrainData | null): CavePortalCu
     if (!c.tunnelNodes || c.tunnelNodes.length === 0) continue;
     if (Math.hypot(c.x - MountainCave.x, c.z - MountainCave.z) < 6) continue;
     const nodes = c.tunnelNodes;
-    const endIndices = nodes.length > 1 ? [0, nodes.length - 1] : [0];
+    let totalDist = 0;
+    for (let ni = 1; ni < nodes.length; ni++) {
+      totalDist += Math.hypot(nodes[ni].x - nodes[ni - 1].x, nodes[ni].z - nodes[ni - 1].z);
+    }
+    const endIndices = nodes.length > 1 && totalDist >= 0.75 ? [0, nodes.length - 1] : [0];
     for (const ni of endIndices) {
       const nd = nodes[ni];
       const floorY = c.floorElevation ?? nd.floorY ?? 1.55;
@@ -1021,11 +1082,11 @@ export function getCavePortalCutouts(terrain?: TerrainData | null): CavePortalCu
 
       let outX = Math.sin(c.rotation || 0);
       let outZ = Math.cos(c.rotation || 0);
-      if (nodes.length > 1) {
+      if (nodes.length > 1 && totalDist >= 0.75) {
         if (ni === 0) {
           let partner = nodes[1];
           for (let k = 1; k < nodes.length; k++) {
-            if (Math.hypot(nodes[k].x - nd.x, nodes[k].z - nd.z) > 0.05) {
+            if (Math.hypot(nodes[k].x - nd.x, nodes[k].z - nd.z) > 0.25) {
               partner = nodes[k];
               break;
             }
@@ -1038,7 +1099,7 @@ export function getCavePortalCutouts(terrain?: TerrainData | null): CavePortalCu
         } else {
           let partner = nodes[nodes.length - 2];
           for (let k = nodes.length - 2; k >= 0; k--) {
-            if (Math.hypot(nd.x - nodes[k].x, nd.z - nodes[k].z) > 0.05) {
+            if (Math.hypot(nd.x - nodes[k].x, nd.z - nodes[k].z) > 0.25) {
               partner = nodes[k];
               break;
             }
@@ -1053,7 +1114,7 @@ export function getCavePortalCutouts(terrain?: TerrainData | null): CavePortalCu
 
       const roofAtNode = sampleTerrainHeight(terrain, nd.x, nd.z);
       const roofJustOutside = sampleTerrainHeight(terrain, nd.x + outX * 1.4, nd.z + outZ * 1.4);
-      const isOpenPortal = ni === 0 || Math.min(roofAtNode, roofJustOutside) <= floorY + h * 1.2;
+      const isOpenPortal = ni === 0 || Math.min(roofAtNode, roofJustOutside) <= floorY + h * 1.25;
 
       if (isOpenPortal) {
         const rx = -outZ;

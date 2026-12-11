@@ -179,6 +179,7 @@ import {
   getEnvironmentType,
   getSideScrollerConfig,
   isInsideAnyCave,
+  isNearOpenCavePortal,
   isInsideMountainCave,
   isNearMountainCaveEntrance,
   IslandTerrain,
@@ -9848,12 +9849,20 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
                 }
               }
             }
-            if (!climbCandidate && env === 'openWorld' && !isInsideAnyCave(activeLevel.terrain, heroX, heroZ, heroY)) {
+            if (
+              !climbCandidate &&
+              env === 'openWorld' &&
+              !isInsideAnyCave(activeLevel.terrain, heroX, heroZ, heroY) &&
+              !isNearOpenCavePortal(activeLevel.terrain, heroX, heroZ, heroY)
+            ) {
               const fwdX = Math.sin(heroYaw);
               const fwdZ = Math.cos(heroYaw);
               const aheadX = heroX + fwdX * 0.9;
               const aheadZ = heroZ + fwdZ * 0.9;
-              if (!isInsideAnyCave(activeLevel.terrain, aheadX, aheadZ, heroY)) {
+              if (
+                !isInsideAnyCave(activeLevel.terrain, aheadX, aheadZ, heroY) &&
+                !isNearOpenCavePortal(activeLevel.terrain, aheadX, aheadZ, heroY)
+              ) {
                 const curH = sampleLevelHeight(activeLevel, heroX, heroZ, heroY);
                 const aheadH = sampleLevelHeight(activeLevel, aheadX, aheadZ, heroY);
                 const slope = (aheadH - curH) / 0.9;

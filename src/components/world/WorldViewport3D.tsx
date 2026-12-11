@@ -30,6 +30,7 @@ import { buildCurveInstance, sampleCurveTransforms } from '../../three/rendering
 import { registerDirectorViewportBridge } from '../../utils/runtime/directorBridge';
 import {
   IslandTerrain,
+  MountainCave,
   createInitialTerrain,
   ensureUpgradedTerrain,
   getEnvironmentType,
@@ -1282,12 +1283,22 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       let best: { caveId: string; x: number; z: number; floorY: number; dist: number } | null = null;
       for (let ci = 0; ci < caves.length; ci++) {
         const c = caves[ci];
-        const fy = c.floorElevation ?? c.tunnelNodes?.[0]?.floorY ?? 1.55;
+        const fy =
+          c.floorElevation ??
+          c.tunnelNodes?.[0]?.floorY ??
+          sampleTerrainHeight(propsRef.current.level.terrain, c.x, c.z);
         _waterPlane.constant = -fy;
         if (!raycaster.ray.intersectPlane(_waterPlane, _planeHit)) continue;
         if (Math.abs(_planeHit.x) > rMax + 2 || Math.abs(_planeHit.z) > rMax + 2) continue;
         const px = _planeHit.x;
         const pz = _planeHit.z;
+        const isMainMountGrotto =
+          (!c.tunnelNodes || c.tunnelNodes.length === 0) &&
+          Math.hypot(c.x - MountainCave.x, c.z - MountainCave.z) < 6;
+        if (isMainMountGrotto) {
+          const hitTerrainH = sampleTerrainHeight(propsRef.current.level.terrain, px, pz);
+          if (hitTerrainH > fy + 2.8) continue;
+        }
         const nodes = c.tunnelNodes && c.tunnelNodes.length > 0 ? c.tunnelNodes : [{ x: c.x, z: c.z, radius: 4.0 * (c.scale || 1) }];
         for (let ni = 0; ni < nodes.length; ni++) {
           const nd = nodes[ni];
