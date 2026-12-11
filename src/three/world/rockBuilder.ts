@@ -5,6 +5,8 @@ import type {
   RockScatterStyleConfig,
   RockShapeKind,
   RockSizeClass,
+  TreeScatterBrushConfig,
+  TreeScatterSpecies,
 } from '../../types/maker';
 
 export interface RockClassMeta {
@@ -107,9 +109,51 @@ export function createDefaultRockScatterConfig(): RockScatterStyleConfig {
   };
 }
 
+export interface TreeScatterSpeciesMeta {
+  id: TreeScatterSpecies;
+  label: string;
+  description: string;
+  accentHex: string;
+}
+
+export const TREE_SCATTER_SPECIES_META: TreeScatterSpeciesMeta[] = [
+  {
+    id: 'pine',
+    label: 'Conifers',
+    description: 'Evergreen pines, firs & alpine spruces',
+    accentHex: '#1D8A52',
+  },
+  {
+    id: 'oak',
+    label: 'Oaks',
+    description: 'Broad-crowned woodland & elder oaks',
+    accentHex: '#4EA343',
+  },
+  {
+    id: 'birch',
+    label: 'Birches',
+    description: 'Slender white-bark grove & weeping birches',
+    accentHex: '#88C846',
+  },
+];
+
+export function createDefaultTreeScatterConfig(): TreeScatterBrushConfig {
+  return {
+    enabledSpecies: {
+      pine: true,
+      oak: true,
+      birch: true,
+    },
+    density: 0.5,
+    randomness: 0.65,
+    gnarl: 0.25,
+  };
+}
+
 export function createDefaultFloraScatterSettings(): FloraScatterSettings {
   return {
     rocks: createDefaultRockScatterConfig(),
+    trees: createDefaultTreeScatterConfig(),
     flowerSlots: [
       'flower:meadowBlossom',
       'flower:sunlitDaisy',
@@ -231,8 +275,32 @@ export function resolveFloraScatterSettings(
         activePlantSlot === 3,
       ];
 
+  const rawTrees = raw.trees;
+  const trees: TreeScatterBrushConfig = rawTrees
+    ? {
+        enabledSpecies: {
+          pine: rawTrees.enabledSpecies?.pine ?? def.trees!.enabledSpecies.pine,
+          oak: rawTrees.enabledSpecies?.oak ?? def.trees!.enabledSpecies.oak,
+          birch: rawTrees.enabledSpecies?.birch ?? def.trees!.enabledSpecies.birch,
+        },
+        density:
+          typeof rawTrees.density === 'number'
+            ? Math.max(0, Math.min(1, rawTrees.density))
+            : def.trees!.density,
+        randomness:
+          typeof rawTrees.randomness === 'number'
+            ? Math.max(0, Math.min(1, rawTrees.randomness))
+            : def.trees!.randomness,
+        gnarl:
+          typeof rawTrees.gnarl === 'number'
+            ? Math.max(0, Math.min(1, rawTrees.gnarl))
+            : def.trees!.gnarl,
+      }
+    : def.trees!;
+
   return {
     rocks,
+    trees,
     flowerSlots,
     flowerEnabledSlots,
     flowerPaintAll: flowerEnabledSlots.every(Boolean),
@@ -242,6 +310,13 @@ export function resolveFloraScatterSettings(
     plantPaintAll: plantEnabledSlots.every(Boolean),
     activePlantSlot,
   };
+}
+
+export function getActiveTreeSpecies(cfg: FloraScatterSettings): TreeScatterSpecies[] {
+  const es = cfg.trees?.enabledSpecies;
+  if (!es) return ['pine', 'oak', 'birch'];
+  const picked = (['pine', 'oak', 'birch'] as TreeScatterSpecies[]).filter((s) => Boolean(es[s]));
+  return picked.length > 0 ? picked : ['pine', 'oak', 'birch'];
 }
 
 export function getActiveFlowerVariantKeys(cfg: FloraScatterSettings): string[] {

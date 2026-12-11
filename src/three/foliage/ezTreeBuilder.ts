@@ -620,6 +620,25 @@ export function generateEzBranchGeometry(
   let trunkTopY = isBushPreset ? 1.5 : 4.8;
   const getMinCanopyY = () => (isBushPreset ? -10 : Math.max(3.2, trunkTopY * 0.58));
 
+  const ezRequestedBend = config.trunkBendStyle ?? 'auto';
+  const ezGnarlAmt = THREE.MathUtils.clamp(config.gnarlAmount ?? 0.25, 0, 1);
+  const ezBendRoll = rand();
+  const ezBendMode: 'straight' | 'arc' | 'scurve' | 'twist' =
+    ezRequestedBend === 'straight' || ezGnarlAmt <= 0.05
+      ? 'straight'
+      : ezRequestedBend !== 'auto'
+      ? ezRequestedBend
+      : ezBendRoll < 0.36
+      ? 'arc'
+      : ezBendRoll < 0.74
+      ? 'scurve'
+      : 'twist';
+  const ezBendAxis = new THREE.Vector3(Math.cos(rand() * Math.PI * 2), 0, Math.sin(rand() * Math.PI * 2)).normalize();
+  const ezTwistSign = rand() > 0.5 ? 1 : -1;
+  const ezUprightQ = new THREE.Quaternion();
+  const ezStepQ = new THREE.Quaternion();
+  const ezSwingAxis = new THREE.Vector3();
+
   while (queue.length > 0) {
     const branch = queue.shift()!;
     const lvl = branch.level;
@@ -690,19 +709,61 @@ export function generateEzBranchGeometry(
           }
         }
 
-        // Apply gnarliness perturbation + helical twist + tropism growth force
-        const fudge = (gnarlAmt * 0.55) / Math.max(0.28, Math.sqrt(Math.max(0.04, secRadius)));
-        const gEul = new THREE.Euler(
-          (rand() - 0.5) * fudge,
-          twistAmt,
-          (rand() - 0.5) * fudge
-        );
-        qSection.setFromEuler(curOrient);
-        qGnarl.setFromEuler(gEul);
-        qTwist.setFromAxisAngle(upVec, twistAmt * 0.45);
-        qSection.multiply(qGnarl).multiply(qTwist);
+        // Apply gnarliness perturbation + helical twist + organic trunk bend steering + tropism growth force
+        if (lvl === 0) {
+          qSection.setFromEuler(curOrient);
+          if (ezBendMode === 'straight') {
+            ezUprightQ.setFromEuler(new THREE.Euler(0, curOrient.y, 0));
+            qSection.slerp(ezUprightQ, 0.55);
+          } else {
+            const bendIntensity = (0.045 + ezGnarlAmt * 0.13) / Math.max(4, sectionCount) * 6;
+            if (ezBendMode === 'arc') {
+              ezStepQ.setFromAxisAngle(ezBendAxis, bendIntensity * 0.65);
+              qSection.premultiply(ezStepQ);
+            } else if (ezBendMode === 'scurve') {
+              if (t < 0.36) {
+                ezStepQ.setFromAxisAngle(ezBendAxis, bendIntensity * 1.15);
+                qSection.premultiply(ezStepQ);
+              } else if (t < 0.72) {
+                ezStepQ.setFromAxisAngle(ezBendAxis, -bendIntensity * 1.2);
+                qSection.premultiply(ezStepQ);
+              } else {
+                // Straighten back upright for upper trunk and crown
+                ezUprightQ.setFromEuler(new THREE.Euler(0, curOrient.y, 0));
+                qSection.slerp(ezUprightQ, 0.62);
+              }
+            } else {
+              // Helical twist mode: orbiting swing vector + strong vertical twist
+              const helixPhase = t * Math.PI * 2.2 * ezTwistSign;
+              ezSwingAxis.set(Math.cos(helixPhase), 0, Math.sin(helixPhase)).normalize();
+              ezStepQ.setFromAxisAngle(ezSwingAxis, bendIntensity * 0.8);
+              qTwist.setFromAxisAngle(upVec, (0.14 + ezGnarlAmt * 0.28) * ezTwistSign);
+              qSection.premultiply(ezStepQ).multiply(qTwist);
+            }
+            const subtleNoise = ((ezGnarlAmt * 0.18) / Math.max(0.35, Math.sqrt(Math.max(0.04, secRadius))));
+            qGnarl.setFromEuler(
+              new THREE.Euler(
+                (rand() - 0.5) * subtleNoise,
+                twistAmt * 0.5,
+                (rand() - 0.5) * subtleNoise
+              )
+            );
+            qSection.multiply(qGnarl);
+          }
+        } else {
+          const fudge = (gnarlAmt * 0.55) / Math.max(0.28, Math.sqrt(Math.max(0.04, secRadius)));
+          const gEul = new THREE.Euler(
+            (rand() - 0.5) * fudge,
+            twistAmt,
+            (rand() - 0.5) * fudge
+          );
+          qSection.setFromEuler(curOrient);
+          qGnarl.setFromEuler(gEul);
+          qTwist.setFromAxisAngle(upVec, twistAmt * 0.45);
+          qSection.multiply(qGnarl).multiply(qTwist);
+        }
 
-        if (Math.abs(params.forceStrength) > 0.0005) {
+        if (lvl > 0 && Math.abs(params.forceStrength) > 0.0005) {
           const forceScale = Math.abs(params.forceStrength) / Math.max(0.18, secRadius * 0.85);
           const targetQ =
             params.forceStrength >= 0

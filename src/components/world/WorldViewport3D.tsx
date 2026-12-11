@@ -40,6 +40,8 @@ import {
   levelWorldToBoard,
   PlatformMotion,
   getEntitySpawnGroundY,
+  resolveHorizontalCollision,
+  sampleCaveBoundsAt,
   sampleLevelHeight,
   sampleTerrainHeight,
   type CaveSplineStrokeInput,
@@ -359,7 +361,7 @@ interface WorldViewport3DProps {
   onWorldMapBrushStroke?: (x: number, z: number, meta?: { isStart: boolean }) => void;
   onSelectWorldLandFrom3D?: (regionCode: number | null) => void;
   onAddAtPoint: (pos: { x: number; y: number }, elevationY?: number) => void;
-  onDropFxTemplate?: (templateId: string, pos: { x: number; y: number }) => void;
+  onDropFxTemplate?: (templateId: string, pos: { x: number; y: number }, elevationY?: number) => void;
   onDropCustomAsset?: (assetId: string, pos: { x: number; y: number }, elevationY?: number) => void;
   onDropHero?: (pos: { x: number; y: number }) => void;
   onDropPlatformerModule?: (moduleId: PlatformerModuleId, pos: { x: number; y: number }, elevationY?: number) => void;
@@ -370,6 +372,11 @@ interface WorldViewport3DProps {
   hidePerfHud?: boolean;
   /** Bottom bar camera navigation mode so left-click can directly pan or rotate the view. */
   cameraNavMode?: 'brush' | 'pan' | 'rotate';
+  /** Drop camera down to player scale (1st-person POV or 3rd-person Follow) while keeping all tools active. */
+  immerseActive?: boolean;
+  immerseViewMode?: 'pov' | 'follow';
+  immerseTorchOn?: boolean;
+  onExitImmerse?: () => void;
 }
 
 export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
@@ -426,6 +433,10 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
   viewportInsets,
   hidePerfHud = false,
   cameraNavMode = 'brush',
+  immerseActive = false,
+  immerseViewMode = 'pov',
+  immerseTorchOn = false,
+  onExitImmerse,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const defaultTreePrefs = useDefaultTreeStyles();
@@ -466,6 +477,36 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
   isLocalViewRef.current = isLocalView;
   const localViewSavedDistRef = useRef<number>(85);
   const lastWorkedWorldPointRef = useRef<{ x: number; y: number; z: number } | null>(null);
+  const immerseRef = useRef<{
+    active: boolean;
+    wasActive: boolean;
+    x: number;
+    y: number;
+    z: number;
+    yaw: number;
+    pitch: number;
+    avatarYaw: number;
+    followDist: number;
+    flyLift: number;
+    walkPhase: number;
+    savedMapPose: { pos: [number, number, number]; target: [number, number, number] } | null;
+    keys: { forward: boolean; back: boolean; left: boolean; right: boolean; up: boolean; down: boolean };
+  }>({
+    active: false,
+    wasActive: false,
+    x: 0,
+    y: 2,
+    z: 0,
+    yaw: 0,
+    pitch: -0.08,
+    avatarYaw: Math.PI,
+    followDist: 4.8,
+    flyLift: 0,
+    walkPhase: 0,
+    savedMapPose: null,
+    keys: { forward: false, back: false, left: false, right: false, up: false, down: false },
+  });
+  immerseRef.current.active = Boolean(immerseActive);
   const lastIslandStructKeyRef = useRef<string>('');
   const lastCavesSigRef = useRef<string>('');
   const lastTerrainRevRef = useRef<number>(-1);
@@ -559,6 +600,10 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     onSelectCave,
     viewportInsets,
     cameraNavMode,
+    immerseActive,
+    immerseViewMode,
+    immerseTorchOn,
+    onExitImmerse,
   });
   propsRef.current = {
     project,
@@ -609,6 +654,10 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     onSelectCave,
     viewportInsets,
     cameraNavMode,
+    immerseActive,
+    immerseViewMode,
+    immerseTorchOn,
+    onExitImmerse,
   };
 
   const sceneRefs = useRef<{
@@ -649,7 +698,12 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     floatSpinObjects: THREE.Object3D[];
     torchFlameObjects: Array<{ mesh: THREE.Object3D; baseY: number; phase: number }>;
     groundMeshes: THREE.Object3D[];
+    immerseWallMeshes: THREE.Object3D[];
     heroGroup: THREE.Group | null;
+    immerseAvatarGroup: THREE.Group;
+    immerseAvatarKey: string;
+    immerseAvatarUpdater: ((dt: number) => void) | null;
+    immerseHeadlamp: THREE.PointLight;
     portalGroup: THREE.Group | null;
     customUpdaters: ((dt: number) => void)[];
     hasDynamicShadows: boolean;
@@ -700,6 +754,10 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
 
     let controls = new OrbitControls(camera, renderer.domElement);
     const syncControlsNavState = (ctrl: OrbitControls, shiftNow: boolean) => {
+      if (immerseRef.current.active) {
+        ctrl.enabled = false;
+        return;
+      }
       const navMode = propsRef.current.cameraNavMode ?? 'brush';
       const isPanMode = navMode === 'pan' || shiftNow;
       const isRotateMode = navMode === 'rotate';
@@ -720,6 +778,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     controls.update();
 
     const saveCurrentCameraPose = () => {
+      if (immerseRef.current.active) return;
       const refs = sceneRefs.current;
       if (!refs || !refs.lastFramedEnvKey) return;
       savedCameraPoseMap.set(refs.lastFramedEnvKey, {
@@ -995,6 +1054,13 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     caveDrawPreviewGroup.visible = false;
     scene.add(caveDrawPreviewGroup);
 
+    const immerseAvatarGroup = new THREE.Group();
+    immerseAvatarGroup.visible = false;
+    scene.add(immerseAvatarGroup);
+
+    const immerseHeadlamp = new THREE.PointLight('#FFE2B0', 0, 28, 1.35);
+    scene.add(immerseHeadlamp);
+
     const gpuWeather = new GpuComputeWeatherSystem(1200);
     scene.add(gpuWeather.group);
     const rippleCompute = new GpuWaterRippleComputeSystem();
@@ -1037,7 +1103,12 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       floatSpinObjects: [],
       torchFlameObjects: [],
       groundMeshes: [],
+      immerseWallMeshes: [],
       heroGroup: null,
+      immerseAvatarGroup,
+      immerseAvatarKey: '',
+      immerseAvatarUpdater: null,
+      immerseHeadlamp,
       portalGroup: null,
       customUpdaters: [],
       hasDynamicShadows: false,
@@ -1094,6 +1165,8 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     const _sideScrollerPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
     const _planeHit = new THREE.Vector3();
     const _worldNormal = new THREE.Vector3();
+    const _immerseCamTarget = new THREE.Vector3();
+    const _immerseLookTarget = new THREE.Vector3();
 
     let activeMode: 'none' | 'dragEntity' | 'rotateEntity' | 'scaleEntity' | 'brush' | 'caveDraw' =
       'none';
@@ -1318,6 +1391,8 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       updatePointer(clientX, clientY);
       raycaster.setFromCamera(pointerNdc, camera);
       const curState = propsRef.current;
+      const isImmersed = immerseRef.current.active;
+      const maxImmerseReach = 48;
       const isWm =
         curState.worldEditorScope === 'worldMap' &&
         getEnvironmentType(curState.level) === 'openWorld';
@@ -1331,26 +1406,42 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
           refs.groundMeshes.length > 0
             ? raycaster.intersectObjects(refs.groundMeshes, false)
             : [];
-        if (hits[0]?.point) {
+        if (hits[0]?.point && (!isImmersed || hits[0].distance <= maxImmerseReach)) {
           const pt = hits[0].point.clone();
           pt.z = buildZ;
           return pt;
         }
         if (raycaster.ray.intersectPlane(_sideScrollerPlane, _planeHit)) {
-          _planeHit.x = Math.max(-54, Math.min(54, _planeHit.x));
-          _planeHit.y = Math.max(-12, Math.min(22, _planeHit.y));
-          _planeHit.z = buildZ;
-          return _planeHit;
+          if (!isImmersed || _planeHit.distanceTo(camera.position) <= maxImmerseReach) {
+            _planeHit.x = Math.max(-54, Math.min(54, _planeHit.x));
+            _planeHit.y = Math.max(-12, Math.min(22, _planeHit.y));
+            _planeHit.z = buildZ;
+            return _planeHit;
+          }
         }
         return null;
       }
 
       if (refs.groundMeshes.length === 0) return null;
 
-      // When hand-painting inside an existing cave (moss/puddles/crystals/etc.), intersect its floor plane directly
+      // When hand-painting inside an existing cave (moss/puddles/crystals/etc.), intersect cave meshes or floor plane
       const isCavePaintBrush =
         !isWm && curState.tool === 'terrain' && curState.brush.startsWith('cave');
       if (isCavePaintBrush) {
+        if (isImmersed) {
+          const isWallDecoBrush =
+            curState.brush === 'cavePaintCrystals' ||
+            curState.brush === 'cavePlaceTorch' ||
+            curState.brush === 'cavePlaceDrips' ||
+            curState.brush === 'cavePlaceBats';
+          const caveTargets = isWallDecoBrush && refs.immerseWallMeshes.length > 0
+            ? [...refs.groundMeshes, ...refs.immerseWallMeshes]
+            : refs.groundMeshes;
+          const closeHits = raycaster.intersectObjects(caveTargets, false);
+          if (closeHits[0]?.point && closeHits[0].distance <= maxImmerseReach) {
+            return closeHits[0].point;
+          }
+        }
         const caves = curState.level.terrain?.caves ?? [];
         const selCave =
           caves.find((c) => c.id === curState.selectedCaveId) ?? caves[caves.length - 1] ?? null;
@@ -1362,7 +1453,11 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         _waterPlane.constant = -targetFloorY;
         if (raycaster.ray.intersectPlane(_waterPlane, _planeHit)) {
           const rMax = getTerrainRadius(curState.level.terrain);
-          if (Math.abs(_planeHit.x) <= rMax + 2 && Math.abs(_planeHit.z) <= rMax + 2) {
+          if (
+            Math.abs(_planeHit.x) <= rMax + 2 &&
+            Math.abs(_planeHit.z) <= rMax + 2 &&
+            (!isImmersed || _planeHit.distanceTo(camera.position) <= maxImmerseReach)
+          ) {
             _planeHit.x = Math.max(-rMax, Math.min(rMax, _planeHit.x));
             _planeHit.z = Math.max(-rMax, Math.min(rMax, _planeHit.z));
             const surfH = sampleLevelHeight(curState.level, _planeHit.x, _planeHit.z);
@@ -1375,7 +1470,11 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       }
 
       const hits = raycaster.intersectObjects(refs.groundMeshes, false);
-      const meshHit = hits[0]?.point ?? null;
+      const firstHit = hits[0];
+      const meshHit =
+        firstHit?.point && (!isImmersed || firstHit.distance <= maxImmerseReach)
+          ? firstHit.point
+          : null;
       const allowOceanPlane =
         isWm || Boolean(curState.level.terrain?.freeformWorld) || curState.brush === 'terrain';
       if (meshHit && (!allowOceanPlane || meshHit.y >= IslandTerrain.waterLevel - 0.1)) {
@@ -1387,7 +1486,11 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
           const rMax = isWm
             ? getWorldMapRadius(curState.worldMap)
             : getTerrainRadius(curState.level.terrain);
-          if (Math.abs(_planeHit.x) <= rMax + 2 && Math.abs(_planeHit.z) <= rMax + 2) {
+          if (
+            Math.abs(_planeHit.x) <= rMax + 2 &&
+            Math.abs(_planeHit.z) <= rMax + 2 &&
+            (!isImmersed || _planeHit.distanceTo(camera.position) <= maxImmerseReach)
+          ) {
             _planeHit.x = Math.max(-rMax, Math.min(rMax, _planeHit.x));
             _planeHit.z = Math.max(-rMax, Math.min(rMax, _planeHit.z));
             return _planeHit;
@@ -1567,7 +1670,11 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       }
 
       const groundHits = raycaster.intersectObjects(refs.groundMeshes, false);
-      const rawHit = groundHits[0]?.point?.clone() ?? null;
+      const firstGround = groundHits[0];
+      const rawHit =
+        firstGround?.point && (!immerseRef.current.active || firstGround.distance <= 48)
+          ? firstGround.point.clone()
+          : null;
       if (!rawHit) return null;
 
       // Magnetic edge snap on ground near ground-level building blocks/doors so walls connect seamlessly
@@ -1630,6 +1737,13 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       const x = snap > 0 ? Math.round(rawHit.x / snap) * snap : rawHit.x;
       const z = snap > 0 ? Math.round(rawHit.z / snap) * snap : rawHit.z;
       const groundY = sampleLevelHeight(curLevel, x, z);
+      if (curLevel.terrain && getEnvironmentType(curLevel) === 'openWorld') {
+        const caveCheck = sampleCaveBoundsAt(curLevel.terrain, x, z, rawHit.y + 0.65);
+        if (caveCheck.inside && rawHit.y <= caveCheck.ceilingY - 0.15) {
+          const elev = Number((caveCheck.floorY - groundY).toFixed(3));
+          return { x, y: caveCheck.floorY, z, elevationY: elev };
+        }
+      }
       return { x, y: groundY, z, elevationY: 0 };
     };
 
@@ -1677,15 +1791,50 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       return null;
     };
 
+    let immerseDragMode: 'none' | 'look' | 'pan' = 'none';
+    let immersePrevClient = { x: 0, y: 0 };
+
     const onPointerDown = (e: PointerEvent) => {
       pointerDownPos = { x: e.clientX, y: e.clientY };
       movedFar = false;
       shiftHeldRef.current = e.shiftKey;
       setShiftHeld(e.shiftKey);
 
-      // Shift+drag or Pan/Rotate bottom bar mode navigates the camera with left-click
       const navMode = propsRef.current.cameraNavMode ?? 'brush';
-      if (e.shiftKey || navMode === 'pan' || navMode === 'rotate') {
+
+      if (immerseRef.current.active) {
+        if (e.button === 2 || e.button === 1 || (e.button === 0 && navMode === 'rotate')) {
+          immerseDragMode = 'look';
+          immersePrevClient = { x: e.clientX, y: e.clientY };
+          activeMode = 'none';
+          activeEntityId = null;
+          isPanDragRef.current = true;
+          setIsPanning(true);
+          if (sceneRefs.current) {
+            sceneRefs.current.flyActive = false;
+            sceneRefs.current.brushGroup.visible = false;
+            sceneRefs.current.snapGhostGroup.visible = false;
+          }
+          return;
+        }
+        if (e.button === 0 && navMode === 'pan') {
+          immerseDragMode = 'pan';
+          immersePrevClient = { x: e.clientX, y: e.clientY };
+          activeMode = 'none';
+          activeEntityId = null;
+          isPanDragRef.current = true;
+          setIsPanning(true);
+          if (sceneRefs.current) {
+            sceneRefs.current.flyActive = false;
+            sceneRefs.current.brushGroup.visible = false;
+            sceneRefs.current.snapGhostGroup.visible = false;
+          }
+          return;
+        }
+      }
+
+      // Shift+drag or Pan/Rotate bottom bar mode navigates the camera with left-click
+      if (!immerseRef.current.active && (e.shiftKey || navMode === 'pan' || navMode === 'rotate')) {
         activeMode = 'none';
         activeEntityId = null;
         isPanDragRef.current = true;
@@ -1698,7 +1847,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         return;
       }
 
-      if (e.button === 2 && !propsRef.current.cameraAngleLocked) {
+      if (!immerseRef.current.active && e.button === 2 && !propsRef.current.cameraAngleLocked) {
         isPanDragRef.current = true;
         setIsPanning(true);
       }
@@ -1944,8 +2093,50 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       } = propsRef.current;
       const refs = sceneRefs.current;
 
+      if (immerseRef.current.active && immerseDragMode !== 'none') {
+        const dx = e.clientX - immersePrevClient.x;
+        const dy = e.clientY - immersePrevClient.y;
+        immersePrevClient = { x: e.clientX, y: e.clientY };
+        const imm = immerseRef.current;
+        if (immerseDragMode === 'look') {
+          imm.yaw -= dx * 0.0046;
+          imm.pitch = THREE.MathUtils.clamp(imm.pitch - dy * 0.0046, -1.32, 1.32);
+        } else if (immerseDragMode === 'pan') {
+          const rightX = Math.cos(imm.yaw);
+          const rightZ = -Math.sin(imm.yaw);
+          const fwdX = -Math.sin(imm.yaw);
+          const fwdZ = -Math.cos(imm.yaw);
+          const speed = 0.055;
+          imm.x -= rightX * dx * speed - fwdX * dy * speed;
+          imm.z -= rightZ * dx * speed - fwdZ * dy * speed;
+          if (imm.flyLift <= 0.15) {
+            const [rx, rz] = resolveHorizontalCollision(
+              propsRef.current.level,
+              imm.x,
+              imm.z,
+              0.55,
+              true,
+              { actorY: imm.y + 0.5 }
+            );
+            imm.x = rx;
+            imm.z = rz;
+            imm.y = sampleLevelHeight(propsRef.current.level, rx, rz, imm.y + 0.5);
+          }
+        }
+        if (refs) {
+          refs.brushGroup.visible = false;
+          refs.snapGhostGroup.visible = false;
+        }
+        return;
+      }
+
       const navMode = propsRef.current.cameraNavMode ?? 'brush';
-      if (e.shiftKey || isPanDragRef.current || navMode === 'pan' || navMode === 'rotate') {
+      if (
+        (!immerseRef.current.active && e.shiftKey) ||
+        isPanDragRef.current ||
+        navMode === 'pan' ||
+        navMode === 'rotate'
+      ) {
         if (refs) {
           refs.brushGroup.visible = false;
           refs.snapGhostGroup.visible = false;
@@ -2124,8 +2315,19 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         } else {
           const hit = raycastGround(e.clientX, e.clientY);
           if (hit) {
-            const bp = levelWorldToBoard(propsRef.current.level, hit.x, hit.z);
-            propsRef.current.onMoveEntity(activeEntityId, bp);
+            const curLvl = propsRef.current.level;
+            const bp = levelWorldToBoard(curLvl, hit.x, hit.z);
+            let dragElev: number | undefined = undefined;
+            if (immerseRef.current.active && curLvl.terrain && getEnvironmentType(curLvl) === 'openWorld') {
+              const caveCheck = sampleCaveBoundsAt(curLvl.terrain, hit.x, hit.z, hit.y + 0.65);
+              if (caveCheck.inside && hit.y <= caveCheck.ceilingY - 0.15) {
+                const surfaceY = sampleLevelHeight(curLvl, hit.x, hit.z);
+                dragElev = Number((caveCheck.floorY - surfaceY).toFixed(3));
+              } else {
+                dragElev = 0;
+              }
+            }
+            propsRef.current.onMoveEntity(activeEntityId, bp, dragElev);
           }
         }
       } else if (activeMode === 'rotateEntity' && activeEntityId) {
@@ -2165,6 +2367,8 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     const onPointerUp = (e: PointerEvent) => {
       const wasMode = activeMode;
       const wasPanDrag = isPanDragRef.current;
+      const wasImmerseDrag = immerseDragMode !== 'none';
+      immerseDragMode = 'none';
       isPanDragRef.current = false;
       setIsPanning(false);
       shiftHeldRef.current = e.shiftKey;
@@ -2175,6 +2379,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       if (sceneRefs.current) {
         sceneRefs.current.snapGhostGroup.visible = false;
       }
+      if (wasImmerseDrag) return;
 
       if (wasMode === 'caveDraw') {
         const commitFloorY = lockedCaveFloorY ?? 1.55;
@@ -2323,10 +2528,37 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         activeMode = 'none';
         lockedCaveFloorY = null;
         clearLiveCavePreview();
-        controls.enabled = true;
+        if (!immerseRef.current.active) controls.enabled = true;
         return;
       }
-      if (e.key === 'Shift' || e.shiftKey) {
+      if (immerseRef.current.active) {
+        const low = e.key.toLowerCase();
+        if (e.key === 'Escape') {
+          propsRef.current.onExitImmerse?.();
+          return;
+        }
+        if (low === 'w' || e.key === 'ArrowUp') {
+          immerseRef.current.keys.forward = true;
+          if (e.key === 'ArrowUp') e.preventDefault();
+        } else if (low === 's' || e.key === 'ArrowDown') {
+          immerseRef.current.keys.back = true;
+          if (e.key === 'ArrowDown') e.preventDefault();
+        } else if (low === 'a' || e.key === 'ArrowLeft') {
+          immerseRef.current.keys.left = true;
+          if (e.key === 'ArrowLeft') e.preventDefault();
+        } else if (low === 'd' || e.key === 'ArrowRight') {
+          immerseRef.current.keys.right = true;
+          if (e.key === 'ArrowRight') e.preventDefault();
+        } else if (e.code === 'Space') {
+          immerseRef.current.keys.up = true;
+          if (!target || target.tagName !== 'BUTTON') e.preventDefault();
+        } else if (low === 'c' || e.key === 'Control') {
+          immerseRef.current.keys.down = true;
+        } else if (low === 'f') {
+          immerseRef.current.flyLift = 0;
+        }
+      }
+      if (!immerseRef.current.active && (e.key === 'Shift' || e.shiftKey)) {
         shiftHeldRef.current = true;
         setShiftHeld(true);
         syncControlsNavState(controls, true);
@@ -2359,6 +2591,14 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
+      const low = e.key.toLowerCase();
+      if (low === 'w' || e.key === 'ArrowUp') immerseRef.current.keys.forward = false;
+      else if (low === 's' || e.key === 'ArrowDown') immerseRef.current.keys.back = false;
+      else if (low === 'a' || e.key === 'ArrowLeft') immerseRef.current.keys.left = false;
+      else if (low === 'd' || e.key === 'ArrowRight') immerseRef.current.keys.right = false;
+      else if (e.code === 'Space') immerseRef.current.keys.up = false;
+      else if (low === 'c' || e.key === 'Control') immerseRef.current.keys.down = false;
+
       if (e.key === 'Shift' || !e.shiftKey) {
         const nextShift = e.shiftKey && e.key !== 'Shift';
         shiftHeldRef.current = nextShift;
@@ -2374,8 +2614,17 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         activeMode = 'none';
         lockedCaveFloorY = null;
         clearLiveCavePreview();
-        controls.enabled = true;
+        if (!immerseRef.current.active) controls.enabled = true;
       }
+      immerseDragMode = 'none';
+      immerseRef.current.keys = {
+        forward: false,
+        back: false,
+        left: false,
+        right: false,
+        up: false,
+        down: false,
+      };
       shiftHeldRef.current = false;
       isPanDragRef.current = false;
       setShiftHeld(false);
@@ -2383,8 +2632,50 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       syncControlsNavState(controls, false);
     };
 
+    const onContextMenu = (e: MouseEvent) => {
+      if (immerseRef.current.active) {
+        e.preventDefault();
+      }
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (!immerseRef.current.active) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const imm = immerseRef.current;
+      if (sceneRefs.current) sceneRefs.current.flyActive = false;
+      if (propsRef.current.immerseViewMode === 'follow') {
+        imm.followDist = THREE.MathUtils.clamp(imm.followDist + e.deltaY * 0.0045, 2.2, 11.5);
+      } else {
+        // Gentle forward/back step along gaze in 1st-person POV
+        const step = -Math.sign(e.deltaY) * 1.45;
+        const fwdX = -Math.sin(imm.yaw);
+        const fwdZ = -Math.cos(imm.yaw);
+        const nextX = imm.x + fwdX * step;
+        const nextZ = imm.z + fwdZ * step;
+        if (imm.flyLift <= 0.15) {
+          const [rx, rz] = resolveHorizontalCollision(
+            propsRef.current.level,
+            nextX,
+            nextZ,
+            0.55,
+            true,
+            { actorY: imm.y + 0.5 }
+          );
+          imm.x = rx;
+          imm.z = rz;
+          imm.y = sampleLevelHeight(propsRef.current.level, rx, rz, imm.y + 0.5);
+        } else {
+          imm.x = nextX;
+          imm.z = nextZ;
+        }
+      }
+    };
+
     let dom = renderer.domElement;
     dom.addEventListener('pointerdown', onPointerDown, true);
+    dom.addEventListener('contextmenu', onContextMenu);
+    dom.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onWindowBlur);
@@ -2717,20 +3008,190 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         }
       }
 
-        if (refs?.flyActive) {
-          const alpha = 1 - Math.exp(-dt * 8.5);
-          refs.camera.position.lerp(refs.flyTargetPos, alpha);
-          refs.controls.target.lerp(refs.flyTargetLook, alpha);
-          if (
-            refs.camera.position.distanceToSquared(refs.flyTargetPos) < 0.02 &&
-            refs.controls.target.distanceToSquared(refs.flyTargetLook) < 0.01
-          ) {
-            refs.camera.position.copy(refs.flyTargetPos);
-            refs.controls.target.copy(refs.flyTargetLook);
+        if (refs && immerseRef.current.active) {
+          const imm = immerseRef.current;
+          const viewMode = propsRef.current.immerseViewMode ?? 'pov';
+          const moveFwd = (imm.keys.forward ? 1 : 0) - (imm.keys.back ? 1 : 0);
+          const moveRight = (imm.keys.right ? 1 : 0) - (imm.keys.left ? 1 : 0);
+          const liftMove = (imm.keys.up ? 1 : 0) - (imm.keys.down ? 1 : 0);
+
+          if (moveFwd !== 0 || moveRight !== 0 || liftMove !== 0) {
             refs.flyActive = false;
           }
+
+          if (liftMove !== 0) {
+            imm.flyLift = THREE.MathUtils.clamp(imm.flyLift + liftMove * 8.5 * dt, 0, 95);
+          }
+
+          const envNow = getEnvironmentType(curLevel);
+          const fwdX = -Math.sin(imm.yaw);
+          const fwdZ = -Math.cos(imm.yaw);
+          const rightX = Math.cos(imm.yaw);
+          const rightZ = -Math.sin(imm.yaw);
+
+          if (moveFwd !== 0 || moveRight !== 0) {
+            let mx = fwdX * moveFwd + rightX * moveRight;
+            let mz = fwdZ * moveFwd + rightZ * moveRight;
+            const mLen = Math.hypot(mx, mz);
+            if (mLen > 0.001) {
+              mx /= mLen;
+              mz /= mLen;
+              const speed = imm.flyLift > 0.25 ? 12.5 : 8.5;
+              const nextX = imm.x + mx * speed * dt;
+              const nextZ = imm.z + mz * speed * dt;
+              if (imm.flyLift <= 0.18) {
+                const [rx, rz] = resolveHorizontalCollision(
+                  curLevel,
+                  nextX,
+                  nextZ,
+                  0.55,
+                  true,
+                  { actorY: imm.y + 0.5 }
+                );
+                imm.x = rx;
+                imm.z = rz;
+              } else {
+                const maxR = getTerrainRadius(curLevel.terrain) * 0.98;
+                imm.x = THREE.MathUtils.clamp(nextX, -maxR, maxR);
+                imm.z = THREE.MathUtils.clamp(nextZ, -maxR, maxR);
+              }
+              const targetYaw = Math.atan2(mx, mz);
+              let dyaw = targetYaw - imm.avatarYaw;
+              while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+              while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+              imm.avatarYaw += dyaw * Math.min(1, dt * 12);
+              imm.walkPhase += dt * 10;
+            }
+          }
+
+          const groundFollowY = sampleLevelHeight(curLevel, imm.x, imm.z, imm.y + 0.5);
+          const targetWalkY =
+            envNow === 'openWorld' ? Math.max(IslandTerrain.waterLevel - 0.12, groundFollowY) : groundFollowY;
+          imm.y = THREE.MathUtils.lerp(imm.y, targetWalkY, 1 - Math.exp(-16 * dt));
+
+          const cosP = Math.cos(imm.pitch);
+          const dirX = -Math.sin(imm.yaw) * cosP;
+          const dirY = Math.sin(imm.pitch);
+          const dirZ = -Math.cos(imm.yaw) * cosP;
+
+          if (viewMode === 'follow') {
+            refs.immerseAvatarGroup.visible = true;
+            refs.immerseAvatarGroup.position.set(imm.x, imm.y + imm.flyLift, imm.z);
+            refs.immerseAvatarGroup.rotation.y = imm.avatarYaw;
+            refs.immerseAvatarUpdater?.(dt);
+
+            const anchorY = imm.y + imm.flyLift + 1.42;
+            const fullDx = -dirX * imm.followDist;
+            const fullDy = -dirY * imm.followDist + 0.38;
+            const fullDz = -dirZ * imm.followDist;
+            let safeT = 1.0;
+
+            const playerCave =
+              envNow === 'openWorld' && curLevel.terrain
+                ? sampleCaveBoundsAt(curLevel.terrain, imm.x, imm.z, imm.y + imm.flyLift + 0.65)
+                : null;
+            if (playerCave?.inside && curLevel.terrain) {
+              const steps = 8;
+              for (let si = 1; si <= steps; si++) {
+                const tStep = si / steps;
+                const sx = imm.x + fullDx * tStep;
+                const sz = imm.z + fullDz * tStep;
+                const sc = sampleCaveBoundsAt(curLevel.terrain, sx, sz, imm.y + 2.8);
+                if (!sc.inside && sampleTerrainHeight(curLevel.terrain, sx, sz) > playerCave.floorY + 2.2) {
+                  safeT = Math.max(0.26, (si - 1) / steps);
+                  break;
+                }
+              }
+            }
+
+            let camX = imm.x + fullDx * safeT;
+            let camY = anchorY + fullDy * safeT;
+            let camZ = imm.z + fullDz * safeT;
+
+            if (envNow === 'openWorld' && curLevel.terrain) {
+              const endCave = sampleCaveBoundsAt(curLevel.terrain, camX, camZ, imm.y + 2.8);
+              if (endCave.inside) {
+                camY = THREE.MathUtils.clamp(camY, endCave.floorY + 0.65, endCave.ceilingY - 0.45);
+              } else {
+                const terrCamY = sampleLevelHeight(curLevel, camX, camZ, imm.y + 1.2);
+                if (camY < terrCamY + 0.55) camY = terrCamY + 0.55;
+              }
+            }
+
+            if (refs.flyActive) {
+              const alpha = 1 - Math.exp(-dt * 9.5);
+              _immerseCamTarget.set(camX, camY, camZ);
+              _immerseLookTarget.set(imm.x, anchorY, imm.z);
+              refs.camera.position.lerp(_immerseCamTarget, alpha);
+              refs.controls.target.lerp(_immerseLookTarget, alpha);
+              refs.camera.lookAt(refs.controls.target);
+              if (refs.camera.position.distanceToSquared(_immerseCamTarget) < 0.025) {
+                refs.flyActive = false;
+              }
+            } else {
+              refs.camera.position.set(camX, camY, camZ);
+              refs.controls.target.set(imm.x, anchorY, imm.z);
+              refs.camera.lookAt(imm.x, anchorY, imm.z);
+            }
+          } else {
+            refs.immerseAvatarGroup.visible = false;
+            let eyeY = imm.y + imm.flyLift + 1.68;
+            if (envNow === 'openWorld' && curLevel.terrain) {
+              const eyeCave = sampleCaveBoundsAt(curLevel.terrain, imm.x, imm.z, imm.y + imm.flyLift + 0.5);
+              if (eyeCave.inside) {
+                eyeY = Math.min(eyeY, eyeCave.ceilingY - 0.35);
+              }
+            }
+            const lookX = imm.x + dirX * 4;
+            const lookY = eyeY + dirY * 4;
+            const lookZ = imm.z + dirZ * 4;
+            if (refs.flyActive) {
+              const alpha = 1 - Math.exp(-dt * 9.5);
+              _immerseCamTarget.set(imm.x, eyeY, imm.z);
+              _immerseLookTarget.set(lookX, lookY, lookZ);
+              refs.camera.position.lerp(_immerseCamTarget, alpha);
+              refs.controls.target.lerp(_immerseLookTarget, alpha);
+              refs.camera.lookAt(refs.controls.target);
+              if (refs.camera.position.distanceToSquared(_immerseCamTarget) < 0.025) {
+                refs.flyActive = false;
+              }
+            } else {
+              refs.camera.position.set(imm.x, eyeY, imm.z);
+              refs.controls.target.set(lookX, lookY, lookZ);
+              refs.camera.lookAt(lookX, lookY, lookZ);
+            }
+          }
+
+          if (propsRef.current.immerseTorchOn) {
+            refs.immerseHeadlamp.intensity = 2.8;
+            refs.immerseHeadlamp.position.set(
+              refs.camera.position.x + dirX * 0.45,
+              refs.camera.position.y + 0.15,
+              refs.camera.position.z + dirZ * 0.45
+            );
+          } else {
+            refs.immerseHeadlamp.intensity = 0;
+          }
+        } else {
+          if (refs) {
+            refs.immerseAvatarGroup.visible = false;
+            refs.immerseHeadlamp.intensity = 0;
+          }
+          if (refs?.flyActive) {
+            const alpha = 1 - Math.exp(-dt * 8.5);
+            refs.camera.position.lerp(refs.flyTargetPos, alpha);
+            refs.controls.target.lerp(refs.flyTargetLook, alpha);
+            if (
+              refs.camera.position.distanceToSquared(refs.flyTargetPos) < 0.02 &&
+              refs.controls.target.distanceToSquared(refs.flyTargetLook) < 0.01
+            ) {
+              refs.camera.position.copy(refs.flyTargetPos);
+              refs.controls.target.copy(refs.flyTargetLook);
+              refs.flyActive = false;
+            }
+          }
+          controls.update();
         }
-        controls.update();
         refs?.islandHandles?.chunkedTerrain?.updateLOD(
           refs.camera.position,
           propsRef.current.terrainQuality ?? 'balanced'
@@ -2910,6 +3371,8 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       clearTimeout(frameId);
       loopScheduled = false;
       dom.removeEventListener('pointerdown', onPointerDown, true);
+      dom.removeEventListener('contextmenu', onContextMenu);
+      dom.removeEventListener('wheel', onWheel);
       controls.removeEventListener('change', saveCurrentCameraPose);
       controls.dispose();
       sunCsm?.dispose();
@@ -2930,6 +3393,8 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       dom = renderer.domElement;
       controls = new OrbitControls(camera, dom);
       dom.addEventListener('pointerdown', onPointerDown, true);
+      dom.addEventListener('contextmenu', onContextMenu);
+      dom.addEventListener('wheel', onWheel, { passive: false });
       controls.target.set(0, 1.2, 0);
       controls.enableDamping = !isSoftwareGl;
       controls.dampingFactor = 0.08;
@@ -3107,6 +3572,8 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       saveCurrentCameraPose();
       ro.disconnect();
       dom.removeEventListener('pointerdown', onPointerDown, true);
+      dom.removeEventListener('contextmenu', onContextMenu);
+      dom.removeEventListener('wheel', onWheel);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onWindowBlur);
@@ -3678,6 +4145,14 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         refs.islandHandles.setCaveXRayMode?.(
           propsRef.current.activeWorldDomain === 'caves' && winSculptFlags.__makerDisableCaveXRay !== true
         );
+        const refreshedGround: THREE.Object3D[] = [];
+        const refreshedWalls: THREE.Object3D[] = [];
+        refs.islandHandles.group.traverse((o) => {
+          if (o.userData?.isGround) refreshedGround.push(o);
+          else if (o instanceof THREE.Mesh && o.userData?.caveId) refreshedWalls.push(o);
+        });
+        refs.groundMeshes = refreshedGround;
+        refs.immerseWallMeshes = refreshedWalls;
         lastCavesSigRef.current = cavesSig;
         didInPlaceUpdate = true;
       }
@@ -3791,10 +4266,13 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     refs.markShadowDirty();
 
     const groundMeshes: THREE.Object3D[] = [];
+    const immerseWallMeshes: THREE.Object3D[] = [];
     handles.group.traverse((o) => {
       if (o.userData?.isGround) groundMeshes.push(o);
+      else if (o instanceof THREE.Mesh && o.userData?.caveId) immerseWallMeshes.push(o);
     });
     refs.groundMeshes = groundMeshes;
+    refs.immerseWallMeshes = immerseWallMeshes;
   }, [
     level.environmentType,
     level.biome,
@@ -3890,6 +4368,14 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
   useEffect(() => {
     const refs = sceneRefs.current;
     if (!refs) return;
+    if (immerseActive) {
+      refs.controls.enabled = false;
+      if (cameraNavMode === 'pan' || cameraNavMode === 'rotate') {
+        refs.brushGroup.visible = false;
+        refs.snapGhostGroup.visible = false;
+      }
+      return;
+    }
     const isPanMode = cameraNavMode === 'pan' || shiftHeld;
     const isRotateMode = cameraNavMode === 'rotate';
     refs.controls.enabled = true;
@@ -3901,7 +4387,173 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       refs.brushGroup.visible = false;
       refs.snapGhostGroup.visible = false;
     }
-  }, [cameraAngleLocked, shiftHeld, cameraNavMode]);
+  }, [cameraAngleLocked, shiftHeld, cameraNavMode, immerseActive]);
+
+  // Enter / Exit Immerse player-level mode & sync follow-mode preview avatar
+  useEffect(() => {
+    const refs = sceneRefs.current;
+    if (!refs) return;
+    const imm = immerseRef.current;
+
+    const ensureImmerseAvatar = () => {
+      const style = level.visualStyle ?? 'painterlyPBR';
+      const avatarKey = JSON.stringify([
+        project.id,
+        level.gameplayMode ?? 'adventure',
+        level.drivingConfig ?? null,
+        project.heroBody,
+        project.heroColors,
+        project.heroCustomAssetId ?? '',
+        project.heroModelScale ?? 1,
+        project.heroModelOffsetY ?? 0,
+        style,
+        customAssets.length,
+        defaultCharacterPresetsVersion,
+      ]);
+      if (refs.immerseAvatarKey === avatarKey && refs.immerseAvatarGroup.children.length > 0) {
+        return;
+      }
+      refs.immerseAvatarKey = avatarKey;
+      refs.immerseAvatarUpdater = null;
+      disposeObject3D(refs.immerseAvatarGroup);
+      refs.immerseAvatarGroup.clear();
+
+      if (level.gameplayMode === 'driving') {
+        const carRig = buildCarModel(
+          level.drivingConfig?.carId ?? 'trailBuggy',
+          level.drivingConfig?.driverId ?? 'stunt',
+          level.drivingConfig?.customVehicle
+        );
+        applyVisualStyleToObject(carRig.group, style);
+        refs.immerseAvatarGroup.add(carRig.group);
+      } else if (project.heroCustomAssetId) {
+        const heroAssetId = project.heroCustomAssetId;
+        const cached = getCachedAssetSync(heroAssetId);
+        if (cached) {
+          const meta = customAssets.find((a) => a.id === heroAssetId);
+          const inst = instantiateCustomModel(heroAssetId, meta, {
+            scaleAdjust: project.heroModelScale ?? 1,
+            offsetY: project.heroModelOffsetY ?? 0,
+            visualStyle: style,
+          });
+          if (inst) {
+            refs.immerseAvatarGroup.add(inst.group);
+            refs.immerseAvatarUpdater = (stepDt) => inst.update(stepDt);
+            return;
+          }
+        }
+        const heroRig = buildHeroModel(project.heroBody, project.heroColors);
+        heroRig.group.scale.setScalar(Math.max(0.25, Math.min(3.5, project.heroModelScale ?? 1)));
+        heroRig.group.position.y = project.heroModelOffsetY ?? 0;
+        applyVisualStyleToObject(heroRig.group, style);
+        refs.immerseAvatarGroup.add(heroRig.group);
+        if (!cached) {
+          void loadCustomAssetToCache(heroAssetId, 'character').then((loaded) => {
+            if (!loaded || !sceneRefs.current) return;
+            const meta = customAssets.find((a) => a.id === heroAssetId);
+            const inst = instantiateCustomModel(heroAssetId, meta, {
+              scaleAdjust: project.heroModelScale ?? 1,
+              offsetY: project.heroModelOffsetY ?? 0,
+              visualStyle: style,
+            });
+            if (!inst) return;
+            disposeObject3D(refs.immerseAvatarGroup);
+            refs.immerseAvatarGroup.clear();
+            refs.immerseAvatarGroup.add(inst.group);
+            refs.immerseAvatarUpdater = (stepDt) => inst.update(stepDt);
+          });
+        }
+      } else if (project.heroBody === 'StandardHumanoid') {
+        const inst = instantiateSavedStandardHumanoidHero(customAssets, {
+          scaleAdjust: project.heroModelScale ?? 1,
+          offsetY: project.heroModelOffsetY ?? 0,
+          visualStyle: style,
+        });
+        refs.immerseAvatarGroup.add(inst.group);
+        refs.immerseAvatarUpdater = (stepDt) => inst.update(stepDt);
+      } else {
+        const heroRig = buildHeroModel(project.heroBody, project.heroColors);
+        heroRig.group.scale.setScalar(Math.max(0.25, Math.min(3.5, project.heroModelScale ?? 1)));
+        heroRig.group.position.y = project.heroModelOffsetY ?? 0;
+        applyVisualStyleToObject(heroRig.group, style);
+        refs.immerseAvatarGroup.add(heroRig.group);
+      }
+    };
+
+    if (immerseActive) {
+      if (!imm.wasActive) {
+        imm.wasActive = true;
+        imm.savedMapPose = {
+          pos: [refs.camera.position.x, refs.camera.position.y, refs.camera.position.z],
+          target: [refs.controls.target.x, refs.controls.target.y, refs.controls.target.z],
+        };
+        const envNow = getEnvironmentType(level);
+        const maxR = getTerrainRadius(level.terrain) * 0.94;
+        let lx = THREE.MathUtils.clamp(refs.controls.target.x, -maxR, maxR);
+        let lz = THREE.MathUtils.clamp(refs.controls.target.z, -maxR, maxR);
+        if (envNow === 'openWorld' && level.terrain) {
+          const tH = sampleTerrainHeight(level.terrain, lx, lz);
+          const inCave = isInsideAnyCave(level.terrain, lx, lz, refs.controls.target.y);
+          if (tH <= IslandTerrain.waterLevel - 0.35 && !inCave) {
+            if (lastWorkedWorldPointRef.current) {
+              lx = THREE.MathUtils.clamp(lastWorkedWorldPointRef.current.x, -maxR, maxR);
+              lz = THREE.MathUtils.clamp(lastWorkedWorldPointRef.current.z, -maxR, maxR);
+            } else if (refs.heroGroup) {
+              lx = refs.heroGroup.position.x;
+              lz = refs.heroGroup.position.z;
+            } else {
+              const startBp = playerPin ?? level.startPoint ?? { x: 0.5, y: 0.5 };
+              const [sx, sz] = levelBoardToWorld(level, startBp);
+              lx = sx;
+              lz = sz;
+            }
+          }
+        }
+        const closeToTarget =
+          refs.camera.position.distanceTo(refs.controls.target) < 42 ||
+          activeWorldDomain === 'caves';
+        const actorHintY = closeToTarget ? refs.controls.target.y : undefined;
+        const groundY = sampleLevelHeight(level, lx, lz, actorHintY);
+        imm.x = lx;
+        imm.z = lz;
+        imm.y = envNow === 'openWorld' ? Math.max(IslandTerrain.waterLevel - 0.12, groundY) : groundY;
+        imm.flyLift = 0;
+
+        const lookDx = refs.controls.target.x - refs.camera.position.x;
+        const lookDz = refs.controls.target.z - refs.camera.position.z;
+        imm.yaw = Math.hypot(lookDx, lookDz) > 0.01 ? Math.atan2(-lookDx, -lookDz) : 0;
+        imm.pitch = -0.08;
+        imm.avatarYaw = imm.yaw + Math.PI;
+        imm.keys = { forward: false, back: false, left: false, right: false, up: false, down: false };
+        refs.controls.enabled = false;
+        refs.flyActive = true;
+      }
+      if (immerseViewMode === 'follow') {
+        ensureImmerseAvatar();
+      } else {
+        refs.immerseAvatarGroup.visible = false;
+      }
+    } else if (imm.wasActive) {
+      imm.wasActive = false;
+      imm.flyLift = 0;
+      imm.keys = { forward: false, back: false, left: false, right: false, up: false, down: false };
+      refs.immerseAvatarGroup.visible = false;
+      refs.immerseHeadlamp.intensity = 0;
+      if (imm.savedMapPose) {
+        refs.flyTargetPos.set(...imm.savedMapPose.pos);
+        refs.flyTargetLook.set(...imm.savedMapPose.target);
+        refs.flyActive = true;
+        imm.savedMapPose = null;
+      }
+      const isPanMode = cameraNavMode === 'pan' || shiftHeld;
+      const isRotateMode = cameraNavMode === 'rotate';
+      refs.controls.enabled = true;
+      refs.controls.mouseButtons.LEFT = isPanMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+      refs.controls.mouseButtons.RIGHT = isPanMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+      refs.controls.enableRotate = isPanMode ? false : isRotateMode ? true : !cameraAngleLocked;
+      refs.controls.enablePan = isPanMode || isRotateMode || !cameraAngleLocked;
+    }
+  }, [immerseActive, immerseViewMode]);
 
   // Sync live cursor directly onto Three.js canvas element
   useEffect(() => {
@@ -3909,13 +4561,13 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
     if (!refs) return;
     const nextCursor = isPanning
       ? 'grabbing'
-      : shiftHeld || cameraNavMode === 'pan' || cameraNavMode === 'rotate'
+      : (!immerseActive && shiftHeld) || cameraNavMode === 'pan' || cameraNavMode === 'rotate'
       ? 'grab'
       : tool === 'terrain' || tool === 'add'
       ? 'crosshair'
       : 'default';
     refs.renderer.domElement.style.cursor = nextCursor;
-  }, [isPanning, shiftHeld, tool, cameraNavMode]);
+  }, [isPanning, shiftHeld, tool, cameraNavMode, immerseActive]);
 
   // Smooth fly-to camera focus when clicking items in Left Contents or Inspector
   useEffect(() => {
@@ -4716,12 +5368,17 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
 
     if (refs.groundMeshes.length === 0) return null;
     const hits = scratch.raycaster.intersectObjects(refs.groundMeshes, false);
-    if (hits[0]?.point) return hits[0].point;
+    if (hits[0]?.point && (!immerseRef.current.active || hits[0].distance <= 48)) {
+      return hits[0].point;
+    }
 
     // Fallback intersection against Y=0 plane if dragging near terrain edges
-    return scratch.raycaster.ray.intersectPlane(scratch.fallbackPlane, scratch.hitPt)
-      ? scratch.hitPt
-      : null;
+    if (scratch.raycaster.ray.intersectPlane(scratch.fallbackPlane, scratch.hitPt)) {
+      if (!immerseRef.current.active || scratch.hitPt.distanceTo(refs.camera.position) <= 48) {
+        return scratch.hitPt;
+      }
+    }
+    return null;
   };
 
   // Sync Building Curve Guide spline, anchor markers & ghost blocks in 3D world
@@ -4863,21 +5520,39 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
 
     if (customAssetId && propsRef.current.onDropCustomAsset) {
       e.preventDefault();
+      const curLevel = propsRef.current.level;
       const hit = raycastClientToGround(e.clientX, e.clientY);
       const boardPos = hit
-        ? levelWorldToBoard(propsRef.current.level, hit.x, hit.z)
+        ? levelWorldToBoard(curLevel, hit.x, hit.z)
         : { x: 0.5, y: 0.5 };
-      propsRef.current.onDropCustomAsset(customAssetId, boardPos);
+      let dropElev: number | undefined = undefined;
+      if (hit && curLevel.terrain && getEnvironmentType(curLevel) === 'openWorld') {
+        const caveCheck = sampleCaveBoundsAt(curLevel.terrain, hit.x, hit.z, hit.y + 0.65);
+        if (caveCheck.inside && hit.y <= caveCheck.ceilingY - 0.15) {
+          const surfaceY = sampleLevelHeight(curLevel, hit.x, hit.z);
+          dropElev = Number((caveCheck.floorY - surfaceY).toFixed(3));
+        }
+      }
+      propsRef.current.onDropCustomAsset(customAssetId, boardPos, dropElev);
       return;
     }
 
     if (!templateId || !propsRef.current.onDropFxTemplate) return;
     e.preventDefault();
+    const curLevel = propsRef.current.level;
     const hit = raycastClientToGround(e.clientX, e.clientY);
     const boardPos = hit
-      ? levelWorldToBoard(propsRef.current.level, hit.x, hit.z)
+      ? levelWorldToBoard(curLevel, hit.x, hit.z)
       : { x: 0.5, y: 0.5 };
-    propsRef.current.onDropFxTemplate(templateId, boardPos);
+    let dropElev: number | undefined = undefined;
+    if (hit && curLevel.terrain && getEnvironmentType(curLevel) === 'openWorld') {
+      const caveCheck = sampleCaveBoundsAt(curLevel.terrain, hit.x, hit.z, hit.y + 0.65);
+      if (caveCheck.inside && hit.y <= caveCheck.ceilingY - 0.15) {
+        const surfaceY = sampleLevelHeight(curLevel, hit.x, hit.z);
+        dropElev = Number((caveCheck.floorY - surfaceY).toFixed(3));
+      }
+    }
+    propsRef.current.onDropFxTemplate(templateId, boardPos, dropElev);
   };
 
   return (
@@ -4893,14 +5568,14 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         style={{
           cursor: isPanning
             ? 'grabbing'
-            : shiftHeld || cameraNavMode === 'pan' || cameraNavMode === 'rotate'
+            : (!immerseActive && shiftHeld) || cameraNavMode === 'pan' || cameraNavMode === 'rotate'
             ? 'grab'
             : tool === 'terrain' || tool === 'add'
             ? 'crosshair'
             : 'default',
         }}
       />
-      {(isPanning || shiftHeld || cameraNavMode === 'pan' || cameraNavMode === 'rotate') && (
+      {!immerseActive && (isPanning || shiftHeld || cameraNavMode === 'pan' || cameraNavMode === 'rotate') && (
         <div
           className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/82 text-white text-[11px] font-bold border border-white/20 shadow-lg"
           data-testid="pan-hand-indicator"
@@ -4925,6 +5600,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         </div>
       )}
       {/* Bottom-Left Skeuomorphic Zoom (- / +) & LOCAL VIEW Close-Up Follow Bar */}
+      {!immerseActive && (
       <div
         className="absolute bottom-3 left-3 z-20 flex flex-col items-start gap-1.5"
         onPointerDown={(e) => e.stopPropagation()}
@@ -5118,6 +5794,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
           )}
         </div>
       </div>
+      )}
 
       <div
         ref={caveDrawHudRef}

@@ -3443,7 +3443,7 @@ export function useMakerStore() {
   );
 
   const addFxTemplateAtPoint = useCallback(
-    (template: FxLibraryTemplate, position?: { x: number; y: number }) => {
+    (template: FxLibraryTemplate, position?: { x: number; y: number }, elevationY?: number) => {
       const basePos = position ?? { x: 0.5, y: 0.5 };
       const created: LevelEntity[] = template.layers.map((layer) => {
         const dx = layer.offset?.[0] ?? 0;
@@ -3455,6 +3455,7 @@ export function useMakerStore() {
           : template.name;
         return createEntity('fxEmitter', layerName, px, py, {
           scale: layer.scale ?? 1,
+          ...(elevationY !== undefined ? { elevationY } : {}),
           fxEmitter: {
             ...layer.config,
             targetOffset: [...layer.config.targetOffset] as [number, number, number],

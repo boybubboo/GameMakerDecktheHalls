@@ -53,6 +53,7 @@ import type {
   RockSizeClass,
   ScatterItem,
   SceneryTextureSlot,
+  StylizedCanopyConfig,
   TerrainData,
   VistaPresetId,
   VisualStyleId,
@@ -757,6 +758,42 @@ export function createScatterBuildPlan(
       continue;
     }
 
+    const q4 = (v: number) => Math.round(THREE.MathUtils.clamp(v, 0, 1) * 4) / 4;
+    const applyTreeScatterOverrides = (
+      cfg: StylizedCanopyConfig,
+      scatterItem: ScatterItem
+    ): StylizedCanopyConfig => {
+      if (scatterItem.treeGnarl === undefined && scatterItem.treeRandomness === undefined) {
+        return cfg;
+      }
+      const next = { ...cfg };
+      if (scatterItem.treeGnarl !== undefined) {
+        const g = q4(scatterItem.treeGnarl);
+        if (g <= 0.05) {
+          next.gnarlAmount = 0;
+          next.trunkLean = 0.02;
+          next.trunkBendStyle = 'straight';
+          next.trunkVariety = Math.min(next.trunkVariety ?? 0.25, 0.12);
+        } else {
+          next.gnarlAmount = g;
+          next.trunkLean = Math.max(next.trunkLean ?? 0.16, 0.12 + g * 0.45);
+          next.trunkBendStyle =
+            next.trunkBendStyle && next.trunkBendStyle !== 'straight'
+              ? next.trunkBendStyle
+              : 'auto';
+        }
+      }
+      if (scatterItem.treeRandomness !== undefined) {
+        const r = q4(scatterItem.treeRandomness);
+        next.forestRandomness = r;
+        next.trunkVariety = 0.06 + r * 0.64;
+        next.heightVariation = 0.04 + r * 0.46;
+        next.sizeVariation = 0.04 + r * 0.44;
+        next.hueVariation = 0.03 + r * 0.36;
+      }
+      return next;
+    };
+
     if (item.kind === 'pine' || item.kind === 'tree') {
       if (canopyActive && canopyCfg && (canopyCfg.targetTrees === 'all' || canopyCfg.targetTrees === 'matching')) {
         const groundY = treeGroundAt(item.x, item.z, item.size);
@@ -766,7 +803,10 @@ export function createScatterBuildPlan(
         stylizedCanopyTrees.push({
           item,
           y: groundY,
-          config: mergeTreeMossOverride(basePineCfg, item.mossOverride),
+          config: applyTreeScatterOverrides(
+            mergeTreeMossOverride(basePineCfg, item.mossOverride),
+            item
+          ),
         });
       } else {
         pines.push(item);
@@ -789,7 +829,10 @@ export function createScatterBuildPlan(
         stylizedCanopyTrees.push({
           item,
           y: groundY,
-          config: mergeTreeMossOverride(effectiveOakCfg, item.mossOverride),
+          config: applyTreeScatterOverrides(
+            mergeTreeMossOverride(effectiveOakCfg, item.mossOverride),
+            item
+          ),
         });
       } else {
         oaks.push(item);
@@ -809,7 +852,10 @@ export function createScatterBuildPlan(
         stylizedCanopyTrees.push({
           item,
           y: groundY,
-          config: mergeTreeMossOverride(baseBirchCfg, item.mossOverride),
+          config: applyTreeScatterOverrides(
+            mergeTreeMossOverride(baseBirchCfg, item.mossOverride),
+            item
+          ),
         });
       } else {
         birches.push(item);
@@ -2557,10 +2603,10 @@ export function createScatterBuildPlan(
             const m = (ch as THREE.Mesh).material;
             if (m && !Array.isArray(m)) sharedBotanicalMats.add(m);
           });
-          const { y } = groundAt(item.x, item.z, 0.25 * item.size);
-          clone.position.set(item.x, y, item.z);
+          const { y } = groundAt(item.x, item.z, 0.18 * item.size);
+          clone.position.set(item.x, y - 0.04 * item.size, item.z);
           clone.rotation.set(0, item.rotation, 0);
-          clone.scale.setScalar(item.size);
+          clone.scale.setScalar(item.size * 0.45);
           _customScatterGroups.add(clone);
 
           harvestableScatter.push({

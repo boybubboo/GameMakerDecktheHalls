@@ -600,8 +600,21 @@ export interface RockScatterStyleConfig {
   shapeVariation: number; // 0..1
 }
 
+export type TreeScatterSpecies = 'pine' | 'oak' | 'birch';
+
+export interface TreeScatterBrushConfig {
+  enabledSpecies: Record<TreeScatterSpecies, boolean>;
+  /** 0 = Sparse (wide airy groves), 1 = Dense (lush packed forest) */
+  density: number;
+  /** 0 = Similar (uniform height, width & style), 1 = Random (wild variety) */
+  randomness: number;
+  /** 0 = Straight (upright trunks), 1 = Gnarled (organic curves, S-curves & twists) */
+  gnarl: number;
+}
+
 export interface FloraScatterSettings {
   rocks: RockScatterStyleConfig;
+  trees: TreeScatterBrushConfig;
   flowerSlots: [string, string, string, string];
   flowerEnabledSlots?: [boolean, boolean, boolean, boolean];
   flowerPaintAll: boolean;
@@ -617,6 +630,7 @@ export interface TerrainBrushOptions {
   falloff?: TerrainBrushFalloff;
   flattenHeight?: number | null;
   rockConfig?: RockScatterStyleConfig;
+  treeConfig?: TreeScatterBrushConfig;
   botanicalVariantKey?: string;
   botanicalVariantKeys?: string[];
   worldRadius?: number;
@@ -670,6 +684,10 @@ export interface ScatterItem {
   rockPatternNoise?: number;
   rockShape?: Exclude<RockShapeKind, 'mixed'>;
   rockShapeVariation?: number;
+  /** Per-tree organic gnarl/curve intensity (0 = straight, 1 = curved/S-curved/twisted) */
+  treeGnarl?: number;
+  /** Per-tree variation level captured at paint time (0 = similar, 1 = random) */
+  treeRandomness?: number;
   /** Per-tree painted moss override applied via In-Game Tree Moss Painter or Inspector */
   mossOverride?: TreeMossConfig;
   /** True when automatically spawned along a painted road shoulder (updated live when roadside settings change) */

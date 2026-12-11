@@ -906,7 +906,7 @@ function buildOrganicSheetGeometry(
 
       // Vertical spine arch + droop (starts near 0 at stem, arches gently, then droops or cups up)
       const archLift = Math.sin(t * Math.PI * 0.72) * h * 0.65;
-      const tipDroop = -Math.pow(t, 1.85) * droop * h * 1.45;
+      const tipDroop = -Math.pow(t, 1.85) * Math.min(0.45, droop) * h * 0.82;
       let py = archLift + tipDroop;
 
       // Midrib V-fold / spoon cup across width (absU^1.5)

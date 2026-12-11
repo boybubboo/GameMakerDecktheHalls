@@ -4479,13 +4479,19 @@ export function buildProceduralCanopyForest(
     const isBirchBucket = bucketSpecies === 'birch';
     const isOakBucket = bucketSpecies === 'oak';
     const maxVariants = 6;
-    const variantCount = Math.min(maxVariants, bucket.length);
     const sigHash = hashTreeSeed(sigKey, bucket[0].entry.config.seed);
     const repConfig: StylizedCanopyConfig = {
       ...bucket[0].entry.config,
       fruitEnabled: false,
     };
+    const randAmt = THREE.MathUtils.clamp(repConfig.forestRandomness ?? 0.65, 0, 1);
+    const desiredVariants =
+      randAmt <= 0.12 ? 1 : Math.max(2, Math.min(maxVariants, Math.round(1 + randAmt * 5)));
+    const variantCount = Math.min(desiredVariants, bucket.length);
     const repColorHex = getRepresentativeTreeColorHex(repConfig, fallbackBaseColor);
+    const blendMul = (mul: number) => 1 + (mul - 1) * randAmt;
+    const blendDelta = (d: number) => d * randAmt;
+    const organicBendCycle = ['arc', 'scurve', 'twist'] as const;
 
     // Six organic conifer archetypes spanning low ground-sweeping spruces, compact saplings,
     // lush mid-skirt alpine firs, and tall cathedral pines with exposed carved-bark trunks
@@ -4563,52 +4569,143 @@ export function buildProceduralCanopyForest(
         };
       }
 
+      const baseGnarl =
+        repConfig.gnarlAmount ?? (isOakBucket ? 0.35 : isBirchBucket ? 0.22 : 0.1);
+      const baseBendStyle = repConfig.trunkBendStyle ?? 'auto';
+      const variantGnarl =
+        baseBendStyle === 'straight' || baseGnarl <= 0.05
+          ? baseGnarl
+          : THREE.MathUtils.clamp(baseGnarl * (1 + (((v % 3) - 1) * 0.28 * randAmt)), 0.06, 1);
+      const variantBendStyle: StylizedCanopyConfig['trunkBendStyle'] =
+        baseBendStyle !== 'auto'
+          ? baseBendStyle
+          : baseGnarl <= 0.05
+          ? 'straight'
+          : randAmt <= 0.15
+          ? 'scurve'
+          : organicBendCycle[v % organicBendCycle.length];
+
       if (isConiferBucket) {
         const prof = coniferArchetypeProfiles[v % coniferArchetypeProfiles.length];
         const baseTrunkH = repConfig.trunkHeight ?? 6.4;
-        const variedTrunkH = THREE.MathUtils.clamp(baseTrunkH * prof.heightMul, 3.2, 8.6);
+        const variedTrunkH = THREE.MathUtils.clamp(baseTrunkH * blendMul(prof.heightMul), 3.2, 8.6);
+        const variedSkirtFrac = THREE.MathUtils.lerp(0.28, prof.skirtFrac, randAmt);
         const variedCanopyH = THREE.MathUtils.clamp(
-          variedTrunkH * prof.skirtFrac * 0.85 + ((repConfig.canopyHeight ?? 1.9) - 1.9) * 0.4,
+          variedTrunkH * variedSkirtFrac * 0.85 + ((repConfig.canopyHeight ?? 1.9) - 1.9) * 0.4,
           0.55,
           variedTrunkH * 0.62
         );
         variantConfig = {
           ...variantConfig,
           trunkHeight: variedTrunkH,
+          trunkLean:
+            variantGnarl > 0.06
+              ? THREE.MathUtils.clamp(
+                  (repConfig.trunkLean ?? 0.12) + Math.max(0.08, variantGnarl * 0.35),
+                  0,
+                  0.85
+                )
+              : repConfig.trunkLean,
+          gnarlAmount: variantGnarl,
+          trunkBendStyle: variantBendStyle,
           canopyHeight: variedCanopyH,
-          coniferTiers: THREE.MathUtils.clamp((repConfig.coniferTiers ?? 9) + prof.tierDelta, 5, 11),
-          coniferWidth: THREE.MathUtils.clamp((repConfig.coniferWidth ?? 1.52) * prof.widthMul, 0.85, 2.3),
-          coniferDroop: THREE.MathUtils.clamp((repConfig.coniferDroop ?? 0.34) + prof.droopDelta, -0.6, 0.9),
+          coniferTiers: THREE.MathUtils.clamp(
+            Math.round((repConfig.coniferTiers ?? 9) + blendDelta(prof.tierDelta)),
+            5,
+            11
+          ),
+          coniferWidth: THREE.MathUtils.clamp(
+            (repConfig.coniferWidth ?? 1.52) * blendMul(prof.widthMul),
+            0.85,
+            2.3
+          ),
+          coniferDroop: THREE.MathUtils.clamp(
+            (repConfig.coniferDroop ?? 0.34) + blendDelta(prof.droopDelta),
+            -0.6,
+            0.9
+          ),
         };
       } else if (isOakBucket) {
         const prof = oakArchetypeProfiles[v % oakArchetypeProfiles.length];
         const baseTrunkH = repConfig.trunkHeight ?? 5.6;
-        const variedTrunkH = THREE.MathUtils.clamp(baseTrunkH * prof.heightMul, 3.0, 7.2);
+        const variedTrunkH = THREE.MathUtils.clamp(baseTrunkH * blendMul(prof.heightMul), 3.0, 7.2);
         const baseCanopyH = repConfig.canopyHeight ?? 5.8;
         variantConfig = {
           ...variantConfig,
           trunkHeight: variedTrunkH,
-          trunkThickness: THREE.MathUtils.clamp((repConfig.trunkThickness ?? 1.0) * prof.thickMul, 0.55, 1.85),
-          trunkLean: THREE.MathUtils.clamp((repConfig.trunkLean ?? 0.24) + prof.leanDelta, 0, 0.85),
-          canopyHeight: THREE.MathUtils.clamp(baseCanopyH + prof.canopyHDelta, 2.4, 7.0),
-          clusterSpread: THREE.MathUtils.clamp((repConfig.clusterSpread ?? 1.02) * prof.spreadMul, 0.65, 1.75),
-          basePuffSize: THREE.MathUtils.clamp((repConfig.basePuffSize ?? 1.04) * prof.puffScaleMul, 0.72, 1.6),
-          majorBranchSpread: THREE.MathUtils.clamp((repConfig.majorBranchSpread ?? 0.88) * prof.spreadMul, 0.45, 1.4),
+          trunkThickness: THREE.MathUtils.clamp(
+            (repConfig.trunkThickness ?? 1.0) * blendMul(prof.thickMul),
+            0.55,
+            1.85
+          ),
+          trunkLean: THREE.MathUtils.clamp(
+            (repConfig.trunkLean ?? 0.24) + blendDelta(prof.leanDelta),
+            0,
+            0.85
+          ),
+          gnarlAmount: variantGnarl,
+          trunkBendStyle: variantBendStyle,
+          canopyHeight: THREE.MathUtils.clamp(
+            baseCanopyH + blendDelta(prof.canopyHDelta),
+            2.4,
+            7.0
+          ),
+          clusterSpread: THREE.MathUtils.clamp(
+            (repConfig.clusterSpread ?? 1.02) * blendMul(prof.spreadMul),
+            0.65,
+            1.75
+          ),
+          basePuffSize: THREE.MathUtils.clamp(
+            (repConfig.basePuffSize ?? 1.04) * blendMul(prof.puffScaleMul),
+            0.72,
+            1.6
+          ),
+          majorBranchSpread: THREE.MathUtils.clamp(
+            (repConfig.majorBranchSpread ?? 0.88) * blendMul(prof.spreadMul),
+            0.45,
+            1.4
+          ),
         };
       } else if (isBirchBucket) {
         const prof = birchArchetypeProfiles[v % birchArchetypeProfiles.length];
         const baseTrunkH = repConfig.trunkHeight ?? 5.2;
-        const variedTrunkH = THREE.MathUtils.clamp(baseTrunkH * prof.heightMul, 3.6, 7.8);
+        const variedTrunkH = THREE.MathUtils.clamp(baseTrunkH * blendMul(prof.heightMul), 3.6, 7.8);
         const baseCanopyH = repConfig.canopyHeight ?? 5.0;
         variantConfig = {
           ...variantConfig,
           trunkHeight: variedTrunkH,
-          canopyHeight: THREE.MathUtils.clamp(baseCanopyH * prof.heightMul, 3.4, 7.6),
-          trunkThickness: THREE.MathUtils.clamp((repConfig.trunkThickness ?? 0.64) * prof.thickMul, 0.42, 1.15),
-          trunkLean: THREE.MathUtils.clamp((repConfig.trunkLean ?? 0.34) + prof.leanDelta, 0.05, 0.82),
-          birchBranchDroop: THREE.MathUtils.clamp((repConfig.birchBranchDroop ?? 0.28) + prof.droopDelta, 0.05, 0.85),
-          birchLeafDensity: THREE.MathUtils.clamp((repConfig.birchLeafDensity ?? 1.45) * prof.leafDenMul, 0.7, 2.0),
-          majorBranchSpread: THREE.MathUtils.clamp((repConfig.majorBranchSpread ?? 0.72) * prof.spreadMul, 0.42, 1.25),
+          canopyHeight: THREE.MathUtils.clamp(
+            baseCanopyH * blendMul(prof.heightMul),
+            3.4,
+            7.6
+          ),
+          trunkThickness: THREE.MathUtils.clamp(
+            (repConfig.trunkThickness ?? 0.64) * blendMul(prof.thickMul),
+            0.42,
+            1.15
+          ),
+          trunkLean: THREE.MathUtils.clamp(
+            (repConfig.trunkLean ?? 0.34) + blendDelta(prof.leanDelta),
+            0.02,
+            0.82
+          ),
+          gnarlAmount: variantGnarl,
+          trunkBendStyle: variantBendStyle,
+          birchBranchDroop: THREE.MathUtils.clamp(
+            (repConfig.birchBranchDroop ?? 0.28) + blendDelta(prof.droopDelta),
+            0.05,
+            0.85
+          ),
+          birchLeafDensity: THREE.MathUtils.clamp(
+            (repConfig.birchLeafDensity ?? 1.45) * blendMul(prof.leafDenMul),
+            0.7,
+            2.0
+          ),
+          majorBranchSpread: THREE.MathUtils.clamp(
+            (repConfig.majorBranchSpread ?? 0.72) * blendMul(prof.spreadMul),
+            0.42,
+            1.25
+          ),
         };
       }
 
@@ -4703,19 +4800,13 @@ export function buildProceduralCanopyForest(
         const s = isConiferBucket
           ? Math.max(0.58, entry.item.size * 1.14)
           : Math.max(0.84, entry.item.size * 1.16);
-        // Organic deterministic height vs breadth variety across Conifers, Oaks & Birches
+        // Deterministic height vs breadth variety scaled smoothly by Similar <-> Random
         const hHash = Math.abs(Math.sin(entry.item.x * 0.173 + entry.item.z * 0.291 + idx * 1.37));
         const wHash = Math.abs(Math.cos(entry.item.x * 0.241 - entry.item.z * 0.137 + v * 2.13));
-        const scaleY = isConiferBucket
-          ? s * (0.86 + hHash * 0.34)
-          : isBirchBucket
-          ? s * (0.82 + hHash * 0.38)
-          : s * (0.84 + hHash * 0.34);
-        const scaleXZ = isConiferBucket
-          ? s * (0.88 + wHash * 0.24)
-          : isBirchBucket
-          ? s * (0.84 + wHash * 0.30)
-          : s * (0.86 + wHash * 0.32);
+        const ySpan = (isBirchBucket ? 0.38 : 0.34) * randAmt;
+        const wSpan = (isBirchBucket ? 0.3 : isOakBucket ? 0.32 : 0.24) * randAmt;
+        const scaleY = s * (1 - ySpan * 0.42 + hHash * ySpan);
+        const scaleXZ = s * (1 - wSpan * 0.45 + wHash * wSpan);
         const placedY = entry.y - rootSinkLocal * scaleY;
         return { entry, s, scaleY, scaleXZ, placedY, hHash, wHash };
       });
@@ -4757,26 +4848,26 @@ export function buildProceduralCanopyForest(
           instMesh.setMatrixAt(i, dummy.matrix);
 
           if (part.isFoliage) {
-            // Rich per-tree lightness & sunlit warmth variation for Oak, Birch & Conifer
-            const lightSpread = isBirchBucket ? 0.28 : isOakBucket ? 0.26 : 0.16;
+            // Rich per-tree lightness & sunlit warmth variation scaled by forestRandomness
+            const lightSpread = (isBirchBucket ? 0.28 : isOakBucket ? 0.26 : 0.16) * (0.1 + 0.9 * randAmt);
             const shade = 1.0 - lightSpread * 0.48 + ((hHash * 0.62 + wHash * 0.38 + ((i + v) % 5) * 0.12) % 1) * lightSpread;
-            const warm = ((i * 3 + v * 2) % 5 - 2) * (isBirchBucket ? 0.032 : isOakBucket ? 0.028 : 0.018);
+            const warm = ((i * 3 + v * 2) % 5 - 2) * (isBirchBucket ? 0.032 : isOakBucket ? 0.028 : 0.018) * randAmt;
             instTint.setRGB(
               THREE.MathUtils.clamp(shade + warm, 0.78, 1.18),
               THREE.MathUtils.clamp(shade + warm * 0.25, 0.80, 1.16),
               THREE.MathUtils.clamp(shade - warm * 0.65, 0.76, 1.14)
             );
           } else if (part.paintPart === 'moss') {
-            const mossShade = 0.9 + ((i * 5 + v * 3) % 5) * 0.045;
+            const mossShade = 1.0 + (((i * 5 + v * 3) % 5) - 2) * 0.045 * randAmt;
             instTint.setRGB(
               THREE.MathUtils.clamp(mossShade, 0.85, 1.12),
               THREE.MathUtils.clamp(mossShade * 1.02, 0.86, 1.14),
               THREE.MathUtils.clamp(mossShade * 0.96, 0.82, 1.08)
             );
           } else {
-            const barkSpread = isBirchBucket ? 0.16 : isOakBucket ? 0.18 : 0.12;
+            const barkSpread = (isBirchBucket ? 0.16 : isOakBucket ? 0.18 : 0.12) * (0.1 + 0.9 * randAmt);
             const barkShade = 1.0 - barkSpread * 0.55 + ((wHash * 0.7 + ((i + v) % 4) * 0.25) % 1) * barkSpread;
-            const barkWarm = isBirchBucket ? ((i + v) % 3 - 1) * 0.014 : ((i + v) % 3 - 1) * 0.02;
+            const barkWarm = (isBirchBucket ? ((i + v) % 3 - 1) * 0.014 : ((i + v) % 3 - 1) * 0.02) * randAmt;
             instTint.setRGB(
               THREE.MathUtils.clamp(barkShade + barkWarm, 0.82, 1.10),
               THREE.MathUtils.clamp(barkShade, 0.82, 1.08),

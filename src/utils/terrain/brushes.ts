@@ -16,6 +16,8 @@ import type {
   TerrainData,
   TerrainTexturePaletteSettings,
   TerrainTextureSlotId,
+  TreeScatterBrushConfig,
+  TreeScatterSpecies,
 } from '../../types/maker';
 import {
   createDefaultWaterMakerConfig,
@@ -1978,9 +1980,26 @@ export function applyTerrainBrush(
     return { ...terrain, scatter: nextScatter, revision: terrain.revision + 1 };
   }
 
-  const kind: ScatterItem['kind'] =
-    brush === 'scatterTree'
-      ? treeKinds[Math.floor(Math.random() * 3)]
+  const isTreeBrush = brush === 'scatterTree';
+  const fallbackTreeCfg: TreeScatterBrushConfig = {
+    enabledSpecies: { pine: true, oak: true, birch: true },
+    density: 0.5,
+    randomness: 0.65,
+    gnarl: 0.25,
+  };
+  const treeCfg = options?.treeConfig ?? terrain.floraScatterSettings?.trees ?? fallbackTreeCfg;
+  const activeTreeSpecies: ('pine' | 'oak' | 'birch')[] = isTreeBrush
+    ? (['pine', 'oak', 'birch'] as TreeScatterSpecies[]).filter((s) =>
+        Boolean(treeCfg.enabledSpecies?.[s])
+      )
+    : treeKinds;
+  if (isTreeBrush && activeTreeSpecies.length === 0) {
+    return terrain;
+  }
+
+  const fixedKind: ScatterItem['kind'] =
+    isTreeBrush
+      ? activeTreeSpecies[0]
       : brush === 'scatterFlower'
       ? 'flower'
       : brush === 'scatterPlant'
@@ -1996,12 +2015,30 @@ export function applyTerrainBrush(
       ? [options.botanicalVariantKey]
       : null;
 
+  const tDensity = Math.max(0, Math.min(1, treeCfg.density ?? 0.5));
+  const tRand = Math.max(0, Math.min(1, treeCfg.randomness ?? 0.65));
+  const tGnarl = Math.max(0, Math.min(1, treeCfg.gnarl ?? 0.25));
+
   const nextScatter = [...terrain.scatter];
-  const maxPerStroke = kind === 'custom' ? 1 : 4;
+  const areaFactor = Math.max(0.65, Math.min(2.2, radius / 6.0));
+  const maxPerStroke = isTreeBrush
+    ? Math.max(1, Math.min(12, Math.round((1 + tDensity * 8.5) * areaFactor)))
+    : fixedKind === 'custom'
+    ? 1
+    : 4;
+  const treeSpacing =
+    tDensity < 0.5
+      ? 5.2 - (tDensity / 0.5) * 3.0
+      : 2.2 - ((tDensity - 0.5) / 0.5) * 1.25;
+
   for (let i = 0; i < maxPerStroke; i++) {
     if (nextScatter.length >= 3600) break;
+    const itemKind: ScatterItem['kind'] = isTreeBrush
+      ? activeTreeSpecies[Math.floor(Math.random() * activeTreeSpecies.length)]
+      : fixedKind;
     const angle = Math.random() * Math.PI * 2;
-    const dist = kind === 'custom' ? Math.random() * Math.min(1.5, radius * 0.35) : Math.random() * radius;
+    const dist =
+      itemKind === 'custom' ? Math.random() * Math.min(1.5, radius * 0.35) : Math.random() * radius;
     const sx = x + Math.cos(angle) * dist;
     const sz = z + Math.sin(angle) * dist;
     if (
@@ -2011,22 +2048,32 @@ export function applyTerrainBrush(
     ) {
       continue;
     }
-    const spacing =
-      kind === 'flower' ? 0.85 : kind === 'plant' ? 1.15 : kind === 'custom' ? 2.0 : 1.7;
+    const spacing = isTreeBrush
+      ? treeSpacing
+      : itemKind === 'flower'
+      ? 0.85
+      : itemKind === 'plant'
+      ? 1.15
+      : itemKind === 'custom'
+      ? 2.0
+      : 1.7;
     const tooClose = nextScatter.some((item) => Math.hypot(item.x - sx, item.z - sz) < spacing);
     if (tooClose) continue;
+    const sizeSpread = 0.04 + tRand * 1.04;
     const itemSize =
-      kind === 'pine' || kind === 'oak' || kind === 'birch'
-        ? 0.95 + Math.random() * 0.65
-        : kind === 'plant'
-        ? 0.85 + Math.random() * 0.4
-        : kind === 'custom'
+      itemKind === 'pine' || itemKind === 'oak' || itemKind === 'birch'
+        ? Number((1.12 + (Math.random() - 0.5) * sizeSpread).toFixed(3))
+        : itemKind === 'plant'
+        ? 0.42 + Math.random() * 0.22
+        : itemKind === 'flower'
+        ? 0.38 + Math.random() * 0.2
+        : itemKind === 'custom'
         ? 0.9 + Math.random() * 0.35
         : 0.75 + Math.random() * 0.45;
 
-    let itemCustomAssetId = kind === 'custom' ? customAssetId : undefined;
+    let itemCustomAssetId = itemKind === 'custom' ? customAssetId : undefined;
     let botanicalPresetId: string | undefined;
-    if ((kind === 'flower' || kind === 'plant') && variantPool && variantPool.length > 0) {
+    if ((itemKind === 'flower' || itemKind === 'plant') && variantPool && variantPool.length > 0) {
       const picked = variantPool[Math.floor(Math.random() * variantPool.length)];
       if (picked.startsWith('asset:')) {
         itemCustomAssetId = picked.slice('asset:'.length);
@@ -2035,11 +2082,25 @@ export function applyTerrainBrush(
       }
     }
 
+    const itemTreeGnarl = isTreeBrush
+      ? tGnarl <= 0.05
+        ? 0
+        : Number(
+            Math.max(0.08, Math.min(1, tGnarl + (Math.random() - 0.5) * 0.45 * tRand)).toFixed(2)
+          )
+      : undefined;
+
     nextScatter.push({
       id: uid(),
-      kind,
+      kind: itemKind,
       customAssetId: itemCustomAssetId,
       botanicalPresetId,
+      ...(isTreeBrush
+        ? {
+            treeGnarl: itemTreeGnarl,
+            treeRandomness: Number(tRand.toFixed(2)),
+          }
+        : {}),
       x: sx,
       z: sz,
       size: itemSize,
@@ -4024,9 +4085,23 @@ export function apply2DOverviewBrushStroke(
     brushId === 'plants' || brushId === 'wildflowers' ? resolveBotanicalPool(brushId) : null;
 
   // Generic botanical blocking brushes
+  const fsTrees = terrain.floraScatterSettings?.trees;
+  const isWoodBrush = brushId === 'coniferWoods' || brushId === 'deciduousWoods';
+  const woodDensity = fsTrees?.density ?? 0.5;
+  const woodRand = fsTrees?.randomness ?? 0.65;
+  const woodGnarl = fsTrees?.gnarl ?? 0.25;
   const targetCount = Math.max(
     1,
-    Math.round(density * (brushId === 'wildflowers' ? 7 : brushId === 'plants' ? 5 : 4))
+    Math.round(
+      density *
+        (brushId === 'wildflowers'
+          ? 7
+          : brushId === 'plants'
+          ? 5
+          : isWoodBrush
+          ? 1.5 + woodDensity * 6
+          : 4)
+    )
   );
   const minSpacing =
     brushId === 'wildflowers'
@@ -4035,6 +4110,10 @@ export function apply2DOverviewBrushStroke(
       ? 1.3
       : brushId === 'bushes'
       ? 1.8
+      : isWoodBrush
+      ? woodDensity < 0.5
+        ? 4.8 - (woodDensity / 0.5) * 2.4
+        : 2.4 - ((woodDensity - 0.5) / 0.5) * 1.35
       : 2.6;
   const nextScatter = [...terrain.scatter];
   for (let i = 0; i < targetCount; i++) {
@@ -4069,16 +4148,34 @@ export function apply2DOverviewBrushStroke(
       }
     }
 
+    const isTreeKind = kind === 'pine' || kind === 'oak' || kind === 'birch';
+    const treeSpread = 0.04 + woodRand * 0.98;
+    const itemTreeGnarl = isTreeKind
+      ? woodGnarl <= 0.05
+        ? 0
+        : Number(
+            Math.max(0.08, Math.min(1, woodGnarl + (Math.random() - 0.5) * 0.42 * woodRand)).toFixed(
+              2
+            )
+          )
+      : undefined;
+
     nextScatter.push({
       id: uid(),
       kind,
       customAssetId,
       botanicalPresetId,
+      ...(isTreeKind && fsTrees
+        ? {
+            treeGnarl: itemTreeGnarl,
+            treeRandomness: Number(woodRand.toFixed(2)),
+          }
+        : {}),
       x: sx,
       z: sz,
       size:
-        kind === 'pine' || kind === 'oak' || kind === 'birch'
-          ? 0.92 + Math.random() * 0.55
+        isTreeKind
+          ? Number((1.12 + (Math.random() - 0.5) * treeSpread).toFixed(3))
           : kind === 'plant'
           ? 0.85 + Math.random() * 0.45
           : 0.78 + Math.random() * 0.48,

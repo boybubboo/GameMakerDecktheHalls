@@ -1545,6 +1545,10 @@ export interface StylizedCanopyConfig {
   gnarlAmount?: number; // 0..1
   /** Organic bark dents, crevices & twisted irregularities across trunk, branches & roots (0..1) */
   trunkNoise?: number; // 0..1
+  /** Organic trunk bend curve mode: straight, simple arc, straightening S-curve, or helical twist */
+  trunkBendStyle?: 'auto' | 'straight' | 'arc' | 'scurve' | 'twist';
+  /** Controls forest archetype & scale uniformity (0 = similar, 1 = wild random variety) */
+  forestRandomness?: number; // 0..1
 
   /** Owl Hollow Hole (Oak, Fantasy, Custom) */
   hollowMode?: FeatureFrequency;

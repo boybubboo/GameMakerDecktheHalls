@@ -12,7 +12,9 @@ import {
   Compass,
   Crosshair,
   Eraser,
+  Eye,
   Film,
+  Flashlight,
   Gamepad2,
   Globe,
   Hammer,
@@ -40,6 +42,7 @@ import {
   Trash2,
   Trees,
   Unlock,
+  User,
   Users,
   Waves,
   Wind,
@@ -311,6 +314,9 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
   const [worldMapSelectMode, setWorldMapSelectMode] = useState(false);
   const [cameraNavMode, setCameraNavMode] = useState<'brush' | 'pan' | 'rotate'>('brush');
+  const [immerseActive, setImmerseActive] = useState(false);
+  const [immerseViewMode, setImmerseViewMode] = useState<'pov' | 'follow'>('pov');
+  const [immerseTorchOn, setImmerseTorchOn] = useState(false);
   const [rightSheetOpen, setRightSheetOpen] = useState(true);
   const [railPanelMode, setRailPanelMode] = useState<'inspector' | 'assets' | 'scene'>('inspector');
   const [lastTerrainDomain, setLastTerrainDomain] = useState<WorldDomainId>('mountains');
@@ -338,7 +344,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
 
   const syncedLandTool: Painter2DTool = useMemo(() => {
     if (store.activeWorldDomain === 'mountains') {
-      return brush === 'paintRock' || brush === 'weatherCracks' || brush === 'weatherErode'
+      return brush === 'scatterRock' ||
+        brush === 'paintRock' ||
+        brush === 'weatherCracks' ||
+        brush === 'weatherErode'
         ? 'rocks'
         : 'hills';
     }
@@ -349,7 +358,6 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     if (store.activeWorldDomain === 'grass') return 'terrain';
     if (store.activeWorldDomain === 'dirtRoads') return 'roads';
     if (store.activeWorldDomain === 'flora') {
-      if (brush === 'scatterRock') return 'rocks';
       if (brush === 'scatterFlower') return 'wildflowers';
       if (brush === 'scatterPlant') return 'plants';
       return 'deciduousWoods';
@@ -599,11 +607,11 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const triggerFxBurst = (entityId: string) =>
     setFxBurstSignal((prev) => ({ entityId, nonce: (prev?.nonce ?? 0) + 1 }));
 
-  const handleDropFxTemplate = (templateId: string, pos: { x: number; y: number }) => {
+  const handleDropFxTemplate = (templateId: string, pos: { x: number; y: number }, elev?: number) => {
     const tpl = allFxTemplates.find((t) => t.id === templateId);
     setDraggingFxTemplate(null);
     if (!tpl) return;
-    store.addFxTemplateAtPoint(tpl, pos);
+    store.addFxTemplateAtPoint(tpl, pos, elev);
     setPlaceFxTemplateId(null);
     setTool('move');
   };
@@ -996,6 +1004,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
         'paintTallGrass',
         'selectTexture',
         'eraseTexture',
+        'scatterRock',
       ]);
       if (!mountainSet.has(brush)) setBrush('raiseGround');
     } else if (domainId === 'water') {
@@ -1032,7 +1041,6 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
     } else if (domainId === 'flora') {
       const floraSet = new Set<TerrainBrush>([
         'scatterTree',
-        'scatterRock',
         'scatterFlower',
         'scatterPlant',
         'scatterCustom',
@@ -2925,6 +2933,12 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
   const selectedColorRegion =
     wmRegions.find((r) => r.code === store.selectedWorldLandCode) ?? wmRegions[0] ?? null;
   const is2DView = store.worldViewMode === '2d' && envType === 'openWorld';
+
+  useEffect(() => {
+    if (is2DView || isWorldMapScope || store.isPlaying) {
+      setImmerseActive(false);
+    }
+  }, [is2DView, isWorldMapScope, store.isPlaying]);
   const isWmTerrainActive =
     !worldMapSelectMode && (is2DView || activeTool === 'terrain') && store.worldMapBrushMode === 'terrain';
   const isWmOceanActive =
@@ -3167,7 +3181,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           stepIndex: 3,
           stepName: 'Shape Your Lands',
           headline: 'GROW FORESTS & WILDFLOWERS!',
-          body: 'Brush **Trees**, boulders, bushes, and colorful flowers across your hills! When your land feels magical, click **NEXT: POPULATE YOUR LANDS**.',
+          body: 'Brush **Trees**, flowers, and plants across your hills! When your land feels magical, click **NEXT: POPULATE YOUR LANDS**.',
           spotlight: 'nextToPopulate',
         };
       }
@@ -3178,8 +3192,8 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
           ? `${landName.toUpperCase()} IS TAKING SHAPE!`
           : `SCULPT ${landName.toUpperCase()} IN 3D!`,
         body: hasShapedLandInStep3
-          ? 'Looking awesome! Switch between **SCULPT LAND** and **PAINT TEXTURE** on the right, try **WATER** for rivers & lakes, or **TREES** to grow a forest — then hit **NEXT: POPULATE YOUR LANDS**!'
-          : 'Click and drag on the ground with **TERRAIN** to raise peaks, dig valleys, and smooth hills! Use **SCULPT LAND** and **PAINT TEXTURE** tabs on the right.',
+          ? 'Looking awesome! Switch between **SCULPT**, **PAINT**, and **ROCKS** on the right, try **WATER** for rivers & lakes, or **FLORA** to grow a forest — then hit **NEXT: POPULATE YOUR LANDS**!'
+          : 'Click and drag on the ground with **TERRAIN** to raise peaks, dig valleys, and smooth hills! Use **SCULPT**, **PAINT**, and **ROCKS** tabs on the right.',
         hint: 'Use **PAN** and **ROTATE** in the bottom bar to move around your **3D Land** anytime.',
         spotlight: hasShapedLandInStep3 ? 'nextToPopulate' : 'shapeMountains',
       };
@@ -3407,7 +3421,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   setTool('terrain');
                   setBrush('scatterFlower');
                 } else if (nextTool === 'rocks') {
-                  store.setActiveWorldDomain('flora');
+                  store.setActiveWorldDomain('mountains');
                   setTool('terrain');
                   setBrush('scatterRock');
                 } else if (
@@ -3445,6 +3459,10 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               viewportInsets={worldViewportInsets}
               hidePerfHud
               cameraNavMode={cameraNavMode}
+              immerseActive={!is2DView && !isWorldMapScope && immerseActive}
+              immerseViewMode={immerseViewMode}
+              immerseTorchOn={immerseTorchOn}
+              onExitImmerse={() => setImmerseActive(false)}
               customAssets={store.customAssets}
               selectedEntityID={store.selectedEntityID}
               playerPin={store.playFromPoint}
@@ -3617,6 +3635,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     ...(meta?.roadStrokeId ? { roadStrokeId: meta.roadStrokeId } : {}),
                     ...(meta?.waterStrokeId ? { waterStrokeId: meta.waterStrokeId } : {}),
                     ...(brush === 'scatterRock' ? { rockConfig: floraCfg.rocks } : {}),
+                    ...(brush === 'scatterTree' ? { treeConfig: floraCfg.trees } : {}),
                     ...(brush === 'scatterFlower'
                       ? {
                           botanicalVariantKey: activeFlowerKeys[0],
@@ -3648,7 +3667,7 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               onDropPlatformerModule={placePlatformerModuleAtPoint}
               onAddAtPoint={(pos, elev) => {
                 if (activePlaceFxTemplate) {
-                  store.addFxTemplateAtPoint(activePlaceFxTemplate, pos);
+                  store.addFxTemplateAtPoint(activePlaceFxTemplate, pos, elev);
                   setPlaceFxTemplateId(null);
                   setTool('move');
                 } else if (placePlatformerModuleId) {
@@ -3749,7 +3768,11 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                     store.updateEntity(
                       created.id,
                       'configure save plinth',
-                      (ent) => ({ ...ent, propPreset: 'savePlinth' }),
+                      (ent) => ({
+                        ...ent,
+                        propPreset: 'savePlinth',
+                        ...(elev !== undefined ? { elevationY: elev } : {}),
+                      }),
                       false
                     );
                   }
@@ -3757,7 +3780,15 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   setTool('move');
                 } else {
                   const meta = EntityKindMeta[dropKind];
-                  store.addEntity(dropKind, meta.defaultName, pos);
+                  const created = store.addEntity(dropKind, meta.defaultName, pos);
+                  if (created && elev !== undefined) {
+                    store.updateEntity(
+                      created.id,
+                      'set cave floor elevation',
+                      (ent) => ({ ...ent, elevationY: elev }),
+                      false
+                    );
+                  }
                   setTool('move');
                 }
               }}
@@ -4262,13 +4293,13 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
               testId="tool-shape-trails"
             />
             <SkeuoToolButton
-              label="Trees"
+              label="Flora"
               icon={<Trees size={leftToolLayout.compact ? 21 : 25} strokeWidth={2.4} />}
               active={store.activeWorldDomain === 'flora'}
               compact={leftToolLayout.compact}
               highlighted={showSpotlight && activeGuide.spotlight === 'shapeTrees'}
-              hoverTitle="Trees & Plants"
-              hoverDescription="Use **TREES** to grow shady forests, wildflowers, bushes, and boulders with a quick brush stroke!"
+              hoverTitle="Flora & Forests"
+              hoverDescription="Use **FLORA** to grow shady trees, wildflowers, plants, and lush groves with a quick brush stroke!"
               onClick={() => handleSelectShapeDomain('flora')}
               testId="tool-shape-trees"
             />
@@ -5318,6 +5349,97 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                   </button>
                 </SkeuoHoverTip>
               </div>
+
+              {!isWorldMapScope && !is2DView && (
+                <>
+                  <div className="w-[2px] h-6 bg-[#3F6E51]/60 shrink-0" />
+                  {!immerseActive ? (
+                    <SkeuoHoverTip
+                      title="Immerse Player View"
+                      description="Drop down to your player's eye level (**POV** or **Follow**) to walk through caves, lakesides, and terrain while keeping every brush and placement tool active."
+                      placement="top"
+                    >
+                      <button
+                        type="button"
+                        data-testid="bottom-mode-immerse"
+                        onClick={() => {
+                          setCameraNavMode('brush');
+                          setImmerseActive(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-[#1D5A3D] hover:bg-[#236B48] text-[#F3C454] border-2 border-[#3F6E51] transition-colors whitespace-nowrap shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                      >
+                        <Eye size={15} />
+                        <span>Immerse</span>
+                      </button>
+                    </SkeuoHoverTip>
+                  ) : (
+                    <div className="inline-flex items-center gap-1.5 shrink-0">
+                      <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0D1E14] border-2 border-[#2F533C]">
+                        <button
+                          type="button"
+                          data-testid="immerse-view-pov"
+                          onClick={() => setImmerseViewMode('pov')}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black transition-colors ${
+                            immerseViewMode === 'pov'
+                              ? 'bg-[#F3C454] text-[#171C18]'
+                              : 'text-[#C8D6CD] hover:text-white'
+                          }`}
+                        >
+                          <Eye size={13} />
+                          <span>POV</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="immerse-view-follow"
+                          onClick={() => setImmerseViewMode('follow')}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black transition-colors ${
+                            immerseViewMode === 'follow'
+                              ? 'bg-[#F3C454] text-[#171C18]'
+                              : 'text-[#C8D6CD] hover:text-white'
+                          }`}
+                        >
+                          <User size={13} />
+                          <span>Follow</span>
+                        </button>
+                      </div>
+
+                      <SkeuoHoverTip
+                        title="Cave Headlamp"
+                        description="Toggle a warm headlamp light from your view when painting or inspecting deep inside caves."
+                        placement="top"
+                      >
+                        <button
+                          type="button"
+                          data-testid="immerse-torch-toggle"
+                          onClick={() => setImmerseTorchOn((prev) => !prev)}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-black border-2 transition-colors ${
+                            immerseTorchOn
+                              ? 'bg-[#F3C454] text-[#171C18] border-[#254230]'
+                              : 'bg-[#0D1E14] text-[#C8D6CD] border-[#2F533C] hover:text-white'
+                          }`}
+                        >
+                          <Flashlight size={14} />
+                          <span>Light</span>
+                        </button>
+                      </SkeuoHoverTip>
+
+                      <span className="hidden xl:inline text-[11px] font-bold text-[#A4C7B0] px-1 whitespace-nowrap">
+                        WASD · Right-Drag Look
+                      </span>
+
+                      <button
+                        type="button"
+                        data-testid="immerse-exit-map"
+                        onClick={() => setImmerseActive(false)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-[#F3C454] hover:bg-[#F7D06E] text-[#171C18] border-2 border-[#254230] transition-colors whitespace-nowrap shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]"
+                      >
+                        <MapIcon size={14} />
+                        <span>Back to Map</span>
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           )
         ) : (
@@ -5389,6 +5511,97 @@ export const WorldStage: React.FC<{ store: MakerStore }> = ({ store }) => {
                 </button>
               ))}
             </div>
+
+            {!isWorldMapScope && !is2DView && (
+              <>
+                <div className="w-[2px] h-6 bg-[#3F6E51]/60 shrink-0" />
+                {!immerseActive ? (
+                  <SkeuoHoverTip
+                    title="Immerse Player View"
+                    description="Drop down to your player's eye level (**POV** or **Follow**) to walk through caves, lakesides, and terrain while placing and adjusting items."
+                    placement="top"
+                  >
+                    <button
+                      type="button"
+                      data-testid="bottom-mode-immerse"
+                      onClick={() => {
+                        setCameraNavMode('brush');
+                        setImmerseActive(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-[#1D5A3D] hover:bg-[#236B48] text-[#F3C454] border-2 border-[#3F6E51] transition-colors whitespace-nowrap shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
+                    >
+                      <Eye size={15} />
+                      <span>Immerse</span>
+                    </button>
+                  </SkeuoHoverTip>
+                ) : (
+                  <div className="inline-flex items-center gap-1.5 shrink-0">
+                    <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0D1E14] border-2 border-[#2F533C]">
+                      <button
+                        type="button"
+                        data-testid="immerse-view-pov"
+                        onClick={() => setImmerseViewMode('pov')}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black transition-colors ${
+                          immerseViewMode === 'pov'
+                            ? 'bg-[#F3C454] text-[#171C18]'
+                            : 'text-[#C8D6CD] hover:text-white'
+                        }`}
+                      >
+                        <Eye size={13} />
+                        <span>POV</span>
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="immerse-view-follow"
+                        onClick={() => setImmerseViewMode('follow')}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black transition-colors ${
+                          immerseViewMode === 'follow'
+                            ? 'bg-[#F3C454] text-[#171C18]'
+                            : 'text-[#C8D6CD] hover:text-white'
+                        }`}
+                      >
+                        <User size={13} />
+                        <span>Follow</span>
+                      </button>
+                    </div>
+
+                    <SkeuoHoverTip
+                      title="Cave Headlamp"
+                      description="Toggle a warm headlamp light from your view when placing or inspecting items deep inside caves."
+                      placement="top"
+                    >
+                      <button
+                        type="button"
+                        data-testid="immerse-torch-toggle"
+                        onClick={() => setImmerseTorchOn((prev) => !prev)}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-black border-2 transition-colors ${
+                          immerseTorchOn
+                            ? 'bg-[#F3C454] text-[#171C18] border-[#254230]'
+                            : 'bg-[#0D1E14] text-[#C8D6CD] border-[#2F533C] hover:text-white'
+                        }`}
+                      >
+                        <Flashlight size={14} />
+                        <span>Light</span>
+                      </button>
+                    </SkeuoHoverTip>
+
+                    <span className="hidden xl:inline text-[11px] font-bold text-[#A4C7B0] px-1 whitespace-nowrap">
+                      WASD · Right-Drag Look
+                    </span>
+
+                    <button
+                      type="button"
+                      data-testid="immerse-exit-map"
+                      onClick={() => setImmerseActive(false)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-[#F3C454] hover:bg-[#F7D06E] text-[#171C18] border-2 border-[#254230] transition-colors whitespace-nowrap shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]"
+                    >
+                      <MapIcon size={14} />
+                      <span>Back to Map</span>
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         )}
       </div>

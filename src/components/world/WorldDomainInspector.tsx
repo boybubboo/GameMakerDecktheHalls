@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Box,
@@ -92,6 +92,7 @@ import type {
   TerrainData,
   TerrainTexturePaletteSettings,
   TerrainTextureSlotId,
+  TreeScatterSpecies,
   ViewportTool,
   VistaPropKind,
   WaterBodyConfig,
@@ -201,6 +202,8 @@ import {
   ROCK_CLASS_META,
   ROCK_PATTERN_OPTIONS,
   ROCK_SHAPE_OPTIONS,
+  TREE_SCATTER_SPECIES_META,
+  createDefaultTreeScatterConfig,
   resolveFloraScatterSettings,
 } from '../../three/world/rockBuilder';
 import {
@@ -355,16 +358,47 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
   const [appliedTreeDefaultsNote, setAppliedTreeDefaultsNote] = useState<'current' | 'all' | null>(null);
   const [fxCategoryFilter, setFxCategoryFilter] = useState<FxLibraryCategory>('all');
   const [newDialogueLine, setNewDialogueLine] = useState('');
-  const [terrainModeTab, setTerrainModeTab] = useState<'sculpt' | 'texture'>('sculpt');
+  const [terrainModeTab, setTerrainModeTab] = useState<'sculpt' | 'texture' | 'rocks'>('sculpt');
   const [, setCavePreselectTick] = useState(0);
   const defaultTreePrefs = useDefaultTreeStyles();
 
   const domain = store.activeWorldDomain;
   const controlHintBadge = domain === 'atmosphere' ? 'Atmosphere Control' : 'Control Tip';
+
+  useEffect(() => {
+    if (domain === 'mountains' && brush === 'scatterRock') {
+      setTerrainModeTab('rocks');
+    }
+  }, [domain, brush]);
+
   const terrain = useMemo(
     () => currentLevel?.terrain ?? createInitialTerrain(),
     [currentLevel?.terrain]
   );
+
+  const floraCfg = useMemo(
+    () => resolveFloraScatterSettings(terrain.floraScatterSettings),
+    [terrain.floraScatterSettings]
+  );
+  const patchFloraSettings = (
+    updater: (cur: FloraScatterSettings) => FloraScatterSettings
+  ) => {
+    store.updateLevel(
+      'update flora scatter settings',
+      (lvl) => {
+        const curTerrain = lvl.terrain ?? createInitialTerrain();
+        const curResolved = resolveFloraScatterSettings(curTerrain.floraScatterSettings);
+        return {
+          ...lvl,
+          terrain: {
+            ...curTerrain,
+            floraScatterSettings: updater(curResolved),
+          },
+        };
+      },
+      false
+    );
+  };
 
   const elevationLimit = useMemo(() => {
     let minH = Infinity;
@@ -1166,8 +1200,8 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           </button>
         </div>
 
-        {/* TWO EMBOSSED TABS: SCULPT LAND vs PAINT TEXTURE */}
-        <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#13261B] border-[3px] border-[#365B43]">
+        {/* THREE EMBOSSED TABS: SCULPT | PAINT | ROCKS */}
+        <div className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-[#13261B] border-[3px] border-[#365B43]">
           <button
             type="button"
             data-testid="terrain-tab-sculpt"
@@ -1178,13 +1212,13 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 setBrush('raiseGround');
               }
             }}
-            className={`py-2.5 px-3 rounded-xl text-xs font-display font-black uppercase tracking-wide transition-all ${
+            className={`py-2 px-1.5 rounded-xl text-[11px] font-display font-black uppercase tracking-wide transition-all whitespace-nowrap ${
               terrainModeTab === 'sculpt'
                 ? EMBOSSED_TAB_YELLOW
                 : 'bg-[#1D3526] text-[#DCE8DF] hover:text-white border-2 border-[#365B43]'
             }`}
           >
-            Sculpt Land
+            Sculpt
           </button>
           <button
             type="button"
@@ -1206,13 +1240,29 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                 selectSingleTickedTexture('grass', true);
               }
             }}
-            className={`py-2.5 px-3 rounded-xl text-xs font-display font-black uppercase tracking-wide transition-all ${
+            className={`py-2 px-1.5 rounded-xl text-[11px] font-display font-black uppercase tracking-wide transition-all whitespace-nowrap ${
               terrainModeTab === 'texture'
                 ? EMBOSSED_TAB_YELLOW
                 : 'bg-[#1D3526] text-[#DCE8DF] hover:text-white border-2 border-[#365B43]'
             }`}
           >
-            Paint Texture
+            Paint
+          </button>
+          <button
+            type="button"
+            data-testid="terrain-tab-rocks"
+            onClick={() => {
+              setTerrainModeTab('rocks');
+              setTool('terrain');
+              setBrush('scatterRock');
+            }}
+            className={`py-2 px-1.5 rounded-xl text-[11px] font-display font-black uppercase tracking-wide transition-all whitespace-nowrap ${
+              terrainModeTab === 'rocks'
+                ? EMBOSSED_TAB_YELLOW
+                : 'bg-[#1D3526] text-[#DCE8DF] hover:text-white border-2 border-[#365B43]'
+            }`}
+          >
+            Rocks
           </button>
         </div>
 
@@ -1374,7 +1424,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               </SkeuoHoverTip>
             </div>
           </div>
-        ) : (
+        ) : terrainModeTab === 'texture' ? (
           /* TAB 2: PAINT TEXTURE (MAGIC SELECT TEXTURE + 10 TEXTURE SWATCHES WITH TICK BOXES + BRUSH EDGE STYLE + ALTITUDE & TACTILE MATERIAL SLIDERS) */
           <div className="space-y-3">
             <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
@@ -2632,7 +2682,350 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               )}
             </div>
           </div>
-        )}
+        ) : (() => {
+          const rockCfg = floraCfg.rocks;
+          const rockBrushActive = activeTool === 'terrain' && brush === 'scatterRock';
+          return (
+            /* TAB 3: 3D ROCKS & BOULDERS SCATTER */
+            <div className="space-y-3">
+              <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <FieldLabel text="3D Rock Brush" />
+                  <span className="text-[10px] font-black uppercase text-[#D99B26] dark:text-[#F3C454]">
+                    Terrain Objects
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTool('terrain');
+                    setBrush('scatterRock');
+                  }}
+                  className={`w-full py-2.5 px-3 rounded-xl text-xs font-display font-black uppercase tracking-wide border-2 transition-all ${
+                    rockBrushActive
+                      ? EMBOSSED_TAB_YELLOW
+                      : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB] hover:border-[#F3C454]'
+                  }`}
+                >
+                  {rockBrushActive ? 'Painting 3D Rocks (Active)' : 'Activate 3D Rock Brush'}
+                </button>
+                <label className="block space-y-0.5 pt-1">
+                  <div className="flex justify-between text-[11px] font-semibold">
+                    <span>Scatter Radius</span>
+                    <span className="tabular-nums">{brushRadius.toFixed(0)}m</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={2}
+                    max={24}
+                    step={0.5}
+                    value={brushRadius}
+                    onChange={(e) => setBrushRadius(Number(e.target.value))}
+                    className="w-full accent-[#2BB673]"
+                  />
+                </label>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <FieldLabel text="Rock Tiers to Paint" />
+                  <span className="text-[10px] font-bold text-[#3C5C47] dark:text-[#9CB0A3]">
+                    Tick any mix
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  {ROCK_CLASS_META.map((tier) => {
+                    const enabled = rockCfg.enabledTiers[tier.id];
+                    return (
+                      <label
+                        key={tier.id}
+                        className={`flex items-start gap-2 p-2 rounded-xl border-2 cursor-pointer transition-colors ${
+                          enabled
+                            ? 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#2BB673]'
+                            : 'bg-[#E6F0E4]/50 dark:bg-[#1B2F23]/40 border-[#365B43]/60 opacity-70'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={enabled}
+                          onChange={(e) =>
+                            patchFloraSettings((cur) => ({
+                              ...cur,
+                              rocks: {
+                                ...cur.rocks,
+                                enabledTiers: {
+                                  ...cur.rocks.enabledTiers,
+                                  [tier.id]: e.target.checked,
+                                },
+                              },
+                            }))
+                          }
+                          className="mt-0.5 w-3.5 h-3.5 accent-[#2BB673] shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-extrabold leading-tight">{tier.label}</span>
+                            <span className="text-[10px] font-bold text-[#1D8A52] dark:text-[#6EE7B7] shrink-0">
+                              {tier.interactionLabel}
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] leading-snug mt-0.5">
+                            {tier.description}
+                          </p>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+
+                {ROCK_CLASS_META.some((t) => rockCfg.enabledTiers[t.id]) && (
+                  <div className="space-y-2 pt-2 border-t border-[#365B43]/60">
+                    <FieldLabel text="Size Range (Selected Tiers)" />
+                    {ROCK_CLASS_META.filter((t) => rockCfg.enabledTiers[t.id]).map((tier) => {
+                      const range = rockCfg.tierScales[tier.id];
+                      return (
+                        <div
+                          key={tier.id}
+                          className="p-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between text-[11px] font-bold">
+                            <span>{tier.label}</span>
+                            <span className="tabular-nums text-[#1D8A52] dark:text-[#F3C454]">
+                              {range.minSize.toFixed(2)} – {range.maxSize.toFixed(2)}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <label className="block text-[10px] font-semibold text-[#3C5C47] dark:text-[#9CB0A3]">
+                              <span>Min</span>
+                              <input
+                                type="range"
+                                min={tier.sliderMin}
+                                max={tier.sliderMax}
+                                step={tier.sliderStep}
+                                value={range.minSize}
+                                onChange={(e) => {
+                                  const nextMin = Number(e.target.value);
+                                  patchFloraSettings((cur) => ({
+                                    ...cur,
+                                    rocks: {
+                                      ...cur.rocks,
+                                      tierScales: {
+                                        ...cur.rocks.tierScales,
+                                        [tier.id]: {
+                                          minSize: nextMin,
+                                          maxSize: Math.max(nextMin, cur.rocks.tierScales[tier.id].maxSize),
+                                        },
+                                      },
+                                    },
+                                  }));
+                                }}
+                                className="w-full accent-[#2BB673]"
+                              />
+                            </label>
+                            <label className="block text-[10px] font-semibold text-[#3C5C47] dark:text-[#9CB0A3]">
+                              <span>Max</span>
+                              <input
+                                type="range"
+                                min={tier.sliderMin}
+                                max={tier.sliderMax}
+                                step={tier.sliderStep}
+                                value={range.maxSize}
+                                onChange={(e) => {
+                                  const nextMax = Number(e.target.value);
+                                  patchFloraSettings((cur) => ({
+                                    ...cur,
+                                    rocks: {
+                                      ...cur.rocks,
+                                      tierScales: {
+                                        ...cur.rocks.tierScales,
+                                        [tier.id]: {
+                                          minSize: Math.min(cur.rocks.tierScales[tier.id].minSize, nextMax),
+                                          maxSize: nextMax,
+                                        },
+                                      },
+                                    },
+                                  }));
+                                }}
+                                className="w-full accent-[#2BB673]"
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="space-y-2.5 pt-2 border-t border-[#365B43]/60">
+                  <FieldLabel text="Color, Pattern & Shape" />
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(
+                      [
+                        { id: 'single', label: 'Single Color' },
+                        { id: 'gradient', label: '2-Color Gradient' },
+                      ] as const
+                    ).map((mode) => (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        onClick={() =>
+                          patchFloraSettings((cur) => ({
+                            ...cur,
+                            rocks: { ...cur.rocks, colorMode: mode.id },
+                          }))
+                        }
+                        className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border whitespace-nowrap ${
+                          rockCfg.colorMode === mode.id
+                            ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
+                            : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
+                        }`}
+                      >
+                        {mode.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <label className="flex-1 flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[11px] font-bold">
+                      <span>Color A</span>
+                      <input
+                        type="color"
+                        value={rockCfg.primaryColor}
+                        onChange={(e) =>
+                          patchFloraSettings((cur) => ({
+                            ...cur,
+                            rocks: { ...cur.rocks, primaryColor: e.target.value },
+                          }))
+                        }
+                        className="w-6 h-5 rounded border-0 bg-transparent cursor-pointer"
+                      />
+                    </label>
+                    {rockCfg.colorMode === 'gradient' && (
+                      <label className="flex-1 flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[11px] font-bold">
+                        <span>Color B</span>
+                        <input
+                          type="color"
+                          value={rockCfg.secondaryColor}
+                          onChange={(e) =>
+                            patchFloraSettings((cur) => ({
+                              ...cur,
+                              rocks: { ...cur.rocks, secondaryColor: e.target.value },
+                            }))
+                          }
+                          className="w-6 h-5 rounded border-0 bg-transparent cursor-pointer"
+                        />
+                      </label>
+                    )}
+                  </div>
+
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-semibold">
+                      <span>Color Variation</span>
+                      <span className="tabular-nums">{Math.round(rockCfg.colorVariation * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={rockCfg.colorVariation}
+                      onChange={(e) =>
+                        patchFloraSettings((cur) => ({
+                          ...cur,
+                          rocks: { ...cur.rocks, colorVariation: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#2BB673]"
+                    />
+                  </label>
+
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-semibold">Rock Pattern</span>
+                    <select
+                      value={rockCfg.pattern}
+                      onChange={(e) =>
+                        patchFloraSettings((cur) => ({
+                          ...cur,
+                          rocks: { ...cur.rocks, pattern: e.target.value as RockPatternKind },
+                        }))
+                      }
+                      className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-bold focus:outline-none focus:border-[#F3C454]"
+                    >
+                      {ROCK_PATTERN_OPTIONS.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-semibold">
+                      <span>Pattern Noise</span>
+                      <span className="tabular-nums">{Math.round(rockCfg.patternNoise * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={rockCfg.patternNoise}
+                      onChange={(e) =>
+                        patchFloraSettings((cur) => ({
+                          ...cur,
+                          rocks: { ...cur.rocks, patternNoise: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#2BB673]"
+                    />
+                  </label>
+
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-semibold">Shape Style</span>
+                    <select
+                      value={rockCfg.shape}
+                      onChange={(e) =>
+                        patchFloraSettings((cur) => ({
+                          ...cur,
+                          rocks: { ...cur.rocks, shape: e.target.value as RockShapeKind },
+                        }))
+                      }
+                      className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-bold focus:outline-none focus:border-[#F3C454]"
+                    >
+                      {ROCK_SHAPE_OPTIONS.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <label className="block space-y-0.5">
+                    <div className="flex justify-between text-[11px] font-semibold">
+                      <span>Shape Irregularity</span>
+                      <span className="tabular-nums">{Math.round(rockCfg.shapeVariation * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={rockCfg.shapeVariation}
+                      onChange={(e) =>
+                        patchFloraSettings((cur) => ({
+                          ...cur,
+                          rocks: { ...cur.rocks, shapeVariation: Number(e.target.value) },
+                        }))
+                      }
+                      className="w-full accent-[#20B46A]"
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </aside>
     );
   }
@@ -7340,42 +7733,24 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
     );
   }
 
-  // --- DOMAIN: FLORA & SCATTER ---
+  // --- DOMAIN: FLORA ---
   if (domain === 'flora') {
-    const floraBrushes: { id: TerrainBrush; label: string; spanClass: string }[] = [
-      { id: 'scatterTree', label: 'Trees', spanClass: 'col-span-2' },
-      { id: 'scatterRock', label: 'Rocks', spanClass: 'col-span-2' },
-      { id: 'scatterFlower', label: 'Flowers', spanClass: 'col-span-2' },
-      { id: 'scatterPlant', label: 'Plants', spanClass: 'col-span-3' },
-      { id: 'scatterCustom', label: 'Custom GLB', spanClass: 'col-span-3' },
+    const floraBrushes: { id: TerrainBrush; label: string }[] = [
+      { id: 'scatterTree', label: 'Trees' },
+      { id: 'scatterFlower', label: 'Flowers' },
+      { id: 'scatterPlant', label: 'Plants' },
+      { id: 'scatterCustom', label: 'Custom GLB' },
     ];
-    const floraCfg = resolveFloraScatterSettings(terrain.floraScatterSettings);
-    const patchFloraSettings = (
-      updater: (cur: FloraScatterSettings) => FloraScatterSettings
-    ) => {
-      store.updateLevel(
-        'update flora scatter settings',
-        (lvl) => {
-          const curTerrain = lvl.terrain ?? createInitialTerrain();
-          const curResolved = resolveFloraScatterSettings(curTerrain.floraScatterSettings);
-          return {
-            ...lvl,
-            terrain: {
-              ...curTerrain,
-              floraScatterSettings: updater(curResolved),
-            },
-          };
-        },
-        false
-      );
-    };
-    const rockCfg = floraCfg.rocks;
     const savedFlowers = store.customAssets.filter(
       (a) => a.category === 'plant' && a.plantSubKind === 'flower'
     );
     const savedPlants = store.customAssets.filter(
       (a) => a.category === 'plant' && a.plantSubKind !== 'flower'
     );
+    const treeCfg = floraCfg.trees ?? createDefaultTreeScatterConfig();
+    const enabledTreeCount = (['pine', 'oak', 'birch'] as TreeScatterSpecies[]).filter((s) =>
+      Boolean(treeCfg.enabledSpecies[s])
+    ).length;
 
     return (
       <aside
@@ -7388,12 +7763,12 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
       className={asideScrollClass}>
         <div className="flex items-center gap-2">
           <Trees size={16} className="text-[#20B46A]" />
-          <h2 className="text-sm font-extrabold">Flora &amp; Scatter</h2>
+          <h2 className="text-sm font-extrabold">Flora</h2>
         </div>
 
         <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
-          <FieldLabel text="3D Scatter Brush" />
-          <div className="grid grid-cols-6 gap-1.5">
+          <FieldLabel text="3D Flora Brush" />
+          <div className="grid grid-cols-2 gap-1.5">
             {floraBrushes.map((b) => (
               <button
                 key={b.id}
@@ -7406,7 +7781,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   setTool('terrain');
                   setBrush(b.id);
                 }}
-                className={`${b.spanClass} py-2 px-1 rounded-xl text-xs font-extrabold border-2 whitespace-nowrap truncate ${
+                className={`py-2 px-2 rounded-xl text-xs font-extrabold border-2 whitespace-nowrap truncate ${
                   activeTool === 'terrain' && brush === b.id
                     ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
                     : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB] hover:border-[#F3C454]'
@@ -7452,330 +7827,296 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           <button
             type="button"
             onClick={() => store.openTreeMaker()}
-            className="py-2 px-1 rounded-xl bg-[#20B46A]/15 hover:bg-[#20B46A]/25 text-[#20B46A] text-[11px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap"
+            className="py-2 px-1.5 rounded-xl bg-[#20B46A]/15 hover:bg-[#20B46A]/25 border border-[#20B46A]/35 text-[#1D8A52] dark:text-[#6EE7B7] text-[10.5px] font-extrabold inline-flex flex-col items-center justify-center gap-0.5 leading-tight text-center"
           >
-            <Trees size={12} />
-            <span>Trees</span>
+            <Trees size={13} />
+            <span>Tree Maker</span>
           </button>
           <button
             type="button"
             onClick={() => store.openPlantMaker(undefined, 'flower')}
-            className="py-2 px-1 rounded-xl bg-[#EC4899]/15 hover:bg-[#EC4899]/25 text-[#EC4899] text-[11px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap"
+            className="py-2 px-1.5 rounded-xl bg-[#EC4899]/15 hover:bg-[#EC4899]/25 border border-[#EC4899]/35 text-[#DB2777] dark:text-[#F472B6] text-[10.5px] font-extrabold inline-flex flex-col items-center justify-center gap-0.5 leading-tight text-center"
           >
-            <Flower2 size={12} />
-            <span>Flowers</span>
+            <Flower2 size={13} />
+            <span>Flower Maker</span>
           </button>
           <button
             type="button"
             onClick={() => store.openPlantMaker(undefined, 'plant')}
-            className="py-2 px-1 rounded-xl bg-[#16A34A]/15 hover:bg-[#16A34A]/25 text-[#16A34A] text-[11px] font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap"
+            className="py-2 px-1.5 rounded-xl bg-[#16A34A]/15 hover:bg-[#16A34A]/25 border border-[#16A34A]/35 text-[#15803D] dark:text-[#4ADE80] text-[10.5px] font-extrabold inline-flex flex-col items-center justify-center gap-0.5 leading-tight text-center"
           >
-            <Sprout size={12} />
-            <span>Plants</span>
+            <Sprout size={13} />
+            <span>Plant Maker</span>
           </button>
         </div>
 
-        {/* ROCKS SUB-CONTROLS: 4 Interactive Tiers + Size Ranges + Color/Pattern/Shape */}
-        {brush === 'scatterRock' && (
-          <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <FieldLabel text="Rock Tiers to Paint" />
-              <span className="text-[10px] font-bold text-[#3C5C47] dark:text-[#9CB0A3]">
-                Tick any mix
-              </span>
-            </div>
-
-            <div className="space-y-1.5">
-              {ROCK_CLASS_META.map((tier) => {
-                const enabled = rockCfg.enabledTiers[tier.id];
-                return (
-                  <label
-                    key={tier.id}
-                    className={`flex items-start gap-2 p-2 rounded-xl border-2 cursor-pointer transition-colors ${
-                      enabled
-                        ? 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#2BB673]'
-                        : 'bg-[#E6F0E4]/50 dark:bg-[#1B2F23]/40 border-[#365B43]/60 opacity-70'
+        {/* TREES SUB-CONTROLS: Individual Species Tick Boxes + Brush Density / Variety / Gnarl */}
+        {brush === 'scatterTree' && (
+          <>
+            <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel text="Trees to Paint" />
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTool('terrain');
+                      setBrush('scatterTree');
+                      patchFloraSettings((cur) => {
+                        const curTrees = cur.trees ?? createDefaultTreeScatterConfig();
+                        return {
+                          ...cur,
+                          trees: {
+                            density: curTrees.density,
+                            randomness: curTrees.randomness,
+                            gnarl: curTrees.gnarl,
+                            enabledSpecies: { pine: true, oak: true, birch: true },
+                          },
+                        };
+                      });
+                    }}
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold whitespace-nowrap border ${
+                      enabledTreeCount === 3
+                        ? 'bg-[#2BB673] border-[#2F503B] text-[#0D1A12]'
+                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#3C5C47] dark:text-[#9CB0A3]'
                     }`}
                   >
-                    <input
-                      type="checkbox"
-                      checked={enabled}
-                      onChange={(e) =>
-                        patchFloraSettings((cur) => ({
+                    All 3
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTool('terrain');
+                      setBrush('scatterTree');
+                      const firstOn =
+                        (['pine', 'oak', 'birch'] as TreeScatterSpecies[]).find(
+                          (s) => treeCfg.enabledSpecies[s]
+                        ) ?? 'pine';
+                      patchFloraSettings((cur) => {
+                        const curTrees = cur.trees ?? createDefaultTreeScatterConfig();
+                        return {
                           ...cur,
-                          rocks: {
-                            ...cur.rocks,
-                            enabledTiers: {
-                              ...cur.rocks.enabledTiers,
-                              [tier.id]: e.target.checked,
+                          trees: {
+                            density: curTrees.density,
+                            randomness: curTrees.randomness,
+                            gnarl: curTrees.gnarl,
+                            enabledSpecies: {
+                              pine: firstOn === 'pine',
+                              oak: firstOn === 'oak',
+                              birch: firstOn === 'birch',
                             },
                           },
-                        }))
-                      }
-                      className="mt-0.5 w-3.5 h-3.5 accent-[#2BB673] shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-extrabold leading-tight">{tier.label}</span>
-                        <span className="text-[10px] font-bold text-[#1D8A52] dark:text-[#6EE7B7] shrink-0">
-                          {tier.interactionLabel}
-                        </span>
-                      </div>
-                      <p className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] leading-snug mt-0.5">
-                        {tier.description}
-                      </p>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
+                        };
+                      });
+                    }}
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold whitespace-nowrap border ${
+                      enabledTreeCount === 1
+                        ? 'bg-[#2BB673] border-[#2F503B] text-[#0D1A12]'
+                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-[#3C5C47] dark:text-[#9CB0A3]'
+                    }`}
+                  >
+                    Single
+                  </button>
+                </div>
+              </div>
+              <p className="text-[10.5px] text-[#3C5C47] dark:text-[#9CB0A3] leading-snug">
+                Tick which trees to brush onto your land (or click a name to solo it).
+              </p>
 
-            {/* Min / Max Size for Each Ticked Tier */}
-            {ROCK_CLASS_META.some((t) => rockCfg.enabledTiers[t.id]) && (
-              <div className="space-y-2 pt-2 border-t border-[#365B43]/60">
-                <FieldLabel text="Size Range (Selected Tiers)" />
-                {ROCK_CLASS_META.filter((t) => rockCfg.enabledTiers[t.id]).map((tier) => {
-                  const range = rockCfg.tierScales[tier.id];
+              <div className="space-y-1.5">
+                {TREE_SCATTER_SPECIES_META.map((sp) => {
+                  const isChecked = Boolean(treeCfg.enabledSpecies[sp.id]);
                   return (
                     <div
-                      key={tier.id}
-                      className="p-2 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] space-y-1.5"
+                      key={sp.id}
+                      className={`flex items-center gap-2 p-2 rounded-xl border-2 transition-colors ${
+                        isChecked
+                          ? 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#2BB673]'
+                          : 'bg-[#E6F0E4]/50 dark:bg-[#1B2F23]/40 border-[#365B43]/60 opacity-70'
+                      }`}
                     >
-                      <div className="flex items-center justify-between text-[11px] font-bold">
-                        <span>{tier.label}</span>
-                        <span className="tabular-nums text-[#1D8A52] dark:text-[#F3C454]">
-                          {range.minSize.toFixed(2)} – {range.maxSize.toFixed(2)}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <label className="block text-[10px] font-semibold text-[#3C5C47] dark:text-[#9CB0A3]">
-                          <span>Min</span>
-                          <input
-                            type="range"
-                            min={tier.sliderMin}
-                            max={tier.sliderMax}
-                            step={tier.sliderStep}
-                            value={range.minSize}
-                            onChange={(e) => {
-                              const nextMin = Number(e.target.value);
-                              patchFloraSettings((cur) => ({
-                                ...cur,
-                                rocks: {
-                                  ...cur.rocks,
-                                  tierScales: {
-                                    ...cur.rocks.tierScales,
-                                    [tier.id]: {
-                                      minSize: nextMin,
-                                      maxSize: Math.max(nextMin, cur.rocks.tierScales[tier.id].maxSize),
-                                    },
-                                  },
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        aria-label={`Include ${sp.label} in tree brush`}
+                        onChange={(e) => {
+                          const nextChecked = e.target.checked;
+                          setTool('terrain');
+                          setBrush('scatterTree');
+                          patchFloraSettings((cur) => {
+                            const curTrees = cur.trees ?? createDefaultTreeScatterConfig();
+                            const nextMap = {
+                              ...curTrees.enabledSpecies,
+                              [sp.id]: nextChecked,
+                            };
+                            if (!nextMap.pine && !nextMap.oak && !nextMap.birch) {
+                              nextMap[sp.id] = true;
+                            }
+                            return {
+                              ...cur,
+                              trees: {
+                                ...curTrees,
+                                enabledSpecies: nextMap,
+                              },
+                            };
+                          });
+                        }}
+                        className="w-3.5 h-3.5 accent-[#2BB673] shrink-0 cursor-pointer"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTool('terrain');
+                          setBrush('scatterTree');
+                          patchFloraSettings((cur) => {
+                            const curTrees = cur.trees ?? createDefaultTreeScatterConfig();
+                            return {
+                              ...cur,
+                              trees: {
+                                ...curTrees,
+                                enabledSpecies: {
+                                  pine: sp.id === 'pine',
+                                  oak: sp.id === 'oak',
+                                  birch: sp.id === 'birch',
                                 },
-                              }));
-                            }}
-                            className="w-full accent-[#2BB673]"
+                              },
+                            };
+                          });
+                        }}
+                        title={`Paint only ${sp.label}`}
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0 border border-black/20"
+                            style={{ backgroundColor: sp.accentHex }}
                           />
-                        </label>
-                        <label className="block text-[10px] font-semibold text-[#3C5C47] dark:text-[#9CB0A3]">
-                          <span>Max</span>
-                          <input
-                            type="range"
-                            min={tier.sliderMin}
-                            max={tier.sliderMax}
-                            step={tier.sliderStep}
-                            value={range.maxSize}
-                            onChange={(e) => {
-                              const nextMax = Number(e.target.value);
-                              patchFloraSettings((cur) => ({
-                                ...cur,
-                                rocks: {
-                                  ...cur.rocks,
-                                  tierScales: {
-                                    ...cur.rocks.tierScales,
-                                    [tier.id]: {
-                                      minSize: Math.min(cur.rocks.tierScales[tier.id].minSize, nextMax),
-                                      maxSize: nextMax,
-                                    },
-                                  },
-                                },
-                              }));
-                            }}
-                            className="w-full accent-[#2BB673]"
-                          />
-                        </label>
-                      </div>
+                          <span className="text-xs font-extrabold leading-tight truncate">
+                            {sp.label}
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] leading-snug mt-0.5 truncate">
+                          {sp.description}
+                        </p>
+                      </button>
                     </div>
                   );
                 })}
               </div>
-            )}
+            </div>
 
-            {/* Color, Pattern, Noise & Shape Controls */}
-            <div className="space-y-2.5 pt-2 border-t border-[#365B43]/60">
-              <FieldLabel text="Color, Pattern & Shape" />
-              <div className="grid grid-cols-2 gap-1.5">
-                {(
-                  [
-                    { id: 'single', label: 'Single Color' },
-                    { id: 'gradient', label: '2-Color Gradient' },
-                  ] as const
-                ).map((mode) => (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    onClick={() =>
-                      patchFloraSettings((cur) => ({
-                        ...cur,
-                        rocks: { ...cur.rocks, colorMode: mode.id },
-                      }))
-                    }
-                    className={`py-1.5 px-2 rounded-xl text-[11px] font-bold border whitespace-nowrap ${
-                      rockCfg.colorMode === mode.id
-                        ? 'bg-[#F3C454] border-[#2F503B] text-[#171C18]'
-                        : 'bg-[#E6F0E4] dark:bg-[#1B2F23] border-[#365B43] text-slate-900 dark:text-[#EFE9DB]'
-                    }`}
-                  >
-                    {mode.label}
-                  </button>
-                ))}
-              </div>
+            <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-3">
+              <FieldLabel text="Tree Brush Controls" />
 
-              <div className="flex items-center gap-2">
-                <label className="flex-1 flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[11px] font-bold">
-                  <span>Color A</span>
-                  <input
-                    type="color"
-                    value={rockCfg.primaryColor}
-                    onChange={(e) =>
-                      patchFloraSettings((cur) => ({
-                        ...cur,
-                        rocks: { ...cur.rocks, primaryColor: e.target.value },
-                      }))
-                    }
-                    className="w-6 h-5 rounded border-0 bg-transparent cursor-pointer"
-                  />
-                </label>
-                {rockCfg.colorMode === 'gradient' && (
-                  <label className="flex-1 flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border border-[#365B43] text-[11px] font-bold">
-                    <span>Color B</span>
-                    <input
-                      type="color"
-                      value={rockCfg.secondaryColor}
-                      onChange={(e) =>
-                        patchFloraSettings((cur) => ({
-                          ...cur,
-                          rocks: { ...cur.rocks, secondaryColor: e.target.value },
-                        }))
-                      }
-                      className="w-6 h-5 rounded border-0 bg-transparent cursor-pointer"
-                    />
-                  </label>
-                )}
-              </div>
-
-              <label className="block space-y-0.5">
-                <div className="flex justify-between text-[11px] font-semibold">
-                  <span>Color Variation</span>
-                  <span className="tabular-nums">{Math.round(rockCfg.colorVariation * 100)}%</span>
+              <label className="block space-y-1">
+                <div className="flex justify-between text-[11px] font-bold">
+                  <span>Tree Spacing</span>
+                  <span className="tabular-nums text-[#1D8A52] dark:text-[#F3C454]">
+                    {treeCfg.density <= 0.25
+                      ? 'Sparse'
+                      : treeCfg.density >= 0.75
+                      ? 'Dense'
+                      : 'Medium'}{' '}
+                    ({Math.round(treeCfg.density * 100)}%)
+                  </span>
                 </div>
                 <input
                   type="range"
                   min={0}
                   max={1}
                   step={0.05}
-                  value={rockCfg.colorVariation}
+                  value={treeCfg.density}
                   onChange={(e) =>
-                    patchFloraSettings((cur) => ({
-                      ...cur,
-                      rocks: { ...cur.rocks, colorVariation: Number(e.target.value) },
-                    }))
+                    patchFloraSettings((cur) => {
+                      const curTrees = cur.trees ?? createDefaultTreeScatterConfig();
+                      return {
+                        ...cur,
+                        trees: { ...curTrees, density: Number(e.target.value) },
+                      };
+                    })
                   }
                   className="w-full accent-[#2BB673]"
                 />
+                <div className="flex justify-between text-[10px] font-semibold text-[#3C5C47] dark:text-[#9CB0A3]">
+                  <span>Sparse</span>
+                  <span>Dense</span>
+                </div>
               </label>
 
-              <div className="space-y-1">
-                <span className="text-[11px] font-semibold">Rock Pattern</span>
-                <select
-                  value={rockCfg.pattern}
-                  onChange={(e) =>
-                    patchFloraSettings((cur) => ({
-                      ...cur,
-                      rocks: { ...cur.rocks, pattern: e.target.value as RockPatternKind },
-                    }))
-                  }
-                  className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-bold focus:outline-none focus:border-[#F3C454]"
-                >
-                  {ROCK_PATTERN_OPTIONS.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <label className="block space-y-0.5">
-                <div className="flex justify-between text-[11px] font-semibold">
-                  <span>Pattern Noise</span>
-                  <span className="tabular-nums">{Math.round(rockCfg.patternNoise * 100)}%</span>
+              <label className="block space-y-1">
+                <div className="flex justify-between text-[11px] font-bold">
+                  <span>Tree Variety</span>
+                  <span className="tabular-nums text-[#1D8A52] dark:text-[#F3C454]">
+                    {treeCfg.randomness <= 0.25
+                      ? 'Similar'
+                      : treeCfg.randomness >= 0.75
+                      ? 'Random'
+                      : 'Natural'}{' '}
+                    ({Math.round(treeCfg.randomness * 100)}%)
+                  </span>
                 </div>
                 <input
                   type="range"
                   min={0}
                   max={1}
                   step={0.05}
-                  value={rockCfg.patternNoise}
+                  value={treeCfg.randomness}
                   onChange={(e) =>
-                    patchFloraSettings((cur) => ({
-                      ...cur,
-                      rocks: { ...cur.rocks, patternNoise: Number(e.target.value) },
-                    }))
+                    patchFloraSettings((cur) => {
+                      const curTrees = cur.trees ?? createDefaultTreeScatterConfig();
+                      return {
+                        ...cur,
+                        trees: { ...curTrees, randomness: Number(e.target.value) },
+                      };
+                    })
                   }
                   className="w-full accent-[#2BB673]"
                 />
+                <div className="flex justify-between text-[10px] font-semibold text-[#3C5C47] dark:text-[#9CB0A3]">
+                  <span>Similar</span>
+                  <span>Random</span>
+                </div>
               </label>
 
-              <div className="space-y-1">
-                <span className="text-[11px] font-semibold">Shape Style</span>
-                <select
-                  value={rockCfg.shape}
-                  onChange={(e) =>
-                    patchFloraSettings((cur) => ({
-                      ...cur,
-                      rocks: { ...cur.rocks, shape: e.target.value as RockShapeKind },
-                    }))
-                  }
-                  className="w-full px-2.5 py-1.5 rounded-xl bg-[#E6F0E4] dark:bg-[#1B2F23] border-2 border-[#365B43] text-slate-900 dark:text-[#EFE9DB] text-xs font-bold focus:outline-none focus:border-[#F3C454]"
-                >
-                  {ROCK_SHAPE_OPTIONS.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <label className="block space-y-0.5">
-                <div className="flex justify-between text-[11px] font-semibold">
-                  <span>Shape Irregularity</span>
-                  <span className="tabular-nums">{Math.round(rockCfg.shapeVariation * 100)}%</span>
+              <label className="block space-y-1">
+                <div className="flex justify-between text-[11px] font-bold">
+                  <span>Trunk Gnarl</span>
+                  <span className="tabular-nums text-[#1D8A52] dark:text-[#F3C454]">
+                    {treeCfg.gnarl <= 0.1
+                      ? 'Straight'
+                      : treeCfg.gnarl >= 0.65
+                      ? 'Gnarled'
+                      : 'Curved'}{' '}
+                    ({Math.round(treeCfg.gnarl * 100)}%)
+                  </span>
                 </div>
                 <input
                   type="range"
                   min={0}
                   max={1}
                   step={0.05}
-                  value={rockCfg.shapeVariation}
+                  value={treeCfg.gnarl}
                   onChange={(e) =>
-                    patchFloraSettings((cur) => ({
-                      ...cur,
-                      rocks: { ...cur.rocks, shapeVariation: Number(e.target.value) },
-                    }))
+                    patchFloraSettings((cur) => {
+                      const curTrees = cur.trees ?? createDefaultTreeScatterConfig();
+                      return {
+                        ...cur,
+                        trees: { ...curTrees, gnarl: Number(e.target.value) },
+                      };
+                    })
                   }
-                  className="w-full accent-[#20B46A]"
+                  className="w-full accent-[#2BB673]"
                 />
+                <div className="flex justify-between text-[10px] font-semibold text-[#3C5C47] dark:text-[#9CB0A3]">
+                  <span>Straight</span>
+                  <span>Gnarled</span>
+                </div>
+                <p className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] leading-snug pt-0.5">
+                  Organically twists trunks, sweeps simple curves, or bends into S-curves that straighten back upright.
+                </p>
               </label>
             </div>
-          </div>
+          </>
         )}
 
         {/* FLOWERS SUB-CONTROLS: 4 Flower Dropdown Slots + Single / Group / All 4 Selection */}
@@ -8139,7 +8480,8 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           );
         })()}
 
-        {/* Persistent Default Spawn Tree Styles */}
+        {/* Persistent Default Spawn Tree Styles (shown only on Trees brush) */}
+        {brush === 'scatterTree' && (
         <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <FieldLabel text="Default Spawn Trees" />
@@ -8270,6 +8612,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             </div>
           )}
         </div>
+        )}
       </aside>
     );
   }

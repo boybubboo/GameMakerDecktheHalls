@@ -747,30 +747,124 @@ export function buildProceduralTreeBase(
   const rBottom = 0.34 * thick;
   const rTop = Math.max(0.045, rBottom * taper);
 
-  // Build organic curved trunk spine
+  // Build organic trunk spine supporting straight, simple arc bow, straightening S-curve, and helical twist
+  const requestedBendStyle = config.trunkBendStyle ?? 'auto';
+  const isStraightTrunk =
+    requestedBendStyle === 'straight' || (gnarl <= 0.05 && leanAmt <= 0.05);
+  const bendRoll = rand();
+  const activeBendMode: 'straight' | 'arc' | 'scurve' | 'twist' = isStraightTrunk
+    ? 'straight'
+    : requestedBendStyle !== 'auto'
+    ? requestedBendStyle
+    : bendRoll < 0.36
+    ? 'arc'
+    : bendRoll < 0.74
+    ? 'scurve'
+    : 'twist';
+
   const leanDir = rand() * Math.PI * 2;
-  const leanMag = leanAmt * (0.28 + rand() * 0.72) * trunkHeight * 0.22;
-  const midWiggleDir = leanDir + (rand() - 0.5) * 2.2;
-  const midWiggle = (0.04 + gnarl * 0.24 + trunkNoise * 0.14 + variety * 0.08) * trunkHeight * 0.18;
+  const cosL = Math.cos(leanDir);
+  const sinL = Math.sin(leanDir);
+  const perpDir = leanDir + (rand() > 0.5 ? Math.PI * 0.5 : -Math.PI * 0.5);
+  const cosP = Math.cos(perpDir);
+  const sinP = Math.sin(perpDir);
+  const twistSign = rand() > 0.5 ? 1 : -1;
 
   const p0 = new THREE.Vector3(0, -0.32, 0);
-  const p1 = new THREE.Vector3(
-    Math.cos(leanDir) * leanMag * 0.22 + Math.cos(midWiggleDir) * midWiggle * 0.55,
-    trunkHeight * 0.3,
-    Math.sin(leanDir) * leanMag * 0.22 + Math.sin(midWiggleDir) * midWiggle * 0.55
-  );
-  const p2 = new THREE.Vector3(
-    Math.cos(leanDir) * leanMag * 0.72 - Math.cos(midWiggleDir) * midWiggle * 0.45,
-    trunkHeight * 0.68,
-    Math.sin(leanDir) * leanMag * 0.72 - Math.sin(midWiggleDir) * midWiggle * 0.45
-  );
-  const p3 = new THREE.Vector3(
-    Math.cos(leanDir) * leanMag,
-    trunkHeight,
-    Math.sin(leanDir) * leanMag
-  );
+  let trunkPoints: THREE.Vector3[];
 
-  const trunkCurve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
+  if (activeBendMode === 'straight') {
+    trunkPoints = [
+      p0,
+      new THREE.Vector3(0, trunkHeight * 0.33, 0),
+      new THREE.Vector3(0, trunkHeight * 0.68, 0),
+      new THREE.Vector3(0, trunkHeight, 0),
+    ];
+  } else {
+    const gnarlStrength = THREE.MathUtils.clamp(
+      gnarl * 0.85 + leanAmt * 0.32 + trunkNoise * 0.14 + variety * 0.06,
+      0.08,
+      1.35
+    );
+    if (activeBendMode === 'scurve') {
+      // Bows outward lower down, reverses through an S inflection, then aligns vertically so the crown grows straight back up
+      const sAmp = trunkHeight * (0.065 + gnarlStrength * 0.175);
+      const endOffset = sAmp * 0.12;
+      const endX = cosL * endOffset;
+      const endZ = sinL * endOffset;
+      trunkPoints = [
+        p0,
+        new THREE.Vector3(
+          cosL * sAmp * 0.9 + cosP * sAmp * 0.14,
+          trunkHeight * 0.24,
+          sinL * sAmp * 0.9 + sinP * sAmp * 0.14
+        ),
+        new THREE.Vector3(
+          cosL * sAmp * 0.06 - cosP * sAmp * 0.16,
+          trunkHeight * 0.5,
+          sinL * sAmp * 0.06 - sinP * sAmp * 0.16
+        ),
+        new THREE.Vector3(
+          endX - cosL * sAmp * 0.04,
+          trunkHeight * 0.77,
+          endZ - sinL * sAmp * 0.04
+        ),
+        new THREE.Vector3(endX, trunkHeight, endZ),
+      ];
+    } else if (activeBendMode === 'twist') {
+      // Gentle spiraling helical spine paired with twisted bark flutes
+      const helixR = trunkHeight * (0.04 + gnarlStrength * 0.095);
+      trunkPoints = [
+        p0,
+        new THREE.Vector3(
+          Math.cos(leanDir + 1.15 * twistSign) * helixR * 0.72,
+          trunkHeight * 0.26,
+          Math.sin(leanDir + 1.15 * twistSign) * helixR * 0.72
+        ),
+        new THREE.Vector3(
+          Math.cos(leanDir + 2.55 * twistSign) * helixR,
+          trunkHeight * 0.52,
+          Math.sin(leanDir + 2.55 * twistSign) * helixR
+        ),
+        new THREE.Vector3(
+          Math.cos(leanDir + 3.95 * twistSign) * helixR * 0.65,
+          trunkHeight * 0.78,
+          Math.sin(leanDir + 3.95 * twistSign) * helixR * 0.65
+        ),
+        new THREE.Vector3(
+          Math.cos(leanDir + 4.9 * twistSign) * helixR * 0.26,
+          trunkHeight,
+          Math.sin(leanDir + 4.9 * twistSign) * helixR * 0.26
+        ),
+      ];
+    } else {
+      // Smooth single organic bow curve anchored upright at the roots
+      const bow = trunkHeight * (0.055 + gnarlStrength * 0.155);
+      const sway = bow * 0.16;
+      trunkPoints = [
+        p0,
+        new THREE.Vector3(
+          cosL * bow * 0.1 + cosP * sway * 0.35,
+          trunkHeight * 0.18,
+          sinL * bow * 0.1 + sinP * sway * 0.35
+        ),
+        new THREE.Vector3(
+          cosL * bow * 0.38 + cosP * sway * 0.7,
+          trunkHeight * 0.44,
+          sinL * bow * 0.38 + sinP * sway * 0.7
+        ),
+        new THREE.Vector3(
+          cosL * bow * 0.74 + cosP * sway * 0.3,
+          trunkHeight * 0.73,
+          sinL * bow * 0.74 + sinP * sway * 0.3
+        ),
+        new THREE.Vector3(cosL * bow, trunkHeight, sinL * bow),
+      ];
+    }
+  }
+
+  const trunkTopPt = trunkPoints[trunkPoints.length - 1];
+  const trunkCurve = new THREE.CatmullRomCurve3(trunkPoints);
 
   // Pre-resolve hollow trigger so enterable hero oaks can carve the open doorway right out of the trunk mesh!
   const supportsHollow = species === 'oak' || species === 'fantasy' || species === 'custom';
@@ -832,7 +926,7 @@ export function buildProceduralTreeBase(
           group,
           trunkTopY: trunkHeight,
           trunkCurve,
-          branchTips: [p3.clone()],
+          branchTips: [trunkTopPt.clone()],
           branchAnchors: [],
           twigAttachments: [],
           hasHollow: false,
@@ -856,26 +950,37 @@ export function buildProceduralTreeBase(
   const dentA1 = burlA1 + 2.4;
   const flutePhase = rand() * Math.PI * 2;
   const noisePhase = rand() * Math.PI * 2;
-  const twistRate = (species === 'fantasy' ? 4.2 : 1.6) * (gnarl + trunkNoise * 0.45) * (rand() > 0.5 ? 1 : -1);
+  const twistRate =
+    activeBendMode === 'straight'
+      ? 0
+      : activeBendMode === 'twist'
+      ? (species === 'fantasy' ? 5.6 : 3.6) * Math.max(0.45, gnarl + trunkNoise * 0.35) * twistSign
+      : (species === 'fantasy' ? 4.2 : 1.7) * (gnarl + trunkNoise * 0.45) * twistSign;
 
+  const hasPronouncedCurve =
+    activeBendMode === 'scurve' || activeBendMode === 'twist' || gnarl > 0.2 || trunkNoise > 0.45;
   const trunkGeo = buildTaperedCurveTube({
     curve: trunkCurve,
     tubularSegs: isEnterableHollow
       ? 24
       : isForest
-      ? gnarl > 0.45 || trunkNoise > 0.45
-        ? 5
-        : 6
-      : gnarl > 0.45 || trunkNoise > 0.45
+      ? activeBendMode === 'straight'
+        ? 6
+        : hasPronouncedCurve
+        ? 10
+        : 8
+      : hasPronouncedCurve
       ? 18
       : 13,
     radialSegs: isEnterableHollow
       ? 22
       : isForest
-      ? gnarl > 0.45 || trunkNoise > 0.45
-        ? 6
-        : 5
-      : gnarl > 0.45 || trunkNoise > 0.45
+      ? activeBendMode === 'straight'
+        ? 5
+        : activeBendMode === 'twist' || hasPronouncedCurve
+        ? 7
+        : 6
+      : hasPronouncedCurve
       ? 16
       : 12,
     rStart: rBottom,
@@ -903,10 +1008,12 @@ export function buildProceduralTreeBase(
 
       // Helical gnarly flutes & bark swelling
       const twistedAngle = angle + t * twistRate;
+      const fluteBoost = activeBendMode === 'twist' ? 1.45 : 1.0;
       const flute =
         1 +
-        Math.sin(twistedAngle * 5 + flutePhase) * (0.04 + gnarl * 0.12 + trunkNoise * 0.06) +
-        Math.cos(twistedAngle * 3 - t * 6.0) * (0.02 + gnarl * 0.08 + trunkNoise * 0.05);
+        (Math.sin(twistedAngle * 5 + flutePhase) * (0.04 + gnarl * 0.12 + trunkNoise * 0.06) +
+          Math.cos(twistedAngle * 3 - t * 6.0) * (0.02 + gnarl * 0.08 + trunkNoise * 0.05)) *
+          fluteBoost;
 
       // Multi-frequency organic bark dents, crevices & weathered imperfections from trunkNoise
       let dentNoise = 0;
@@ -1219,7 +1326,7 @@ export function buildProceduralTreeBase(
   }
 
   if (branchTips.length === 0) {
-    branchTips.push(p3.clone());
+    branchTips.push(trunkTopPt.clone());
   }
 
   // 3. CURVED GROUND-ENTERING ROOTS (with rootBaseHeight so roots can sit partially underground!)

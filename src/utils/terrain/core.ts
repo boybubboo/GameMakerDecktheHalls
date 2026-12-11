@@ -223,9 +223,9 @@ export function evaluateRoadCrossSectionOffset(
 
 export function createDefaultDirtAndRoadConfig(): DirtAndRoadConfig {
   return {
-    heroColor: '#765239',
-    secondaryColor: '#523724',
-    shoreEarthColor: '#5C3E2B',
+    heroColor: '#6B4A33',
+    secondaryColor: '#4A3120',
+    shoreEarthColor: '#523725',
     heroAltitudeMix: 0.55,
     secondaryAltitudeMix: 0.45,
     shoreAltitudeMix: 0.35,
