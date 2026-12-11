@@ -108,9 +108,53 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
   const { currentProject, currentLevel } = store;
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
+  const [createMenuPos, setCreateMenuPos] = useState<{ top: number; right: number }>({
+    top: 96,
+    right: 16,
+  });
+  const [settingsMenuPos, setSettingsMenuPos] = useState<{ top: number; right: number }>({
+    top: 96,
+    right: 16,
+  });
+  const createButtonRef = useRef<HTMLButtonElement | null>(null);
+  const settingsButtonRef = useRef<HTMLButtonElement | null>(null);
   const [showingExportZip, setShowingExportZip] = useState(false);
   const [hintsEnabled, setHintsEnabled] = useHintsEnabled();
   const aiPanelState = useContextualAiPanelState();
+
+  const computeMenuPos = (btn: HTMLButtonElement | null, menuWidth: number) => {
+    if (!btn || typeof window === 'undefined') {
+      return { top: 96, right: 16 };
+    }
+    const rect = btn.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const rawRight = Math.max(8, vw - rect.right);
+    const clampedRight = Math.min(rawRight, Math.max(8, vw - menuWidth - 8));
+    return {
+      top: Math.round(rect.bottom + 8),
+      right: Math.round(clampedRight),
+    };
+  };
+
+  useEffect(() => {
+    if (!createMenuOpen && !settingsMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setCreateMenuOpen(false);
+        setSettingsMenuOpen(false);
+      }
+    };
+    const onResize = () => {
+      if (createMenuOpen) setCreateMenuPos(computeMenuPos(createButtonRef.current, 272));
+      if (settingsMenuOpen) setSettingsMenuPos(computeMenuPos(settingsButtonRef.current, 288));
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [createMenuOpen, settingsMenuOpen]);
 
   const lastMetaSigRef = useRef<string>('');
   const autoSaveTimerRef = useRef<number | null>(null);
@@ -236,9 +280,16 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
             {/* Create Studio Dropdown (Prominent Major Tab) */}
             <div className="relative">
               <button
+                ref={createButtonRef}
                 type="button"
+                aria-expanded={createMenuOpen}
+                aria-haspopup="menu"
                 onClick={() => {
-                  setCreateMenuOpen((v) => !v);
+                  const next = !createMenuOpen;
+                  if (next) {
+                    setCreateMenuPos(computeMenuPos(createButtonRef.current, 272));
+                  }
+                  setCreateMenuOpen(next);
                   setSettingsMenuOpen(false);
                 }}
                 title="Open Maker Studios"
@@ -252,151 +303,6 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                   <ChevronDown size={12} />
                 </span>
               </button>
-
-              {createMenuOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-20"
-                    onClick={() => setCreateMenuOpen(false)}
-                  />
-                  <div className="absolute right-0 mt-2 w-68 rounded-2xl bg-[#FAF7EF] dark:bg-[#15251B] shadow-[0_8px_0_rgba(10,20,14,0.45)] border-[3px] border-[#365B43] py-2 z-30">
-                    <div className="px-3.5 py-1 text-[11px] font-black uppercase tracking-wider text-emerald-900 dark:text-[#F3C454]">
-                      Maker Studios
-                    </div>
-                    {[
-                      {
-                        label: 'Object Maker',
-                        desc: 'Sculpt props & mechanisms',
-                        Icon: Shapes,
-                        color: '#F3C454',
-                        action: () => store.openObjectMaker(),
-                      },
-                      {
-                        label: 'Plant Maker',
-                        desc: 'Leaves, fans & flowers',
-                        Icon: Sprout,
-                        color: '#2BB673',
-                        action: () => store.openPlantMaker(),
-                      },
-                      {
-                        label: 'Character Maker',
-                        desc: 'Clay rig, morphs & voices',
-                        Icon: User,
-                        color: '#F3C454',
-                        action: () => store.openCharacterMaker(),
-                      },
-                      {
-                        label: 'Creature Maker',
-                        desc: 'Animals, beasts & abilities',
-                        Icon: Sparkles,
-                        color: '#F59E0B',
-                        action: () => store.openMonsterMaker(),
-                      },
-                      {
-                        label: 'Tree Maker',
-                        desc: 'Canopy trunks & branches',
-                        Icon: Trees,
-                        color: '#2BB673',
-                        action: () => store.openTreeMaker(),
-                      },
-                      {
-                        label: 'Building Maker Kit',
-                        desc: 'Modular walls, roofs & doors',
-                        Icon: Box,
-                        color: '#F59E0B',
-                        action: () => {
-                          store.setSelectedTab('world');
-                          store.setActiveWorldDomain('buildings');
-                          store.setWorldTool('add');
-                        },
-                      },
-                    ].map((item) => {
-                      const Icon = item.Icon;
-                      return (
-                        <button
-                          key={item.label}
-                          type="button"
-                          onClick={() => {
-                            setCreateMenuOpen(false);
-                            item.action();
-                          }}
-                          className="w-full px-3.5 py-2 flex items-center gap-2.5 text-left hover:bg-[#E4EFE2] dark:hover:bg-[#243C2E] transition-colors"
-                        >
-                          <span
-                            className="w-8 h-8 rounded-xl border-2 border-[#365B43] bg-[#D1E2CE] dark:bg-[#0F1C14] flex items-center justify-center shrink-0"
-                            style={{ color: item.color }}
-                          >
-                            <Icon size={14} />
-                          </span>
-                          <div className="min-w-0">
-                            <div className="text-xs font-extrabold leading-tight">{item.label}</div>
-                            <div className="text-[11px] text-slate-600 dark:text-[#AFC3B4]">
-                              {item.desc}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-
-                    <div className="my-1.5 border-t-2 border-[#365B43]" />
-                    <div className="px-3.5 py-1 text-[11px] font-black uppercase tracking-wider text-emerald-900 dark:text-[#F3C454]">
-                      Sky, Surfaces &amp; Effects
-                    </div>
-                    {[
-                      {
-                        label: 'Atmosphere & Sky',
-                        Icon: CloudSun,
-                        color: '#38BDF8',
-                        action: () => store.setShowingAtmosphereDrawer(!store.showingAtmosphereDrawer),
-                      },
-                      {
-                        label: 'Texture Maker',
-                        Icon: Layers,
-                        color: '#F3C454',
-                        action: () => store.setShowingTextureStudio(true),
-                      },
-                      {
-                        label: 'FX Library',
-                        Icon: Sparkles,
-                        color: '#F59E0B',
-                        action: () => {
-                          store.setSelectedTab('world');
-                          store.setShowingFxLibrary(true);
-                        },
-                      },
-                      {
-                        label: 'Vertex Paint',
-                        Icon: Paintbrush,
-                        color: '#F3C454',
-                        action: () =>
-                          store.setVertexPaintTarget(store.selectedEntityID ?? 'forestTree'),
-                      },
-                      {
-                        label: 'Terrain Heightmap',
-                        Icon: Mountain,
-                        color: '#2BB673',
-                        action: () => store.setShowingTerrainEditor(true),
-                      },
-                    ].map((item) => {
-                      const Icon = item.Icon;
-                      return (
-                        <button
-                          key={item.label}
-                          type="button"
-                          onClick={() => {
-                            setCreateMenuOpen(false);
-                            item.action();
-                          }}
-                          className="w-full px-3.5 py-1.5 flex items-center gap-2.5 text-left text-xs font-bold hover:bg-[#E4EFE2] dark:hover:bg-[#243C2E] transition-colors"
-                        >
-                          <Icon size={14} style={{ color: item.color }} />
-                          <span>{item.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
             </div>
           </nav>
 
@@ -444,12 +350,18 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
             {/* Settings & Project Menu */}
             <div className="relative">
               <button
+                ref={settingsButtonRef}
                 type="button"
                 onClick={() => {
-                  setSettingsMenuOpen((v) => !v);
+                  const next = !settingsMenuOpen;
+                  if (next) {
+                    setSettingsMenuPos(computeMenuPos(settingsButtonRef.current, 288));
+                  }
+                  setSettingsMenuOpen(next);
                   setCreateMenuOpen(false);
                 }}
                 aria-expanded={settingsMenuOpen}
+                aria-haspopup="menu"
                 title="Studio Settings, Theme, Hints & Project Tools"
                 className={`h-10 inline-flex items-center gap-1.5 px-3 rounded-2xl text-xs whitespace-nowrap shrink-0 ${EMBOSSED_TAB_BASE} ${
                   settingsMenuOpen ? EMBOSSED_TAB_YELLOW : EMBOSSED_TAB_DARK
@@ -458,126 +370,6 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
                 <Settings size={15} />
                 <span className="hidden 2xl:inline">Settings</span>
               </button>
-
-              {settingsMenuOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-20"
-                    onClick={() => setSettingsMenuOpen(false)}
-                  />
-                  <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-[#E6F0E4] dark:bg-[#15251B] shadow-[0_8px_0_rgba(10,20,14,0.45)] border-[3px] border-[#365B43] p-2.5 space-y-2 z-30">
-                    <div className="px-1.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-emerald-900 dark:text-[#F3C454]">
-                      Preferences
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43]">
-                      <span className="text-xs font-bold">Appearance</span>
-                      <ThemeToggle theme={store.theme} onChange={store.setTheme} compact />
-                    </div>
-
-                    <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] cursor-pointer">
-                      <span className="text-xs font-bold">Guided Workflow Hints</span>
-                      <input
-                        type="checkbox"
-                        checked={hintsEnabled}
-                        onChange={(e) => setHintsEnabled(e.target.checked)}
-                        className="accent-[#F3C454] w-4 h-4"
-                      />
-                    </label>
-
-                    <div className="border-t-2 border-[#365B43] pt-1.5">
-                      <div className="px-1.5 pb-1 text-[11px] font-black uppercase tracking-wider text-emerald-900 dark:text-[#F3C454]">
-                        World &amp; Project Tools
-                      </div>
-                      <div className="space-y-0.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSettingsMenuOpen(false);
-                            store.setShowingAtmosphereDrawer(!store.showingAtmosphereDrawer);
-                          }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
-                        >
-                          <span className="flex items-center gap-2.5">
-                            <TimeOfDayIcon
-                              preset={activeTimePreset}
-                              size={14}
-                              className="text-[#38BDF8]"
-                            />
-                            <span>Atmosphere &amp; Sky</span>
-                          </span>
-                          <CloudSun size={13} className="text-slate-500 dark:text-[#AFC3B4]" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSettingsMenuOpen(false);
-                            store.setShowingAssetVault(true);
-                          }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
-                        >
-                          <span className="flex items-center gap-2.5">
-                            <Box size={14} className="text-[#F3C454]" />
-                            <span>3D Asset Vault</span>
-                          </span>
-                          <span className="text-[11px] font-bold tabular-nums text-slate-500 dark:text-[#AFC3B4]">
-                            {store.customAssets.length}
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSettingsMenuOpen(false);
-                            store.setShowingPresets(true);
-                          }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
-                        >
-                          <Save size={14} className="text-[#2BB673]" />
-                          <span>Save &amp; Load Presets</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSettingsMenuOpen(false);
-                            store.setShowingDirector(true);
-                          }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
-                        >
-                          <Clapperboard size={14} className="text-[#F59E0B]" />
-                          <span>Story Director</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSettingsMenuOpen(false);
-                            store.setShowingIdeas(true);
-                          }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
-                        >
-                          <Lightbulb size={14} className="text-[#F59E0B]" />
-                          <span>Ideas Coach</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSettingsMenuOpen(false);
-                            setShowingExportZip(true);
-                          }}
-                          className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
-                        >
-                          <FileArchive size={14} className="text-[#F3C454]" />
-                          <span>Export Adventure ZIP</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </>
-              )}
             </div>
 
             {/* Publish */}
@@ -618,6 +410,284 @@ export const EditorShell: React.FC<{ store: MakerStore }> = ({ store }) => {
           </div>
         </header>
       </Profiler>
+
+      {/* Fixed Header Dropdown Menus (rendered outside overflow-x-auto header so they never clip) */}
+      {createMenuOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-40"
+            onClick={() => setCreateMenuOpen(false)}
+          />
+          <div
+            role="menu"
+            aria-label="Create Maker Studios"
+            style={{ top: createMenuPos.top, right: createMenuPos.right }}
+            className="fixed z-50 w-68 max-h-[calc(100dvh-100px)] overflow-y-auto maker-scroll rounded-2xl bg-[#FAF7EF] dark:bg-[#15251B] shadow-[0_8px_0_rgba(10,20,14,0.45)] border-[3px] border-[#365B43] py-2"
+          >
+            <div className="px-3.5 py-1 text-[11px] font-black uppercase tracking-wider text-emerald-900 dark:text-[#F3C454]">
+              Maker Studios
+            </div>
+            {[
+              {
+                label: 'Object Maker',
+                desc: 'Sculpt props & mechanisms',
+                Icon: Shapes,
+                color: '#F3C454',
+                action: () => store.openObjectMaker(),
+              },
+              {
+                label: 'Plant Maker',
+                desc: 'Leaves, fans & flowers',
+                Icon: Sprout,
+                color: '#2BB673',
+                action: () => store.openPlantMaker(),
+              },
+              {
+                label: 'Character Maker',
+                desc: 'Clay rig, morphs & voices',
+                Icon: User,
+                color: '#F3C454',
+                action: () => store.openCharacterMaker(),
+              },
+              {
+                label: 'Creature Maker',
+                desc: 'Animals, beasts & abilities',
+                Icon: Sparkles,
+                color: '#F59E0B',
+                action: () => store.openMonsterMaker(),
+              },
+              {
+                label: 'Tree Maker',
+                desc: 'Canopy trunks & branches',
+                Icon: Trees,
+                color: '#2BB673',
+                action: () => store.openTreeMaker(),
+              },
+              {
+                label: 'Building Maker Kit',
+                desc: 'Modular walls, roofs & doors',
+                Icon: Box,
+                color: '#F59E0B',
+                action: () => {
+                  store.setSelectedTab('world');
+                  store.setActiveWorldDomain('buildings');
+                  store.setWorldTool('add');
+                },
+              },
+            ].map((item) => {
+              const Icon = item.Icon;
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setCreateMenuOpen(false);
+                    item.action();
+                  }}
+                  className="w-full px-3.5 py-2 flex items-center gap-2.5 text-left hover:bg-[#E4EFE2] dark:hover:bg-[#243C2E] transition-colors"
+                >
+                  <span
+                    className="w-8 h-8 rounded-xl border-2 border-[#365B43] bg-[#D1E2CE] dark:bg-[#0F1C14] flex items-center justify-center shrink-0"
+                    style={{ color: item.color }}
+                  >
+                    <Icon size={14} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold leading-tight">{item.label}</div>
+                    <div className="text-[11px] text-slate-600 dark:text-[#AFC3B4]">
+                      {item.desc}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+
+            <div className="my-1.5 border-t-2 border-[#365B43]" />
+            <div className="px-3.5 py-1 text-[11px] font-black uppercase tracking-wider text-emerald-900 dark:text-[#F3C454]">
+              Sky, Surfaces &amp; Effects
+            </div>
+            {[
+              {
+                label: 'Atmosphere & Sky',
+                Icon: CloudSun,
+                color: '#38BDF8',
+                action: () => store.setShowingAtmosphereDrawer(!store.showingAtmosphereDrawer),
+              },
+              {
+                label: 'Texture Maker',
+                Icon: Layers,
+                color: '#F3C454',
+                action: () => store.setShowingTextureStudio(true),
+              },
+              {
+                label: 'FX Library',
+                Icon: Sparkles,
+                color: '#F59E0B',
+                action: () => {
+                  store.setSelectedTab('world');
+                  store.setShowingFxLibrary(true);
+                },
+              },
+              {
+                label: 'Vertex Paint',
+                Icon: Paintbrush,
+                color: '#F3C454',
+                action: () =>
+                  store.setVertexPaintTarget(store.selectedEntityID ?? 'forestTree'),
+              },
+              {
+                label: 'Terrain Heightmap',
+                Icon: Mountain,
+                color: '#2BB673',
+                action: () => store.setShowingTerrainEditor(true),
+              },
+            ].map((item) => {
+              const Icon = item.Icon;
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setCreateMenuOpen(false);
+                    item.action();
+                  }}
+                  className="w-full px-3.5 py-1.5 flex items-center gap-2.5 text-left text-xs font-bold hover:bg-[#E4EFE2] dark:hover:bg-[#243C2E] transition-colors"
+                >
+                  <Icon size={14} style={{ color: item.color }} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {settingsMenuOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-40"
+            onClick={() => setSettingsMenuOpen(false)}
+          />
+          <div
+            role="menu"
+            aria-label="Studio Settings"
+            style={{ top: settingsMenuPos.top, right: settingsMenuPos.right }}
+            className="fixed z-50 w-72 max-h-[calc(100dvh-100px)] overflow-y-auto maker-scroll rounded-2xl bg-[#E6F0E4] dark:bg-[#15251B] shadow-[0_8px_0_rgba(10,20,14,0.45)] border-[3px] border-[#365B43] p-2.5 space-y-2"
+          >
+            <div className="px-1.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-emerald-900 dark:text-[#F3C454]">
+              Preferences
+            </div>
+
+            <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43]">
+              <span className="text-xs font-bold">Appearance</span>
+              <ThemeToggle theme={store.theme} onChange={store.setTheme} compact />
+            </div>
+
+            <label className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] cursor-pointer">
+              <span className="text-xs font-bold">Guided Workflow Hints</span>
+              <input
+                type="checkbox"
+                checked={hintsEnabled}
+                onChange={(e) => setHintsEnabled(e.target.checked)}
+                className="accent-[#F3C454] w-4 h-4"
+              />
+            </label>
+
+            <div className="border-t-2 border-[#365B43] pt-1.5">
+              <div className="px-1.5 pb-1 text-[11px] font-black uppercase tracking-wider text-emerald-900 dark:text-[#F3C454]">
+                World &amp; Project Tools
+              </div>
+              <div className="space-y-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsMenuOpen(false);
+                    store.setShowingAtmosphereDrawer(!store.showingAtmosphereDrawer);
+                  }}
+                  className="w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <TimeOfDayIcon
+                      preset={activeTimePreset}
+                      size={14}
+                      className="text-[#38BDF8]"
+                    />
+                    <span>Atmosphere &amp; Sky</span>
+                  </span>
+                  <CloudSun size={13} className="text-slate-500 dark:text-[#AFC3B4]" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsMenuOpen(false);
+                    store.setShowingAssetVault(true);
+                  }}
+                  className="w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Box size={14} className="text-[#F3C454]" />
+                    <span>3D Asset Vault</span>
+                  </span>
+                  <span className="text-[11px] font-bold tabular-nums text-slate-500 dark:text-[#AFC3B4]">
+                    {store.customAssets.length}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsMenuOpen(false);
+                    store.setShowingPresets(true);
+                  }}
+                  className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
+                >
+                  <Save size={14} className="text-[#2BB673]" />
+                  <span>Save &amp; Load Presets</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsMenuOpen(false);
+                    store.setShowingDirector(true);
+                  }}
+                  className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
+                >
+                  <Clapperboard size={14} className="text-[#F59E0B]" />
+                  <span>Story Director</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsMenuOpen(false);
+                    store.setShowingIdeas(true);
+                  }}
+                  className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
+                >
+                  <Lightbulb size={14} className="text-[#F59E0B]" />
+                  <span>Ideas Coach</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsMenuOpen(false);
+                    setShowingExportZip(true);
+                  }}
+                  className="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-bold hover:bg-[#D1E2CE] dark:hover:bg-[#243C2E]"
+                >
+                  <FileArchive size={14} className="text-[#F3C454]" />
+                  <span>Export Adventure ZIP</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Floating Mobile Play Button for iPhone & Narrow Viewports */}
       <button
