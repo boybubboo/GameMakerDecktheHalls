@@ -97,11 +97,11 @@ export function createChiseledCavernRockGeometry(
 
     // Warm-neutral geological rock shading matching mountain slopes (high-legibility stone faces)
     const heightT = THREE.MathUtils.clamp(dy * 0.5 + 0.5, 0, 1);
-    const bevelHighlight = creaseSum > 0.02 && creaseSum < 0.14 ? 0.07 : 0;
-    const ao = THREE.MathUtils.clamp(0.72 + heightT * 0.28 + bevelHighlight, 0.68, 1.04);
-    colors[i * 3 + 0] = THREE.MathUtils.clamp(ao * 1.01, 0, 1);
+    const bevelHighlight = creaseSum > 0.02 && creaseSum < 0.14 ? 0.06 : 0;
+    const ao = THREE.MathUtils.clamp(0.84 + heightT * 0.16 + bevelHighlight, 0.80, 1.04);
+    colors[i * 3 + 0] = THREE.MathUtils.clamp(ao * 1.02, 0, 1);
     colors[i * 3 + 1] = THREE.MathUtils.clamp(ao * 0.99, 0, 1);
-    colors[i * 3 + 2] = THREE.MathUtils.clamp(ao * 0.96, 0, 1);
+    colors[i * 3 + 2] = THREE.MathUtils.clamp(ao * 0.94, 0, 1);
   }
 
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -456,8 +456,9 @@ export function buildBotwCaveMouth(
   const boulderC = createChiseledCavernRockGeometry(1.0, 0.95, 1.12, 0.92, 307, 3);
 
   const botwStoneMat = (stoneMat as THREE.MeshStandardMaterial).clone();
-  botwStoneMat.color = new THREE.Color('#8E8B9E');
-  botwStoneMat.roughness = 0.86;
+  botwStoneMat.color.copy((stoneMat as THREE.MeshStandardMaterial).color);
+  botwStoneMat.roughness = 0.94;
+  botwStoneMat.envMapIntensity = 0.16;
   botwStoneMat.flatShading = true;
   botwStoneMat.vertexColors = true;
 
@@ -508,7 +509,9 @@ export function buildBotwCaveMouth(
     sculptAmp: 0.38,
   });
   const backingMat = botwStoneMat.clone();
-  backingMat.color = new THREE.Color('#5A5868');
+  backingMat.color.copy(botwStoneMat.color).multiplyScalar(0.86);
+  backingMat.roughness = 0.95;
+  backingMat.envMapIntensity = 0.14;
   backingMat.side = THREE.DoubleSide;
   const backingMesh = new THREE.Mesh(backingSleeve.shellGeo, backingMat);
   backingMesh.castShadow = true;
@@ -964,8 +967,8 @@ export function buildCarvedCavePortalFrame(
   // Spans from lz = -2.2m (overlapping inside the tunnel wall) to lz = +0.58m (tucking into the stone portal arch),
   // flaring outward radially at the terrain seam (lz = -0.35) to cover grid-cut terrain edges completely.
   const zStations: Array<{ lz: number; radScale: number; hScale: number; yDrop: number }> = [
-    { lz: -2.4, radScale: 0.99, hScale: 0.99, yDrop: -0.22 },
-    { lz: -1.4, radScale: 1.1, hScale: 1.07, yDrop: -0.4 },
+    { lz: -2.4, radScale: 1.02, hScale: 1.02, yDrop: -0.22 },
+    { lz: -1.4, radScale: 1.12, hScale: 1.09, yDrop: -0.4 },
     { lz: -0.42, radScale: 1.34, hScale: 1.24, yDrop: -0.64 },
     { lz: 0.28, radScale: 1.38, hScale: 1.25, yDrop: -0.66 },
     { lz: 0.88, radScale: 1.22, hScale: 1.12, yDrop: -0.44 },
@@ -986,7 +989,7 @@ export function buildCarvedCavePortalFrame(
     // Right skirt buried below ground level
     sPos.push(flareR + 1.05, -2.6, st.lz);
     sUv.push(vFrac * 1.8, -0.2);
-    sCol.push(0.78, 0.76, 0.73);
+    sCol.push(0.86, 0.84, 0.8);
 
     for (let ai = 0; ai <= archSegs; ai++) {
       const u = ai / archSegs;
@@ -998,21 +1001,36 @@ export function buildCarvedCavePortalFrame(
         Math.sin(theta * 4.0 + st.lz * 1.3 + seedOffset) * 0.14 +
         Math.cos(theta * 7.0 - st.lz * 0.9) * 0.08;
       const cragAmp = Math.sin(vFrac * Math.PI) * 0.24 * Math.min(1, vert * 3.5);
-      const vx = lat * (flareR + strata * cragAmp);
-      const vy = st.yDrop + Math.pow(vert, 0.82) * (flareH - st.yDrop) + vert * strata * cragAmp * 0.65;
+      // Never dip inward past the nominal flare arch so terrain culling stays strictly enclosed
+      const strataPush = Math.max(0, strata + 0.14);
+      const vx = lat * (flareR + strataPush * cragAmp);
+      let vy = st.yDrop + Math.pow(vert, 0.82) * (flareH - st.yDrop) + vert * strataPush * cragAmp * 0.65;
+      // On recessed inner collar rings (lz = -1.4, -0.42), hug steep mountain brows up to local terrain height
+      if ((zi === 1 || zi === 2) && vert > 0.25) {
+        const wx = portal.x + vx * cosY + st.lz * sinY;
+        const wz = portal.z - vx * sinY + st.lz * cosY;
+        const rawOffset = sampleTerrainHeightFn(wx, wz) - portal.y;
+        if (Number.isFinite(rawOffset) && rawOffset > vy) {
+          vy = Math.min(H * 1.48, rawOffset + 0.04);
+        }
+      }
       const vz = st.lz;
 
       sPos.push(vx, vy, vz);
       sUv.push(vFrac * 2.0, u * 2.6);
 
-      const ao = THREE.MathUtils.clamp(0.76 + 0.2 * Math.pow(vert, 0.5) + strata * 0.2, 0.68, 0.98);
-      sCol.push(ao * 1.0, ao * 0.98, ao * 0.95);
+      const ao = THREE.MathUtils.clamp(0.84 + 0.14 * Math.pow(vert, 0.5) + strata * 0.16, 0.80, 1.0);
+      sCol.push(
+        THREE.MathUtils.clamp(ao * 1.02, 0, 1),
+        THREE.MathUtils.clamp(ao * 0.99, 0, 1),
+        THREE.MathUtils.clamp(ao * 0.95, 0, 1)
+      );
     }
 
     // Left skirt buried below ground level
     sPos.push(-(flareR + 1.05), -2.6, st.lz);
     sUv.push(vFrac * 1.8, 2.8);
-    sCol.push(0.78, 0.76, 0.73);
+    sCol.push(0.86, 0.84, 0.8);
   }
 
   for (let zi = 0; zi < zStations.length - 1; zi++) {
@@ -1035,6 +1053,7 @@ export function buildCarvedCavePortalFrame(
   const sleeveMat = (darkStoneMat as THREE.MeshStandardMaterial).clone();
   sleeveMat.vertexColors = true;
   sleeveMat.side = THREE.DoubleSide;
+  sleeveMat.envMapIntensity = 0.14;
   const sleeveMesh = new THREE.Mesh(sleeveGeo, sleeveMat);
   sleeveMesh.castShadow = true;
   sleeveMesh.receiveShadow = true;
@@ -1049,6 +1068,7 @@ export function buildCarvedCavePortalFrame(
   const frameStoneMat = (stoneMat as THREE.MeshStandardMaterial).clone();
   frameStoneMat.vertexColors = true;
   frameStoneMat.flatShading = true;
+  frameStoneMat.envMapIntensity = 0.16;
 
   const browScale = Math.max(0.75, Math.min(1.65, R * 0.29));
   const vertScale = Math.max(0.75, Math.min(1.65, H * 0.25));

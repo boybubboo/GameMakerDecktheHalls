@@ -515,7 +515,7 @@ export function evaluateProceduralStackHeight(
     }
   }
 
-  return clamp(h, -4.8, 24.0);
+  return Math.max(-4.8, h);
 }
 
 function packWeather(moss: number, cracks: number, scorch: number, mud: number, frost: number): number {
@@ -595,7 +595,7 @@ function runThermalHydraulicErosionPass(
 
     for (let i = 0; i < heights.length; i++) {
       if (delta[i] !== 0) {
-        heights[i] = clamp(heights[i] + delta[i], -4.8, 24);
+        heights[i] = Math.max(-4.8, heights[i] + delta[i]);
       }
     }
   }
@@ -905,7 +905,7 @@ export function applyProceduralTerrainStamp(
 
         const gully = domainWarpedFbm2D(vx * 0.06, vz * 0.06, seed + 511, 0.9, 3, 2.1, 0.5);
         const rillCarve = (0.5 - gully) * 0.72 * soft * strength;
-        updatedHeights[idx] = clamp(updatedHeights[idx] + rillCarve, -4.5, 24);
+        updatedHeights[idx] = Math.max(-4.5, updatedHeights[idx] + rillCarve);
       }
     }
 
@@ -930,13 +930,13 @@ export function applyProceduralTerrainStamp(
       if (brush === 'proceduralRidge') {
         const ridge = ridgedMultifractal2D(vx * 0.045, vz * 0.045, seed + 17, 4, 2.15, 0.56);
         const lift = (0.35 + ridge * 1.45) * soft * 1.35 * strength;
-        updatedHeights[idx] = clamp(curH + lift, -4.5, 24);
+        updatedHeights[idx] = Math.max(-4.5, curH + lift);
       } else if (brush === 'proceduralMesa') {
         const mesa = terracedMesa2D(vx * 0.04, vz * 0.04, seed + 73, 5, 3, 0.5);
         const targetLift = (0.55 + mesa * 1.15) * soft * 1.3 * strength;
         const rawTarget = curH + targetLift;
         const shelfH = Math.round(rawTarget / 1.65) * 1.65;
-        updatedHeights[idx] = clamp(rawTarget * 0.55 + shelfH * 0.45, -4.5, 24);
+        updatedHeights[idx] = Math.max(-4.5, rawTarget * 0.55 + shelfH * 0.45);
       } else if (brush === 'proceduralCrag') {
         // Pure geometry BUMPY / CRAGS brush: works equally well on flat ground, rolling hills, and steep mountain faces (zero texture changes)
         const cL = Math.max(0, col - 1);
@@ -951,7 +951,7 @@ export function applyProceduralTerrainStamp(
         const cragSharp = ridgedMultifractal2D(vx * 0.115, vz * 0.115, seed + 389, 3, 2.2, 0.55);
         const bumpVal = cragBroad * 0.62 + cragSharp * 0.38;
         const lift = (bumpVal - 0.32) * 2.15 * slopeBoost * soft * strength;
-        updatedHeights[idx] = clamp(curH + lift, -4.5, 24);
+        updatedHeights[idx] = Math.max(-4.5, curH + lift);
       } else if (brush === 'sculptCracks') {
         // Pure geometry SCULPT CRACKS brush: carves real fine branching crevices directly into any ground or mountain surface (zero texture changes)
         const w1 = domainWarpedFbm2D(vx * 0.095, vz * 0.095, seed + 613, 0.85, 3, 2.15, 0.52);
@@ -977,7 +977,7 @@ export function applyProceduralTerrainStamp(
         const creviceDepth = (primaryCrevice * 1.35 + fineCrevice * 0.65) * 1.25 * soft * strength;
         // Subtle raised lip along crack rims for crisp 3D shadow catch
         const lipBoost = primaryCrevice > 0.08 && primaryCrevice < 0.32 ? 0.14 * soft * strength : 0;
-        updatedHeights[idx] = clamp(curH - creviceDepth + lipBoost, -4.5, 24);
+        updatedHeights[idx] = Math.max(-4.5, curH - creviceDepth + lipBoost);
       }
     }
   }

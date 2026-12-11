@@ -556,7 +556,7 @@ export const TerrainEditorModal: React.FC<{
                     <input
                       type="range"
                       min={-3.4}
-                      max={18}
+                      max={120}
                       step={0.2}
                       value={store.terrainFlattenHeight}
                       onChange={(e) => store.setTerrainFlattenHeight(Number(e.target.value))}

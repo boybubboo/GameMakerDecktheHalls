@@ -738,7 +738,7 @@ export class InGameWorldBuilderRuntime {
     _camRight.set(Math.cos(this.camYaw), 0, -Math.sin(this.camYaw)).normalize();
     this.camPivot.addScaledVector(_camForward, fwd * speed);
     this.camPivot.addScaledVector(_camRight, right * speed);
-    this.camPivot.y = THREE.MathUtils.clamp(this.camPivot.y + up * speed * 0.7, -8, 65);
+    this.camPivot.y = THREE.MathUtils.clamp(this.camPivot.y + up * speed * 0.7, -8, 400);
     const r = getTerrainRadius(this.workingTerrain) * 1.15;
     this.camPivot.x = THREE.MathUtils.clamp(this.camPivot.x, -r, r);
     this.camPivot.z = THREE.MathUtils.clamp(this.camPivot.z, -r, r);

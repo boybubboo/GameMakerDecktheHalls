@@ -848,14 +848,14 @@ export function buildCarvedCaveTunnelGeometry(
       wPos.push(vx, vy, vz);
       wUv.push(distAlong * 0.22, v * 2.5);
 
-      // Balanced natural stone AO & strata shading (matches mountain rock, never pitch-black)
-      const floorAo = 0.78 + 0.2 * Math.pow(vert, 0.45) + chiseled * 0.05;
-      const mossTint = vert > 0.08 && vert < 0.34 ? 0.03 : 0;
-      const rockVar = 0.96 + Math.sin(vx * 0.48 + vz * 0.42) * 0.05;
+      // Balanced natural stone AO & strata shading (matches warm beige mountain rock)
+      const floorAo = 0.85 + 0.14 * Math.pow(vert, 0.45) + chiseled * 0.04;
+      const rockVar = 0.97 + Math.sin(vx * 0.48 + vz * 0.42) * 0.04;
+      const shade = Math.max(0.82, Math.min(1.0, floorAo * rockVar));
       wCol.push(
-        Math.max(0.72, Math.min(1, floorAo * rockVar * (1.0 - mossTint * 0.25))),
-        Math.max(0.7, Math.min(1, floorAo * rockVar * (0.98 + mossTint * 0.4))),
-        Math.max(0.68, Math.min(1, floorAo * rockVar * (0.95 - mossTint * 0.15)))
+        Math.min(1, shade * 1.01),
+        Math.min(1, shade * 0.99),
+        Math.min(1, shade * 0.95)
       );
     }
 
@@ -866,7 +866,7 @@ export function buildCarvedCaveTunnelGeometry(
       f.z - f.rz * (f.radius * latScaleLeft[i] + 0.65)
     );
     wUv.push(distAlong * 0.2, 2.85);
-    wCol.push(0.78, 0.77, 0.75);
+    wCol.push(0.86, 0.84, 0.8);
   }
 
   // Reverse winding vs outward tubes -> normals point strictly INWARD into the tunnel!
@@ -908,8 +908,8 @@ export function buildCarvedCaveTunnelGeometry(
         vz += f.tz * outwardSign * crag;
         wPos.push(vx, vy, vz);
         wUv.push(t * 1.6, v * 2.5);
-        const ao = 0.78 + 0.2 * Math.max(0, vert);
-        wCol.push(ao * 1.0, ao * 0.98, ao * 0.95);
+        const ao = Math.min(1, 0.84 + 0.15 * Math.max(0, vert));
+        wCol.push(Math.min(1, ao * 1.01), Math.min(1, ao * 0.99), Math.min(1, ao * 0.95));
       }
     }
     for (let r = 0; r < capRings; r++) {
@@ -970,11 +970,11 @@ export function buildCarvedCaveTunnelGeometry(
       rfUv.push(distAlong * 0.24, kFrac * 1.4);
 
       const absLat = Math.abs(latNorm);
-      const mineralShade = 0.96 + Math.sin(vx * 0.72 - vz * 0.64) * 0.04;
-      const edgeTint = absLat > 0.55 ? 0.88 : 0.98;
+      const mineralShade = 0.97 + Math.sin(vx * 0.72 - vz * 0.64) * 0.04;
+      const edgeTint = absLat > 0.55 ? 0.91 : 0.99;
       rfCol.push(
-        Math.min(1, mineralShade * edgeTint * 1.0),
-        Math.min(1, mineralShade * edgeTint * 0.98),
+        Math.min(1, mineralShade * edgeTint * 1.01),
+        Math.min(1, mineralShade * edgeTint * 0.99),
         Math.min(1, mineralShade * edgeTint * 0.95)
       );
     }
@@ -1015,7 +1015,7 @@ export function buildCarvedCaveTunnelGeometry(
             : Math.min(f.y + st.drop, outsideH - 0.35);
         rfPos.push(vx, targetY, vz);
         rfUv.push((isStart ? -st.fwd : totalLength + st.fwd) * 0.24, kFrac * 1.4);
-        rfCol.push(0.95, 0.93, 0.9);
+        rfCol.push(0.97, 0.95, 0.91);
       }
       for (let k = 0; k < floorCrossSegs; k++) {
         const a0 = prevRowStart + k;

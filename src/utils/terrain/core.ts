@@ -1069,6 +1069,43 @@ export function getCavePortalCutouts(terrain?: TerrainData | null): CavePortalCu
     if (!c.tunnelNodes || c.tunnelNodes.length === 0) continue;
     if (Math.hypot(c.x - MountainCave.x, c.z - MountainCave.z) < 6) continue;
     const nodes = c.tunnelNodes;
+
+    // Match buildCarvedCaveTunnelGeometry dedupe + 2-pass curvature relaxation so endpoint tangents align identically
+    const deduped: Array<{ x: number; z: number }> = [];
+    for (let ni = 0; ni < nodes.length; ni++) {
+      const n = nodes[ni];
+      const prev = deduped[deduped.length - 1];
+      if (prev && Math.hypot(n.x - prev.x, n.z - prev.z) < 0.25) {
+        if (ni === nodes.length - 1 && deduped.length > 1) {
+          deduped[deduped.length - 1] = { x: n.x, z: n.z };
+        }
+        continue;
+      }
+      deduped.push({ x: n.x, z: n.z });
+    }
+    let relaxed = deduped.length >= 2 ? deduped : nodes.map((n) => ({ x: n.x, z: n.z }));
+    if (relaxed.length > 2) {
+      for (let pass = 0; pass < 2; pass++) {
+        const next = relaxed.map((p) => ({ ...p }));
+        for (let ri = 1; ri < relaxed.length - 1; ri++) {
+          const a = relaxed[ri - 1];
+          const b = relaxed[ri];
+          const d = relaxed[ri + 1];
+          const v1x = b.x - a.x;
+          const v1z = b.z - a.z;
+          const v2x = d.x - b.x;
+          const v2z = d.z - b.z;
+          const l1 = Math.hypot(v1x, v1z) || 1;
+          const l2 = Math.hypot(v2x, v2z) || 1;
+          const dot = (v1x * v2x + v1z * v2z) / (l1 * l2);
+          const weight = dot < 0.5 ? 0.45 : dot < 0.85 ? 0.28 : 0.14;
+          next[ri].x = b.x + ((a.x + d.x) * 0.5 - b.x) * weight;
+          next[ri].z = b.z + ((a.z + d.z) * 0.5 - b.z) * weight;
+        }
+        relaxed = next;
+      }
+    }
+
     let totalDist = 0;
     for (let ni = 1; ni < nodes.length; ni++) {
       totalDist += Math.hypot(nodes[ni].x - nodes[ni - 1].x, nodes[ni].z - nodes[ni - 1].z);
@@ -1076,36 +1113,27 @@ export function getCavePortalCutouts(terrain?: TerrainData | null): CavePortalCu
     const endIndices = nodes.length > 1 && totalDist >= 0.75 ? [0, nodes.length - 1] : [0];
     for (const ni of endIndices) {
       const nd = nodes[ni];
-      const floorY = c.floorElevation ?? nd.floorY ?? 1.55;
+      const floorY =
+        c.floorElevation ?? nd.floorY ?? nodes[0]?.floorY ?? sampleTerrainHeight(terrain, c.x, c.z);
       const h = Math.max(2.8, nd.height || 4.4);
-      const r = Math.max(2.2, nd.radius || 3.4);
+      const r = Math.max(2.0, nd.radius || 3.4);
 
       let outX = Math.sin(c.rotation || 0);
       let outZ = Math.cos(c.rotation || 0);
-      if (nodes.length > 1 && totalDist >= 0.75) {
+      if (nodes.length > 1 && totalDist >= 0.75 && relaxed.length >= 2) {
         if (ni === 0) {
-          let partner = nodes[1];
-          for (let k = 1; k < nodes.length; k++) {
-            if (Math.hypot(nodes[k].x - nd.x, nodes[k].z - nd.z) > 0.25) {
-              partner = nodes[k];
-              break;
-            }
-          }
-          const dx = partner.x - nd.x;
-          const dz = partner.z - nd.z;
+          const p0 = relaxed[0];
+          const p1 = relaxed[1];
+          const dx = p1.x - p0.x;
+          const dz = p1.z - p0.z;
           const len = Math.hypot(dx, dz) || 1;
           outX = -dx / len;
           outZ = -dz / len;
         } else {
-          let partner = nodes[nodes.length - 2];
-          for (let k = nodes.length - 2; k >= 0; k--) {
-            if (Math.hypot(nd.x - nodes[k].x, nd.z - nodes[k].z) > 0.25) {
-              partner = nodes[k];
-              break;
-            }
-          }
-          const dx = nd.x - partner.x;
-          const dz = nd.z - partner.z;
+          const pPrev = relaxed[relaxed.length - 2];
+          const pLast = relaxed[relaxed.length - 1];
+          const dx = pLast.x - pPrev.x;
+          const dz = pLast.z - pPrev.z;
           const len = Math.hypot(dx, dz) || 1;
           outX = dx / len;
           outZ = dz / len;

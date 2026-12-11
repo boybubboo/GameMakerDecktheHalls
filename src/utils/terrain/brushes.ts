@@ -1353,7 +1353,7 @@ export function applyTerrainBrush(
       options?.flattenHeight !== undefined && options.flattenHeight !== null
         ? options.flattenHeight
         : sampleTerrainHeight(terrain, x, z);
-    const cliffTarget = Math.min(22, Math.ceil((centerH + 0.5) / 2.4) * 2.4);
+    const cliffTarget = Math.ceil((centerH + 0.5) / 2.4) * 2.4;
 
     for (let row = minRow; row <= maxRow; row++) {
       for (let col = minCol; col <= maxCol; col++) {
@@ -1365,7 +1365,7 @@ export function applyTerrainBrush(
         const idx = row * width + col;
 
         if (brush === 'raiseGround') {
-          updated[idx] = Math.min(24, original[idx] + soft * 0.92 * strength);
+          updated[idx] = original[idx] + soft * 0.92 * strength;
         } else if (brush === 'lowerGround') {
           updated[idx] = Math.max(-4.2, original[idx] - soft * 0.92 * strength);
         } else if (brush === 'smoothGround') {
@@ -1486,7 +1486,7 @@ export function applyTerrainBrush(
               Math.sin(vx * 2.1 - vz * 1.9 + baseHeights[idx] * 0.8) * 0.45;
             const sculptScale = soft * strength * (0.09 + slope * 0.24);
             const etched = baseHeights[idx] + (cragNoise * 0.55 - 0.22) * sculptScale;
-            updatedHeights[idx] = Math.max(-4.2, Math.min(24, etched));
+            updatedHeights[idx] = Math.max(-4.2, etched);
           }
         } else if (brush === 'weatherScorch') {
           scorch = Math.min(1, scorch + (1 - scorch) * rate * 1.05);

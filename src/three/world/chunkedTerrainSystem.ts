@@ -162,6 +162,54 @@ interface TerrainChunkNode {
   weather1: Float32Array;
 }
 
+const ARCH_Z_STATIONS: ReadonlyArray<{ lz: number; radScale: number; hScale: number; yDrop: number }> = [
+  { lz: -2.4, radScale: 0.995, hScale: 0.995, yDrop: -0.14 },
+  { lz: -1.4, radScale: 1.05, hScale: 1.04, yDrop: -0.32 },
+  { lz: -0.42, radScale: 1.18, hScale: 1.14, yDrop: -0.5 },
+  { lz: 0.28, radScale: 1.2, hScale: 1.15, yDrop: -0.52 },
+  { lz: 0.85, radScale: 1.1, hScale: 1.06, yDrop: -0.36 },
+];
+
+const ARCH_MAX_RAD_SCALE = 1.2;
+const ARCH_MAX_FWD = 0.85;
+
+function getArchPortalSlice(
+  c: CavePortalCutout,
+  fwd: number
+): { cullR: number; cullH: number; yDrop: number } {
+  const R = Math.max(2.0, c.halfW);
+  const H = Math.max(2.8, c.height ?? 4.2);
+  const s0 = ARCH_Z_STATIONS[0];
+  if (fwd <= s0.lz) {
+    return { cullR: R * s0.radScale, cullH: H * s0.hScale, yDrop: s0.yDrop };
+  }
+  for (let i = 1; i < ARCH_Z_STATIONS.length; i++) {
+    const a = ARCH_Z_STATIONS[i - 1];
+    const b = ARCH_Z_STATIONS[i];
+    if (fwd <= b.lz || i === ARCH_Z_STATIONS.length - 1) {
+      const t = Math.max(0, Math.min(1, (fwd - a.lz) / Math.max(1e-4, b.lz - a.lz)));
+      return {
+        cullR: R * (a.radScale + (b.radScale - a.radScale) * t),
+        cullH: H * (a.hScale + (b.hScale - a.hScale) * t),
+        yDrop: a.yDrop + (b.yDrop - a.yDrop) * t,
+      };
+    }
+  }
+  const sLast = ARCH_Z_STATIONS[ARCH_Z_STATIONS.length - 1];
+  return { cullR: R * sLast.radScale, cullH: H * sLast.hScale, yDrop: sLast.yDrop };
+}
+
+function getArchPortalRoofY(c: CavePortalCutout, fwd: number, lat: number): number {
+  const minFwd = -(Math.max(2.0, c.halfW) * 1.65 + 2.2);
+  if (fwd < minFwd || fwd > ARCH_MAX_FWD) return -Infinity;
+  const { cullR, cullH, yDrop } = getArchPortalSlice(c, fwd);
+  const absLat = Math.abs(lat);
+  if (absLat >= cullR) return -Infinity;
+  const tLat = Math.min(0.9995, absLat / Math.max(0.5, cullR));
+  const vert = Math.sqrt(Math.max(0, 1 - tLat * tLat));
+  return (c.floorY ?? 0) + yDrop + Math.pow(vert, 0.82) * (cullH - yDrop);
+}
+
 function isPointInPortalCutout(x: number, z: number, cutouts: CavePortalCutout[], y?: number): boolean {
   for (let i = 0; i < cutouts.length; i++) {
     const c = cutouts[i];
@@ -175,15 +223,14 @@ function isPointInPortalCutout(x: number, z: number, cutouts: CavePortalCutout[]
       const rz = c.rz ?? outX;
       const fwd = dx * outX + dz * outZ;
       const lat = dx * rx + dz * rz;
-      const minFwd = -(c.halfW * 1.45 + 1.5);
-      if (fwd < minFwd || fwd > 0.6) continue;
-      if (Math.abs(lat) >= c.halfW * 0.95) continue;
-      if (y === undefined) return true;
-      const tLat = Math.min(0.999, Math.abs(lat) / Math.max(0.5, c.halfW));
-      const vertArch = Math.sqrt(Math.max(0, 1 - tLat * tLat));
-      const archRoofY =
-        (c.floorY ?? 0) + Math.pow(vertArch, 0.82) * (c.height ?? 4.2) * 1.03;
-      if (y <= archRoofY) return true;
+      const minFwd = -(Math.max(2.0, c.halfW) * 1.65 + 2.2);
+      if (fwd < minFwd || fwd > ARCH_MAX_FWD) continue;
+      if (y === undefined) {
+        if (Math.abs(lat) < getArchPortalSlice(c, fwd).cullR) return true;
+        continue;
+      }
+      const roofY = getArchPortalRoofY(c, fwd, lat);
+      if (y <= roofY) return true;
     } else if (c.kind === 'circle') {
       if (dx * dx + dz * dz <= c.radius * c.radius) return true;
     } else {
@@ -195,66 +242,71 @@ function isPointInPortalCutout(x: number, z: number, cutouts: CavePortalCutout[]
   return false;
 }
 
-function isPointInsideArchPortal(
-  x: number,
-  y: number,
-  z: number,
-  c: CavePortalCutout
-): { inBox: boolean; inArch: boolean; fwd: number } {
-  const dx = x - c.cx;
-  const dz = z - c.cz;
-  if (Math.abs(dx) > c.radius + 2.5 || Math.abs(dz) > c.radius + 2.5) {
-    return { inBox: false, inArch: false, fwd: 999 };
-  }
-  const outX = c.outX ?? 0;
-  const outZ = c.outZ ?? 1;
-  const rx = c.rx ?? -outZ;
-  const rz = c.rz ?? outX;
-  const fwd = dx * outX + dz * outZ;
-  const lat = dx * rx + dz * rz;
-  const archHalfW = c.halfW * 1.05;
-  if (Math.abs(lat) >= archHalfW) {
-    return { inBox: false, inArch: false, fwd };
-  }
-  const latFrac = Math.abs(lat) / Math.max(0.5, archHalfW);
-  const maxFwd = 0.85;
-  const minFwd = -(c.halfW * 1.65 + 2.2);
-  if (fwd < minFwd || fwd > maxFwd) {
-    return { inBox: false, inArch: false, fwd };
-  }
-  const tLat = Math.min(0.999, latFrac);
-  const vertArch = Math.sqrt(Math.max(0, 1 - tLat * tLat));
-  const archRoofY =
-    (c.floorY ?? 0) + Math.pow(vertArch, 0.78) * (c.height ?? 4.2) * 1.06 + 0.25;
-  return { inBox: true, inArch: y <= archRoofY, fwd };
+interface PortalClipVert {
+  f: number;
+  l: number;
+  y: number;
 }
 
-function doesSegmentIntersectArchPortal(
-  xA: number,
-  yA: number,
-  zA: number,
-  xB: number,
-  yB: number,
-  zB: number,
-  c: CavePortalCutout,
-  requireAboveFloor: boolean
+function clipPolyAgainstPlane(
+  src: PortalClipVert[],
+  srcLen: number,
+  dst: PortalClipVert[],
+  axis: 'f' | 'l',
+  bound: number,
+  keepGreater: boolean
+): number {
+  if (srcLen === 0) return 0;
+  let dstLen = 0;
+  const isInside = (v: PortalClipVert) =>
+    keepGreater ? v[axis] >= bound : v[axis] <= bound;
+  let prev = src[srcLen - 1];
+  let prevIn = isInside(prev);
+  for (let i = 0; i < srcLen; i++) {
+    const cur = src[i];
+    const curIn = isInside(cur);
+    if (curIn !== prevIn) {
+      const denom = cur[axis] - prev[axis];
+      const t = Math.abs(denom) < 1e-7 ? 0.5 : (bound - prev[axis]) / denom;
+      dst[dstLen++] = {
+        f: prev.f + (cur.f - prev.f) * t,
+        l: prev.l + (cur.l - prev.l) * t,
+        y: prev.y + (cur.y - prev.y) * t,
+      };
+    }
+    if (curIn) {
+      dst[dstLen++] = { f: cur.f, l: cur.l, y: cur.y };
+    }
+    prev = cur;
+    prevIn = curIn;
+  }
+  return dstLen;
+}
+
+function isSkirtSegmentInArchPortal(
+  x0: number,
+  y0: number,
+  z0: number,
+  x1: number,
+  y1: number,
+  z1: number,
+  c: CavePortalCutout
 ): boolean {
   const outX = c.outX ?? 0;
   const outZ = c.outZ ?? 1;
   const rx = c.rx ?? -outZ;
   const rz = c.rz ?? outX;
-  const archHalfW = c.halfW * 1.05;
-  const maxFwd = 0.85;
-  const minFwd = -(c.halfW * 1.65 + 2.2);
+  const minFwd = -(Math.max(2.0, c.halfW) * 1.65 + 2.2);
+  const maxLat = Math.max(2.0, c.halfW) * ARCH_MAX_RAD_SCALE;
 
-  const dxA = xA - c.cx;
-  const dzA = zA - c.cz;
-  const dxB = xB - c.cx;
-  const dzB = zB - c.cz;
-  const fwdA = dxA * outX + dzA * outZ;
-  const fwdB = dxB * outX + dzB * outZ;
-  const latA = dxA * rx + dzA * rz;
-  const latB = dxB * rx + dzB * rz;
+  const dx0 = x0 - c.cx;
+  const dz0 = z0 - c.cz;
+  const dx1 = x1 - c.cx;
+  const dz1 = z1 - c.cz;
+  const f0 = dx0 * outX + dz0 * outZ;
+  const f1 = dx1 * outX + dz1 * outZ;
+  const l0 = dx0 * rx + dz0 * rz;
+  const l1 = dx1 * rx + dz1 * rz;
 
   let tMin = 0;
   let tMax = 1;
@@ -263,43 +315,35 @@ function doesSegmentIntersectArchPortal(
     if (Math.abs(dv) < 1e-6) {
       return vA >= lo && vA <= hi;
     }
-    let t0 = (lo - vA) / dv;
-    let t1 = (hi - vA) / dv;
-    if (t0 > t1) {
-      const tmp = t0;
-      t0 = t1;
-      t1 = tmp;
+    let a = (lo - vA) / dv;
+    let b = (hi - vA) / dv;
+    if (a > b) {
+      const tmp = a;
+      a = b;
+      b = tmp;
     }
-    tMin = Math.max(tMin, t0);
-    tMax = Math.min(tMax, t1);
+    tMin = Math.max(tMin, a);
+    tMax = Math.min(tMax, b);
     return tMin <= tMax;
   };
 
-  if (!clipRange(fwdA, fwdB, minFwd, maxFwd)) return false;
-  if (!clipRange(latA, latB, -archHalfW, archHalfW)) return false;
+  if (!clipRange(f0, f1, minFwd, ARCH_MAX_FWD)) return false;
+  if (!clipRange(l0, l1, -maxLat, maxLat)) return false;
 
   const floorY = c.floorY ?? 0;
-  const portalH = c.height ?? 4.2;
-  const checkT = (t: number): boolean => {
-    const f = fwdA + (fwdB - fwdA) * t;
-    const l = latA + (latB - latA) * t;
-    const latFrac = Math.min(0.999, Math.abs(l) / Math.max(0.5, archHalfW));
-    const vertArch = Math.sqrt(Math.max(0, 1 - latFrac * latFrac));
-    const archRoofY = floorY + Math.pow(vertArch, 0.78) * portalH * 1.06 + 0.25;
-    const y = yA + (yB - yA) * t;
-    if (y > archRoofY) return false;
-    if (requireAboveFloor && f >= -0.35 && y <= floorY + 0.35) return false;
-    return true;
-  };
-
   const span = tMax - tMin;
-  return (
-    checkT(tMin) ||
-    checkT(tMin + span * 0.25) ||
-    checkT(tMin + span * 0.5) ||
-    checkT(tMin + span * 0.75) ||
-    checkT(tMax)
-  );
+  for (let si = 0; si <= 4; si++) {
+    const t = tMin + (span * si) / 4;
+    const f = f0 + (f1 - f0) * t;
+    const l = l0 + (l1 - l0) * t;
+    const yTop = y0 + (y1 - y0) * t;
+    const yBot = yTop - SKIRT_DROP_METERS;
+    const roofY = getArchPortalRoofY(c, f, l);
+    if (yBot <= roofY && (f < -0.45 || yTop > floorY + 0.28)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function buildFilteredChunkIndexBundle(
@@ -313,6 +357,9 @@ function buildFilteredChunkIndexBundle(
   const skirtBottomStart = SURFACE_VERT_COUNT + SKIRT_EDGE_LEN;
   const skirtLeftStart = SURFACE_VERT_COUNT + SKIRT_EDGE_LEN * 2;
   const skirtRightStart = SURFACE_VERT_COUNT + SKIRT_EDGE_LEN * 3;
+
+  const clipBufA: PortalClipVert[] = new Array(8);
+  const clipBufB: PortalClipVert[] = new Array(8);
 
   const isTriInPortalCutout = (i0: number, i1: number, i2: number): boolean => {
     const x0 = positions[i0 * 3];
@@ -339,47 +386,124 @@ function buildFilteredChunkIndexBundle(
         ) {
           continue;
         }
+        const outX = c.outX ?? 0;
+        const outZ = c.outZ ?? 1;
+        const rx = c.rx ?? -outZ;
+        const rz = c.rz ?? outX;
+        const R = Math.max(2.0, c.halfW);
+        const H = Math.max(2.8, c.height ?? 4.2);
         const floorY = c.floorY ?? 0;
-        const maxY = Math.max(y0, y1, y2);
-        const r0 = isPointInsideArchPortal(x0, y0, z0, c);
-        const r1 = isPointInsideArchPortal(x1, y1, z1, c);
-        const r2 = isPointInsideArchPortal(x2, y2, z2, c);
-        const rc = isPointInsideArchPortal(cx, cy, cz, c);
-        const minFwd = Math.min(r0.fwd, r1.fwd, r2.fwd);
-        const maxTriFwd = Math.max(r0.fwd, r1.fwd, r2.fwd);
+        const minFwd = -(R * 1.65 + 2.2);
+        const maxLat = R * ARCH_MAX_RAD_SCALE;
 
-        // Preserve flat ground triangles at and outside the threshold sill so no sky strip appears
-        if (minFwd >= -0.45 && maxY <= floorY + 0.32) {
+        const d0x = x0 - c.cx;
+        const d0z = z0 - c.cz;
+        const d1x = x1 - c.cx;
+        const d1z = z1 - c.cz;
+        const d2x = x2 - c.cx;
+        const d2z = z2 - c.cz;
+
+        const f0 = d0x * outX + d0z * outZ;
+        const f1 = d1x * outX + d1z * outZ;
+        const f2 = d2x * outX + d2z * outZ;
+        if (Math.max(f0, f1, f2) < minFwd || Math.min(f0, f1, f2) > ARCH_MAX_FWD) {
           continue;
         }
 
-        // If triangle extends past the floor apron (fwd > 1.20), only cull if it actually obstructs above floor inside the portal
-        const extendsPastApron = maxTriFwd > 1.2;
-        if (extendsPastApron) {
-          const obstructs =
-            (rc.inArch && cy > floorY + 0.35) ||
-            (r0.inArch && y0 > floorY + 0.35) ||
-            (r1.inArch && y1 > floorY + 0.35) ||
-            (r2.inArch && y2 > floorY + 0.35) ||
-            doesSegmentIntersectArchPortal(x0, y0, z0, x1, y1, z1, c, true) ||
-            doesSegmentIntersectArchPortal(x1, y1, z1, x2, y2, z2, c, true) ||
-            doesSegmentIntersectArchPortal(x2, y2, z2, x0, y0, z0, c, true);
-          if (obstructs) {
+        const l0 = d0x * rx + d0z * rz;
+        const l1 = d1x * rx + d1z * rz;
+        const l2 = d2x * rx + d2z * rz;
+        if (Math.max(l0, l1, l2) <= -maxLat || Math.min(l0, l1, l2) >= maxLat) {
+          continue;
+        }
+
+        clipBufA[0] = { f: f0, l: l0, y: y0 };
+        clipBufA[1] = { f: f1, l: l1, y: y1 };
+        clipBufA[2] = { f: f2, l: l2, y: y2 };
+        let polyLen = clipPolyAgainstPlane(clipBufA, 3, clipBufB, 'f', minFwd, true);
+        polyLen = clipPolyAgainstPlane(clipBufB, polyLen, clipBufA, 'f', ARCH_MAX_FWD, false);
+        polyLen = clipPolyAgainstPlane(clipBufA, polyLen, clipBufB, 'l', -maxLat, true);
+        polyLen = clipPolyAgainstPlane(clipBufB, polyLen, clipBufA, 'l', maxLat, false);
+        if (polyLen < 3) continue;
+
+        let minClipFwd = Infinity;
+        let maxClipY = -Infinity;
+        let polyF = 0;
+        let polyL = 0;
+        let polyY = 0;
+        for (let pi = 0; pi < polyLen; pi++) {
+          const pv = clipBufA[pi];
+          if (pv.f < minClipFwd) minClipFwd = pv.f;
+          if (pv.y > maxClipY) maxClipY = pv.y;
+          polyF += pv.f;
+          polyL += pv.l;
+          polyY += pv.y;
+        }
+        polyF /= polyLen;
+        polyL /= polyLen;
+        polyY /= polyLen;
+
+        // Preserve flat threshold floor triangles so the walkable entrance apron stays airtight
+        if (minClipFwd >= -0.45 && maxClipY <= floorY + 0.32) {
+          continue;
+        }
+
+        const maxTriFwd = Math.max(f0, f1, f2);
+        const minTriFwd = Math.min(f0, f1, f2);
+        const extendsPastSleeve = maxTriFwd > ARCH_MAX_FWD && minTriFwd >= -0.45;
+        if (extendsPastSleeve && maxClipY <= floorY + 0.32) {
+          continue;
+        }
+
+        const hitsOpening = (f: number, l: number, y: number): boolean => {
+          const roofY = getArchPortalRoofY(c, f, l);
+          if (y > roofY) return false;
+          if (extendsPastSleeve && f >= 0.35 && y <= floorY + 0.24) return false;
+          return true;
+        };
+
+        if (hitsOpening(polyF, polyL, polyY)) {
+          return true;
+        }
+
+        for (let pi = 0; pi < polyLen; pi++) {
+          const a = clipBufA[pi];
+          const b = clipBufA[(pi + 1) % polyLen];
+          if (hitsOpening(a.f, a.l, a.y)) return true;
+          if (hitsOpening((a.f + polyF) * 0.5, (a.l + polyL) * 0.5, (a.y + polyY) * 0.5)) {
             return true;
           }
-          continue;
-        }
-
-        const inCount = (r0.inArch ? 1 : 0) + (r1.inArch ? 1 : 0) + (r2.inArch ? 1 : 0);
-        if (
-          rc.inArch ||
-          inCount >= 2 ||
-          (inCount >= 1 && minFwd <= 0.45) ||
-          doesSegmentIntersectArchPortal(x0, y0, z0, x1, y1, z1, c, false) ||
-          doesSegmentIntersectArchPortal(x1, y1, z1, x2, y2, z2, c, false) ||
-          doesSegmentIntersectArchPortal(x2, y2, z2, x0, y0, z0, c, false)
-        ) {
-          return true;
+          // Sample clipped edges plus mid-arch height crossings so steep cliffs never skip between samples
+          for (let s = 1; s <= 7; s++) {
+            const t = s / 8;
+            if (
+              hitsOpening(
+                a.f + (b.f - a.f) * t,
+                a.l + (b.l - a.l) * t,
+                a.y + (b.y - a.y) * t
+              )
+            ) {
+              return true;
+            }
+          }
+          const dy = b.y - a.y;
+          if (Math.abs(dy) > 0.5) {
+            for (const hFrac of [0.25, 0.5, 0.75, 0.92]) {
+              const targetY = floorY + H * hFrac;
+              const tCross = (targetY - a.y) / dy;
+              if (tCross > 0 && tCross < 1) {
+                if (
+                  hitsOpening(
+                    a.f + (b.f - a.f) * tCross,
+                    a.l + (b.l - a.l) * tCross,
+                    targetY
+                  )
+                ) {
+                  return true;
+                }
+              }
+            }
+          }
         }
       } else {
         if (
@@ -401,9 +525,28 @@ function buildFilteredChunkIndexBundle(
     }
   };
 
-  const isSkirtEdgeInCutout = (t0: number, t1: number): boolean =>
-    isPointInPortalCutout(positions[t0 * 3], positions[t0 * 3 + 2], cutouts, positions[t0 * 3 + 1]) ||
-    isPointInPortalCutout(positions[t1 * 3], positions[t1 * 3 + 2], cutouts, positions[t1 * 3 + 1]);
+  const isSkirtEdgeInCutout = (t0: number, t1: number): boolean => {
+    const x0 = positions[t0 * 3];
+    const y0 = positions[t0 * 3 + 1];
+    const z0 = positions[t0 * 3 + 2];
+    const x1 = positions[t1 * 3];
+    const y1 = positions[t1 * 3 + 1];
+    const z1 = positions[t1 * 3 + 2];
+    for (let ci = 0; ci < cutouts.length; ci++) {
+      const c = cutouts[ci];
+      if (c.kind === 'archPortal') {
+        if (isSkirtSegmentInArchPortal(x0, y0, z0, x1, y1, z1, c)) {
+          return true;
+        }
+      } else if (
+        isPointInPortalCutout(x0, z0, [c], y0) ||
+        isPointInPortalCutout(x1, z1, [c], y1)
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
 
   const strides = [1, 2, 4] as const;
   for (let lod = 0; lod < strides.length; lod++) {
@@ -792,20 +935,19 @@ export class ChunkedTerrainSystem {
         const fwd = dx * outX + dz * outZ;
         if (fwd < -0.75 || fwd > 3.2) continue;
         const absLat = Math.abs(dx * rx + dz * rz);
-        const latLimit = c.halfW * 1.22;
-        if (absLat >= latLimit) continue;
         const floorY = c.floorY ?? 0;
         if (hVal <= floorY) continue;
-        const portalH = c.height ?? 4.2;
-        const tLat = Math.min(0.999, absLat / Math.max(0.5, c.halfW * 1.05));
-        const archRoofY =
-          floorY + Math.pow(Math.sqrt(Math.max(0, 1 - tLat * tLat)), 0.78) * portalH * 1.06 + 0.45;
-        // Behind the portal collar (fwd < -0.15), preserve vertices above the arch roof as mountain brow
-        if (fwd < -0.15 && hVal > archRoofY) continue;
+        const latLimit =
+          fwd <= ARCH_MAX_FWD ? getArchPortalSlice(c, fwd).cullR : c.halfW * 1.1;
+        if (absLat >= latLimit) continue;
+        const archRoofY = getArchPortalRoofY(c, Math.min(ARCH_MAX_FWD, fwd), absLat);
+        // Preserve mountain brow vertices above the arch roof behind/at the portal collar
+        if (fwd <= 0.35 && hVal > archRoofY) continue;
+        const latInner = c.halfW * 0.96;
         const latW =
-          absLat <= c.halfW * 0.98
+          absLat <= latInner
             ? 1
-            : 1 - Math.min(1, (absLat - c.halfW * 0.98) / Math.max(0.15, latLimit - c.halfW * 0.98));
+            : 1 - Math.min(1, (absLat - latInner) / Math.max(0.15, latLimit - latInner));
         const latSmooth = latW * latW * (3 - 2 * latW);
         const fwdIn = fwd >= -0.35 ? 1 : Math.max(0, Math.min(1, (fwd + 0.75) / 0.4));
         const fwdOut = fwd <= 2.35 ? 1 : Math.max(0, Math.min(1, (3.2 - fwd) / 0.85));

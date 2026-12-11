@@ -260,20 +260,23 @@ export function buildMountainCaveInterior(
   const boulderGeo = createChiseledCavernRockGeometry(1.0, 1.06, 0.9, 0.96, 89, 3);
 
   const cavernWallMat = (darkInteriorMat as THREE.MeshStandardMaterial).clone();
-  cavernWallMat.color = new THREE.Color('#747185');
-  cavernWallMat.roughness = 0.88;
+  cavernWallMat.color.copy((darkInteriorMat as THREE.MeshStandardMaterial).color).multiplyScalar(0.92);
+  cavernWallMat.roughness = 0.93;
+  cavernWallMat.envMapIntensity = 0.15;
   cavernWallMat.vertexColors = true;
   cavernWallMat.side = THREE.DoubleSide;
 
   const cavernFloorMat = (darkInteriorMat as THREE.MeshStandardMaterial).clone();
-  cavernFloorMat.color = new THREE.Color('#666475');
-  cavernFloorMat.roughness = 0.93;
+  cavernFloorMat.color.copy((darkInteriorMat as THREE.MeshStandardMaterial).color).multiplyScalar(0.88);
+  cavernFloorMat.roughness = 0.95;
+  cavernFloorMat.envMapIntensity = 0.14;
   cavernFloorMat.vertexColors = true;
   cavernFloorMat.side = THREE.DoubleSide;
 
   const botwPillarMat = (stoneMat as THREE.MeshStandardMaterial).clone();
-  botwPillarMat.color = new THREE.Color('#838094');
-  botwPillarMat.roughness = 0.85;
+  botwPillarMat.color.copy((stoneMat as THREE.MeshStandardMaterial).color);
+  botwPillarMat.roughness = 0.92;
+  botwPillarMat.envMapIntensity = 0.16;
   botwPillarMat.flatShading = true;
   botwPillarMat.vertexColors = true;
 
@@ -2873,28 +2876,37 @@ export function buildCavesGroup(
 
     const mountainRockTex = level.sceneryTextures?.rocks;
     const buildPair = (useVertexColors: boolean, doubleSide: boolean) => {
+      // Match mountain terrain's warm beige rock coloration while preserving the exact atlas.rock texture:
+      // compensates for atlas.rock's built-in cool blue-slate bias and matches terrain cScree/granite luminance.
       const baseStone = enableDiffuseRoughnessEon(
         new THREE.MeshStandardMaterial({
           map: atlas.rock,
-          color: '#CFC6B7',
-          roughness: 0.87,
-          flatShading: true,
-          vertexColors: useVertexColors,
-          side: doubleSide ? THREE.DoubleSide : THREE.FrontSide,
-        }),
-        0.88
-      ) as THREE.MeshStandardMaterial;
-      const baseDark = enableDiffuseRoughnessEon(
-        new THREE.MeshStandardMaterial({
-          map: atlas.rock,
-          color: '#B4AA9A',
-          roughness: 0.9,
+          color: '#FFFFFF',
+          roughness: 0.94,
+          metalness: 0.0,
+          envMapIntensity: 0.16,
           flatShading: true,
           vertexColors: useVertexColors,
           side: doubleSide ? THREE.DoubleSide : THREE.FrontSide,
         }),
         0.9
       ) as THREE.MeshStandardMaterial;
+      baseStone.color.setRGB(1.42, 1.18, 0.86);
+
+      const baseDark = enableDiffuseRoughnessEon(
+        new THREE.MeshStandardMaterial({
+          map: atlas.rock,
+          color: '#FFFFFF',
+          roughness: 0.95,
+          metalness: 0.0,
+          envMapIntensity: 0.14,
+          flatShading: true,
+          vertexColors: useVertexColors,
+          side: doubleSide ? THREE.DoubleSide : THREE.FrontSide,
+        }),
+        0.92
+      ) as THREE.MeshStandardMaterial;
+      baseDark.color.setRGB(1.24, 1.03, 0.75);
 
       const activeRockTex =
         customCaveTex?.enabled && customCaveTex.textureId
@@ -2905,14 +2917,14 @@ export function buildCavesGroup(
 
       if (activeRockTex) {
         applySurfaceTextureToMaterial(baseStone, activeRockTex, {
-          baseTintHex: '#CFC6B7',
+          baseTintHex: '#E5D3B8',
           preserveFlatShading: true,
         });
         applySurfaceTextureToMaterial(baseDark, activeRockTex, {
-          baseTintHex: '#B0A696',
+          baseTintHex: '#CFBFA3',
           preserveFlatShading: true,
         });
-        baseDark.color.multiplyScalar(0.88);
+        baseDark.color.multiplyScalar(0.92);
       }
 
       if (wPreset === 'none') {
@@ -2929,7 +2941,7 @@ export function buildCavesGroup(
         const inst = createMaterialVariantInstance(base, {
           colorHex: `#${src.color.getHexString()}`,
           roughness: src.roughness ?? roughFallback,
-          metalness: src.metalness ?? 0.04,
+          metalness: src.metalness ?? 0.0,
           diffuseRoughness: 0.9,
           map: src.map ?? null,
           normalMap: src.normalMap ?? null,
@@ -2938,13 +2950,16 @@ export function buildCavesGroup(
           weathering: wPreset,
           weatheringIntensity: wIntensity,
         });
+        // Preserve HDR linear tint above 1.0 (clamped by getHexString) so weathered caves match mountain beige
+        (inst as unknown as { color?: THREE.Color }).color?.copy(src.color);
+        (inst as unknown as { envMapIntensity?: number }).envMapIntensity = src.envMapIntensity ?? 0.16;
         src.dispose();
         return inst;
       };
 
       return {
-        stone: wrap(baseStone, 0.88),
-        dark: wrap(baseDark, 0.92),
+        stone: wrap(baseStone, 0.94),
+        dark: wrap(baseDark, 0.95),
       };
     };
 
@@ -3636,8 +3651,8 @@ export function buildCavesGroup(
           ? frames.slice(1, -1).map((_, idx) => idx + 1)
           : [0];
 
-    // Warm-neutral ambient bounce fill lights along the cavern interior so carved rock matches mountain stone
-    const fillCount = Math.min(4, Math.max(1, Math.round(tunnelGeo.totalLength / 15)));
+    // Warm beige-sandstone bounce fill lights along the cavern interior so carved rock matches sunlit mountain stone
+    const fillCount = Math.min(5, Math.max(2, Math.round(tunnelGeo.totalLength / 9)));
     for (let li = 0; li < fillCount; li++) {
       const aPos = Math.min(
         activeIndices.length - 1,
@@ -3645,7 +3660,7 @@ export function buildCavesGroup(
       );
       const rawIdx = activeIndices[aPos];
       const f = frames[rawIdx];
-      const fillLight = new THREE.PointLight('#D6CFC4', 3.6, Math.max(22, f.radius * 5.8), 1.3);
+      const fillLight = new THREE.PointLight('#F5DFC2', 4.6, Math.max(26, f.radius * 6.4), 1.15);
       fillLight.position.set(f.x, f.y + f.height * 0.62, f.z);
       tunnelGroup.add(fillLight);
     }

@@ -625,7 +625,9 @@ export function buildIslandMesh(
   const volumetricAtmosphere = new VolumetricAtmosphereSystem(level, isSoftwareGl);
   islandGroup.add(grassContainer, instancedGroup, customScatterGroups, vistaContainer, volumetricAtmosphere.group);
 
-  // Cohesive BotW soft-painterly rim & cool shadow lift across core island terrain, water, bridges & caves
+  // Keep shadowed cave stone warm mountain-beige (avoid strong blue shadow lift / sky rim on cave interiors & boulders)
+  applyBotwStyleToObject(cavesContainer, style, { rimStrengthScale: 0.30, shadowLiftScale: 0.20 });
+  // Cohesive BotW soft-painterly rim & cool shadow lift across core island terrain, water, bridges & vista
   applyBotwStyleToObject(islandGroup, style, { rimStrengthScale: 0.82, shadowLiftScale: 0.85 });
 
   const choppableTrees: ChoppableTreeHandle[] = [];
@@ -692,7 +694,7 @@ export function buildIslandMesh(
           torchLights,
           caveInteractiveHandles
         );
-        applyBotwStyleToObject(nextCavesGroup, style, { rimStrengthScale: 0.82, shadowLiftScale: 0.85 });
+        applyBotwStyleToObject(nextCavesGroup, style, { rimStrengthScale: 0.30, shadowLiftScale: 0.20 });
         cavesContainer.add(nextCavesGroup);
       }
       if (caveInteractiveHandles.xRayOverlays) {
