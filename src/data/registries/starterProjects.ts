@@ -419,6 +419,7 @@ export function buildUnpopulatedFloatingIslandLevel(id?: string): GameLevel {
   skyIsland.vistaTreeDensity = 1.45;
   skyIsland.grass = {
     enabled: true,
+    presetId: 'lawn',
     quality: 'lush',
     grassCoverage: 1.15,
     viewDistance: 76,
@@ -472,6 +473,7 @@ function buildFloatingIslandProject(name: string): GameProject {
   skyIsland.vistaTreeDensity = 1.45;
   skyIsland.grass = {
     enabled: true,
+    presetId: 'lawn',
     quality: 'lush',
     grassCoverage: 1.15,
     viewDistance: 76,

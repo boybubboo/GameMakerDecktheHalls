@@ -1343,9 +1343,9 @@ export function createTerrainMaterial(
 
     // DIRT & ROADS (Layer 6 bare earth / shoulder & Layer 8 road bed):
     // Altitude-mixed Hero / Deep / Shore road colors + 5 unmistakable surface texture modes
-    const cDirt = vec3(0.56, 0.43, 0.31).toVar();
+    const cDirt = vec3(0.105, 0.055, 0.025).toVar();
     const cRoadSurface = vec3(0.48, 0.33, 0.22).toVar();
-    const cBareEarthSoil = vec3(0.49, 0.37, 0.27).toVar();
+    const cBareEarthSoil = vec3(0.098, 0.051, 0.023).toVar();
     const isUnderlayerSparse = vW0.x.greaterThan(0.002).and(vGrassUnderlayerCov.lessThan(0.995));
     const isRoadDirtActive = vW1.z.greaterThan(0.002).or(vW2.y.greaterThan(0.002)).or(isUnderlayerSparse);
     If(isRoadDirtActive, () => {
@@ -1359,17 +1359,29 @@ export function createTerrainMaterial(
       const cDirtBase = mix(cDirtA, cDirtB, antiTileBlend.mul(0.42));
       const dirtTexLum = dot(cDirtBase, vec3(0.35, 0.45, 0.2));
 
-      // Natural bare earth for unpainted freeform land (Layer 6) so painted roads (Layer 8) pop cleanly on top
+      // Rich dark brown organic soil for unpainted freeform Open World land (Layer 6)
+      const cSoilA = texture(atlas.clumpyDirt, uvDirt.mul(1.25))
+        .grad(dUvDirtX.mul(1.25), dUvDirtY.mul(1.25))
+        .rgb;
+      const cSoilB = texture(atlas.clumpyDirt, uvDirtAlt.mul(0.82))
+        .grad(dUvDirtAltX.mul(0.82), dUvDirtAltY.mul(0.82))
+        .rgb;
+      const cSoilTex = mix(cSoilA, cSoilB, antiTileBlend.mul(0.46));
+      const soilTexLum = dot(cSoilTex, vec3(0.35, 0.45, 0.2));
+      const soilGrainContrast = clamp(float(0.62).add(soilTexLum.mul(7.6)), 0.64, 1.42);
+      const soilClodMod = float(0.86)
+        .add(tNoise2DTsl(wpXZ.mul(2.45).add(vec2(4.2, 9.1))).mul(0.28))
+        .add(dGritHigh.sub(0.5).mul(0.16));
       const bareEarthPalette = mix(
-        vec3(0.55, 0.43, 0.32),
-        vec3(0.45, 0.34, 0.24),
-        smoothstep(0.28, 0.78, dFbm.mul(0.65).add(dFine.mul(0.35)))
+        vec3(0.118, 0.062, 0.029),
+        vec3(0.070, 0.035, 0.016),
+        smoothstep(0.24, 0.78, dFbm.mul(0.62).add(dFine.mul(0.38)))
       );
       const cBareEarth = mix(
-        cDirtBase.mul(bareEarthPalette.mul(1.52)),
-        bareEarthPalette.mul(float(0.76).add(dirtTexLum.mul(1.65))),
-        0.74
-      ).mul(float(0.94).add(dFine.mul(0.14)));
+        cSoilTex.mul(1.48),
+        bareEarthPalette.mul(soilGrainContrast),
+        0.56
+      ).mul(soilClodMod);
       cBareEarthSoil.assign(cBareEarth);
 
       // Elevation-driven color mixing across Hero (high/mid), Deep (mid/packed), and Shore (lowland/damp)
@@ -1950,7 +1962,7 @@ export function createTerrainMaterial(
       vW0.z.mul(uRockStyle.z.mul(1.35))
         .add(vW1.y.mul(uPebblesStyle.w.mul(1.55)))
         .add(vW2.y.mul(uSoilStyle.z.mul(1.25)))
-        .add(vW1.z.mul(uDirtStyle.z.mul(1.15)))
+        .add(vW1.z.mul(mix(uDirtStyle.z.mul(1.15), uSoilStyle.z.mul(1.25), uIsFreeformBareEarth)))
         .add(vW1.x.mul(uMossStyle.w.mul(1.15)))
         .add(vW0.y.mul(uSandStyle.y.mul(0.95)))
         .add(vW0.w.mul(uSnowStyle.z.mul(0.85))),
@@ -2027,6 +2039,22 @@ export function createTerrainMaterial(
         const roadBumpStr = roadDirtW.mul(closeFade).mul(uDirtBumpStrength).mul(styleReliefGain);
         totalDx.addAssign(rDx.mul(roadBumpStr.mul(1.8)).add(rutRidgeDx.mul(roadDirtW).mul(closeFade)));
         totalDz.addAssign(rDz.mul(roadBumpStr.mul(1.8)).add(rutRidgeDx.mul(roadDirtW).mul(closeFade)));
+      });
+
+      // Unpainted Open World bare soil clod & crumb micro-relief
+      const bareSoilW = clamp(vW1.z.mul(uIsFreeformBareEarth), 0.0, 1.0);
+      If(bareSoilW.greaterThan(0.02).and(closeFade.greaterThan(0.01)), () => {
+        const soilClodP = wpXZ.mul(2.65);
+        const soilC0 = tNoise2DTsl(soilClodP);
+        const soilCx = tNoise2DTsl(soilClodP.add(vec2(0.14, 0.0))).sub(soilC0);
+        const soilCz = tNoise2DTsl(soilClodP.add(vec2(0.0, 0.14))).sub(soilC0);
+        const soilGritP = wpXZ.mul(7.4).add(vec2(4.1, 9.3));
+        const soilG0 = tNoise2DTsl(soilGritP);
+        const soilGx = tNoise2DTsl(soilGritP.add(vec2(0.11, 0.0))).sub(soilG0);
+        const soilGz = tNoise2DTsl(soilGritP.add(vec2(0.0, 0.11))).sub(soilG0);
+        const soilBumpStr = bareSoilW.mul(closeFade).mul(float(0.65).add(uSoilStyle.z.mul(0.75)));
+        totalDx.addAssign(soilCx.mul(1.15).add(soilGx.mul(0.85)).mul(soilBumpStr));
+        totalDz.addAssign(soilCz.mul(1.15).add(soilGz.mul(0.85)).mul(soilBumpStr));
       });
 
       perturbedWorld.assign(normalize(wn.add(vec3(totalDx.negate(), strataDy.negate(), totalDz.negate()))));

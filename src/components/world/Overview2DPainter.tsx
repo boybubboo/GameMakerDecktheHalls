@@ -84,7 +84,10 @@ const LAYER_COLORS = [
   '#E2E8F0', // 3 snow
   '#5D7B3B', // 4 moss
   '#8C939E', // 5 cobble
-  '#9C6F44', // 6 dirt
+  '#5A3C26', // 6 bare soil / dirt
+  '#B86B2B', // 7 leaves
+  '#472E1B', // 8 clumpy soil
+  '#6BB846', // 9 tall grass patch
 ];
 
 function hexToRgbBytes(hex: string, fallback: [number, number, number] = [229, 198, 126]): [number, number, number] {

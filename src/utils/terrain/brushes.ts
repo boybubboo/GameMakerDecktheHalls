@@ -3854,7 +3854,7 @@ export function apply2DOverviewBrushStroke(
           nextHeights[idx] = nextHeights[idx] + (targetH - nextHeights[idx]) * Math.min(1, soft * 0.92 + 0.12);
         }
         if (soft > 0.2 && nextHeights[idx] <= IslandTerrain.baseTop + 0.6) {
-          nextLayers[idx] = 1; // warm yellow sand/terrain surface
+          nextLayers[idx] = nextHeights[idx] <= IslandTerrain.waterLevel + 0.45 ? 1 : 6;
         }
       }
     }

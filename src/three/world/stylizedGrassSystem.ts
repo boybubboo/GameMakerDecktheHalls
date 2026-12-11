@@ -74,8 +74,8 @@ export function createDefaultGrassConfig(): GrassFieldConfig {
     quality: 'ultra',
     presetId: 'lawn',
     viewDistance: 116,
-    bladeHeight: 0.16,
-    bladeWidth: 0.017,
+    bladeHeight: 0.44,
+    bladeWidth: 0.052,
     windWaveStrength: 0.9,
     tipGlow: 0.64,
     interactiveParting: true,
@@ -209,7 +209,7 @@ export function getBiomeGrassPalette(
  */
 export function createNearBladeGeometry(widthScale = 1.0): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
-  const hw = 0.26 * widthScale;
+  const hw = 0.52 * widthScale;
   const segs = 5;
 
   const positions: number[] = [];
@@ -256,7 +256,7 @@ function createNearClusterBladeGeometry(
   widthScale = 1.0
 ): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
-  const hw = 0.24 * widthScale;
+  const hw = 0.46 * widthScale;
   const segs = 4;
 
   const specs =
@@ -327,7 +327,7 @@ function createNearClusterBladeGeometry(
  */
 function createFarTuftCardGeometry(widthScale = 1.0): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
-  const hw = 0.3 * widthScale;
+  const hw = 0.50 * widthScale;
   const segs = 3;
 
   // 3 fanned sub-blades: left lean, tall center, right lean
@@ -754,7 +754,7 @@ function populatePresetStyleTextures(
       hByte: Math.round(THREE.MathUtils.clamp((cfg.bladeHeight ?? 0.22) / 1.8, 0.03, 1.0) * 255),
       covByte: Math.round(THREE.MathUtils.clamp(((cfg.grassCoverage ?? 1.8) * nf) / 2.6, 0.0, 1.0) * 255),
       clumpByte: Math.round(THREE.MathUtils.clamp(cfg.tuftClumpiness ?? 0.2, 0.0, 1.0) * 255),
-      wByte: Math.round(THREE.MathUtils.clamp((cfg.bladeWidth ?? 0.017) / 0.08, 0.06, 1.0) * 255),
+      wByte: Math.round(THREE.MathUtils.clamp((cfg.bladeWidth ?? 0.05) / 0.14, 0.05, 1.0) * 255),
       pr: Math.round(prim.r * 255),
       pg: Math.round(prim.g * 255),
       pb: Math.round(prim.b * 255),
@@ -1098,39 +1098,25 @@ function createGrassNodeMaterial(opts: {
       const hasPreset = clamp(float(presetStyle.a), 0.0, 1.0);
       const effCoverage = mix(uGrassCoverage, float(presetStyle.g).mul(2.6), hasPreset);
       const effBladeHeight = mix(uBladeHeight, float(presetStyle.r).mul(1.8), hasPreset);
-      const effBladeWidth = mix(uBladeWidth, float(presetCol.a).mul(0.08), hasPreset);
+      const effBladeWidth = mix(uBladeWidth, float(presetCol.a).mul(0.14), hasPreset);
       const effClump = mix(uTuftClumpiness, float(presetStyle.b), hasPreset);
 
       const terrainY = float(tData.r);
       const grassMask = float(tData.g);
 
-      If(grassMask.mul(effCoverage).greaterThanEqual(0.04), () => {
+      If(grassMask.mul(effCoverage).greaterThanEqual(0.02), () => {
         const densityRnd = float(gHash21Tsl(hashSeed.add(vec2(17.3, 5.9))));
         // Single shared organic meadow noise drives density drift, LOD breakup, height variation & species patches
         const meadowNoise = gNoise2DTsl(worldXZ.mul(0.09).add(vec2(3.1, 8.7)));
-        const baseNaturalDensity = mix(0.94, 1.0, smoothstep(0.1, 0.78, meadowNoise));
+        const baseNaturalDensity = mix(0.95, 1.0, smoothstep(0.1, 0.78, meadowNoise));
         const covBoost = clamp(effCoverage, 0.0, 2.8);
-        const covMask = smoothstep(0.02, 0.42, grassMask.mul(max(float(1.0), covBoost)));
+        const covMask = smoothstep(0.01, 0.18, grassMask.mul(max(float(1.0), covBoost)));
         const covKeep = clamp(covMask.mul(baseNaturalDensity).mul(min(float(1.0), covBoost)), 0.0, 1.0);
         const maskKeep = densityRnd.lessThanEqual(covKeep);
 
         If(maskKeep, () => {
-          const rootClip = cameraProjectionMatrix
-            .mul(cameraViewMatrix)
-            .mul(vec4(worldXZ.x, terrainY, worldXZ.y, 1.0));
-
-          const inClip = rootClip.w.greaterThanEqual(-0.9).and(
-            rootClip.w.lessThanEqual(2.2).or(
-              abs(rootClip.x)
-                .lessThanEqual(rootClip.w.mul(1.25).add(1.0))
-                .and(rootClip.y.lessThanEqual(rootClip.w.mul(1.25).add(1.0)))
-                .and(rootClip.y.greaterThanEqual(rootClip.w.mul(1.9).add(2.4).negate()))
-            )
-          );
-
-          If(inClip, () => {
-            const clumpNoise = meadowNoise;
-            const bladeRnd = gHash21Tsl(hashSeed.add(vec2(43.1, 88.4)));
+          const clumpNoise = meadowNoise;
+          const bladeRnd = gHash21Tsl(hashSeed.add(vec2(43.1, 88.4)));
 
             // Break up circular LOD arcs with low-frequency meadow patch wobble + per-blade scatter
             const organicDist = distXZ
@@ -1177,22 +1163,22 @@ function createGrassNodeMaterial(opts: {
             const wispyRnd = gHash21Tsl(hashSeed.add(vec2(61.3, 19.7)));
             const isWispy = smoothstep(0.68, 0.93, wispyRnd).mul(smoothstep(0.06, 0.35, effClump.add(uCarexMix)));
 
-            const borderShrink = smoothstep(0.08, 0.65, grassMask);
+            const borderShrink = smoothstep(0.04, 0.22, grassMask);
             const tallPatchBoost = clamp(grassMask.sub(1.0).div(0.8), 0.0, 1.0);
-            const speciesHeightMul = mix(0.88, 1.18, isCarex)
+            const speciesHeightMul = mix(1.0, 1.25, isCarex)
               .mul(mix(1.0, 1.32, tallPatchBoost))
               .mul(mix(float(1.0), float(1.18).add(bladeRnd.mul(0.22)), isWispy));
             const heightScale = effBladeHeight
-              .mul(float(0.76).add(meadowNoise.mul(0.26)).add(bladeRnd.mul(0.18)))
+              .mul(float(0.92).add(meadowNoise.mul(0.18)).add(bladeRnd.mul(0.12)))
               .mul(clumpScaledMul)
               .mul(speciesHeightMul)
               .mul(borderShrink)
               .mul(lodScale);
             const widthScale = effBladeWidth
-              .mul(mix(0.98, 0.72, isCarex))
-              .mul(mix(float(1.0), float(0.52).add(bladeRnd.mul(0.12)), isWispy))
-              .mul(float(0.82).add(bladeRnd.mul(0.28)))
-              .mul(float(0.78).add(lodScale.mul(0.22)));
+              .mul(mix(1.0, 0.85, isCarex))
+              .mul(mix(float(1.0), float(0.65).add(bladeRnd.mul(0.15)), isWispy))
+              .mul(float(0.90).add(bladeRnd.mul(0.20)))
+              .mul(float(0.85).add(lodScale.mul(0.15)));
 
             const tnx = tData.b.mul(2.0).sub(1.0);
             const tnz = tData.a.mul(2.0).sub(1.0);
@@ -1343,7 +1329,7 @@ function createGrassNodeMaterial(opts: {
 
             const worldPos = vec3(
               worldXZ.x.add(rotX),
-              terrainY.sub(0.04).add(rotY),
+              terrainY.sub(0.01).add(rotY),
               worldXZ.y.add(rotZ)
             );
 
@@ -1388,7 +1374,6 @@ function createGrassNodeMaterial(opts: {
             vBladeNormal.assign(bladeN);
 
             clipPos.assign(cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(worldPos, 1.0)));
-          });
           });
         });
       });
@@ -1599,52 +1584,52 @@ export function getLodTierSpec(quality: GrassQuality): LodTierSpec {
   switch (quality) {
     case 'light':
       return {
-        nearCellsPerSide: 20,
-        nearSpacing: GRASS_CHUNK_SIZE / 20, // 0.90m (~3.7 blades/m²)
-        nearBladesPerCell: 3,
-        nearClusterBlades: 1,
-        nearWidthBoost: 0.96,
-        farCellsPerSide: 10,
-        farSpacing: GRASS_CHUNK_SIZE / 10,
-        farBladesPerCell: 2,
-        farWidthBoost: 0.92,
+        nearCellsPerSide: 24,
+        nearSpacing: GRASS_CHUNK_SIZE / 24, // 0.75m × 4 × 2 blades (~14.2 clusters/m² = ~28 blades/m²)
+        nearBladesPerCell: 4,
+        nearClusterBlades: 2,
+        nearWidthBoost: 1.15,
+        farCellsPerSide: 12,
+        farSpacing: GRASS_CHUNK_SIZE / 12,
+        farBladesPerCell: 3,
+        farWidthBoost: 1.1,
       };
     case 'lush':
       return {
-        nearCellsPerSide: 28,
-        nearSpacing: GRASS_CHUNK_SIZE / 28, // 0.64m (~9.7 blades/m²)
-        nearBladesPerCell: 4,
-        nearClusterBlades: 1,
-        nearWidthBoost: 1.02,
-        farCellsPerSide: 15,
-        farSpacing: GRASS_CHUNK_SIZE / 15,
-        farBladesPerCell: 2,
-        farWidthBoost: 0.98,
+        nearCellsPerSide: 32,
+        nearSpacing: GRASS_CHUNK_SIZE / 32, // 0.56m × 5 × 2 fanned blades (~31.9 clusters/m² = ~64 blades/m²)
+        nearBladesPerCell: 5,
+        nearClusterBlades: 2,
+        nearWidthBoost: 1.18,
+        farCellsPerSide: 18,
+        farSpacing: GRASS_CHUNK_SIZE / 18,
+        farBladesPerCell: 3,
+        farWidthBoost: 1.15,
       };
     case 'dense':
       return {
-        nearCellsPerSide: 34,
-        nearSpacing: GRASS_CHUNK_SIZE / 34, // 0.53m × 4 × 2 slender blades
-        nearBladesPerCell: 4,
-        nearClusterBlades: 2,
-        nearWidthBoost: 1.0,
-        farCellsPerSide: 22,
-        farSpacing: GRASS_CHUNK_SIZE / 22,
-        farBladesPerCell: 3,
-        farWidthBoost: 1.0,
+        nearCellsPerSide: 38,
+        nearSpacing: GRASS_CHUNK_SIZE / 38, // 0.47m × 5 × 3 fanned blades (~67 clusters/m² = ~200 blades/m²)
+        nearBladesPerCell: 5,
+        nearClusterBlades: 3,
+        nearWidthBoost: 1.12,
+        farCellsPerSide: 24,
+        farSpacing: GRASS_CHUNK_SIZE / 24,
+        farBladesPerCell: 4,
+        farWidthBoost: 1.12,
       };
     case 'ultra':
     default:
       return {
-        nearCellsPerSide: 42,
-        nearSpacing: GRASS_CHUNK_SIZE / 42, // 0.43m × 6 × 3 fine blades (~98 fine blades/m² velvet carpet!)
+        nearCellsPerSide: 44,
+        nearSpacing: GRASS_CHUNK_SIZE / 44, // 0.41m × 6 × 3 fine blades (~107 clusters/m² = ~320 blades/m²)
         nearBladesPerCell: 6,
         nearClusterBlades: 3,
-        nearWidthBoost: 1.02,
+        nearWidthBoost: 1.15,
         farCellsPerSide: 28,
         farSpacing: GRASS_CHUNK_SIZE / 28,
         farBladesPerCell: 4,
-        farWidthBoost: 1.04,
+        farWidthBoost: 1.15,
       };
   }
 }
@@ -1791,8 +1776,10 @@ export class StylizedGrassSystem {
 
     const resolved = resolveGrassConfig(opts.config);
     if ((opts.isSoftwareGl || isIOSDevice()) && resolved.quality !== 'off') {
-      resolved.quality = 'light';
-      resolved.viewDistance = Math.min(resolved.viewDistance, 44);
+      if (resolved.quality === 'ultra') {
+        resolved.quality = 'dense';
+      }
+      resolved.viewDistance = Math.min(resolved.viewDistance, 68);
     }
     this.config = resolved;
     this.biomeGroundHex = opts.biomeGroundHex;
