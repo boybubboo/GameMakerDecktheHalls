@@ -2113,6 +2113,24 @@ export const InGameWorldBuilderStudio: React.FC<InGameWorldBuilderStudioProps> =
                   />
                 </label>
 
+                <label className="block space-y-0.5">
+                  <div className="flex justify-between text-[10.5px] text-[#bbf7d0]">
+                    <span>Blade Thickness</span>
+                    <span className="font-mono tabular-nums">
+                      {((state.grassConfig.bladeWidth ?? 0.028) * 100).toFixed(1)}cm
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.002}
+                    max={0.14}
+                    step={0.001}
+                    value={state.grassConfig.bladeWidth ?? 0.028}
+                    onChange={(e) => onPatchGrassConfig({ bladeWidth: Number(e.target.value) })}
+                    className="w-full accent-[#22C55E] h-1.5 cursor-pointer"
+                  />
+                </label>
+
                 <div className="grid grid-cols-2 gap-2 pt-0.5">
                   <label className="flex items-center justify-between px-2 py-1 rounded-lg bg-[#0d1c10] text-[10px] text-[#bbf7d0]">
                     <span>Primary</span>

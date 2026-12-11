@@ -741,7 +741,7 @@ export class GrassSamplePreview {
     this.uHalfPatch.value = halfPatch;
     this.uSeedShift.value = seed;
     this.uBladeHeight.value = THREE.MathUtils.clamp(resolved.bladeHeight, 0.25, 1.8);
-    this.uBladeWidth.value = THREE.MathUtils.clamp(resolved.bladeWidth, 0.010, 0.22);
+    this.uBladeWidth.value = THREE.MathUtils.clamp(resolved.bladeWidth, 0.001, 0.22);
     this.uWindWaveStrength.value = THREE.MathUtils.clamp(resolved.windWaveStrength, 0.1, 2.5);
     this.uTipGlow.value = THREE.MathUtils.clamp(resolved.tipGlow, 0, 1.4);
     this.uPrimaryCol.value.set(primaryHex);

@@ -761,7 +761,7 @@ function populatePresetStyleTextures(
       hByte: Math.round(THREE.MathUtils.clamp((cfg.bladeHeight ?? 0.22) / 1.8, 0.03, 1.0) * 255),
       covByte: Math.round(THREE.MathUtils.clamp(((cfg.grassCoverage ?? 1.8) * nf) / 2.6, 0.0, 1.0) * 255),
       clumpByte: Math.round(THREE.MathUtils.clamp(cfg.tuftClumpiness ?? 0.2, 0.0, 1.0) * 255),
-      wByte: Math.round(THREE.MathUtils.clamp((cfg.bladeWidth ?? 0.028) / 0.14, 0.02, 1.0) * 255),
+      wByte: Math.round(THREE.MathUtils.clamp((cfg.bladeWidth ?? 0.028) / 0.14, 0.001, 1.0) * 255),
       pr: Math.round(prim.r * 255),
       pg: Math.round(prim.g * 255),
       pb: Math.round(prim.b * 255),
@@ -2046,7 +2046,7 @@ export class StylizedGrassSystem {
     this.nearInstancesPerChunk = nearInst.instanceCount;
     this.farInstancesPerChunk = farInst.instanceCount;
 
-    const bladeWidthBase = THREE.MathUtils.clamp(resolved.bladeWidth, 0.008, 0.14);
+    const bladeWidthBase = THREE.MathUtils.clamp(resolved.bladeWidth, 0.001, 0.14);
     const windWaveStr = THREE.MathUtils.clamp(resolved.windWaveStrength, 0.1, 2.5);
     const tipGlowVal = THREE.MathUtils.clamp(resolved.tipGlow, 0, 1.4);
     const celMode = opts.visualStyle === 'celToon';
@@ -2350,7 +2350,7 @@ export class StylizedGrassSystem {
     const normalFactor = resolveNormalGrassDensityFactor(resolved);
     this.syncVisibility();
     const bladeH = THREE.MathUtils.clamp(resolved.bladeHeight, 0.08, 1.85);
-    const bladeW = THREE.MathUtils.clamp(resolved.bladeWidth, 0.008, 0.14);
+    const bladeW = THREE.MathUtils.clamp(resolved.bladeWidth, 0.001, 0.14);
     const windStr = THREE.MathUtils.clamp(resolved.windWaveStrength, 0.1, 2.5);
     const tipGlow = THREE.MathUtils.clamp(resolved.tipGlow, 0, 1.4);
     const useDual = resolved.primaryColor || resolved.secondaryColor ? 1.0 : 0.0;
