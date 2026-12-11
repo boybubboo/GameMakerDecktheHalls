@@ -75,7 +75,7 @@ export function createDefaultGrassConfig(): GrassFieldConfig {
     presetId: 'lawn',
     viewDistance: 116,
     bladeHeight: 0.44,
-    bladeWidth: 0.052,
+    bladeWidth: 0.028,
     windWaveStrength: 0.9,
     tipGlow: 0.64,
     interactiveParting: true,
@@ -209,8 +209,8 @@ export function getBiomeGrassPalette(
  */
 export function createNearBladeGeometry(widthScale = 1.0): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
-  const hw = 0.52 * widthScale;
-  const segs = 5;
+  const hw = 0.38 * widthScale;
+  const segs = 7;
 
   const positions: number[] = [];
   const uvs: number[] = [];
@@ -218,8 +218,11 @@ export function createNearBladeGeometry(widthScale = 1.0): THREE.BufferGeometry 
 
   for (let i = 0; i < segs; i++) {
     const t = i / segs;
-    // Fine slender botanical blade silhouette tapering smoothly to a crisp point
-    const taper = Math.pow(Math.max(0, 1 - t * 0.9), 0.72) * Math.cos(t * Math.PI * 0.44);
+    // Slender botanical grass blade: slender base sheath emerging from ground,
+    // widening gently to parallel ribbon, then tapering gracefully to a pointed tip
+    const baseTaper = THREE.MathUtils.lerp(0.36, 1.0, THREE.MathUtils.smoothstep(t, 0.0, 0.28));
+    const tipTaper = Math.cos(THREE.MathUtils.smoothstep(t, 0.62, 1.0) * Math.PI * 0.5);
+    const taper = baseTaper * tipTaper;
     const w = hw * taper;
     // C2-continuous natural cantilever baseline curve
     const z = 0.16 * (t * t * (1.4 - 0.4 * t));
@@ -256,19 +259,19 @@ function createNearClusterBladeGeometry(
   widthScale = 1.0
 ): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
-  const hw = 0.46 * widthScale;
-  const segs = 4;
+  const hw = 0.34 * widthScale;
+  const segs = 5;
 
   const specs =
     bladesInCluster === 3
       ? [
-          { ox: -0.92, oz: -0.04, yaw: -0.64, hMul: 0.91, wMul: 0.95, arch: 0.21 },
-          { ox: 0.04, oz: 0.06, yaw: 0.12, hMul: 1.08, wMul: 1.02, arch: 0.16 },
-          { ox: 0.94, oz: -0.03, yaw: 0.72, hMul: 0.87, wMul: 0.94, arch: 0.23 },
+          { ox: -0.72, oz: -0.04, yaw: -0.56, hMul: 0.92, wMul: 0.95, arch: 0.19 },
+          { ox: 0.02, oz: 0.05, yaw: 0.10, hMul: 1.06, wMul: 1.0, arch: 0.15 },
+          { ox: 0.74, oz: -0.03, yaw: 0.62, hMul: 0.88, wMul: 0.94, arch: 0.20 },
         ]
       : [
-          { ox: -0.62, oz: -0.025, yaw: -0.44, hMul: 0.94, wMul: 0.98, arch: 0.19 },
-          { ox: 0.62, oz: 0.03, yaw: 0.48, hMul: 1.05, wMul: 1.0, arch: 0.18 },
+          { ox: -0.52, oz: -0.025, yaw: -0.40, hMul: 0.94, wMul: 0.98, arch: 0.18 },
+          { ox: 0.52, oz: 0.03, yaw: 0.44, hMul: 1.04, wMul: 1.0, arch: 0.17 },
         ];
 
   const positions: number[] = [];
@@ -281,7 +284,9 @@ function createNearClusterBladeGeometry(
     const sY = Math.sin(sp.yaw);
     for (let i = 0; i < segs; i++) {
       const t = i / segs;
-      const taper = Math.pow(Math.max(0, 1 - t * 0.84), 0.62) * Math.cos(t * Math.PI * 0.43);
+      const baseTaper = THREE.MathUtils.lerp(0.36, 1.0, THREE.MathUtils.smoothstep(t, 0.0, 0.28));
+      const tipTaper = Math.cos(THREE.MathUtils.smoothstep(t, 0.62, 1.0) * Math.PI * 0.5);
+      const taper = baseTaper * tipTaper;
       const w = hw * sp.wMul * taper;
       const localZ = sp.arch * (t * t * (1.4 - 0.4 * t));
       const py = t * sp.hMul;
@@ -327,7 +332,7 @@ function createNearClusterBladeGeometry(
  */
 function createFarTuftCardGeometry(widthScale = 1.0): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
-  const hw = 0.50 * widthScale;
+  const hw = 0.38 * widthScale;
   const segs = 3;
 
   // 3 fanned sub-blades: left lean, tall center, right lean
@@ -348,7 +353,9 @@ function createFarTuftCardGeometry(widthScale = 1.0): THREE.BufferGeometry {
     for (let i = 0; i < segs; i++) {
       const t = i / segs;
       const smoothCurve = t * t * (1.4 - 0.4 * t);
-      const taper = Math.pow(Math.max(0, 1 - t * 0.84), 0.64) * Math.cos(t * Math.PI * 0.44);
+      const baseTaper = THREE.MathUtils.lerp(0.40, 1.0, THREE.MathUtils.smoothstep(t, 0.0, 0.30));
+      const tipTaper = Math.cos(THREE.MathUtils.smoothstep(t, 0.60, 1.0) * Math.PI * 0.5);
+      const taper = baseTaper * tipTaper;
       const w = sp.bladeW * taper;
       const cx = sp.baseOffX + sp.leanX * (0.35 * t + 0.65 * smoothCurve);
       const cy = h * t;
@@ -754,7 +761,7 @@ function populatePresetStyleTextures(
       hByte: Math.round(THREE.MathUtils.clamp((cfg.bladeHeight ?? 0.22) / 1.8, 0.03, 1.0) * 255),
       covByte: Math.round(THREE.MathUtils.clamp(((cfg.grassCoverage ?? 1.8) * nf) / 2.6, 0.0, 1.0) * 255),
       clumpByte: Math.round(THREE.MathUtils.clamp(cfg.tuftClumpiness ?? 0.2, 0.0, 1.0) * 255),
-      wByte: Math.round(THREE.MathUtils.clamp((cfg.bladeWidth ?? 0.05) / 0.14, 0.05, 1.0) * 255),
+      wByte: Math.round(THREE.MathUtils.clamp((cfg.bladeWidth ?? 0.028) / 0.14, 0.02, 1.0) * 255),
       pr: Math.round(prim.r * 255),
       pg: Math.round(prim.g * 255),
       pb: Math.round(prim.b * 255),

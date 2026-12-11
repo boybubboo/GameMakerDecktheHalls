@@ -5553,50 +5553,43 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
             };
           }
 
-          // NO HIGHLIGHT ACTIVE: Lock existing painted grass cells into their own custom zone
-          // codes so changing brush settings NEVER alters already-painted grass strips!
-          if (hasStyleFields) {
-            const migratedCodes = new Map<number, number>();
-            for (let i = 0; i < totalCells; i++) {
-              const hasGrassCell =
-                ((baseT.layers[i] ?? 0) === 0 || (baseT.layers[i] ?? 0) === 4 || (baseT.layers[i] ?? 0) === 9) ||
-                (nextPresetGrid[i] ?? 0) > 0;
-              const c = nextPresetGrid[i] ?? 0;
-              if (!hasGrassCell && c === 0) continue;
-              if (c >= 1 && (c <= 7 || c === prev.activeZoneCode)) {
-                let lockedCode = migratedCodes.get(c);
-                if (!lockedCode) {
-                  lockedCode = allocateCustomZoneCode(nextPresetGrid, nextCustomZones, 8);
-                  nextCustomZones[lockedCode] = snapshotGrassZoneStyle(
-                    resolveGrassZoneConfig(c, prev)
-                  );
-                  migratedCodes.set(c, lockedCode);
-                }
-                nextPresetGrid[i] = lockedCode;
-              }
+          // NO HIGHLIGHT ACTIVE: Live update active grass preset and all painted cells sharing this style
+          const pid: GrassPresetId = patch.presetId ?? prev.presetId ?? 'lawn';
+          const nextPresetOverrides = {
+            ...(prev.presetOverrides ?? {}),
+            [pid]: {
+              ...(prev.presetOverrides?.[pid] ?? {}),
+              ...patch,
+            },
+          };
+
+          const activeCode = prev.activeZoneCode;
+          if (activeCode && nextCustomZones[activeCode]) {
+            nextCustomZones[activeCode] = {
+              ...nextCustomZones[activeCode],
+              ...patch,
+            };
+          }
+          for (const [codeStr, zoneCfg] of Object.entries(nextCustomZones)) {
+            if (zoneCfg && (zoneCfg.presetId === pid || !zoneCfg.presetId)) {
+              nextCustomZones[Number(codeStr)] = {
+                ...zoneCfg,
+                ...patch,
+              };
             }
           }
 
-          const pid: GrassPresetId = patch.presetId ?? prev.presetId ?? 'lawn';
           const nextBrushGrass: GrassFieldConfig = {
             ...prev,
             ...patch,
             presetId: pid,
+            presetOverrides: nextPresetOverrides,
+            customStyleZones: nextCustomZones,
           };
-          const nextActiveCode = allocateCustomZoneCode(
-            nextPresetGrid,
-            nextCustomZones,
-            (prev.activeZoneCode ?? 8) + 1
-          );
-          nextCustomZones[nextActiveCode] = snapshotGrassZoneStyle(nextBrushGrass);
 
           return {
             ...lvl,
-            grass: {
-              ...nextBrushGrass,
-              activeZoneCode: nextActiveCode,
-              customStyleZones: nextCustomZones,
-            },
+            grass: nextBrushGrass,
             terrain: {
               ...baseT,
               grassUnderlayerGrid: nextUnderlayerGrid,
@@ -6126,7 +6119,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               {[
                 { key: 'grassCoverage', label: 'Grass Thickness / Cover', min: 0.25, max: 2.5, step: 0.05, defaultVal: 1.9, fmt: (v: number) => `${Math.round(v * 100)}%` },
                 { key: 'bladeHeight', label: 'Grass Height (Short Lawn ↔ Tall)', min: 0.12, max: 1.85, step: 0.02, defaultVal: 0.38, fmt: (v: number) => `${v.toFixed(2)}m` },
-                { key: 'bladeWidth', label: 'Blade Thickness', min: 0.015, max: 0.14, step: 0.005, defaultVal: 0.048, fmt: (v: number) => `${(v * 100).toFixed(1)}cm` },
+                { key: 'bladeWidth', label: 'Blade Thickness', min: 0.010, max: 0.14, step: 0.002, defaultVal: 0.028, fmt: (v: number) => `${(v * 100).toFixed(1)}cm` },
                 { key: 'tuftClumpiness', label: 'Clumpiness', min: 0, max: 1, step: 0.05, defaultVal: 0.22, fmt: (v: number) => `${Math.round(v * 100)}%` },
                 { key: 'carexMix', label: 'Arching Tuft Mix', min: 0, max: 1, step: 0.05, defaultVal: 0.24, fmt: (v: number) => `${Math.round(v * 100)}%` },
                 { key: 'windWaveStrength', label: 'Wind Breeze Sway', min: 0.2, max: 2.0, step: 0.1, defaultVal: 1.0, fmt: (v: number) => `${Math.round(v * 100)}%` },

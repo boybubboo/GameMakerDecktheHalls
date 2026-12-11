@@ -57,7 +57,7 @@ export const GRASS_MEADOW_PRESETS: GrassMeadowPreset[] = [
       enabled: true,
       quality: 'lush',
       bladeHeight: 0.74,
-      bladeWidth: 0.104,
+      bladeWidth: 0.028,
       windWaveStrength: 1.0,
       tipGlow: 0.68,
       primaryColor: '#54B049',
@@ -75,7 +75,7 @@ export const GRASS_MEADOW_PRESETS: GrassMeadowPreset[] = [
       enabled: true,
       quality: 'dense',
       bladeHeight: 0.98,
-      bladeWidth: 0.11,
+      bladeWidth: 0.034,
       windWaveStrength: 1.25,
       tipGlow: 0.56,
       primaryColor: '#3B7F46',
@@ -93,7 +93,7 @@ export const GRASS_MEADOW_PRESETS: GrassMeadowPreset[] = [
       enabled: true,
       quality: 'ultra',
       bladeHeight: 0.44,
-      bladeWidth: 0.095,
+      bladeWidth: 0.026,
       windWaveStrength: 0.55,
       tipGlow: 0.38,
       primaryColor: '#4BA447',
@@ -111,7 +111,7 @@ export const GRASS_MEADOW_PRESETS: GrassMeadowPreset[] = [
       enabled: true,
       quality: 'lush',
       bladeHeight: 0.92,
-      bladeWidth: 0.09,
+      bladeWidth: 0.032,
       windWaveStrength: 1.45,
       tipGlow: 0.88,
       primaryColor: '#8E8E38',
@@ -129,7 +129,7 @@ export const GRASS_MEADOW_PRESETS: GrassMeadowPreset[] = [
       enabled: true,
       quality: 'dense',
       bladeHeight: 0.78,
-      bladeWidth: 0.115,
+      bladeWidth: 0.030,
       windWaveStrength: 0.9,
       tipGlow: 1.05,
       primaryColor: '#2B7A67',
@@ -258,7 +258,7 @@ export class GrassSamplePreview {
   private readonly uCellSpacing = uniform(0.818);
   private readonly uSeedShift = uniform(1.0);
   private readonly uBladeHeight = uniform(0.74);
-  private readonly uBladeWidth = uniform(0.104);
+  private readonly uBladeWidth = uniform(0.028);
   private readonly uWindWaveStrength = uniform(1.0);
   private readonly uTipGlow = uniform(0.68);
   private readonly uPrimaryCol = uniform(new THREE.Color('#54B049'));
@@ -741,7 +741,7 @@ export class GrassSamplePreview {
     this.uHalfPatch.value = halfPatch;
     this.uSeedShift.value = seed;
     this.uBladeHeight.value = THREE.MathUtils.clamp(resolved.bladeHeight, 0.25, 1.8);
-    this.uBladeWidth.value = THREE.MathUtils.clamp(resolved.bladeWidth, 0.04, 0.22);
+    this.uBladeWidth.value = THREE.MathUtils.clamp(resolved.bladeWidth, 0.010, 0.22);
     this.uWindWaveStrength.value = THREE.MathUtils.clamp(resolved.windWaveStrength, 0.1, 2.5);
     this.uTipGlow.value = THREE.MathUtils.clamp(resolved.tipGlow, 0, 1.4);
     this.uPrimaryCol.value.set(primaryHex);

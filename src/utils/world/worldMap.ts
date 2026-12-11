@@ -944,7 +944,7 @@ export function createLandLevelFromTemplate(
       quality: 'ultra',
       viewDistance: 72,
       bladeHeight: 0.27,
-      bladeWidth: 0.042,
+      bladeWidth: 0.028,
       windWaveStrength: 0.9,
       tipGlow: 0.55,
       interactiveParting: true,

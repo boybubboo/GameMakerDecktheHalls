@@ -169,7 +169,7 @@ export const GRASS_PRESETS: GrassPresetDef[] = [
       quality: 'ultra',
       grassCoverage: 2.45,
       bladeHeight: 0.32,
-      bladeWidth: 0.045,
+      bladeWidth: 0.026,
       carexMix: 0.0,
       tuftClumpiness: 0.03,
       windWaveStrength: 0.45,
@@ -193,7 +193,7 @@ export const GRASS_PRESETS: GrassPresetDef[] = [
       quality: 'ultra',
       grassCoverage: 1.75,
       bladeHeight: 0.48,
-      bladeWidth: 0.052,
+      bladeWidth: 0.030,
       carexMix: 0.48,
       tuftClumpiness: 0.34,
       windWaveStrength: 1.05,
@@ -224,7 +224,7 @@ export const GRASS_PRESETS: GrassPresetDef[] = [
       quality: 'dense',
       grassCoverage: 0.82,
       bladeHeight: 0.46,
-      bladeWidth: 0.054,
+      bladeWidth: 0.034,
       carexMix: 0.38,
       tuftClumpiness: 0.84,
       windWaveStrength: 0.65,
@@ -254,7 +254,7 @@ export const GRASS_PRESETS: GrassPresetDef[] = [
       quality: 'ultra',
       grassCoverage: 1.85,
       bladeHeight: 0.68,
-      bladeWidth: 0.052,
+      bladeWidth: 0.032,
       carexMix: 0.68,
       tuftClumpiness: 0.42,
       windWaveStrength: 1.35,
@@ -284,7 +284,7 @@ export const GRASS_PRESETS: GrassPresetDef[] = [
       quality: 'dense',
       grassCoverage: 1.05,
       bladeHeight: 0.34,
-      bladeWidth: 0.046,
+      bladeWidth: 0.028,
       carexMix: 0.08,
       tuftClumpiness: 0.16,
       windWaveStrength: 0.7,
@@ -314,7 +314,7 @@ export const GRASS_PRESETS: GrassPresetDef[] = [
       quality: 'dense',
       grassCoverage: 1.35,
       bladeHeight: 0.58,
-      bladeWidth: 0.058,
+      bladeWidth: 0.036,
       carexMix: 0.85,
       tuftClumpiness: 0.68,
       windWaveStrength: 0.95,
@@ -345,7 +345,7 @@ export const GRASS_PRESETS: GrassPresetDef[] = [
       quality: 'lush',
       grassCoverage: 1.3,
       bladeHeight: 0.42,
-      bladeWidth: 0.048,
+      bladeWidth: 0.028,
       carexMix: 0.12,
       tuftClumpiness: 0.18,
       windWaveStrength: 0.85,
@@ -378,7 +378,7 @@ export function snapshotGrassZoneStyle(
     quality: cfg?.quality ?? def.patch.quality ?? 'ultra',
     grassCoverage: cfg?.grassCoverage ?? def.patch.grassCoverage ?? 1.8,
     bladeHeight: cfg?.bladeHeight ?? def.patch.bladeHeight ?? 0.38,
-    bladeWidth: cfg?.bladeWidth ?? def.patch.bladeWidth ?? 0.048,
+    bladeWidth: cfg?.bladeWidth ?? def.patch.bladeWidth ?? 0.028,
     windWaveStrength: cfg?.windWaveStrength ?? def.patch.windWaveStrength ?? 0.9,
     tipGlow: cfg?.tipGlow ?? 0.64,
     primaryColor: cfg?.primaryColor ?? def.patch.primaryColor ?? '#48A042',
@@ -404,6 +404,7 @@ export function resolveEffectiveGrassPresetConfig(
   const savedOverride = rootCfg?.presetOverrides?.[presetId];
   const baseQuality = rootCfg?.quality ?? def.patch.quality ?? 'ultra';
   const baseEnabled = rootCfg?.enabled ?? true;
+  const isActivePreset = (rootCfg?.presetId ?? 'lawn') === presetId;
 
   return {
     enabled: baseEnabled,
@@ -411,7 +412,7 @@ export function resolveEffectiveGrassPresetConfig(
     presetId,
     viewDistance: rootCfg?.viewDistance ?? 116,
     bladeHeight: 0.38,
-    bladeWidth: 0.048,
+    bladeWidth: 0.028,
     windWaveStrength: 0.9,
     tipGlow: rootCfg?.tipGlow ?? 0.64,
     interactiveParting: rootCfg?.interactiveParting ?? true,
@@ -422,6 +423,20 @@ export function resolveEffectiveGrassPresetConfig(
     tuftClumpiness: 0.2,
     grassCoverage: 1.8,
     ...def.patch,
+    ...(isActivePreset && rootCfg
+      ? {
+          ...(typeof rootCfg.bladeWidth === 'number' ? { bladeWidth: rootCfg.bladeWidth } : {}),
+          ...(typeof rootCfg.bladeHeight === 'number' ? { bladeHeight: rootCfg.bladeHeight } : {}),
+          ...(typeof rootCfg.grassCoverage === 'number' ? { grassCoverage: rootCfg.grassCoverage } : {}),
+          ...(typeof rootCfg.tuftClumpiness === 'number' ? { tuftClumpiness: rootCfg.tuftClumpiness } : {}),
+          ...(typeof rootCfg.carexMix === 'number' ? { carexMix: rootCfg.carexMix } : {}),
+          ...(typeof rootCfg.windWaveStrength === 'number' ? { windWaveStrength: rootCfg.windWaveStrength } : {}),
+          ...(rootCfg.primaryColor ? { primaryColor: rootCfg.primaryColor } : {}),
+          ...(rootCfg.secondaryColor ? { secondaryColor: rootCfg.secondaryColor } : {}),
+          ...(rootCfg.grassVarieties ? { grassVarieties: rootCfg.grassVarieties } : {}),
+          ...(rootCfg.extraProps ? { extraProps: rootCfg.extraProps } : {}),
+        }
+      : {}),
     ...(savedOverride ?? {}),
     ...(rootCfg?.enabled === false ? { enabled: false } : {}),
   };
@@ -442,9 +457,24 @@ export function resolveGrassZoneConfig(
     if (customZone) {
       const basePresetId: GrassPresetId = customZone.presetId ?? rootCfg?.presetId ?? 'lawn';
       const base = resolveEffectiveGrassPresetConfig(basePresetId, rootCfg);
+      const isZoneActive = rootCfg?.activeZoneCode === code;
       return {
         ...base,
         ...customZone,
+        ...(isZoneActive && rootCfg
+          ? {
+              ...(typeof rootCfg.bladeWidth === 'number' ? { bladeWidth: rootCfg.bladeWidth } : {}),
+              ...(typeof rootCfg.bladeHeight === 'number' ? { bladeHeight: rootCfg.bladeHeight } : {}),
+              ...(typeof rootCfg.grassCoverage === 'number' ? { grassCoverage: rootCfg.grassCoverage } : {}),
+              ...(typeof rootCfg.tuftClumpiness === 'number' ? { tuftClumpiness: rootCfg.tuftClumpiness } : {}),
+              ...(typeof rootCfg.carexMix === 'number' ? { carexMix: rootCfg.carexMix } : {}),
+              ...(typeof rootCfg.windWaveStrength === 'number' ? { windWaveStrength: rootCfg.windWaveStrength } : {}),
+              ...(rootCfg.primaryColor ? { primaryColor: rootCfg.primaryColor } : {}),
+              ...(rootCfg.secondaryColor ? { secondaryColor: rootCfg.secondaryColor } : {}),
+              ...(rootCfg.grassVarieties ? { grassVarieties: rootCfg.grassVarieties } : {}),
+              ...(rootCfg.extraProps ? { extraProps: rootCfg.extraProps } : {}),
+            }
+          : {}),
         ...(rootCfg?.enabled === false ? { enabled: false } : {}),
       };
     }

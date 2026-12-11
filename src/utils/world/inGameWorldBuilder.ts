@@ -852,7 +852,7 @@ export function patchGrassFieldConfig(
     grassCoverage: 1.0,
     viewDistance: 62,
     bladeHeight: 0.85,
-    bladeWidth: 0.08,
+    bladeWidth: 0.028,
     windWaveStrength: 0.85,
     tipGlow: 0.45,
     interactiveParting: true,

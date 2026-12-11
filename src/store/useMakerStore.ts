@@ -2318,7 +2318,7 @@ export function useMakerStore() {
               presetId: 'lawn',
               viewDistance: 116,
               bladeHeight: 0.42,
-              bladeWidth: 0.048,
+              bladeWidth: 0.028,
               windWaveStrength: 0.9,
               tipGlow: 0.64,
               interactiveParting: true,
