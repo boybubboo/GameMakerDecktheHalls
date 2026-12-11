@@ -370,6 +370,61 @@ function buildLevelColliderGrid(level: GameLevel): CachedLevelColliderGrid {
   // 1. Open-world scatter obstacles (trees, rocks, bushes, berry bushes, custom GLBs)
   if (env === 'openWorld' && level.terrain?.scatter) {
     const terrain = level.terrain;
+    const carvedCaves = (terrain.caves ?? []).filter(
+      (c) => c.tunnelNodes && c.tunnelNodes.length > 0 && Math.hypot(c.x - MountainCave.x, c.z - MountainCave.z) >= 6
+    );
+    const isBlockedByCarvedCave = (sx: number, sz: number, sy: number): boolean => {
+      if (carvedCaves.length === 0) return false;
+      for (let ci = 0; ci < carvedCaves.length; ci++) {
+        const cave = carvedCaves[ci];
+        const col = getCarvedTunnelCollider(cave, terrain);
+        if (!col) continue;
+        if (sy > col.maxCeilY + 0.85) continue;
+        if (sx < col.minX - 4 || sx > col.maxX + 4 || sz < col.minZ - 4 || sz > col.maxZ + 4) continue;
+        const samples = col.samples;
+        // Check open entrance & exit portal corridors so buried/slope scatter never blocks cave mouths
+        if (col.startOpen && samples.length > 0) {
+          const s0 = samples[0];
+          const outX = -s0.tx;
+          const outZ = -s0.tz;
+          const fwd = (sx - s0.x) * outX + (sz - s0.z) * outZ;
+          const lat = Math.abs((sx - s0.x) * s0.rx + (sz - s0.z) * s0.rz);
+          if (fwd >= -1.2 && fwd <= s0.radius * 2.2 + 2.4 && lat <= s0.radius + 1.6) {
+            return true;
+          }
+        }
+        if (col.endOpen && samples.length > 1) {
+          const sLast = samples[samples.length - 1];
+          const outX = sLast.tx;
+          const outZ = sLast.tz;
+          const fwd = (sx - sLast.x) * outX + (sz - sLast.z) * outZ;
+          const lat = Math.abs((sx - sLast.x) * sLast.rx + (sz - sLast.z) * sLast.rz);
+          if (fwd >= -1.2 && fwd <= sLast.radius * 2.2 + 2.4 && lat <= sLast.radius + 1.6) {
+            return true;
+          }
+        }
+        // Check tunnel spline interior
+        for (let si = 0; si < samples.length; si++) {
+          const a = samples[si];
+          const b = samples[Math.min(samples.length - 1, si + 1)];
+          const segDx = b.x - a.x;
+          const segDz = b.z - a.z;
+          const segLenSq = segDx * segDx + segDz * segDz;
+          const t =
+            segLenSq > 0.0001
+              ? Math.max(0, Math.min(1, ((sx - a.x) * segDx + (sz - a.z) * segDz) / segLenSq))
+              : 0;
+          const px = a.x + segDx * t;
+          const pz = a.z + segDz * t;
+          const rad = a.radius + (b.radius - a.radius) * t;
+          if (Math.hypot(sx - px, sz - pz) <= rad + 0.95) {
+            return true;
+          }
+        }
+      }
+      return false;
+    };
+
     for (const item of terrain.scatter) {
       const size = Math.max(0.25, item.size || 1);
       const y = sampleTerrainHeight(terrain, item.x, item.z);
@@ -380,6 +435,7 @@ function buildLevelColliderGrid(level: GameLevel): CachedLevelColliderGrid {
           ? IslandTerrain.waterLevel - 0.95
           : IslandTerrain.waterLevel + 0.15;
       if (y < minY) continue;
+      if (isBlockedByCarvedCave(item.x, item.z, y)) continue;
 
       if (item.kind === 'oak') {
         addCircleCollider(cells, item.x, item.z, 0.48 * size, {
@@ -1077,10 +1133,20 @@ function getCarvedTunnelCollider(
     if (s.height > maxHeight) maxHeight = s.height;
   }
 
-  const s0 = samples[0];
   const sLast = samples[samples.length - 1];
-  const lastEndClearance =
-    sampleTerrainHeight(terrain, sLast.x, sLast.z) - (baseFloorY + sLast.height * 0.65);
+  const endRoofAtNode = sampleTerrainHeight(terrain, sLast.x, sLast.z);
+  const endRoofOut1 = sampleTerrainHeight(
+    terrain,
+    sLast.x + sLast.tx * 1.4,
+    sLast.z + sLast.tz * 1.4
+  );
+  const endRoofOut2 = sampleTerrainHeight(
+    terrain,
+    sLast.x + sLast.tx * 2.4,
+    sLast.z + sLast.tz * 2.4
+  );
+  const minEndRoof = Math.min(endRoofAtNode, endRoofOut1, endRoofOut2);
+  const lastEndClearance = minEndRoof - (baseFloorY + sLast.height * 0.65);
 
   const built: CachedCarvedTunnelCollider = {
     nodesRef: nodes,
@@ -1097,7 +1163,7 @@ function getCarvedTunnelCollider(
     startOpen: true, // User-carved cave grottos start at an open mountain portal mouth
     endOpen:
       lastEndClearance < 1.4 ||
-      sampleTerrainHeight(terrain, sLast.x, sLast.z) <= baseFloorY + sLast.height * 1.35,
+      minEndRoof <= baseFloorY + sLast.height * 1.35,
   };
   carvedTunnelColliderCache.set(cave, built);
   return built;
@@ -1133,14 +1199,24 @@ function resolveCarvedTunnelCollisions(
       const sin = Math.sin(col.rotation || 0);
       const lx = dx * cos - dz * sin;
       const lz = dx * sin + dz * cos;
-      const inEntrance = col.startOpen && lz >= -0.4 && Math.abs(lx) <= walkableR;
+      const portalReach1 = Math.max(5.5, s0.radius + 3.2 + radius);
+      const inEntrance =
+        col.startOpen && lz >= -0.65 && lz <= portalReach1 + 1.2 && Math.abs(lx) <= walkableR;
+      const inApproachCorr =
+        col.startOpen &&
+        lz >= -0.65 &&
+        lz <= portalReach1 + 1.8 &&
+        Math.abs(lx) <= s0.radius + 2.2 + radius;
+      if (inEntrance || (col.startOpen && lz > 0.95 && lz <= portalReach1 + 1.2 && Math.abs(lx) <= s0.radius + 1.8 + radius)) {
+        continue;
+      }
       if (!inEntrance && d <= s0.radius + 0.95) {
         if (d > walkableR && d > 0.0001) {
           nx = s0.x + (dx / d) * walkableR;
           nz = s0.z + (dz / d) * walkableR;
         }
-      } else if (!inEntrance && d > s0.radius + 0.95 && d < s0.radius + 1.25 + radius) {
-        if (sampleTerrainHeight(terrain, nx, nz) < col.baseFloorY + s0.height * 0.75) {
+      } else if (!inApproachCorr && d > s0.radius + 0.95 && d < s0.radius + 1.25 + radius) {
+        if (sampleTerrainHeight(terrain, nx, nz) < col.baseFloorY + s0.height * 0.75 && d > 0.0001) {
           nx = s0.x + (dx / d) * (s0.radius + 1.25 + radius);
           nz = s0.z + (dz / d) * (s0.radius + 1.25 + radius);
         }
@@ -1150,8 +1226,6 @@ function resolveCarvedTunnelCollisions(
 
     // Multi-segment spline tunnel projection
     let bestD2 = Infinity;
-    let bestSegIdx = 0;
-    let bestT = 0;
     let bestPx = samples[0].x;
     let bestPz = samples[0].z;
     let bestRad = samples[0].radius;
@@ -1172,8 +1246,6 @@ function resolveCarvedTunnelCollisions(
       const d2 = (nx - px) * (nx - px) + (nz - pz) * (nz - pz);
       if (d2 < bestD2) {
         bestD2 = d2;
-        bestSegIdx = i;
-        bestT = t;
         bestPx = px;
         bestPz = pz;
         bestRad = a.radius + (b.radius - a.radius) * t;
@@ -1186,53 +1258,53 @@ function resolveCarvedTunnelCollisions(
 
     // Handle open entrance/exit portals cleanly: allow walking through mouth, clamp against portal jambs
     let handledPortal = false;
-    if (col.startOpen) {
-      const s0 = samples[0];
-      const outX = -s0.tx;
-      const outZ = -s0.tz;
-      const fwd = (nx - s0.x) * outX + (nz - s0.z) * outZ;
-      const lat = (nx - s0.x) * s0.rx + (nz - s0.z) * s0.rz;
-      const portalReach = Math.max(3.8, s0.radius + 1.8);
+    let inOpenPortalCorridor = false;
 
-      // Player is approaching or stepping through the entrance portal mouth
-      if (fwd >= -s0.radius * 0.85 && fwd <= portalReach && Math.abs(lat) <= portalReach) {
-        handledPortal = true;
-        if (Math.abs(lat) <= walkableR) {
-          // Open doorway passage: character passes freely without forward collision obstruction!
-        } else if (fwd <= 1.25) {
-          // Portal rock jamb: clamp laterally
-          const clampedLat = Math.sign(lat || 1) * walkableR;
-          nx = s0.x + outX * fwd + s0.rx * clampedLat;
-          nz = s0.z + outZ * fwd + s0.rz * clampedLat;
-        } else if (fwd < 0.35 && Math.abs(lat) > s0.radius) {
+    const handleOpenPortal = (
+      p: CachedTunnelSample,
+      outX: number,
+      outZ: number
+    ): void => {
+      const fwd = (nx - p.x) * outX + (nz - p.z) * outZ;
+      const lat = (nx - p.x) * p.rx + (nz - p.z) * p.rz;
+      const absLat = Math.abs(lat);
+      const portalReach = Math.max(5.5, p.radius + 3.2 + radius);
+      const walkR = Math.max(0.45, p.radius - radius);
+
+      if (fwd >= -0.75 && fwd <= portalReach + 1.8 && absLat <= p.radius + 2.2 + radius) {
+        inOpenPortalCorridor = true;
+      }
+
+      if (fwd >= -p.radius * 0.95 && fwd <= portalReach + 1.2 && absLat <= portalReach + 1.5) {
+        if (absLat <= walkR) {
+          // Open doorway passage: character passes freely without collision obstruction
+          handledPortal = true;
+        } else if (fwd > 0.95 && absLat <= p.radius + 1.8 + radius) {
+          // Wide open approach zone in front of framing boulders
+          handledPortal = true;
+        } else if (fwd <= 0.95 && absLat <= p.radius + 0.85) {
+          // Portal rock jamb: guide laterally into doorway
+          handledPortal = true;
+          const clampedLat = Math.sign(lat || 1) * walkR;
+          nx = p.x + outX * fwd + p.rx * clampedLat;
+          nz = p.z + outZ * fwd + p.rz * clampedLat;
+        } else if (fwd <= 0.45 && absLat > p.radius + 0.85) {
           // Exterior cliff wall next to portal: keep outside
-          nx = s0.x + outX * 0.35 + s0.rx * lat;
-          nz = s0.z + outZ * 0.35 + s0.rz * lat;
+          handledPortal = true;
+          nx = p.x + outX * 0.45 + p.rx * lat;
+          nz = p.z + outZ * 0.45 + p.rz * lat;
         }
       }
+    };
+
+    if (col.startOpen) {
+      const s0 = samples[0];
+      handleOpenPortal(s0, -s0.tx, -s0.tz);
     }
 
     if (!handledPortal && col.endOpen && samples.length > 1) {
       const sLast = samples[samples.length - 1];
-      const outX = sLast.tx;
-      const outZ = sLast.tz;
-      const fwd = (nx - sLast.x) * outX + (nz - sLast.z) * outZ;
-      const lat = (nx - sLast.x) * sLast.rx + (nz - sLast.z) * sLast.rz;
-      const portalReach = Math.max(3.8, sLast.radius + 1.8);
-
-      if (fwd >= -sLast.radius * 0.85 && fwd <= portalReach && Math.abs(lat) <= portalReach) {
-        handledPortal = true;
-        if (Math.abs(lat) <= walkableR) {
-          // Open exit portal passage: passes freely!
-        } else if (fwd <= 1.25) {
-          const clampedLat = Math.sign(lat || 1) * walkableR;
-          nx = sLast.x + outX * fwd + sLast.rx * clampedLat;
-          nz = sLast.z + outZ * fwd + sLast.rz * clampedLat;
-        } else if (fwd < 0.35 && Math.abs(lat) > sLast.radius) {
-          nx = sLast.x + outX * 0.35 + sLast.rx * lat;
-          nz = sLast.z + outZ * 0.35 + sLast.rz * lat;
-        }
-      }
+      handleOpenPortal(sLast, sLast.tx, sLast.tz);
     }
 
     if (handledPortal) continue;
@@ -1245,7 +1317,7 @@ function resolveCarvedTunnelCollisions(
         nx = bestPx + dx * walkableR;
         nz = bestPz + dz * walkableR;
       }
-    } else if (dist > bestRad + 0.95 && dist < bestRad + 1.25 + radius) {
+    } else if (!inOpenPortalCorridor && dist > bestRad + 0.95 && dist < bestRad + 1.25 + radius) {
       // Exterior rock wall collider when tunnel shell protrudes out of hillside
       if (sampleTerrainHeight(terrain, nx, nz) < col.baseFloorY + bestHeight * 0.75 && dist > 0.0001) {
         const dx = (nx - bestPx) / dist;

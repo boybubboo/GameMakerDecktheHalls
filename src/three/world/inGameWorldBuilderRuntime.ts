@@ -33,6 +33,7 @@ import {
   applyTerrainBrush,
   commitCaveSplineStroke,
 } from '../../utils/terrain/brushes';
+import { type CaveStrokePoint, resampleCaveStrokePath } from './caveSplineBuilder';
 import { BUILTIN_FX_EFFECT_LIBRARY, type FxLibraryTemplate } from '../../data/fxEffectLibrary';
 import { createDefaultFxEmitterConfig } from '../../data/fxEmitterPresets';
 import { createEntity } from '../../data/registries/catalogs';
@@ -464,7 +465,7 @@ export class InGameWorldBuilderRuntime {
   private lastStrokeX = Number.NaN;
   private lastStrokeZ = Number.NaN;
   private flattenRefHeight: number | null = null;
-  private caveDragPoints: { x: number; z: number; radius: number; height: number }[] = [];
+  private caveDragPoints: CaveStrokePoint[] = [];
   private caveDragFloorY = 2.0;
   private activeDragPayload: WorldBuilderDragPayload | null = null;
   private hoverWorldPos: [number, number, number] | null = null;
@@ -1457,7 +1458,36 @@ export class InGameWorldBuilderRuntime {
       this.isPainting = true;
       this.caveDragPoints = [];
       const selected = (this.workingTerrain.caves ?? []).find((c) => c.id === this.selectedCaveId);
-      this.caveDragFloorY = selected?.floorElevation ?? 1.55;
+      const nearSelected =
+        selected && Math.hypot(hit.x - selected.x, hit.z - selected.z) < 16;
+      if (nearSelected) {
+        this.caveDragFloorY = selected.floorElevation ?? 1.55;
+      } else {
+        let minNearbyY = hit.y;
+        for (const dProbe of [4.5, 8.5]) {
+          for (let a = 0; a < 8; a++) {
+            const ang = (a / 8) * Math.PI * 2;
+            const py = sampleTerrainHeight(
+              this.workingTerrain,
+              hit.x + Math.cos(ang) * dProbe,
+              hit.z + Math.sin(ang) * dProbe
+            );
+            if (py > IslandTerrain.waterLevel + 0.4 && py < minNearbyY) {
+              minNearbyY = py;
+            }
+          }
+        }
+        if (hit.y <= 4.4 && hit.y - minNearbyY <= 2.4) {
+          this.caveDragFloorY = Math.max(IslandTerrain.waterLevel + 0.55, minNearbyY);
+        } else if (hit.y <= 3.8) {
+          this.caveDragFloorY = Math.max(IslandTerrain.waterLevel + 0.55, hit.y - 0.08);
+        } else {
+          this.caveDragFloorY = Math.max(
+            IslandTerrain.waterLevel + 0.65,
+            Math.min(hit.y - 2.6, 4.5)
+          );
+        }
+      }
       this.appendCaveDragPoint(hit.x, hit.z);
       this.emitState();
       return true;
@@ -1552,8 +1582,9 @@ export class InGameWorldBuilderRuntime {
 
     // Commit dragged cave tunnel spline
     if (this.caveDragPoints.length > 0) {
+      const smoothedPts = resampleCaveStrokePath(this.caveDragPoints, 48);
       const res = commitCaveSplineStroke(this.workingTerrain, {
-        points: this.caveDragPoints,
+        points: smoothedPts,
         floorY: this.caveDragFloorY,
         strength: this.brushStrength,
       });
@@ -1983,8 +2014,15 @@ export class InGameWorldBuilderRuntime {
       this.interactionMode !== 'eraseBrush'
     ) {
       const last = this.caveDragPoints[this.caveDragPoints.length - 1];
-      if (!last || Math.hypot(x - last.x, z - last.z) >= 2.5) {
+      if (!last) {
         this.appendCaveDragPoint(x, z);
+        return;
+      }
+      const dist = Math.hypot(x - last.x, z - last.z);
+      if (dist >= 2.2) {
+        const clampedX = dist > 7.5 ? last.x + ((x - last.x) * 7.5) / dist : x;
+        const clampedZ = dist > 7.5 ? last.z + ((z - last.z) * 7.5) / dist : z;
+        this.appendCaveDragPoint(clampedX, clampedZ);
       }
       return;
     }
@@ -2005,7 +2043,7 @@ export class InGameWorldBuilderRuntime {
   private appendCaveDragPoint(x: number, z: number): void {
     const r = Math.max(2.6, Math.min(9.5, this.brushRadius * 0.72));
     const h = Math.max(3.6, Math.min(7.0, 3.8 + this.brushRadius * 0.22));
-    this.caveDragPoints.push({ x, z, radius: r, height: h });
+    this.caveDragPoints.push({ x, z, radius: r, height: h, floorY: this.caveDragFloorY });
 
     const surfY = sampleTerrainHeight(this.workingTerrain, x, z);
     const overburden = surfY - (this.caveDragFloorY + h * 0.65);

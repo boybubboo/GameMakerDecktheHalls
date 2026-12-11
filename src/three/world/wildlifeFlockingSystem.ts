@@ -298,7 +298,6 @@ export class WildlifeFlockingSystem {
 
     this.initBirds(level, worldR, Math.round(20 * scaleClamp));
     this.initFish(level, worldR, Math.round(26 * scaleClamp));
-    this.initCaveFireflies(level, Math.round(36 * scaleClamp));
   }
 
   private initBirds(level: GameLevel, worldR: number, count: number): void {
@@ -519,91 +518,7 @@ export class WildlifeFlockingSystem {
     this.group.add(inst);
   }
 
-  private initCaveFireflies(level: GameLevel, maxCount: number): void {
-    const caves = level.terrain?.caves ?? [];
-    const anchors: Array<{ x: number; y: number; z: number; r: number }> = [];
-    for (let c = 0; c < caves.length; c++) {
-      const cave = caves[c];
-      const nodes = cave.tunnelNodes ?? [];
-      if (nodes.length > 0) {
-        const baseY = cave.floorElevation ?? nodes[0].floorY ?? 1.5;
-        for (let i = 0; i < nodes.length; i += Math.max(1, Math.floor(nodes.length / 6))) {
-          const n = nodes[i];
-          anchors.push({
-            x: n.x,
-            y: (n.floorY ?? baseY) + (n.height ?? 4.2) * 0.45,
-            z: n.z,
-            r: Math.max(1.5, (n.radius ?? 4) * 0.65),
-          });
-        }
-      } else {
-        anchors.push({
-          x: cave.x,
-          y: (cave.floorElevation ?? 1.5) + 1.8,
-          z: cave.z,
-          r: Math.max(2.0, (cave.cavityWidth ?? 1.0) * (cave.scale ?? 1.0) * 3.0),
-        });
-      }
-    }
-    if (anchors.length === 0) return;
 
-    const count = Math.min(maxCount, anchors.length * 5);
-    const geo = polygonizeSdfToGeometry(
-      new SdfFieldEvaluator(
-        [{ kind: 'ellipsoid', a: [0, 0, 0], b: [0.042, 0.042, 0.042], startRadius: 0.042, midRadius: 0.042, endRadius: 0.042, curvature: 0, blendScale: 1, color: [1, 1, 1], boneA: 0 }],
-        0.008
-      ),
-      0,
-      8,
-      false
-    ).geometry;
-    const mat = new MeshBasicNodeMaterial({
-      color: '#FFFFFF',
-      transparent: true,
-      opacity: 0.88,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const uTime = this.uTime;
-    const phases = new Float32Array(count);
-    for (let i = 0; i < count; i++) phases[i] = i * 1.71;
-    const fireflyPhaseAttr = new THREE.InstancedBufferAttribute(phases, 1);
-    geo.setAttribute('aPhase', fireflyPhaseAttr);
-    // Soft warm bioluminescent pulse in GPU vertex shader (strictly per-instance phase)
-    const fireflyPhaseNode = instancedBufferAttribute<'float'>(fireflyPhaseAttr, 'float');
-    mat.positionNode = Fn(() => {
-      const pulse = sin(uTime.mul(2.4).add(fireflyPhaseNode)).mul(0.38).add(0.84);
-      return positionLocal.mul(pulse);
-    })();
-
-    const inst = new THREE.InstancedMesh(geo, mat, count);
-    inst.castShadow = false;
-    inst.receiveShadow = false;
-    inst.frustumCulled = false;
-
-    const glowPalette = [
-      new THREE.Color('#FFF2A6'),
-      new THREE.Color('#FCD34D'),
-      new THREE.Color('#FDBA74'),
-    ];
-
-    for (let i = 0; i < count; i++) {
-      const a = anchors[i % anchors.length];
-      this.fireflies.push({
-        baseX: a.x,
-        baseY: a.y + ((i % 3) - 1) * 0.6,
-        baseZ: a.z,
-        phase: i * 1.93,
-        radius: a.r * (0.45 + ((i * 7) % 5) * 0.12),
-        speed: 0.45 + (i % 4) * 0.18,
-        scale: 0.62 + (i % 3) * 0.18,
-      });
-      inst.setColorAt(i, glowPalette[i % glowPalette.length]);
-    }
-    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-    this.fireflyMesh = inst;
-    this.group.add(inst);
-  }
 
   public update(
     dt: number,
@@ -858,24 +773,6 @@ export class WildlifeFlockingSystem {
         this.fishMesh.setMatrixAt(i, this._dummy.matrix);
       }
       this.fishMesh.instanceMatrix.needsUpdate = true;
-    }
-
-    // 3. Update Cave Fireflies / Bioluminescent Spores
-    if (this.fireflyMesh && this.fireflies.length > 0) {
-      for (let i = 0; i < this.fireflies.length; i++) {
-        const ff = this.fireflies[i];
-        const t = elapsed * ff.speed + ff.phase;
-        this._dummy.position.set(
-          ff.baseX + Math.cos(t) * ff.radius,
-          ff.baseY + Math.sin(t * 1.4) * 0.55,
-          ff.baseZ + Math.sin(t * 0.85) * ff.radius
-        );
-        this._dummy.rotation.set(0, t, 0);
-        this._dummy.scale.setScalar(ff.scale);
-        this._dummy.updateMatrix();
-        this.fireflyMesh.setMatrixAt(i, this._dummy.matrix);
-      }
-      this.fireflyMesh.instanceMatrix.needsUpdate = true;
     }
   }
 

@@ -82,6 +82,7 @@ import { getSharedBotwUniforms } from '../rendering/botwStyleUtils';
 import { createWaterfallPlungeFoamMaterial, createWaterfallTslMaterial } from './waterfalls';
 import {
   buildBotwCaveMouth,
+  buildCarvedCavePortalFrame,
   buildSculptedCavernChamberGeometry,
   createChiseledCavernRockGeometry,
   sealBoulderClusterSeams,
@@ -2849,37 +2850,6 @@ export function buildCavesGroup(
   };
 
   const resolveCaveMaterialPair = (x: number, z: number) => {
-    const baseStone = enableDiffuseRoughnessEon(
-      new THREE.MeshStandardMaterial({
-        map: atlas.craggyCaveRock,
-        color: '#7E8796',
-        roughness: 0.88,
-        flatShading: true,
-      }),
-      0.90
-    ) as THREE.MeshStandardMaterial;
-    const baseDark = enableDiffuseRoughnessEon(
-      new THREE.MeshStandardMaterial({
-        map: atlas.craggyCaveRock,
-        color: '#68707E',
-        roughness: 0.90,
-        flatShading: true,
-      }),
-      0.92
-    ) as THREE.MeshStandardMaterial;
-
-    if (customCaveTex?.enabled && customCaveTex.textureId) {
-      applySurfaceTextureToMaterial(baseStone, customCaveTex, {
-        baseTintHex: '#8E96A6',
-        preserveFlatShading: true,
-      });
-      applySurfaceTextureToMaterial(baseDark, customCaveTex, {
-        baseTintHex: '#5E6573',
-        preserveFlatShading: true,
-      });
-      baseDark.color.multiplyScalar(0.76);
-    }
-
     let wPreset = customCaveTex?.enabled && customCaveTex.weathering ? customCaveTex.weathering : 'none';
     let wIntensity = customCaveTex?.enabled ? customCaveTex.weatheringIntensity ?? 0.65 : 0.65;
     if (wPreset === 'none') {
@@ -2901,36 +2871,90 @@ export function buildCavesGroup(
       }
     }
 
-    if (wPreset === 'none') {
-      return { stone: baseStone as THREE.Material, dark: baseDark as THREE.Material };
-    }
+    const mountainRockTex = level.sceneryTextures?.rocks;
+    const buildPair = (useVertexColors: boolean, doubleSide: boolean) => {
+      const baseStone = enableDiffuseRoughnessEon(
+        new THREE.MeshStandardMaterial({
+          map: atlas.rock,
+          color: '#CFC6B7',
+          roughness: 0.87,
+          flatShading: true,
+          vertexColors: useVertexColors,
+          side: doubleSide ? THREE.DoubleSide : THREE.FrontSide,
+        }),
+        0.88
+      ) as THREE.MeshStandardMaterial;
+      const baseDark = enableDiffuseRoughnessEon(
+        new THREE.MeshStandardMaterial({
+          map: atlas.rock,
+          color: '#B4AA9A',
+          roughness: 0.9,
+          flatShading: true,
+          vertexColors: useVertexColors,
+          side: doubleSide ? THREE.DoubleSide : THREE.FrontSide,
+        }),
+        0.9
+      ) as THREE.MeshStandardMaterial;
 
-    const wrap = (src: THREE.MeshStandardMaterial, roughFallback: number): THREE.Material => {
-      const base = getSharedWeatheringBaseMaterial({
-        hasMap: Boolean(src.map),
-        doubleSide: src.side === THREE.DoubleSide,
-        transparent: src.transparent,
-        vertexColors: src.vertexColors,
-      });
-      const inst = createMaterialVariantInstance(base, {
-        colorHex: `#${src.color.getHexString()}`,
-        roughness: src.roughness ?? roughFallback,
-        metalness: src.metalness ?? 0.04,
-        diffuseRoughness: 0.92,
-        map: src.map ?? null,
-        normalMap: src.normalMap ?? null,
-        bumpMap: src.bumpMap ?? null,
-        bumpScale: src.bumpScale ?? 1,
-        weathering: wPreset,
-        weatheringIntensity: wIntensity,
-      });
-      src.dispose();
-      return inst;
+      const activeRockTex =
+        customCaveTex?.enabled && customCaveTex.textureId
+          ? customCaveTex
+          : mountainRockTex?.enabled && mountainRockTex.textureId
+            ? mountainRockTex
+            : null;
+
+      if (activeRockTex) {
+        applySurfaceTextureToMaterial(baseStone, activeRockTex, {
+          baseTintHex: '#CFC6B7',
+          preserveFlatShading: true,
+        });
+        applySurfaceTextureToMaterial(baseDark, activeRockTex, {
+          baseTintHex: '#B0A696',
+          preserveFlatShading: true,
+        });
+        baseDark.color.multiplyScalar(0.88);
+      }
+
+      if (wPreset === 'none') {
+        return { stone: baseStone as THREE.Material, dark: baseDark as THREE.Material };
+      }
+
+      const wrap = (src: THREE.MeshStandardMaterial, roughFallback: number): THREE.Material => {
+        const base = getSharedWeatheringBaseMaterial({
+          hasMap: Boolean(src.map),
+          doubleSide: src.side === THREE.DoubleSide,
+          transparent: src.transparent,
+          vertexColors: src.vertexColors,
+        });
+        const inst = createMaterialVariantInstance(base, {
+          colorHex: `#${src.color.getHexString()}`,
+          roughness: src.roughness ?? roughFallback,
+          metalness: src.metalness ?? 0.04,
+          diffuseRoughness: 0.9,
+          map: src.map ?? null,
+          normalMap: src.normalMap ?? null,
+          bumpMap: src.bumpMap ?? null,
+          bumpScale: src.bumpScale ?? 1,
+          weathering: wPreset,
+          weatheringIntensity: wIntensity,
+        });
+        src.dispose();
+        return inst;
+      };
+
+      return {
+        stone: wrap(baseStone, 0.88),
+        dark: wrap(baseDark, 0.92),
+      };
     };
 
+    const std = buildPair(false, false);
+    const vc = buildPair(true, true);
     return {
-      stone: wrap(baseStone, 0.9),
-      dark: wrap(baseDark, 0.94),
+      stone: std.stone,
+      dark: std.dark,
+      vcStone: vc.stone,
+      vcDark: vc.dark,
     };
   };
 
@@ -3506,7 +3530,7 @@ export function buildCavesGroup(
 
   const renderCarvedTunnelNodes = (
     cave: CaveGrotto,
-    mats: { stone: THREE.Material; dark: THREE.Material },
+    mats: { stone: THREE.Material; dark: THREE.Material; vcStone: THREE.Material; vcDark: THREE.Material },
     crystalMat: THREE.Material
   ) => {
     if (!cave.tunnelNodes || cave.tunnelNodes.length === 0) return;
@@ -3522,25 +3546,46 @@ export function buildCavesGroup(
     const tunnelGeo = buildCarvedCaveTunnelGeometry(
       cave.tunnelNodes,
       baseFloorY,
-      (x, z) => sampleTerrainHeight(level.terrain, x, z)
+      (x, z) => sampleTerrainHeight(level.terrain, x, z),
+      cave.rotation
     );
 
-    const wallMat = (mats.stone as THREE.MeshStandardMaterial).clone();
-    wallMat.vertexColors = true;
-    wallMat.side = THREE.DoubleSide;
-    const floorMat = (mats.stone as THREE.MeshStandardMaterial).clone();
-    floorMat.vertexColors = true;
-    floorMat.side = THREE.DoubleSide;
-
-    const rockWallMesh = new THREE.Mesh(tunnelGeo.rockWallGeo, wallMat);
+    const rockWallMesh = new THREE.Mesh(tunnelGeo.rockWallGeo, mats.vcStone);
     rockWallMesh.castShadow = false;
     rockWallMesh.receiveShadow = true;
     tunnelGroup.add(rockWallMesh);
 
-    const rockFloorMesh = new THREE.Mesh(tunnelGeo.rockFloorGeo, floorMat);
+    const rockFloorMesh = new THREE.Mesh(tunnelGeo.rockFloorGeo, mats.vcStone);
     rockFloorMesh.receiveShadow = true;
     rockFloorMesh.userData.isGround = true;
     tunnelGroup.add(rockFloorMesh);
+
+    // Tailored watertight rock portal collars + side framing around entrance & any open exit
+    const sampleTerrainFn = (wx: number, wz: number) => sampleTerrainHeight(level.terrain, wx, wz);
+    if (tunnelGeo.startPortal.isOpen) {
+      buildCarvedCavePortalFrame(
+        tunnelGroup,
+        tunnelGeo.startPortal,
+        mats.vcStone,
+        mats.vcDark,
+        mossMat,
+        mossBrightMat,
+        sampleTerrainFn,
+        17
+      );
+    }
+    if (tunnelGeo.endPortal.isOpen && tunnelGeo.sampledFrames.length > 1) {
+      buildCarvedCavePortalFrame(
+        tunnelGroup,
+        tunnelGeo.endPortal,
+        mats.vcStone,
+        mats.vcDark,
+        mossMat,
+        mossBrightMat,
+        sampleTerrainFn,
+        93
+      );
+    }
 
     // Unified X-ray see-through vault + wireframe + floor ribbon (vertex-colored by mountain clearance)
     const xRayVaultMat = new THREE.MeshBasicMaterial({
@@ -3576,58 +3621,90 @@ export function buildCavesGroup(
     markXRayMesh(xFloorMesh, 42);
     xRayTunnelGroup.add(xVaultMesh, xWireMesh, xFloorMesh);
 
-    // 2. Filter frames strictly inside the mountain volume (never outside entrance/exit portals)
+    // 2. Collect raw interior indices strictly inside the mountain volume (never at open entrance/exit air)
     const frames = tunnelGeo.sampledFrames;
-    const interiorFrames = frames.filter((f, idx) => {
-      return f.clearance > 0.35 && idx >= 1 && idx <= frames.length - 2;
-    });
-    const activeFrames = interiorFrames.length > 0 ? interiorFrames : frames;
+    const interiorIndices: number[] = [];
+    for (let i = 1; i < frames.length - 1; i++) {
+      if (frames[i].clearance > 0.35) {
+        interiorIndices.push(i);
+      }
+    }
+    const activeIndices =
+      interiorIndices.length > 0
+        ? interiorIndices
+        : frames.length > 2
+          ? frames.slice(1, -1).map((_, idx) => idx + 1)
+          : [0];
 
-    // 3. Collect instanced matrices using strict aesthetic placement rules:
-    // - Torches/Lanterns: Mounted FLUSH against left/right rock walls at eye-level, NEVER floating in the middle!
-    // - Stalactites: Hang strictly from upper vaulted ceiling arch, pointing down.
-    // - Stalagmites & Crystals: Anchored strictly on left/right floor margins (|lat| in [0.68, 0.90]), keeping central walkway 100% clear.
-    // - Puddles & Drips: Flat on floor with drips falling directly from stalactites above.
-    // - Bats: Roost upside-down from high ceiling crown in deep interior frames.
+    // Warm-neutral ambient bounce fill lights along the cavern interior so carved rock matches mountain stone
+    const fillCount = Math.min(4, Math.max(1, Math.round(tunnelGeo.totalLength / 15)));
+    for (let li = 0; li < fillCount; li++) {
+      const aPos = Math.min(
+        activeIndices.length - 1,
+        Math.floor(((li + 0.5) / fillCount) * activeIndices.length)
+      );
+      const rawIdx = activeIndices[aPos];
+      const f = frames[rawIdx];
+      const fillLight = new THREE.PointLight('#D6CFC4', 3.6, Math.max(22, f.radius * 5.8), 1.3);
+      fillLight.position.set(f.x, f.y + f.height * 0.62, f.z);
+      tunnelGroup.add(fillLight);
+    }
+
+    // 3. Collect instanced matrices anchored directly to exact sculpted rock wall / ceiling / floor samples
     const mossMatrices: THREE.Matrix4[] = [];
     const stalactiteMatrices: THREE.Matrix4[] = [];
     const stalagmiteMatrices: THREE.Matrix4[] = [];
     const crystalMatrices: THREE.Matrix4[] = [];
     const grassMatrices: THREE.Matrix4[] = [];
     const dummy = new THREE.Object3D();
+    const upVec = new THREE.Vector3(0, 1, 0);
+    const leanVec = new THREE.Vector3();
     let torchLightCount = 0;
 
-    // A. Wall-Mounted Torches & Lanterns (Alternating left/right walls flush against stone, NEVER in the middle!)
+    // Deterministic organic pseudo-random generator (avoids rigid parity rows)
+    const caveHash = (a: number, b: number, c: number): number => {
+      const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7 + cave.x * 19.3 + cave.z * 23.1) * 43758.5453123;
+      return v - Math.floor(v);
+    };
+
+    // A. Wall-Mounted Torches & Lanterns (Sampled directly on sculpted stone walls at shoulder height, NEVER floating)
     const torchTotal = Math.max(0, cave.torchCount ?? 3);
-    if (torchTotal > 0 && activeFrames.length > 0) {
-      const stepInterval = Math.max(1, Math.floor(activeFrames.length / (torchTotal + 1)));
+    if (torchTotal > 0 && activeIndices.length > 0) {
       for (let ti = 0; ti < torchTotal; ti++) {
-        const frameIdx = Math.min(activeFrames.length - 1, (ti + 1) * stepInterval);
-        const f = activeFrames[frameIdx];
-        const side = ti % 2 === 0 ? 1 : -1;
-        const tx = f.x + side * f.rx * (f.radius * 0.92);
-        const tz = f.z + side * f.rz * (f.radius * 0.92);
-        const ty = f.y + Math.min(1.85, f.height * 0.52);
-        const nx = -side * f.rx;
-        const nz = -side * f.rz;
+        const slotJitter = (caveHash(ti, 7, 1) - 0.5) * 0.14;
+        const normSlot = Math.max(0.05, Math.min(0.95, (ti + 0.5) / torchTotal + slotJitter));
+        const slot = Math.min(
+          activeIndices.length - 1,
+          Math.floor(normSlot * activeIndices.length)
+        );
+        const rawIdx = activeIndices[slot];
+        const f = frames[rawIdx];
+        const side = caveHash(ti, rawIdx, 13) > 0.5 ? 1 : -1;
+        // theta ~ 0.52 (right wall shoulder) or PI - 0.52 (left wall shoulder)
+        const theta = side > 0 ? 0.52 : Math.PI - 0.52;
+        const wp = tunnelGeo.sampleWallPoint(rawIdx, theta);
+        const horizLen = Math.hypot(wp.nx, wp.nz);
+        const nx = horizLen > 0.05 ? wp.nx / horizLen : -side * f.rx;
+        const nz = horizLen > 0.05 ? wp.nz / horizLen : -side * f.rz;
+        const clampedY = Math.min(f.y + 2.35, Math.max(f.y + 1.35, wp.y));
         const addLight = torchLightCount < 4;
         if (addLight) torchLightCount++;
         addWallTorch(
           tunnelGroup,
-          tx,
-          ty,
-          tz,
+          wp.x + nx * 0.03,
+          clampedY,
+          wp.z + nz * 0.03,
           nx,
           nz,
           flameMeshes,
           torchLights,
           addLight,
-          ti * 1.9 + frameIdx
+          ti * 1.9 + rawIdx
         );
       }
     }
 
-    // B. Ecosystem Formations Distributed Along Interior Tunnel Frames
+    // B. Organic Ecosystem Formations Distributed in Natural Asymmetric Clusters (Never Uniform Rows)
     const stalAmt = cave.stalactiteDensity ?? 0.65;
     const stagAmt = cave.stalagmiteDensity ?? 0.5;
     const cryAmt = cave.crystalDensity ?? 0.45;
@@ -3635,125 +3712,231 @@ export function buildCavesGroup(
     const grassAmt = cave.grassDensity ?? 0.25;
     const puddleAmt = cave.puddleDensity ?? 0.45;
     const hasDrips = cave.hasCeilingDrips !== false && (cave.dripRate ?? 0.6) > 0.05;
+    const caveSeed = cave.x * 0.17 + cave.z * 0.29;
+    let lastPuddleDist = -10;
+    let lastDripDist = -10;
+    let lastCrystalPocketIdx = -99;
 
-    for (let fi = 0; fi < activeFrames.length; fi++) {
-      const f = activeFrames[fi];
+    for (let ai = 0; ai < activeIndices.length; ai++) {
+      const rawIdx = activeIndices[ai];
+      const f = frames[rawIdx];
       const rad = f.radius;
-      const ceilH = f.height;
-      const floorY = f.y;
+      const distAlong =
+        frames.length > 1 ? (rawIdx / (frames.length - 1)) * tunnelGeo.totalLength : ai * 0.9;
 
-      // Ceiling Stalactites (hanging from upper ceiling vault)
-      if (stalAmt > 0.08 && fi % Math.max(1, Math.round(2.2 - stalAmt)) === 0) {
-        const count = Math.min(4, Math.max(1, Math.round(stalAmt * 3)));
+      // Low-frequency organic cavern micro-climate envelopes (bare stone stretches between natural pockets)
+      const wetWave =
+        Math.sin(distAlong * 0.26 + caveSeed) * 0.55 +
+        Math.cos(distAlong * 0.47 - caveSeed * 1.3) * 0.45;
+      const mineralWave =
+        Math.sin(distAlong * 0.33 - caveSeed * 0.8) * 0.5 +
+        Math.cos(distAlong * 0.61 + caveSeed * 1.7) * 0.5;
+      const stoneWave =
+        Math.cos(distAlong * 0.29 + caveSeed * 2.1) * 0.5 +
+        Math.sin(distAlong * 0.53 - caveSeed * 0.5) * 0.5;
+
+      // 1. Ceiling Stalactites (clustered unevenly across damp & stone pockets, wide ceiling arc)
+      const stalProb = (0.08 + stalAmt * 0.32) * (wetWave > -0.15 ? 1.35 : 0.48);
+      if (stalAmt > 0.08 && caveHash(rawIdx, 101, 1) < stalProb) {
+        const count = 1 + Math.floor(caveHash(rawIdx, 102, 2) * Math.max(1, Math.round(stalAmt * 3.8)));
+        const pocketSideBias = (caveHash(Math.floor(distAlong / 5.5), 119, 3) - 0.5) * 0.34;
         for (let si = 0; si < count; si++) {
-          const lat = ((si / Math.max(1, count - 1 || 1)) - 0.5) * 0.95;
-          const theta = (lat * 0.5 + 0.5) * Math.PI;
-          const sc = 0.72 + ((fi + si) % 3) * 0.25;
-          const sx = f.x + f.rx * (lat * rad * 0.82);
-          const sz = f.z + f.rz * (lat * rad * 0.82);
-          const sy = floorY + Math.pow(Math.sin(theta), 0.82) * ceilH - 0.14;
-          dummy.position.set(sx, sy, sz);
-          dummy.rotation.set(Math.PI, fi * 0.9 + si * 1.2, 0);
-          dummy.scale.set(sc, sc * 1.15, sc);
+          const thetaFrac = THREE.MathUtils.clamp(
+            0.14 + pocketSideBias + caveHash(rawIdx, si, 103) * 0.72,
+            0.14,
+            0.86
+          );
+          const theta = Math.PI * thetaFrac;
+          const wp = tunnelGeo.sampleWallPoint(rawIdx, theta);
+          const alongJit = (caveHash(rawIdx, si, 104) - 0.5) * 1.45;
+          const sx = wp.x + f.tx * alongJit;
+          const sz = wp.z + f.tz * alongJit;
+          const sc = 0.42 + Math.pow(caveHash(rawIdx, si, 105), 1.35) * 0.96;
+          dummy.position.set(sx, wp.y + 0.08, sz);
+          dummy.rotation.set(
+            Math.PI + (caveHash(rawIdx, si, 106) - 0.5) * 0.14,
+            caveHash(rawIdx, si, 107) * Math.PI * 2,
+            (caveHash(rawIdx, si, 108) - 0.5) * 0.14
+          );
+          dummy.scale.set(sc, sc * (0.85 + caveHash(rawIdx, si, 109) * 0.65), sc);
           dummy.updateMatrix();
           stalactiteMatrices.push(dummy.matrix.clone());
 
-          // Optional water drip directly below stalactite
-          if (hasDrips && si === 0 && fi % 2 === 0) {
+          // Sparse atmospheric water drips inside damp pockets (spaced at least ~3.4m apart)
+          if (
+            hasDrips &&
+            distAlong - lastDripDist >= 3.4 &&
+            wetWave > 0.05 &&
+            caveHash(rawIdx, si, 110) < 0.45
+          ) {
+            lastDripDist = distAlong;
+            const fpBelow = tunnelGeo.sampleFloorPoint(rawIdx, Math.cos(theta) * 0.72);
+            const tipStartY = wp.y - 0.88 * sc;
             spawnCeilingDrip(
               tunnelGroup,
               sx,
-              sy - 0.1,
-              floorY + 0.02,
+              tipStartY,
+              fpBelow.y + 0.02,
               sz,
               sx,
               sz,
               cave.dripRate ?? 0.6,
-              fi * 1.7 + si * 2.3
+              caveHash(rawIdx, si, 111) * 10
             );
           }
         }
       }
 
-      // Floor Stalagmites (Placed strictly on left/right margins: |lat| in [0.68, 0.90], center clear!)
-      if (stagAmt > 0.08 && fi % Math.max(1, Math.round(2.6 - stagAmt)) === 0) {
-        const count = Math.min(3, Math.max(1, Math.round(stagAmt * 2.5)));
-        for (let smi = 0; smi < count; smi++) {
-          const side = (fi + smi) % 2 === 0 ? 1 : -1;
-          const lat = side * (0.7 + (smi % 2) * 0.16);
-          const sc = 0.72 + ((fi + smi) % 3) * 0.24;
-          const mx = f.x + f.rx * (lat * rad);
-          const mz = f.z + f.rz * (lat * rad);
-          dummy.position.set(mx, floorY + 0.38 * sc, mz);
-          dummy.rotation.set(0, fi * 1.4 + smi * 1.1, 0);
-          dummy.scale.set(sc, sc * 1.08, sc);
+      // 2. Floor Stalagmites (isolated multi-scale clumps separated by clear rocky stretches)
+      const stagProb = (0.06 + stagAmt * 0.24) * (stoneWave > -0.1 ? 1.4 : 0.35);
+      if (stagAmt > 0.08 && caveHash(rawIdx, 201, 1) < stagProb) {
+        const clumpAnchorSide = caveHash(Math.floor(distAlong / 4.8), 215, 2) < 0.5 ? -1 : 1;
+        const clumpBaseLat = 0.52 + caveHash(rawIdx, 216, 3) * 0.36;
+        const clusterCount = 1 + Math.floor(caveHash(rawIdx, 202, 2) * Math.max(1, Math.round(stagAmt * 3.5)));
+        for (let smi = 0; smi < clusterCount; smi++) {
+          const useOpp = smi > 0 && caveHash(rawIdx, smi, 203) < 0.18;
+          const side = useOpp ? -clumpAnchorSide : clumpAnchorSide;
+          const latMag = THREE.MathUtils.clamp(
+            clumpBaseLat + (caveHash(rawIdx, smi, 204) - 0.5) * 0.24,
+            0.48,
+            0.91
+          );
+          const fp = tunnelGeo.sampleFloorPoint(rawIdx, side * latMag);
+          const alongJit = (caveHash(rawIdx, smi, 205) - 0.5) * 1.55;
+          const sc = 0.38 + Math.pow(caveHash(rawIdx, smi, 206), 1.45) * 1.02;
+          dummy.position.set(fp.x + f.tx * alongJit, fp.y - 0.06 * sc, fp.z + f.tz * alongJit);
+          dummy.rotation.set(
+            (caveHash(rawIdx, smi, 207) - 0.5) * 0.18,
+            caveHash(rawIdx, smi, 208) * Math.PI * 2,
+            (caveHash(rawIdx, smi, 209) - 0.5) * 0.18
+          );
+          dummy.scale.set(sc, sc * (0.85 + caveHash(rawIdx, smi, 210) * 0.65), sc);
           dummy.updateMatrix();
           stalagmiteMatrices.push(dummy.matrix.clone());
         }
       }
 
-      // Glowing Hexagonal Crystals (Placed strictly on left/right rock margins, center clear!)
-      if (cryAmt > 0.08 && fi % Math.max(1, Math.round(2.8 - cryAmt)) === 0) {
-        const count = Math.min(3, Math.max(1, Math.round(cryAmt * 2.4)));
-        for (let ci = 0; ci < count; ci++) {
-          const side = (fi * 2 + ci) % 2 === 0 ? 1 : -1;
-          const lat = side * (0.72 + (ci % 2) * 0.15);
-          const cx = f.x + f.rx * (lat * rad);
-          const cz = f.z + f.rz * (lat * rad);
-          dummy.position.set(cx, floorY + 0.36 + (ci % 2) * 0.14, cz);
-          dummy.rotation.set(0.18 * side, fi * 1.9 + ci * 0.8, 0.15);
-          dummy.scale.set(0.75, 1.55, 0.75);
+      // 3. Glowing Mineral Crystal Veins (tight radiating starburst clusters, some perched on lower rock wall ledges)
+      const crystalPocketIdx = Math.floor(distAlong / 4.6 + caveHash(Math.floor(distAlong / 4.6), 300, 1) * 0.4);
+      const cryGate = (0.08 + cryAmt * 0.26) * (mineralWave > -0.05 ? 1.55 : 0.25);
+      if (
+        cryAmt > 0.08 &&
+        crystalPocketIdx !== lastCrystalPocketIdx &&
+        caveHash(rawIdx, 301, 1) < cryGate
+      ) {
+        lastCrystalPocketIdx = crystalPocketIdx;
+        const veinCount = 2 + Math.floor(caveHash(rawIdx, 302, 2) * Math.max(2, Math.round(cryAmt * 4.5)));
+        const clusterSide = caveHash(crystalPocketIdx, 303, 3) < 0.5 ? -1 : 1;
+        const baseLat = 0.56 + caveHash(rawIdx, 315, 4) * 0.3;
+        const baseAlong = (caveHash(rawIdx, 316, 5) - 0.5) * 0.8;
+        const onLowerWall = caveHash(rawIdx, 317, 6) < 0.32;
+
+        for (let ci = 0; ci < veinCount; ci++) {
+          const side = caveHash(rawIdx, ci, 304) < 0.14 ? -clusterSide : clusterSide;
+          const alongJit = baseAlong + (caveHash(rawIdx, ci, 306) - 0.5) * 1.15;
+          if (onLowerWall && ci < 2) {
+            // Embed crystal directly into curved lower rock wall angled inward
+            const wallFrac = 0.09 + caveHash(rawIdx, ci, 318) * 0.18;
+            const theta = side > 0 ? Math.PI * wallFrac : Math.PI * (1 - wallFrac);
+            const wp = tunnelGeo.sampleWallPoint(rawIdx, theta);
+            dummy.position.set(wp.x + f.tx * alongJit, wp.y, wp.z + f.tz * alongJit);
+            leanVec
+              .set(
+                wp.nx + f.tx * (caveHash(rawIdx, ci, 308) - 0.5) * 0.45,
+                Math.max(0.25, wp.ny + 0.55),
+                wp.nz + f.tz * (caveHash(rawIdx, ci, 308) - 0.5) * 0.45
+              )
+              .normalize();
+          } else {
+            const latMag = THREE.MathUtils.clamp(
+              baseLat + (caveHash(rawIdx, ci, 305) - 0.5) * 0.24,
+              0.52,
+              0.92
+            );
+            const fp = tunnelGeo.sampleFloorPoint(rawIdx, side * latMag);
+            const leanAmt = 0.18 + caveHash(rawIdx, ci, 307) * 0.48;
+            dummy.position.set(fp.x + f.tx * alongJit, fp.y - 0.05, fp.z + f.tz * alongJit);
+            leanVec
+              .set(
+                -side * f.rx * leanAmt + f.tx * (caveHash(rawIdx, ci, 308) - 0.5) * 0.42,
+                1,
+                -side * f.rz * leanAmt + f.tz * (caveHash(rawIdx, ci, 308) - 0.5) * 0.42
+              )
+              .normalize();
+          }
+          dummy.quaternion.setFromUnitVectors(upVec, leanVec);
+          dummy.rotateY(caveHash(rawIdx, ci, 309) * Math.PI * 2);
+          // Starburst cluster: 1–2 tall crystals + small crystal buds
+          const isBud = ci > 1 && caveHash(rawIdx, ci, 312) < 0.62;
+          const cScale = isBud
+            ? 0.34 + caveHash(rawIdx, ci, 310) * 0.34
+            : 0.62 + caveHash(rawIdx, ci, 310) * 0.68;
+          dummy.scale.set(cScale, cScale * (1.1 + caveHash(rawIdx, ci, 311) * 0.72), cScale);
           dummy.updateMatrix();
           crystalMatrices.push(dummy.matrix.clone());
         }
       }
 
-      // Reflective Floor Puddles (Flat on level stone floor)
-      if (puddleAmt > 0.12 && fi % 3 === 1) {
-        const pR = Math.min(rad * 0.58, (0.65 + puddleAmt * 0.85) * (rad / 3.4));
+      // 4. Reflective Floor Puddles (natural irregular pools spaced >= 4.4m apart in damp hollows)
+      if (
+        puddleAmt > 0.12 &&
+        distAlong - lastPuddleDist >= 4.4 &&
+        wetWave > -0.18 &&
+        caveHash(rawIdx, 401, 1) < 0.16 + puddleAmt * 0.34
+      ) {
+        lastPuddleDist = distAlong;
+        const pR = Math.min(
+          rad * 0.46,
+          (0.55 + caveHash(rawIdx, 402, 2) * (0.65 + puddleAmt * 0.7)) * (rad / 3.4)
+        );
+        const latOff = (caveHash(rawIdx, 403, 3) - 0.5) * 0.78;
+        const fp = tunnelGeo.sampleFloorPoint(rawIdx, latOff);
         const puddleGroup = buildOrganicPuddleMeshGroup(
           pR,
-          fi * 57 + 31,
-          f.x + f.rx * (0.15 * ((fi % 3) - 1)),
-          floorY + 0.035,
-          f.z + f.rz * (0.15 * ((fi % 3) - 1))
+          Math.floor(caveHash(rawIdx, 404, 4) * 900) + rawIdx * 17,
+          fp.x,
+          fp.y + 0.025,
+          fp.z
         );
         tunnelGroup.add(puddleGroup);
       }
 
-      // Moss Patches (Clinging to damp lower rock wall foot)
-      if (mossAmt > 0.08 && fi % 2 === 0) {
-        const mCount = Math.max(1, Math.min(3, Math.round(mossAmt * 2.5)));
+      // 5. Damp Moss Pockets (concentrated organically around wet zones, leaving dry stone stretches bare)
+      const mossGate = (0.08 + mossAmt * 0.3) * (wetWave > -0.1 ? 1.5 : 0.3);
+      if (mossAmt > 0.08 && caveHash(rawIdx, 501, 1) < mossGate) {
+        const mCount = 1 + Math.floor(caveHash(rawIdx, 502, 2) * Math.max(1, Math.round(mossAmt * 3.2)));
+        const pocketSide = caveHash(Math.floor(distAlong / 5.0), 515, 3) < 0.5 ? -1 : 1;
         for (let mi = 0; mi < mCount; mi++) {
-          const side = (fi + mi) % 2 === 0 ? 1 : -1;
-          const lat = side * (0.76 + (mi % 2) * 0.14);
-          dummy.position.set(
-            f.x + f.rx * (lat * rad),
-            floorY + 0.05 + mi * 0.005,
-            f.z + f.rz * (lat * rad)
-          );
-          dummy.rotation.set(0, fi + mi * 1.2, 0);
-          dummy.scale.set(0.65 + mossAmt * 0.45, 0.08, 0.55 + mossAmt * 0.42);
+          const side = caveHash(rawIdx, mi, 503) < 0.25 ? -pocketSide : pocketSide;
+          const lat = side * (0.54 + caveHash(rawIdx, mi, 504) * 0.34);
+          const fp = tunnelGeo.sampleFloorPoint(rawIdx, lat);
+          const alongJit = (caveHash(rawIdx, mi, 505) - 0.5) * 1.4;
+          dummy.position.set(fp.x + f.tx * alongJit, fp.y + 0.015 + mi * 0.004, fp.z + f.tz * alongJit);
+          dummy.rotation.set(0, caveHash(rawIdx, mi, 506) * Math.PI * 2, 0);
+          const mSpread = 0.36 + Math.pow(caveHash(rawIdx, mi, 507), 1.2) * (0.45 + mossAmt * 0.45);
+          dummy.scale.set(mSpread, 0.07, mSpread * (0.68 + caveHash(rawIdx, mi, 508) * 0.55));
           dummy.updateMatrix();
           mossMatrices.push(dummy.matrix.clone());
         }
       }
 
-      // Cave Grass Tufts
-      if (grassAmt > 0.08 && fi % 3 === 0) {
-        const side = fi % 2 === 0 ? 1 : -1;
-        const lat = side * 0.74;
-        const gx = f.x + f.rx * (lat * rad);
-        const gz = f.z + f.rz * (lat * rad);
-        const sc = 0.82;
-        for (let b = 0; b < 3; b++) {
-          const bAng = (b / 3) * Math.PI * 2 + fi;
+      // 6. Cave Grass Tufts (natural sparse clumps in damp mossy or sunlit mouth zones)
+      const grassGate = (0.05 + grassAmt * 0.26) * (f.clearance < 2.4 || wetWave > 0.1 ? 1.55 : 0.25);
+      if (grassAmt > 0.08 && caveHash(rawIdx, 601, 1) < grassGate) {
+        const side = caveHash(rawIdx, 602, 2) < 0.5 ? -1 : 1;
+        const lat = side * (0.58 + caveHash(rawIdx, 603, 3) * 0.28);
+        const fp = tunnelGeo.sampleFloorPoint(rawIdx, lat);
+        const alongJit = (caveHash(rawIdx, 606, 4) - 0.5) * 1.1;
+        const sc = 0.52 + caveHash(rawIdx, 604, 4) * 0.55;
+        const bladeCount = 2 + Math.floor(caveHash(rawIdx, 607, 5) * 3);
+        for (let b = 0; b < bladeCount; b++) {
+          const bAng = (b / bladeCount) * Math.PI * 2 + caveHash(rawIdx, b, 605) * 2.1;
           dummy.position.set(
-            gx + Math.cos(bAng) * 0.08 * sc,
-            floorY + 0.16 * sc,
-            gz + Math.sin(bAng) * 0.08 * sc
+            fp.x + f.tx * alongJit + Math.cos(bAng) * 0.1 * sc,
+            fp.y + 0.14 * sc,
+            fp.z + f.tz * alongJit + Math.sin(bAng) * 0.1 * sc
           );
-          dummy.rotation.set(Math.sin(bAng) * 0.25, bAng, Math.cos(bAng) * 0.25);
+          dummy.rotation.set(Math.sin(bAng) * 0.28, bAng, Math.cos(bAng) * 0.28);
           dummy.scale.setScalar(sc);
           dummy.updateMatrix();
           grassMatrices.push(dummy.matrix.clone());
@@ -3761,30 +3944,28 @@ export function buildCavesGroup(
       }
     }
 
-    // C. Upside-Down Hanging Bats (Roosting strictly in high ceiling crown of deep interior frames)
+    // C. Upside-Down Hanging Bats (Roosting directly from sculpted high ceiling crown)
     const wantsBats = cave.hasHangingBats !== false && (cave.batCount ?? 5) > 0;
-    if (wantsBats && activeFrames.length > 0) {
-      const deepFrames = activeFrames.filter((f) => f.clearance > 0.85);
-      const batTargetFrames = deepFrames.length > 0 ? deepFrames : activeFrames;
+    if (wantsBats && activeIndices.length > 0) {
+      const deepIndices = activeIndices.filter((idx) => frames[idx].clearance > 0.85);
+      const batTargetIndices = deepIndices.length > 0 ? deepIndices : activeIndices;
       const batTotal = Math.min(16, Math.max(1, cave.batCount ?? 5));
       for (let bi = 0; bi < batTotal; bi++) {
-        const frameIdx = Math.floor((bi / batTotal) * batTargetFrames.length);
-        const f = batTargetFrames[frameIdx];
-        const lat = (((bi * 37) % 7) / 7 - 0.5) * 0.65;
-        const bx = f.x + f.rx * (lat * f.radius);
-        const bz = f.z + f.rz * (lat * f.radius);
-        const hangY = f.y + f.height - 0.28;
+        const rawIdx = batTargetIndices[Math.floor((bi / batTotal) * batTargetIndices.length)];
+        const jitter = (((bi * 37) % 7) / 7 - 0.5) * 0.48;
+        const wp = tunnelGeo.sampleWallPoint(rawIdx, Math.PI * 0.5 + jitter);
+        const hangY = wp.y - 0.18;
         spawnHangingBat(
           tunnelGroup,
           cave.id,
-          bx,
+          wp.x,
           hangY,
-          bz,
-          bx,
+          wp.z,
+          wp.x,
           hangY,
-          bz,
+          wp.z,
           cave.batScareRadius ?? 6.5,
-          bi * 1.55 + frameIdx
+          bi * 1.55 + rawIdx
         );
       }
     }

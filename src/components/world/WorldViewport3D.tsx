@@ -40,6 +40,7 @@ import {
   PlatformMotion,
   getEntitySpawnGroundY,
   sampleLevelHeight,
+  sampleTerrainHeight,
   type CaveSplineStrokeInput,
 } from '../../utils/terrain';
 import {
@@ -1224,6 +1225,51 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       return null;
     };
 
+    const sampleCaveDrawTarget = (
+      clientX: number,
+      clientY: number,
+      floorY: number,
+      anchorTip: { x: number; z: number } | null
+    ): { x: number; z: number } | null => {
+      const planeHit = raycastCavePlane(clientX, clientY, floorY);
+      const isGrazingRay = Math.abs(raycaster.ray.direction.y) < 0.17 || raycaster.ray.direction.y > -0.05;
+      const distFromTip =
+        planeHit && anchorTip ? Math.hypot(planeHit.x - anchorTip.x, planeHit.z - anchorTip.z) : 0;
+
+      let chosenX: number | null = null;
+      let chosenZ: number | null = null;
+
+      if (!planeHit || isGrazingRay || (anchorTip && distFromTip > 7.5)) {
+        const groundHit = raycastGround(clientX, clientY);
+        if (groundHit) {
+          chosenX = groundHit.x;
+          chosenZ = groundHit.z;
+        }
+      }
+      if (chosenX === null || chosenZ === null) {
+        if (!planeHit) return null;
+        chosenX = planeHit.x;
+        chosenZ = planeHit.z;
+      }
+
+      // Guard against horizon projection jumps on a single pointer tick
+      if (anchorTip) {
+        const dx = chosenX - anchorTip.x;
+        const dz = chosenZ - anchorTip.z;
+        const stepDist = Math.hypot(dx, dz);
+        if (stepDist > 6.5) {
+          const scale = 6.5 / stepDist;
+          chosenX = anchorTip.x + dx * scale;
+          chosenZ = anchorTip.z + dz * scale;
+        }
+      }
+      const rMax = getTerrainRadius(propsRef.current.level.terrain);
+      return {
+        x: Math.max(-rMax, Math.min(rMax, chosenX)),
+        z: Math.max(-rMax, Math.min(rMax, chosenZ)),
+      };
+    };
+
     const findExistingCaveHitOnPlane = (
       clientX: number,
       clientY: number
@@ -1689,11 +1735,31 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
             if (surfHit) {
               startX = surfHit.x;
               startZ = surfHit.z;
-              // Clicking on a hillside/base starts right at that height; clicking high on a mountain top carves inside the mountain
-              floorY =
-                surfHit.y <= 3.8
-                  ? Math.max(IslandTerrain.waterLevel + 0.55, surfHit.y - 0.1)
-                  : Math.max(IslandTerrain.waterLevel + 0.65, Math.min(surfHit.y - 2.6, 4.5));
+              // Sample nearby lower base around click so starting on a lower slope snaps flush to surrounding ground
+              let minNearbyY = surfHit.y;
+              const curTerr = curLevel.terrain;
+              if (curTerr) {
+                for (const dProbe of [4.5, 8.5]) {
+                  for (let a = 0; a < 8; a++) {
+                    const ang = (a / 8) * Math.PI * 2;
+                    const py = sampleTerrainHeight(
+                      curTerr,
+                      surfHit.x + Math.cos(ang) * dProbe,
+                      surfHit.z + Math.sin(ang) * dProbe
+                    );
+                    if (py > IslandTerrain.waterLevel + 0.4 && py < minNearbyY) {
+                      minNearbyY = py;
+                    }
+                  }
+                }
+              }
+              if (surfHit.y <= 4.4 && surfHit.y - minNearbyY <= 2.4) {
+                floorY = Math.max(IslandTerrain.waterLevel + 0.55, minNearbyY);
+              } else if (surfHit.y <= 3.8) {
+                floorY = Math.max(IslandTerrain.waterLevel + 0.55, surfHit.y - 0.08);
+              } else {
+                floorY = Math.max(IslandTerrain.waterLevel + 0.65, Math.min(surfHit.y - 2.6, 4.5));
+              }
               validStart = true;
             } else {
               const planeHit = raycastCavePlane(e.clientX, e.clientY, 1.55);
@@ -1876,33 +1942,34 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
         return;
       }
 
-      // Zero-lag 60 FPS live cave spline drawing: pure O(1) horizontal floor-plane intersection!
+      // Zero-lag 60 FPS live cave spline drawing with steep-hillside projection & jitter guard
       if (activeMode === 'caveDraw' && lockedCaveFloorY !== null) {
-        const planeHit = raycastCavePlane(e.clientX, e.clientY, lockedCaveFloorY);
-        if (planeHit && caveDrawPoints.length > 0) {
+        const last = caveDrawPoints[caveDrawPoints.length - 1];
+        const anchorTip = caveDrawLastTip ?? (last ? { x: last.x, z: last.z } : null);
+        const targetPt = sampleCaveDrawTarget(e.clientX, e.clientY, lockedCaveFloorY, anchorTip);
+        if (targetPt && caveDrawPoints.length > 0) {
           const nodeRadius = Math.max(2.6, Math.min(11.0, r * 0.82));
           const nodeHeight = Math.max(3.4, Math.min(7.2, 3.8 + r * 0.25));
-          const last = caveDrawPoints[caveDrawPoints.length - 1];
-          const minStep = Math.max(0.85, r * 0.22);
+          const minStep = Math.max(0.95, r * 0.24);
           if (
             caveDrawPoints.length < 240 &&
-            Math.hypot(planeHit.x - last.x, planeHit.z - last.z) >= minStep
+            Math.hypot(targetPt.x - last.x, targetPt.z - last.z) >= minStep
           ) {
             caveDrawPoints.push({
-              x: planeHit.x,
-              z: planeHit.z,
+              x: targetPt.x,
+              z: targetPt.z,
               radius: nodeRadius,
               height: nodeHeight,
               floorY: lockedCaveFloorY,
             });
           }
-          caveDrawLastTip = { x: planeHit.x, z: planeHit.z };
-          followLocalViewAtPoint(planeHit.x, lockedCaveFloorY, planeHit.z);
+          caveDrawLastTip = { x: targetPt.x, z: targetPt.z };
+          followLocalViewAtPoint(targetPt.x, lockedCaveFloorY, targetPt.z);
           updateLiveCavePreview(
             caveDrawPoints,
             lockedCaveFloorY,
-            planeHit.x,
-            planeHit.z,
+            targetPt.x,
+            targetPt.z,
             nodeRadius,
             nodeHeight
           );

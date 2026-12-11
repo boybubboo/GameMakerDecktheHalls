@@ -9851,24 +9851,28 @@ export const PlayModeView: React.FC<{ store: MakerStore }> = ({ store }) => {
             if (!climbCandidate && env === 'openWorld' && !isInsideAnyCave(activeLevel.terrain, heroX, heroZ, heroY)) {
               const fwdX = Math.sin(heroYaw);
               const fwdZ = Math.cos(heroYaw);
-              const curH = sampleLevelHeight(activeLevel, heroX, heroZ, heroY);
-              const aheadH = sampleLevelHeight(activeLevel, heroX + fwdX * 0.9, heroZ + fwdZ * 0.9, heroY);
-              const slope = (aheadH - curH) / 0.9;
-              // Require heroY to actually be near the rockface ground height (never latch in mid-air while gliding/falling high above a slope!)
-              if (
-                slope > 0.78 &&
-                Math.max(aheadH, curH) >= 2.6 &&
-                heroY <= aheadH + 0.55 &&
-                heroY >= curH - 1.2
-              ) {
-                climbCandidate = {
-                  kind: 'mountain',
-                  label: 'Rockface',
-                  anchorX: heroX + fwdX * 0.9,
-                  anchorZ: heroZ + fwdZ * 0.9,
-                  maxY: aheadH + 1.4,
-                  dist: 0.75,
-                };
+              const aheadX = heroX + fwdX * 0.9;
+              const aheadZ = heroZ + fwdZ * 0.9;
+              if (!isInsideAnyCave(activeLevel.terrain, aheadX, aheadZ, heroY)) {
+                const curH = sampleLevelHeight(activeLevel, heroX, heroZ, heroY);
+                const aheadH = sampleLevelHeight(activeLevel, aheadX, aheadZ, heroY);
+                const slope = (aheadH - curH) / 0.9;
+                // Require heroY to actually be near the rockface ground height (never latch in mid-air while gliding/falling high above a slope!)
+                if (
+                  slope > 0.78 &&
+                  Math.max(aheadH, curH) >= 2.6 &&
+                  heroY <= aheadH + 0.55 &&
+                  heroY >= curH - 1.2
+                ) {
+                  climbCandidate = {
+                    kind: 'mountain',
+                    label: 'Rockface',
+                    anchorX: aheadX,
+                    anchorZ: aheadZ,
+                    maxY: aheadH + 1.4,
+                    dist: 0.75,
+                  };
+                }
               }
             }
             if (!climbCandidate && platStepOut.climbCandidate) {

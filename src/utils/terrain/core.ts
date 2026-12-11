@@ -726,60 +726,143 @@ export function isInsideMountainCave(x: number, z: number): boolean {
   return isLocalInsideMountainCave(lx, lz, 0.25);
 }
 
+/**
+ * Deterministic natural rocky cave floor relief shared between the cave mesh builder,
+ * terrain physics height sampling, and interior prop seating.
+ */
+export function sampleCaveRockFloorOffset(wx: number, wz: number, latNorm: number): number {
+  const absLat = Math.max(0, Math.min(1.05, Math.abs(latNorm)));
+  const walkWave =
+    Math.sin(wx * 0.68 + wz * 0.52) * 0.032 +
+    Math.cos(wx * 1.35 - wz * 1.15) * 0.022 +
+    Math.sin((wx + wz) * 2.4) * 0.012;
+  const shoulderMask = Math.max(0, (absLat - 0.42) / 0.58);
+  const shoulderBoost = shoulderMask * shoulderMask * 0.22;
+  const edgeCrag =
+    shoulderMask *
+    (Math.sin(wx * 1.7 - wz * 1.9) * 0.055 + Math.cos(wx * 2.8 + wz * 2.2) * 0.035);
+  return walkWave * (0.75 + shoulderMask * 0.6) + shoulderBoost + edgeCrag;
+}
+
 export function isInsideCarvedCave(
   terrain: TerrainData | undefined | null,
   x: number,
   z: number,
   pad = 0
-): { inside: boolean; floorY: number; ceilingY: number; caveId?: string } {
+): { inside: boolean; floorY: number; ceilingY: number; caveId?: string; latNorm?: number } {
   if (!terrain?.caves || terrain.caves.length === 0) {
     return { inside: false, floorY: 0, ceilingY: 0 };
   }
+  let bestHit: {
+    normDist: number;
+    floorY: number;
+    ceilingY: number;
+    caveId: string;
+    latNorm: number;
+  } | null = null;
+
   for (let ci = 0; ci < terrain.caves.length; ci++) {
     const c = terrain.caves[ci];
     const nodes = c.tunnelNodes;
-    if (nodes && nodes.length > 0) {
-      for (let ni = 0; ni < nodes.length; ni++) {
-        const nd = nodes[ni];
-        const d = Math.hypot(x - nd.x, z - nd.z);
-        if (d <= nd.radius + pad) {
-          const baseF =
-            c.floorElevation ?? nd.floorY ?? Math.max(IslandTerrain.waterLevel + 0.45, MountainCave.floorY);
-          return {
-            inside: true,
-            floorY: baseF,
+    if (!nodes || nodes.length === 0) continue;
+
+    if (nodes.length === 1) {
+      const nd = nodes[0];
+      const d = Math.hypot(x - nd.x, z - nd.z);
+      if (d <= nd.radius + pad) {
+        const baseF =
+          c.floorElevation ?? nd.floorY ?? Math.max(IslandTerrain.waterLevel + 0.45, MountainCave.floorY);
+        const latNorm = Math.min(1, d / Math.max(0.5, nd.radius));
+        const rot = c.rotation || 0;
+        const outX = Math.sin(rot);
+        const outZ = Math.cos(rot);
+        const portalFade = Math.max(0, Math.min(1, 1 - Math.max(0, (x - nd.x) * outX + (z - nd.z) * outZ + 1.2) / 2.6));
+        const floorBump = sampleCaveRockFloorOffset(x, z, latNorm) * portalFade;
+        const normDist = d / Math.max(0.5, nd.radius + pad);
+        if (!bestHit || normDist < bestHit.normDist) {
+          bestHit = {
+            normDist,
+            floorY: baseF + floorBump,
             ceilingY: baseF + (nd.height || 4.4),
             caveId: c.id,
+            latNorm,
           };
         }
-        if (ni > 0) {
-          const prev = nodes[ni - 1];
-          const segDx = nd.x - prev.x;
-          const segDz = nd.z - prev.z;
-          const segLenSq = segDx * segDx + segDz * segDz;
-          if (segLenSq > 0.04) {
-            const t = Math.max(0, Math.min(1, ((x - prev.x) * segDx + (z - prev.z) * segDz) / segLenSq));
-            const px = prev.x + segDx * t;
-            const pz = prev.z + segDz * t;
-            const interpR = prev.radius + (nd.radius - prev.radius) * t;
-            if (Math.hypot(x - px, z - pz) <= interpR + pad) {
-              const baseF =
-                c.floorElevation ??
-                (prev.floorY !== undefined && nd.floorY !== undefined
-                  ? prev.floorY + (nd.floorY - prev.floorY) * t
-                  : nd.floorY ?? Math.max(IslandTerrain.waterLevel + 0.45, MountainCave.floorY));
-              const interpH = (prev.height || 4.4) + ((nd.height || 4.4) - (prev.height || 4.4)) * t;
-              return {
-                inside: true,
-                floorY: baseF,
-                ceilingY: baseF + interpH,
-                caveId: c.id,
-              };
-            }
-          }
-        }
+      }
+      continue;
+    }
+
+    let minSegD = Infinity;
+    let bestPx = nodes[0].x;
+    let bestPz = nodes[0].z;
+    let bestR = nodes[0].radius || 3.4;
+    let bestBaseF =
+      c.floorElevation ?? nodes[0].floorY ?? Math.max(IslandTerrain.waterLevel + 0.45, MountainCave.floorY);
+    let bestH = nodes[0].height || 4.4;
+    let bestSegIdx = 0;
+    let bestT = 0;
+
+    for (let ni = 1; ni < nodes.length; ni++) {
+      const prev = nodes[ni - 1];
+      const nd = nodes[ni];
+      const segDx = nd.x - prev.x;
+      const segDz = nd.z - prev.z;
+      const segLenSq = segDx * segDx + segDz * segDz;
+      const t =
+        segLenSq > 0.0004
+          ? Math.max(0, Math.min(1, ((x - prev.x) * segDx + (z - prev.z) * segDz) / segLenSq))
+          : 0;
+      const px = prev.x + segDx * t;
+      const pz = prev.z + segDz * t;
+      const d = Math.hypot(x - px, z - pz);
+      if (d < minSegD) {
+        minSegD = d;
+        bestPx = px;
+        bestPz = pz;
+        bestR = (prev.radius || 3.4) + ((nd.radius || 3.4) - (prev.radius || 3.4)) * t;
+        bestBaseF =
+          c.floorElevation ??
+          (prev.floorY !== undefined && nd.floorY !== undefined
+            ? prev.floorY + (nd.floorY - prev.floorY) * t
+            : nd.floorY ?? Math.max(IslandTerrain.waterLevel + 0.45, MountainCave.floorY));
+        bestH = (prev.height || 4.4) + ((nd.height || 4.4) - (prev.height || 4.4)) * t;
+        bestSegIdx = ni - 1;
+        bestT = t;
       }
     }
+
+    if (minSegD <= bestR + pad) {
+      const latNorm = Math.min(1, minSegD / Math.max(0.5, bestR));
+      const dStart = Math.hypot(x - nodes[0].x, z - nodes[0].z);
+      const lastNd = nodes[nodes.length - 1];
+      const dEnd = Math.hypot(x - lastNd.x, z - lastNd.z);
+      const endRoof = sampleTerrainHeight(terrain, lastNd.x, lastNd.z);
+      const endIsOpen = endRoof <= bestBaseF + (lastNd.height || 4.4) * 1.2;
+      const startFade = bestSegIdx === 0 && bestT < 0.75 ? Math.max(0, Math.min(1, dStart / 2.2)) : Math.max(0, Math.min(1, dStart / 2.2));
+      const endFade = endIsOpen ? Math.max(0, Math.min(1, dEnd / 2.2)) : 1;
+      const portalFade = Math.min(startFade, endFade);
+      const floorBump = sampleCaveRockFloorOffset(bestPx + (x - bestPx), bestPz + (z - bestPz), latNorm) * portalFade;
+      const normDist = minSegD / Math.max(0.5, bestR + pad);
+      if (!bestHit || normDist < bestHit.normDist) {
+        bestHit = {
+          normDist,
+          floorY: bestBaseF + floorBump,
+          ceilingY: bestBaseF + bestH,
+          caveId: c.id,
+          latNorm,
+        };
+      }
+    }
+  }
+
+  if (bestHit) {
+    return {
+      inside: true,
+      floorY: bestHit.floorY,
+      ceilingY: bestHit.ceilingY,
+      caveId: bestHit.caveId,
+      latNorm: bestHit.latNorm,
+    };
   }
   return { inside: false, floorY: 0, ceilingY: 0 };
 }
@@ -885,7 +968,7 @@ export function isInsideAnyCave(
 }
 
 export interface CavePortalCutout {
-  kind: 'rect' | 'circle';
+  kind: 'rect' | 'circle' | 'archPortal';
   cx: number;
   cz: number;
   halfW: number;
@@ -893,11 +976,17 @@ export interface CavePortalCutout {
   cos: number;
   sin: number;
   radius: number;
+  outX?: number;
+  outZ?: number;
+  rx?: number;
+  rz?: number;
+  floorY?: number;
+  height?: number;
 }
 
 /**
- * Returns surface mesh cutouts for cave mouths so tunnels can plunge deep beneath intact terrain
- * without creating giant open craters across hillsides or meadows.
+ * Returns 3D surface mesh cutouts for cave mouths so tunnels pierce cleanly through hillsides
+ * matching their tubular arch profile without creating sawtooth gaps overhead.
  */
 export function getCavePortalCutouts(terrain?: TerrainData | null): CavePortalCutout[] {
   const cutouts: CavePortalCutout[] = [];
@@ -922,26 +1011,69 @@ export function getCavePortalCutouts(terrain?: TerrainData | null): CavePortalCu
     const c = caves[i];
     if (!c.tunnelNodes || c.tunnelNodes.length === 0) continue;
     if (Math.hypot(c.x - MountainCave.x, c.z - MountainCave.z) < 6) continue;
-    const endIndices =
-      c.tunnelNodes.length > 1 ? [0, c.tunnelNodes.length - 1] : [0];
+    const nodes = c.tunnelNodes;
+    const endIndices = nodes.length > 1 ? [0, nodes.length - 1] : [0];
     for (const ni of endIndices) {
-      const nd = c.tunnelNodes[ni];
+      const nd = nodes[ni];
       const floorY = c.floorElevation ?? nd.floorY ?? 1.55;
-      const roofY = sampleTerrainHeight(terrain, nd.x, nd.z);
-      const h = nd.height || 4.4;
-      // Node 0 is always an open entrance portal cutout; the end node is a cutout if it terminates near the surface
-      const isOpenPortal = ni === 0 || roofY <= floorY + h * 1.35;
+      const h = Math.max(2.8, nd.height || 4.4);
+      const r = Math.max(2.2, nd.radius || 3.4);
+
+      let outX = Math.sin(c.rotation || 0);
+      let outZ = Math.cos(c.rotation || 0);
+      if (nodes.length > 1) {
+        if (ni === 0) {
+          let partner = nodes[1];
+          for (let k = 1; k < nodes.length; k++) {
+            if (Math.hypot(nodes[k].x - nd.x, nodes[k].z - nd.z) > 0.05) {
+              partner = nodes[k];
+              break;
+            }
+          }
+          const dx = partner.x - nd.x;
+          const dz = partner.z - nd.z;
+          const len = Math.hypot(dx, dz) || 1;
+          outX = -dx / len;
+          outZ = -dz / len;
+        } else {
+          let partner = nodes[nodes.length - 2];
+          for (let k = nodes.length - 2; k >= 0; k--) {
+            if (Math.hypot(nd.x - nodes[k].x, nd.z - nodes[k].z) > 0.05) {
+              partner = nodes[k];
+              break;
+            }
+          }
+          const dx = nd.x - partner.x;
+          const dz = nd.z - partner.z;
+          const len = Math.hypot(dx, dz) || 1;
+          outX = dx / len;
+          outZ = dz / len;
+        }
+      }
+
+      const roofAtNode = sampleTerrainHeight(terrain, nd.x, nd.z);
+      const roofJustOutside = sampleTerrainHeight(terrain, nd.x + outX * 1.4, nd.z + outZ * 1.4);
+      const isOpenPortal = ni === 0 || Math.min(roofAtNode, roofJustOutside) <= floorY + h * 1.2;
+
       if (isOpenPortal) {
-        const rad = Math.max(3.2, nd.radius * 1.05);
+        const rx = -outZ;
+        const rz = outX;
+        const boundRad = Math.max(3.6, r * 1.55 + 2.0);
         cutouts.push({
-          kind: 'circle',
+          kind: 'archPortal',
           cx: nd.x,
           cz: nd.z,
-          halfW: rad,
-          halfD: rad,
+          halfW: r,
+          halfD: r,
           cos: 1,
           sin: 0,
-          radius: rad,
+          radius: boundRad,
+          outX,
+          outZ,
+          rx,
+          rz,
+          floorY,
+          height: h,
         });
       }
     }

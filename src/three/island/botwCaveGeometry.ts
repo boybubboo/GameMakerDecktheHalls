@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { addWallTorch } from './indoorScenes';
 import type { IslandSceneHandles, TorchLightHandle } from './types';
+import type { CavePortalDescriptor } from '../world/caveSplineBuilder';
 
 function hash3(x: number, y: number, z: number, seed: number): number {
   const n = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + seed * 53.17) * 43758.5453;
@@ -94,13 +95,13 @@ export function createChiseledCavernRockGeometry(
 
     pos.setXYZ(i, p.x, p.y, p.z);
 
-    // Stylized slate-lavender BotW stone shading: sun-bleached ridge crests -> mid slate -> deep crevices
+    // Warm-neutral geological rock shading matching mountain slopes (high-legibility stone faces)
     const heightT = THREE.MathUtils.clamp(dy * 0.5 + 0.5, 0, 1);
-    const bevelHighlight = creaseSum > 0.02 && creaseSum < 0.14 ? 0.09 : 0;
-    const ao = THREE.MathUtils.clamp(0.46 + heightT * 0.44 + bevelHighlight, 0.34, 1.04);
-    colors[i * 3 + 0] = THREE.MathUtils.clamp(ao * 0.94, 0, 1);
-    colors[i * 3 + 1] = THREE.MathUtils.clamp(ao * 0.92, 0, 1);
-    colors[i * 3 + 2] = THREE.MathUtils.clamp(ao * 1.03, 0, 1);
+    const bevelHighlight = creaseSum > 0.02 && creaseSum < 0.14 ? 0.07 : 0;
+    const ao = THREE.MathUtils.clamp(0.72 + heightT * 0.28 + bevelHighlight, 0.68, 1.04);
+    colors[i * 3 + 0] = THREE.MathUtils.clamp(ao * 1.01, 0, 1);
+    colors[i * 3 + 1] = THREE.MathUtils.clamp(ao * 0.99, 0, 1);
+    colors[i * 3 + 2] = THREE.MathUtils.clamp(ao * 0.96, 0, 1);
   }
 
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -838,8 +839,13 @@ export function sealBoulderClusterSeams(
   stoneMat: THREE.Material,
   mossMat: THREE.Material,
   mossBrightMat?: THREE.Material,
-  barkMat?: THREE.Material
+  barkMat?: THREE.Material,
+  clearance?: { halfW: number; height: number; zMin?: number; skipMoss?: boolean }
 ): void {
+  const clearHalfW = clearance?.halfW ?? 2.15;
+  const clearH = clearance?.height ?? 3.55;
+  const clearZMin = clearance?.zMin ?? -4.8;
+  const skipMoss = clearance?.skipMoss ?? false;
   let seamCount = 0;
   for (let i = 0; i < boulders.length; i++) {
     const a = boulders[i];
@@ -860,8 +866,8 @@ export function sealBoulderClusterSeams(
       const my = a.y + dy * wA;
       const mz = a.z + dz * wA;
 
-      // Keep clear of the central walkable portal passage (-2.25 < x < 2.25 and y < 3.6)
-      if (Math.abs(mx) < 2.15 && my < 3.55 && mz > -4.8) continue;
+      // Keep clear of the central walkable portal passage
+      if (Math.abs(mx) < clearHalfW && my < clearH && mz > clearZMin) continue;
 
       const jointScale = Math.min(radA, radB);
       const yaw = Math.atan2(dx, dz);
@@ -876,7 +882,7 @@ export function sealBoulderClusterSeams(
       parent.add(wedge);
 
       // 2. Organic moss cushion fillet nestled along upper/outer joint crease
-      if (mz > -3.8 && my > 0.25) {
+      if (!skipMoss && mz > -3.8 && my > 0.25) {
         const mossFillet = new THREE.Mesh(
           rockGeo,
           mossBrightMat && seamCount % 2 === 0 ? mossBrightMat : mossMat
@@ -916,4 +922,211 @@ export function sealBoulderClusterSeams(
       seamCount++;
     }
   }
+}
+
+/**
+ * Tailored rocky portal collar & flanking mountain frame for user-drawn cave entrances and open exits.
+ * Combines:
+ * 1) A flared contoured bedrock throat sleeve wrapping behind terrain-cut boundaries to seal 100% of sky leaks.
+ * 2) Proportioned chiseled side pillars, mountain shoulder buttresses, and cantilevered keystone arch boulders
+ *    hugging both sides of the tubular opening without obstructing the walkable floor.
+ */
+export function buildCarvedCavePortalFrame(
+  parent: THREE.Group,
+  portal: CavePortalDescriptor,
+  stoneMat: THREE.Material,
+  darkStoneMat: THREE.Material,
+  mossMat: THREE.Material,
+  mossBrightMat: THREE.Material,
+  sampleTerrainHeightFn: (wx: number, wz: number) => number,
+  seedOffset = 0
+): void {
+  if (!portal.isOpen) return;
+
+  const portalGroup = new THREE.Group();
+  portalGroup.position.set(portal.x, portal.y, portal.z);
+  const yaw = Math.atan2(portal.outX, portal.outZ);
+  portalGroup.rotation.y = yaw;
+  const cosY = Math.cos(yaw);
+  const sinY = Math.sin(yaw);
+
+  const localGroundOffset = (lx: number, lz: number): number => {
+    const wx = portal.x + lx * cosY + lz * sinY;
+    const wz = portal.z - lx * sinY + lz * cosY;
+    const h = sampleTerrainHeightFn(wx, wz) - portal.y;
+    return Number.isFinite(h) ? THREE.MathUtils.clamp(h, -2.5, portal.height * 1.45) : 0;
+  };
+
+  const R = Math.max(2.0, portal.radius);
+  const H = Math.max(2.8, portal.height);
+
+  // 1. Watertight Contoured Bedrock Throat Sleeve
+  // Spans from lz = -2.2m (overlapping inside the tunnel wall) to lz = +0.58m (tucking into the stone portal arch),
+  // flaring outward radially at the terrain seam (lz = -0.35) to cover grid-cut terrain edges completely.
+  const zStations: Array<{ lz: number; radScale: number; hScale: number; yDrop: number }> = [
+    { lz: -2.4, radScale: 0.99, hScale: 0.99, yDrop: -0.22 },
+    { lz: -1.4, radScale: 1.1, hScale: 1.07, yDrop: -0.4 },
+    { lz: -0.42, radScale: 1.34, hScale: 1.24, yDrop: -0.64 },
+    { lz: 0.28, radScale: 1.38, hScale: 1.25, yDrop: -0.66 },
+    { lz: 0.88, radScale: 1.22, hScale: 1.12, yDrop: -0.44 },
+  ];
+  const archSegs = 18;
+  const stride = archSegs + 3; // +2 deep side skirts anchored below ground
+  const sPos: number[] = [];
+  const sUv: number[] = [];
+  const sCol: number[] = [];
+  const sIdx: number[] = [];
+
+  for (let zi = 0; zi < zStations.length; zi++) {
+    const st = zStations[zi];
+    const vFrac = zi / (zStations.length - 1);
+    const flareR = R * st.radScale;
+    const flareH = H * st.hScale;
+
+    // Right skirt buried below ground level
+    sPos.push(flareR + 1.05, -2.6, st.lz);
+    sUv.push(vFrac * 1.8, -0.2);
+    sCol.push(0.78, 0.76, 0.73);
+
+    for (let ai = 0; ai <= archSegs; ai++) {
+      const u = ai / archSegs;
+      const theta = u * Math.PI;
+      const lat = Math.cos(theta);
+      const vert = Math.sin(theta);
+
+      const strata =
+        Math.sin(theta * 4.0 + st.lz * 1.3 + seedOffset) * 0.14 +
+        Math.cos(theta * 7.0 - st.lz * 0.9) * 0.08;
+      const cragAmp = Math.sin(vFrac * Math.PI) * 0.24 * Math.min(1, vert * 3.5);
+      const vx = lat * (flareR + strata * cragAmp);
+      const vy = st.yDrop + Math.pow(vert, 0.82) * (flareH - st.yDrop) + vert * strata * cragAmp * 0.65;
+      const vz = st.lz;
+
+      sPos.push(vx, vy, vz);
+      sUv.push(vFrac * 2.0, u * 2.6);
+
+      const ao = THREE.MathUtils.clamp(0.76 + 0.2 * Math.pow(vert, 0.5) + strata * 0.2, 0.68, 0.98);
+      sCol.push(ao * 1.0, ao * 0.98, ao * 0.95);
+    }
+
+    // Left skirt buried below ground level
+    sPos.push(-(flareR + 1.05), -2.6, st.lz);
+    sUv.push(vFrac * 1.8, 2.8);
+    sCol.push(0.78, 0.76, 0.73);
+  }
+
+  for (let zi = 0; zi < zStations.length - 1; zi++) {
+    for (let ai = 0; ai < stride - 1; ai++) {
+      const p00 = zi * stride + ai;
+      const p01 = p00 + 1;
+      const p10 = (zi + 1) * stride + ai;
+      const p11 = p10 + 1;
+      sIdx.push(p00, p01, p10, p01, p11, p10);
+    }
+  }
+
+  const sleeveGeo = new THREE.BufferGeometry();
+  sleeveGeo.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
+  sleeveGeo.setAttribute('uv', new THREE.Float32BufferAttribute(sUv, 2));
+  sleeveGeo.setAttribute('color', new THREE.Float32BufferAttribute(sCol, 3));
+  sleeveGeo.setIndex(sIdx);
+  sleeveGeo.computeVertexNormals();
+
+  const sleeveMat = (darkStoneMat as THREE.MeshStandardMaterial).clone();
+  sleeveMat.vertexColors = true;
+  sleeveMat.side = THREE.DoubleSide;
+  const sleeveMesh = new THREE.Mesh(sleeveGeo, sleeveMat);
+  sleeveMesh.castShadow = true;
+  sleeveMesh.receiveShadow = true;
+  portalGroup.add(sleeveMesh);
+
+  // 2. Tailored Chiseled Framing Boulders hugging left side, right side, and overhead arch brow
+  const rockA = createChiseledCavernRockGeometry(1.0, 1.02, 1.0, 1.04, 137 + seedOffset, 2);
+  const rockB = createChiseledCavernRockGeometry(1.0, 1.08, 0.94, 0.98, 263 + seedOffset, 2);
+  const rockC = createChiseledCavernRockGeometry(1.0, 0.96, 1.1, 0.95, 389 + seedOffset, 2);
+  const rockGeos = [rockA, rockB, rockC];
+
+  const frameStoneMat = (stoneMat as THREE.MeshStandardMaterial).clone();
+  frameStoneMat.vertexColors = true;
+  frameStoneMat.flatShading = true;
+
+  const browScale = Math.max(0.75, Math.min(1.65, R * 0.29));
+  const vertScale = Math.max(0.75, Math.min(1.65, H * 0.25));
+
+  // Define flanking pillar, shoulder buttress, and upper keystone boulders strictly outside the arch clearance.
+  // Probe slightly forward on each side so diagonal hillsides never swallow or clip in front of framing rocks.
+  const leftGround = localGroundOffset(-R * 1.25, 0.35);
+  const rightGround = localGroundOffset(R * 1.25, 0.35);
+  const leftFrontProbe = localGroundOffset(-R * 1.18, 0.92);
+  const rightFrontProbe = localGroundOffset(R * 1.18, 0.92);
+  const leftWingGround = localGroundOffset(-R * 1.72, 0.05);
+  const rightWingGround = localGroundOffset(R * 1.72, 0.05);
+  const leftZPush = leftFrontProbe > H * 0.28 ? Math.min(0.85, (leftFrontProbe - H * 0.28) * 0.45) : 0;
+  const rightZPush = rightFrontProbe > H * 0.28 ? Math.min(0.85, (rightFrontProbe - H * 0.28) * 0.45) : 0;
+
+  const portalBoulders: Array<[number, number, number, number, number, number, number, number, number, number]> = [
+    // Left flanking cheek pillar (lower + upper tier + corner root) firmly rooted into ground
+    [-(R * 1.16), Math.min(0.14, leftGround * 0.35) + vertScale * 0.78, 0.36 + leftZPush, browScale * 1.32, vertScale * 1.52, browScale * 1.54, 0.08, 0.32, -0.1, 0],
+    [-(R * 1.03), H * 0.68, 0.14 + leftZPush * 0.75, browScale * 1.25, vertScale * 1.34, browScale * 1.48, 0.1, 0.24, -0.24, 1],
+    [-(R * 1.14), Math.max(-0.18, leftFrontProbe * 0.18) + vertScale * 0.38, 0.92 + leftZPush, browScale * 1.05, vertScale * 0.92, browScale * 1.15, 0.04, 0.48, -0.06, 2],
+    // Left mountain shoulder buttress blending portal into surrounding slope
+    [-(R * 1.62), Math.min(0.28, leftWingGround * 0.45) + vertScale * 0.72, -0.12 + leftZPush * 0.9, browScale * 1.7, vertScale * 1.76, browScale * 1.85, 0.12, 0.58, -0.06, 2],
+    [-(R * 1.48), Math.max(-0.22, leftGround * 0.3) + 0.24, 1.18 + leftZPush * 0.6, browScale * 1.12, vertScale * 0.82, browScale * 1.24, -0.05, 0.76, 0.08, 0],
+    // Right flanking cheek pillar (lower + upper tier + corner root) firmly rooted into ground
+    [R * 1.16, Math.min(0.14, rightGround * 0.35) + vertScale * 0.78, 0.36 + rightZPush, browScale * 1.32, vertScale * 1.52, browScale * 1.54, -0.08, -0.34, 0.12, 1],
+    [R * 1.03, H * 0.68, 0.14 + rightZPush * 0.75, browScale * 1.25, vertScale * 1.34, browScale * 1.48, 0.1, -0.26, 0.24, 2],
+    [R * 1.14, Math.max(-0.18, rightFrontProbe * 0.18) + vertScale * 0.38, 0.92 + rightZPush, browScale * 1.05, vertScale * 0.92, browScale * 1.15, -0.04, -0.48, 0.06, 0],
+    // Right mountain shoulder buttress blending portal into surrounding slope
+    [R * 1.62, Math.min(0.28, rightWingGround * 0.45) + vertScale * 0.72, -0.12 + rightZPush * 0.9, browScale * 1.7, vertScale * 1.76, browScale * 1.85, -0.1, -0.56, 0.08, 0],
+    [R * 1.48, Math.max(-0.22, rightGround * 0.3) + 0.24, 1.18 + rightZPush * 0.6, browScale * 1.12, vertScale * 0.82, browScale * 1.24, 0.04, -0.74, -0.06, 1],
+    // Overhead brow slabs hugging above the arch curve (bottom stays above 0.95 * H so tunnel stays clear)
+    [-(R * 0.82), H * 0.92, 0.18 + leftZPush * 0.55, browScale * 1.36, vertScale * 1.05, browScale * 1.45, 0.12, 0.28, -0.2, 0],
+    [R * 0.82, H * 0.92, 0.18 + rightZPush * 0.55, browScale * 1.36, vertScale * 1.05, browScale * 1.45, 0.12, -0.28, 0.2, 1],
+    [-(R * 0.54), H * 1.08, 0.16 + leftZPush * 0.35, browScale * 1.45, vertScale * 0.82, browScale * 1.48, 0.14, 0.22, -0.26, 1],
+    [R * 0.54, H * 1.1, 0.16 + rightZPush * 0.35, browScale * 1.45, vertScale * 0.82, browScale * 1.48, 0.14, -0.22, 0.26, 0],
+    [0.0, H * 1.22, -0.16, browScale * 1.92, vertScale * 0.95, browScale * 1.65, 0.08, 0.08, 0.04, 2],
+    // Recessed throat side ribs anchoring behind the front boulders into the cut mountain
+    [-(R * 1.24), H * 0.45, -1.12, browScale * 1.24, vertScale * 1.72, browScale * 1.62, 0.06, 0.2, -0.12, 2],
+    [R * 1.24, H * 0.45, -1.12, browScale * 1.24, vertScale * 1.72, browScale * 1.62, -0.06, -0.2, 0.12, 0],
+  ];
+
+  const placedBoulders: Array<{ x: number; y: number; z: number; sx: number; sy: number; sz: number }> = [];
+  for (const [bx, by, bz, sx, sy, sz, rx, ry, rz, gi] of portalBoulders) {
+    const mesh = new THREE.Mesh(rockGeos[gi % 3], frameStoneMat);
+    mesh.position.set(bx, by, bz);
+    mesh.scale.set(sx, sy, sz);
+    mesh.rotation.set(rx, ry, rz);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    portalGroup.add(mesh);
+    placedBoulders.push({ x: bx, y: by, z: bz, sx, sy, sz });
+  }
+
+  // Seal boulder crevices tightly with matching rock slabs (no floating moss pads)
+  sealBoulderClusterSeams(
+    portalGroup,
+    placedBoulders,
+    rockB,
+    frameStoneMat,
+    mossMat,
+    mossBrightMat,
+    undefined,
+    { halfW: R * 0.95, height: H * 0.9, zMin: -2.4, skipMoss: true }
+  );
+
+  // 3. Low Flat Threshold Stepping Stones welcoming approach without tripping collision
+  const stoneCount = 4;
+  for (let i = 0; i < stoneCount; i++) {
+    const lz = 0.45 + i * 0.62;
+    const lx = ((i % 2 === 0 ? -1 : 1) * 0.24 + Math.sin(i * 1.9 + seedOffset) * 0.14) * Math.min(1.4, R * 0.35);
+    const localY = Math.max(-0.08, Math.min(0.18, localGroundOffset(lx, lz)));
+    const step = new THREE.Mesh(rockB, frameStoneMat);
+    step.position.set(lx, localY - 0.03, lz);
+    step.scale.set(0.55 + (i % 2) * 0.12, 0.09, 0.42);
+    step.rotation.y = i * 1.15 + seedOffset;
+    step.receiveShadow = true;
+    portalGroup.add(step);
+  }
+
+  parent.add(portalGroup);
 }

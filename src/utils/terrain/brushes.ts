@@ -2081,7 +2081,7 @@ export function commitCaveSplineStroke(
   const worldRadius = getTerrainRadius(terrain);
   const step = (2 * worldRadius) / size;
   const strength = Math.max(0.2, Math.min(1.5, stroke.strength ?? 1.0));
-  const clampedFloorY = Number(
+  const baseFloorY = Number(
     Math.max(-18.0, Math.min(14.0, stroke.floorY)).toFixed(2)
   );
 
@@ -2092,7 +2092,7 @@ export function commitCaveSplineStroke(
     if (th > maxTerrainH) maxTerrainH = th;
   }
   const typicalH = pts[0]?.height || 4.2;
-  const minMountainFaceH = clampedFloorY + Math.max(2.8, typicalH * 0.72);
+  const minMountainFaceH = baseFloorY + Math.max(2.6, typicalH * 0.68);
   if (maxTerrainH < minMountainFaceH) {
     // The stroke was drawn entirely on flat plains without entering any mountain.
     // Do not dig a sinkhole in the flat ground!
@@ -2156,77 +2156,264 @@ export function commitCaveSplineStroke(
 
   const mouthPt = activePts[0];
   const terminusPt = activePts[activePts.length - 1];
-  const portalR0 = Math.max(3.2, mouthPt.radius * 1.05);
-  const portalRLast = Math.max(3.2, terminusPt.radius * 1.05);
 
-  // 3. Prevent Mountain Mesh Tears Inside the Cave:
-  // For interior nodes beneath the mountain, ensure the mountain rock ridge directly overhead
-  // is at least clampedFloorY + tunnelHeight + 0.65m thick so mountain triangles never clip into the ceiling.
-  // CRITICAL: We strictly protect the portal mouths and doorway approaches from being raised!
-  for (let i = 1; i < activePts.length - 1; i++) {
-    const pt = activePts[i];
-    const reqRoof = clampedFloorY + pt.height + 0.65;
-    const corridorR = pt.radius * 1.35;
-    const minCol = Math.max(0, Math.floor(((pt.x - corridorR + worldRadius) / (2 * worldRadius)) * size));
-    const maxCol = Math.min(size, Math.ceil(((pt.x + corridorR + worldRadius) / (2 * worldRadius)) * size));
-    const minRow = Math.max(0, Math.floor(((pt.z - corridorR + worldRadius) / (2 * worldRadius)) * size));
-    const maxRow = Math.min(size, Math.ceil(((pt.z + corridorR + worldRadius) / (2 * worldRadius)) * size));
-    for (let row = minRow; row <= maxRow; row++) {
-      for (let col = minCol; col <= maxCol; col++) {
-        const vx = -worldRadius + col * step;
-        const vz = -worldRadius + row * step;
-        const d = Math.hypot(vx - pt.x, vz - pt.z);
-        if (d > corridorR) continue;
+  // Compute outward portal frames for entrance and (if broken through) exit
+  let inOutX = 0;
+  let inOutZ = 1;
+  if (activePts.length > 1) {
+    const pNext = activePts[1];
+    const dx = pNext.x - mouthPt.x;
+    const dz = pNext.z - mouthPt.z;
+    const len = Math.hypot(dx, dz) || 1;
+    inOutX = -dx / len;
+    inOutZ = -dz / len;
+  } else {
+    const len = Math.hypot(mouthPt.x, mouthPt.z) || 1;
+    inOutX = -mouthPt.x / len;
+    inOutZ = -mouthPt.z / len;
+  }
+  const inRx = -inOutZ;
+  const inRz = inOutX;
 
-        // Never raise vertices in the immediate vicinity of entrance or exit portal mouths!
-        const d0 = Math.hypot(vx - mouthPt.x, vz - mouthPt.z);
-        const dLast = Math.hypot(vx - terminusPt.x, vz - terminusPt.z);
-        if (d0 < portalR0 * 1.15 || dLast < portalRLast * 1.15) continue;
+  let exitOutX = -inOutX;
+  let exitOutZ = -inOutZ;
+  if (activePts.length > 1) {
+    const pPrev = activePts[activePts.length - 2];
+    const dx = terminusPt.x - pPrev.x;
+    const dz = terminusPt.z - pPrev.z;
+    const len = Math.hypot(dx, dz) || 1;
+    exitOutX = dx / len;
+    exitOutZ = dz / len;
+  }
+  const exitRx = -exitOutZ;
+  const exitRz = exitOutX;
 
-        const idx = row * width + col;
-        if (updatedHeights[idx] < reqRoof) {
-          updatedHeights[idx] = reqRoof;
-          updatedLayers[idx] = 2; // solid mountain rock
-        }
-      }
+  // Snap cave floor flush with outside flat approach ground so the floor never hovers above outside ground!
+  let clampedFloorY = baseFloorY;
+  if (!stroke.targetCaveId) {
+    const mouthR = Math.max(2.6, mouthPt.radius);
+    const outNear = sampleTerrainHeight(
+      terrain,
+      mouthPt.x + inOutX * (mouthR * 1.15),
+      mouthPt.z + inOutZ * (mouthR * 1.15)
+    );
+    const outMid = sampleTerrainHeight(
+      terrain,
+      mouthPt.x + inOutX * (mouthR * 1.85),
+      mouthPt.z + inOutZ * (mouthR * 1.85)
+    );
+    const outFar = sampleTerrainHeight(
+      terrain,
+      mouthPt.x + inOutX * (mouthR * 2.6),
+      mouthPt.z + inOutZ * (mouthR * 2.6)
+    );
+    const approachGroundY = Math.min(outNear, outMid, outFar);
+    if (approachGroundY < clampedFloorY && clampedFloorY - approachGroundY <= 2.4) {
+      clampedFloorY = Number(
+        Math.max(IslandTerrain.waterLevel + 0.55, approachGroundY).toFixed(2)
+      );
     }
   }
 
-  // 4. Clean Entrance Threshold Apron (Zero sinkholes, 100% walkable flat sill!):
-  // At the portal mouth, level the doorway floor to clampedFloorY and ensure a smooth flat entrance apron
-  const portalIndices = activePts.length > 1 ? [0, activePts.length - 1] : [0];
-  for (const pIdx of portalIndices) {
-    const pt = activePts[pIdx];
-    const portalR = Math.max(3.2, pt.radius * 1.05);
-    const minCol = Math.max(0, Math.floor(((pt.x - portalR * 1.5 + worldRadius) / (2 * worldRadius)) * size));
-    const maxCol = Math.min(size, Math.ceil(((pt.x + portalR * 1.5 + worldRadius) / (2 * worldRadius)) * size));
-    const minRow = Math.max(0, Math.floor(((pt.z - portalR * 1.5 + worldRadius) / (2 * worldRadius)) * size));
-    const maxRow = Math.min(size, Math.ceil(((pt.z + portalR * 1.5 + worldRadius) / (2 * worldRadius)) * size));
+  const endRoofAtNode = sampleTerrainHeight(terrain, terminusPt.x, terminusPt.z);
+  const endRoofJustOut = sampleTerrainHeight(
+    terrain,
+    terminusPt.x + exitOutX * 1.4,
+    terminusPt.z + exitOutZ * 1.4
+  );
+  const hasOpenExit =
+    activePts.length > 1 &&
+    Math.min(endRoofAtNode, endRoofJustOut) <= clampedFloorY + terminusPt.height * 1.2;
 
-    for (let row = minRow; row <= maxRow; row++) {
-      for (let col = minCol; col <= maxCol; col++) {
-        const vx = -worldRadius + col * step;
-        const vz = -worldRadius + row * step;
-        const d = Math.hypot(vx - pt.x, vz - pt.z);
-        if (d > portalR * 1.35) continue;
-        const idx = row * width + col;
+  // 3. Prevent Mountain Mesh Tears Inside the Cave (Smooth Corridor Cover):
+  // Ensure mountain rock directly over the interior tunnel is at least floor + height + 0.9m thick
+  // with a gentle lateral falloff and a smooth inward fade behind open portals so the mouth brow never steps.
+  if (activePts.length > 1) {
+    for (let i = 0; i < activePts.length - 1; i++) {
+      const a = activePts[i];
+      const b = activePts[i + 1];
+      const segDx = b.x - a.x;
+      const segDz = b.z - a.z;
+      const segLenSq = segDx * segDx + segDz * segDz;
+      const maxR = Math.max(a.radius, b.radius);
+      const outerR = maxR * 1.75;
+      const minX = Math.min(a.x, b.x) - outerR;
+      const maxX = Math.max(a.x, b.x) + outerR;
+      const minZ = Math.min(a.z, b.z) - outerR;
+      const maxZ = Math.max(a.z, b.z) + outerR;
 
-        // Inside the immediate doorway sill (d <= portalR * 0.75):
-        // Floor is perfectly flat and level with the cave floor
-        if (d <= portalR * 0.75) {
-          updatedHeights[idx] = clampedFloorY;
-          updatedLayers[idx] = 2; // walkable rock sill
-        } else if (d <= portalR * 1.35) {
-          // Transition apron leading into doorway: smooth toward clampedFloorY so no step exists
-          const soft = quinticSmooth(1 - (d - portalR * 0.75) / (portalR * 0.6));
-          updatedHeights[idx] = updatedHeights[idx] + (clampedFloorY - updatedHeights[idx]) * soft * 0.9;
-          if (updatedLayers[idx] === 6 || updatedLayers[idx] === 1) {
-            updatedLayers[idx] = 2; // rock trail
+      const minCol = Math.max(0, Math.floor(((minX + worldRadius) / (2 * worldRadius)) * size));
+      const maxCol = Math.min(size, Math.ceil(((maxX + worldRadius) / (2 * worldRadius)) * size));
+      const minRow = Math.max(0, Math.floor(((minZ + worldRadius) / (2 * worldRadius)) * size));
+      const maxRow = Math.min(size, Math.ceil(((maxZ + worldRadius) / (2 * worldRadius)) * size));
+
+      for (let row = minRow; row <= maxRow; row++) {
+        for (let col = minCol; col <= maxCol; col++) {
+          const vx = -worldRadius + col * step;
+          const vz = -worldRadius + row * step;
+          const t =
+            segLenSq > 0.0004
+              ? Math.max(0, Math.min(1, ((vx - a.x) * segDx + (vz - a.z) * segDz) / segLenSq))
+              : 0;
+          const px = a.x + segDx * t;
+          const pz = a.z + segDz * t;
+          const localR = a.radius + (b.radius - a.radius) * t;
+          const localH = a.height + (b.height - a.height) * t;
+          const d = Math.hypot(vx - px, vz - pz);
+          const corridorInner = localR * 1.05;
+          const corridorOuter = localR * 1.72;
+          if (d > corridorOuter) continue;
+
+          // Strictly fade cover lift to 0 outside & at the open portal rim so the mouth brow stays natural
+          const inward0 = -((vx - mouthPt.x) * inOutX + (vz - mouthPt.z) * inOutZ);
+          if (inward0 <= 0.35) continue;
+          const fade0 = quinticSmooth(Math.min(1, (inward0 - 0.35) / 2.2));
+          let fadeLast = 1;
+          if (hasOpenExit) {
+            const inwardLast = -((vx - terminusPt.x) * exitOutX + (vz - terminusPt.z) * exitOutZ);
+            if (inwardLast <= 0.35) continue;
+            fadeLast = quinticSmooth(Math.min(1, (inwardLast - 0.35) / 2.2));
+          }
+          const portalMask = Math.min(fade0, fadeLast);
+          const latWeight =
+            d <= corridorInner
+              ? 1
+              : quinticSmooth(1 - (d - corridorInner) / Math.max(0.1, corridorOuter - corridorInner));
+
+          const reqRoof = clampedFloorY + localH + 0.9;
+          const idx = row * width + col;
+          if (updatedHeights[idx] < reqRoof) {
+            const nextH = updatedHeights[idx] + (reqRoof - updatedHeights[idx]) * latWeight * portalMask;
+            if (nextH > updatedHeights[idx]) {
+              updatedHeights[idx] = nextH;
+              if (latWeight * portalMask > 0.45) {
+                updatedLayers[idx] = 2; // solid mountain rock
+              }
+            }
           }
         }
       }
     }
   }
+
+  // 4. Directional Doorway Approach Sill (Leaves Mountain Flanks & Overhead Brow 100% Intact!):
+  // Levels the walkable doorway sill flush with clampedFloorY and blends smoothly into surrounding ground.
+  const openPortals: Array<{
+    pt: (typeof activePts)[number];
+    outX: number;
+    outZ: number;
+    rx: number;
+    rz: number;
+  }> = [{ pt: mouthPt, outX: inOutX, outZ: inOutZ, rx: inRx, rz: inRz }];
+  if (hasOpenExit) {
+    openPortals.push({ pt: terminusPt, outX: exitOutX, outZ: exitOutZ, rx: exitRx, rz: exitRz });
+  }
+
+  for (const portal of openPortals) {
+    const { pt, outX, outZ, rx, rz } = portal;
+    const portalR = Math.max(2.6, pt.radius);
+    const maxFwd = portalR * 2.5 + 2.4;
+    const reach = maxFwd + 1.8;
+    const minCol = Math.max(0, Math.floor(((pt.x - reach + worldRadius) / (2 * worldRadius)) * size));
+    const maxCol = Math.min(size, Math.ceil(((pt.x + reach + worldRadius) / (2 * worldRadius)) * size));
+    const minRow = Math.max(0, Math.floor(((pt.z - reach + worldRadius) / (2 * worldRadius)) * size));
+    const maxRow = Math.min(size, Math.ceil(((pt.z + reach + worldRadius) / (2 * worldRadius)) * size));
+
+    for (let row = minRow; row <= maxRow; row++) {
+      for (let col = minCol; col <= maxCol; col++) {
+        const vx = -worldRadius + col * step;
+        const vz = -worldRadius + row * step;
+        const dx = vx - pt.x;
+        const dz = vz - pt.z;
+        const fwd = dx * outX + dz * outZ;
+        const absLat = Math.abs(dx * rx + dz * rz);
+
+        // Grade a smooth U-shaped doorway bay & flared flanks so diagonal cliff slopes never form jagged steps
+        if (fwd < -0.95 || fwd > maxFwd) continue;
+        if (absLat > portalR * 1.55) continue;
+
+        const idx = row * width + col;
+        const curH = updatedHeights[idx];
+        // Protect overhead mountain brow vertices strictly above the interior tunnel arch
+        const tLat = Math.min(0.99, absLat / Math.max(0.5, portalR));
+        const archAtLat =
+          clampedFloorY + Math.pow(Math.sqrt(Math.max(0, 1 - tLat * tLat)), 0.82) * pt.height;
+        if (absLat < portalR * 0.86 && fwd < 0.08 && curH >= archAtLat + 0.1) {
+          continue;
+        }
+
+        const latBlend =
+          absLat <= portalR * 0.84
+            ? 1
+            : quinticSmooth(1 - (absLat - portalR * 0.84) / Math.max(0.15, portalR * 0.71));
+        // On flanks (outside walk width), ramp fwdBlend smoothly from -0.25 -> +1.55 so no sharp cliff step appears
+        const flankFrac = Math.max(0, Math.min(1, (absLat - portalR * 0.72) / Math.max(0.2, portalR * 0.48)));
+        const startFwdFull = -0.35 + flankFrac * 1.45;
+        const startFwdFade = -0.95 + flankFrac * 0.7;
+        const fwdInBlend =
+          fwd >= startFwdFull
+            ? 1
+            : fwd <= startFwdFade
+            ? 0
+            : quinticSmooth((fwd - startFwdFade) / Math.max(0.15, startFwdFull - startFwdFade));
+        const fwdOutBlend =
+          fwd <= 1.35
+            ? 1
+            : quinticSmooth(1 - (fwd - 1.35) / Math.max(0.2, maxFwd - 1.35));
+
+        const blend = latBlend * fwdInBlend * fwdOutBlend;
+        if (blend > 0.01) {
+          updatedHeights[idx] = curH + (clampedFloorY - curH) * blend;
+          if (blend > 0.42 && (updatedLayers[idx] === 6 || updatedLayers[idx] === 1 || updatedLayers[idx] === 0)) {
+            updatedLayers[idx] = 2; // walkable rock approach sill
+          }
+        }
+      }
+    }
+  }
+
+  // Prune trees/rocks/custom scatter overlapping the carved doorway approach or low tunnel interior
+  const prunedScatter =
+    terrain.scatter && terrain.scatter.length > 0
+      ? terrain.scatter.filter((item) => {
+          const itemH = sampleTerrainHeight(terrain, item.x, item.z);
+          for (const portal of openPortals) {
+            const { pt, outX, outZ, rx, rz } = portal;
+            const portalR = Math.max(2.6, pt.radius);
+            const dx = item.x - pt.x;
+            const dz = item.z - pt.z;
+            const fwd = dx * outX + dz * outZ;
+            const absLat = Math.abs(dx * rx + dz * rz);
+            if (
+              fwd >= -1.2 &&
+              fwd <= portalR * 2.1 + 1.8 &&
+              absLat <= portalR + 1.5 &&
+              itemH <= clampedFloorY + pt.height + 0.85
+            ) {
+              return false;
+            }
+          }
+          for (let i = 0; i < activePts.length; i++) {
+            const a = activePts[i];
+            const b = activePts[Math.min(activePts.length - 1, i + 1)];
+            const segDx = b.x - a.x;
+            const segDz = b.z - a.z;
+            const segLenSq = segDx * segDx + segDz * segDz;
+            const t =
+              segLenSq > 0.0004
+                ? Math.max(0, Math.min(1, ((item.x - a.x) * segDx + (item.z - a.z) * segDz) / segLenSq))
+                : 0;
+            const px = a.x + segDx * t;
+            const pz = a.z + segDz * t;
+            const localR = a.radius + (b.radius - a.radius) * t;
+            const localH = a.height + (b.height - a.height) * t;
+            if (Math.hypot(item.x - px, item.z - pz) <= localR + 1.05 && itemH <= clampedFloorY + localH + 0.85) {
+              return false;
+            }
+          }
+          return true;
+        })
+      : terrain.scatter;
 
   let targetIdx = stroke.targetCaveId
     ? caves.findIndex((c) => c.id === stroke.targetCaveId)
@@ -2292,6 +2479,7 @@ export function commitCaveSplineStroke(
         ...terrain,
         heights: updatedHeights,
         layers: updatedLayers,
+        scatter: prunedScatter,
         caves,
         revision: terrain.revision + 1,
       },
@@ -2422,6 +2610,7 @@ export function commitCaveSplineStroke(
       ...terrain,
       heights: updatedHeights,
       layers: updatedLayers,
+      scatter: prunedScatter,
       caves,
       revision: terrain.revision + 1,
     },

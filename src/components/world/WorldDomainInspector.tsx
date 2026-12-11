@@ -356,6 +356,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
   const [fxCategoryFilter, setFxCategoryFilter] = useState<FxLibraryCategory>('all');
   const [newDialogueLine, setNewDialogueLine] = useState('');
   const [terrainModeTab, setTerrainModeTab] = useState<'sculpt' | 'texture'>('sculpt');
+  const [, setCavePreselectTick] = useState(0);
   const defaultTreePrefs = useDefaultTreeStyles();
 
   const domain = store.activeWorldDomain;
@@ -3886,8 +3887,26 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
     const caves = terrain.caves ?? [];
     const selectedCave = caves.find((c) => c.id === store.selectedCaveId) ?? caves[0] ?? null;
 
+    const getCavePaintCfg = (): Record<string, unknown> => {
+      if (typeof window === 'undefined') return {};
+      return (
+        (window as unknown as { __makerCavePaintConfig?: Record<string, unknown> })
+          .__makerCavePaintConfig ?? {}
+      );
+    };
+
+    const getCaveProp = <T,>(key: keyof CaveGrotto, fallback: T): T => {
+      if (selectedCave && selectedCave[key] !== undefined) {
+        return selectedCave[key] as T;
+      }
+      const cfg = getCavePaintCfg();
+      if (cfg[key as string] !== undefined) {
+        return cfg[key as string] as T;
+      }
+      return fallback;
+    };
+
     const patchCave = (_label: string, patch: Partial<CaveGrotto>, recordUndo = false) => {
-      if (!selectedCave) return;
       if (typeof window !== 'undefined') {
         const win = window as unknown as { __makerCavePaintConfig?: Record<string, unknown> };
         win.__makerCavePaintConfig = {
@@ -3895,7 +3914,10 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
           ...patch,
         };
       }
-      store.updateCaveGrotto(selectedCave.id, patch, recordUndo);
+      setCavePreselectTick((n) => n + 1);
+      if (selectedCave) {
+        store.updateCaveGrotto(selectedCave.id, patch, recordUndo);
+      }
     };
 
     const winFlags = window as unknown as {
@@ -4113,6 +4135,500 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               ))}
             </div>
           </div>
+        </div>
+
+        {/* Always-Visible Cave Interior Objects Preselector & Editor */}
+        <div className="p-3 rounded-2xl bg-[#D1E2CE] dark:bg-[#0F1C14] border-2 border-[#365B43] space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <FieldLabel text="Cave Objects &amp; Interior Paint" />
+            <span className="text-[9px] font-bold text-amber-700 dark:text-amber-400 text-right">
+              {selectedCave
+                ? 'Updates active cave & next carve'
+                : 'Preselect before carving tunnel'}
+            </span>
+          </div>
+
+          {/* 1. Stalactites (Ceiling Travertine) */}
+          {(() => {
+            const density = getCaveProp<number>('stalactiteDensity', 0.65);
+            const isTicked = density > 0.02;
+            return (
+              <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isTicked}
+                      onChange={(e) =>
+                        patchCave('toggle stalactites', {
+                          stalactiteDensity: e.target.checked ? (density > 0.05 ? density : 0.65) : 0,
+                        })
+                      }
+                      className="accent-[#F59E0B] w-4 h-4 rounded cursor-pointer"
+                    />
+                    <span>Stalactites (Ceiling)</span>
+                  </label>
+                  <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
+                    {isTicked ? `${Math.round(density * 100)}%` : 'Off'}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-500 dark:text-[#9CB0A3] pl-6">
+                  Anchored flush into the upper rock ceiling vault, pointing straight down.
+                </p>
+                {isTicked && (
+                  <div className="pl-6 pt-0.5 space-y-0.5">
+                    <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
+                      <span>Sparse</span>
+                      <span className="text-amber-700 dark:text-amber-400 font-bold">{Math.round(density * 100)}%</span>
+                      <span>Dense</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.1}
+                      max={1.5}
+                      step={0.05}
+                      value={density}
+                      onChange={(e) => patchCave('stalactites density', { stalactiteDensity: Number(e.target.value) })}
+                      className="w-full accent-[#F59E0B]"
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* 2. Stalagmites (Floor Travertine) */}
+          {(() => {
+            const density = getCaveProp<number>('stalagmiteDensity', 0.5);
+            const isTicked = density > 0.02;
+            return (
+              <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isTicked}
+                      onChange={(e) =>
+                        patchCave('toggle stalagmites', {
+                          stalagmiteDensity: e.target.checked ? (density > 0.05 ? density : 0.5) : 0,
+                        })
+                      }
+                      className="accent-[#F59E0B] w-4 h-4 rounded cursor-pointer"
+                    />
+                    <span>Stalagmites (Floor)</span>
+                  </label>
+                  <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
+                    {isTicked ? `${Math.round(density * 100)}%` : 'Off'}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-500 dark:text-[#9CB0A3] pl-6">
+                  Seated flush into left/right rocky floor shoulders; central path stays clear.
+                </p>
+                {isTicked && (
+                  <div className="pl-6 pt-0.5 space-y-0.5">
+                    <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
+                      <span>Sparse</span>
+                      <span className="text-amber-700 dark:text-amber-400 font-bold">{Math.round(density * 100)}%</span>
+                      <span>Dense</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.1}
+                      max={1.5}
+                      step={0.05}
+                      value={density}
+                      onChange={(e) => patchCave('stalagmites density', { stalagmiteDensity: Number(e.target.value) })}
+                      className="w-full accent-[#F59E0B]"
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* 3. Glowing Hexagonal Crystals */}
+          {(() => {
+            const density = getCaveProp<number>('crystalDensity', 0.45);
+            const crystalColor = getCaveProp<string>('crystalColor', '#67E8F9');
+            const isTicked = density > 0.02;
+            return (
+              <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isTicked}
+                      onChange={(e) =>
+                        patchCave('toggle crystals', {
+                          crystalDensity: e.target.checked ? (density > 0.05 ? density : 0.45) : 0,
+                        })
+                      }
+                      className="accent-[#67E8F9] w-4 h-4 rounded cursor-pointer"
+                    />
+                    <span>Glowing Crystals</span>
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    {isTicked && (
+                      <input
+                        type="color"
+                        value={crystalColor}
+                        onChange={(e) => patchCave('crystal color', { crystalColor: e.target.value })}
+                        className="w-5 h-5 rounded border-0 bg-transparent cursor-pointer"
+                        title="Crystal Glow Color"
+                      />
+                    )}
+                    <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
+                      {isTicked ? `${Math.round(density * 100)}%` : 'Off'}
+                    </span>
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-500 dark:text-[#9CB0A3] pl-6">
+                  Rooted cleanly along rocky side ledges with inward tilt and mineral glow.
+                </p>
+                {isTicked && (
+                  <div className="pl-6 pt-0.5 space-y-0.5">
+                    <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
+                      <span>Sparse</span>
+                      <span className="text-[#0EA5E9] font-bold">{Math.round(density * 100)}%</span>
+                      <span>Dense</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.1}
+                      max={1.5}
+                      step={0.05}
+                      value={density}
+                      onChange={(e) => patchCave('crystal density', { crystalDensity: Number(e.target.value) })}
+                      className="w-full accent-[#67E8F9]"
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* 4. Wall Torches & Lanterns */}
+          {(() => {
+            const count = getCaveProp<number>('torchCount', 3);
+            const isTicked = count > 0;
+            return (
+              <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isTicked}
+                      onChange={(e) =>
+                        patchCave('toggle torches', {
+                          torchCount: e.target.checked ? (count > 0 ? count : 3) : 0,
+                        })
+                      }
+                      className="accent-[#F97316] w-4 h-4 rounded cursor-pointer"
+                    />
+                    <span>Wall Torches &amp; Lanterns</span>
+                  </label>
+                  <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
+                    {isTicked ? `${count} Torches` : 'Off'}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-500 dark:text-[#9CB0A3] pl-6">
+                  Mounted flush onto the sculpted left/right rock walls, never floating in mid-air.
+                </p>
+                {isTicked && (
+                  <div className="pl-6 pt-0.5 space-y-0.5">
+                    <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
+                      <span>Sparse (1)</span>
+                      <span className="text-orange-600 dark:text-orange-400 font-bold">{count} torches</span>
+                      <span>Dense (8)</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={1}
+                      max={8}
+                      step={1}
+                      value={count}
+                      onChange={(e) => patchCave('torch count', { torchCount: Number(e.target.value) })}
+                      className="w-full accent-[#F97316]"
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* 5. Reflective Floor Puddles */}
+          {(() => {
+            const density = getCaveProp<number>('puddleDensity', 0.45);
+            const isTicked = density > 0.02;
+            return (
+              <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isTicked}
+                      onChange={(e) =>
+                        patchCave('toggle puddles', {
+                          puddleDensity: e.target.checked ? (density > 0.05 ? density : 0.45) : 0,
+                        })
+                      }
+                      className="accent-[#38BDF8] w-4 h-4 rounded cursor-pointer"
+                    />
+                    <span>Reflective Water Puddles</span>
+                  </label>
+                  <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
+                    {isTicked ? `${Math.round(density * 100)}%` : 'Off'}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-500 dark:text-[#9CB0A3] pl-6">
+                  Organic shallow reflective pools seated directly on the rocky floor bed.
+                </p>
+                {isTicked && (
+                  <div className="pl-6 pt-0.5 space-y-0.5">
+                    <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
+                      <span>Sparse</span>
+                      <span className="text-[#0284C7] dark:text-[#38BDF8] font-bold">{Math.round(density * 100)}%</span>
+                      <span>Dense</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.1}
+                      max={1.5}
+                      step={0.05}
+                      value={density}
+                      onChange={(e) => patchCave('puddle density', { puddleDensity: Number(e.target.value) })}
+                      className="w-full accent-[#38BDF8]"
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* 6. Ceiling Water Drips */}
+          {(() => {
+            const isTicked = getCaveProp<boolean>('hasCeilingDrips', true) !== false;
+            const dripRate = getCaveProp<number>('dripRate', 0.6);
+            return (
+              <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isTicked}
+                      onChange={(e) =>
+                        patchCave('toggle ceiling drips', { hasCeilingDrips: e.target.checked }, true)
+                      }
+                      className="accent-[#38BDF8] w-4 h-4 rounded cursor-pointer"
+                    />
+                    <span>Ceiling Water Drips</span>
+                  </label>
+                  <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
+                    {isTicked ? `${Math.round(dripRate * 100)}%` : 'Off'}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-500 dark:text-[#9CB0A3] pl-6">
+                  Drops fall from stalactite tips to the floor below, spawning water ripples.
+                </p>
+                {isTicked && (
+                  <div className="pl-6 pt-0.5 space-y-0.5">
+                    <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
+                      <span>Sparse (Slow)</span>
+                      <span className="text-[#0284C7] dark:text-[#38BDF8] font-bold">{Math.round(dripRate * 100)}%</span>
+                      <span>Dense (Rapid)</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.1}
+                      max={1.5}
+                      step={0.05}
+                      value={dripRate}
+                      onChange={(e) => patchCave('drip rate', { dripRate: Number(e.target.value) })}
+                      className="w-full accent-[#38BDF8]"
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* 7. Upside-Down Hanging Bats */}
+          {(() => {
+            const isTicked = getCaveProp<boolean>('hasHangingBats', true) !== false;
+            const batCount = getCaveProp<number>('batCount', 6);
+            const scareRadius = getCaveProp<number>('batScareRadius', 6.5);
+            return (
+              <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isTicked}
+                      onChange={(e) =>
+                        patchCave('toggle hanging bats', { hasHangingBats: e.target.checked }, true)
+                      }
+                      className="accent-[#A855F7] w-4 h-4 rounded cursor-pointer"
+                    />
+                    <span>Upside-Down Hanging Bats</span>
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    {isTicked && selectedCave && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          winFlags.__makerForceScareCaveId = selectedCave.id;
+                          window.setTimeout(() => {
+                            if (winFlags.__makerForceScareCaveId === selectedCave.id) {
+                              winFlags.__makerForceScareCaveId = null;
+                            }
+                          }, 4600);
+                        }}
+                        className="px-2 py-0.5 rounded-lg text-[9px] font-black bg-[#A855F7]/20 border border-[#A855F7]/40 text-purple-800 dark:text-purple-300 hover:bg-[#A855F7]/30"
+                      >
+                        Scare Bats!
+                      </button>
+                    )}
+                    <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
+                      {isTicked ? `${batCount} Bats` : 'Off'}
+                    </span>
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-500 dark:text-[#9CB0A3] pl-6">
+                  Roost upside-down on the sculpted ceiling crown and scatter when approached.
+                </p>
+                {isTicked && (
+                  <div className="pl-6 pt-0.5 space-y-1.5">
+                    <div className="space-y-0.5">
+                      <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
+                        <span>Sparse (1)</span>
+                        <span className="text-purple-700 dark:text-purple-300 font-bold">{batCount} roosting</span>
+                        <span>Dense (16)</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={1}
+                        max={16}
+                        step={1}
+                        value={batCount}
+                        onChange={(e) => patchCave('bat count', { batCount: Number(e.target.value) })}
+                        className="w-full accent-[#A855F7]"
+                      />
+                    </div>
+                    <div className="space-y-0.5">
+                      <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
+                        <span>Scare Distance</span>
+                        <span className="text-purple-700 dark:text-purple-300 font-bold">{scareRadius.toFixed(1)}m</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={2.5}
+                        max={16}
+                        step={0.5}
+                        value={scareRadius}
+                        onChange={(e) => patchCave('bat scare radius', { batScareRadius: Number(e.target.value) })}
+                        className="w-full accent-[#A855F7]"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* 8. Cave Moss & Lichen */}
+          {(() => {
+            const density = getCaveProp<number>('mossDensity', 0.65);
+            const isTicked = density > 0.02;
+            return (
+              <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isTicked}
+                      onChange={(e) =>
+                        patchCave('toggle moss', {
+                          mossDensity: e.target.checked ? (density > 0.05 ? density : 0.65) : 0,
+                        })
+                      }
+                      className="accent-[#2BB673] w-4 h-4 rounded cursor-pointer"
+                    />
+                    <span>Cave Moss &amp; Lichen</span>
+                  </label>
+                  <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
+                    {isTicked ? `${Math.round(density * 100)}%` : 'Off'}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-500 dark:text-[#9CB0A3] pl-6">
+                  Damp moss clinging along perimeter base and lower rock wall footing.
+                </p>
+                {isTicked && (
+                  <div className="pl-6 pt-0.5 space-y-0.5">
+                    <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
+                      <span>Sparse</span>
+                      <span className="text-emerald-700 dark:text-emerald-400 font-bold">{Math.round(density * 100)}%</span>
+                      <span>Dense</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.1}
+                      max={1.5}
+                      step={0.05}
+                      value={density}
+                      onChange={(e) => patchCave('moss density', { mossDensity: Number(e.target.value) })}
+                      className="w-full accent-[#2BB673]"
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* 9. Cave Grass Tufts */}
+          {(() => {
+            const density = getCaveProp<number>('grassDensity', 0.25);
+            const isTicked = density > 0.02;
+            return (
+              <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isTicked}
+                      onChange={(e) =>
+                        patchCave('toggle grass tufts', {
+                          grassDensity: e.target.checked ? (density > 0.05 ? density : 0.25) : 0,
+                        })
+                      }
+                      className="accent-[#22C55E] w-4 h-4 rounded cursor-pointer"
+                    />
+                    <span>Cave Grass Tufts</span>
+                  </label>
+                  <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
+                    {isTicked ? `${Math.round(density * 100)}%` : 'Off'}
+                  </span>
+                </div>
+                {isTicked && (
+                  <div className="pl-6 pt-0.5 space-y-0.5">
+                    <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
+                      <span>Sparse</span>
+                      <span className="text-green-700 dark:text-green-400 font-bold">{Math.round(density * 100)}%</span>
+                      <span>Dense</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.05}
+                      max={1.5}
+                      step={0.05}
+                      value={density}
+                      onChange={(e) => patchCave('grass density', { grassDensity: Number(e.target.value) })}
+                      className="w-full accent-[#22C55E]"
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         <div className="space-y-1 max-h-36 overflow-y-auto maker-scroll">
@@ -4384,497 +4900,6 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
                   );
                 })}
               </div>
-            </div>
-
-            {/* Unified Cave Interior Ecosystem Props with Checkbox + Sparse-to-Dense Sliders */}
-            <div className="space-y-2.5 pt-2 border-t-2 border-[#365B43]/60">
-              <div className="flex items-center justify-between">
-                <FieldLabel text="Cave Interior Ecosystem Props" />
-                <span className="text-[9px] font-bold text-amber-700 dark:text-amber-400">
-                  Ticked props paint into carved tunnels
-                </span>
-              </div>
-
-              {/* 1. Stalactites (Ceiling Travertine) */}
-              {(() => {
-                const density = selectedCave.stalactiteDensity ?? 0.65;
-                const isTicked = density > 0.02;
-                return (
-                  <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isTicked}
-                          onChange={(e) =>
-                            patchCave('toggle stalactites', {
-                              stalactiteDensity: e.target.checked ? (density > 0.05 ? density : 0.65) : 0,
-                            })
-                          }
-                          className="accent-[#F59E0B] w-4 h-4 rounded cursor-pointer"
-                        />
-                        <span>Stalactites (Ceiling)</span>
-                      </label>
-                      <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
-                        {isTicked ? `${Math.round(density * 100)}%` : 'Off'}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-slate-500 dark:text-[#9CB0A3] pl-6">
-                      Rule: Hangs strictly from upper vaulted ceiling arch, pointing down.
-                    </p>
-                    {isTicked && (
-                      <div className="pl-6 pt-0.5 space-y-0.5">
-                        <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
-                          <span>Sparse</span>
-                          <span className="text-amber-700 dark:text-amber-400 font-bold">{Math.round(density * 100)}%</span>
-                          <span>Dense</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={0.1}
-                          max={1.5}
-                          step={0.05}
-                          value={density}
-                          onChange={(e) => patchCave('stalactites density', { stalactiteDensity: Number(e.target.value) })}
-                          className="w-full accent-[#F59E0B]"
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-
-              {/* 2. Stalagmites (Floor Travertine) */}
-              {(() => {
-                const density = selectedCave.stalagmiteDensity ?? 0.5;
-                const isTicked = density > 0.02;
-                return (
-                  <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isTicked}
-                          onChange={(e) =>
-                            patchCave('toggle stalagmites', {
-                              stalagmiteDensity: e.target.checked ? (density > 0.05 ? density : 0.5) : 0,
-                            })
-                          }
-                          className="accent-[#F59E0B] w-4 h-4 rounded cursor-pointer"
-                        />
-                        <span>Stalagmites (Floor)</span>
-                      </label>
-                      <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
-                        {isTicked ? `${Math.round(density * 100)}%` : 'Off'}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-slate-500 dark:text-[#9CB0A3] pl-6">
-                      Rule: Anchored to left/right floor margins; central walkway stays 100% clear.
-                    </p>
-                    {isTicked && (
-                      <div className="pl-6 pt-0.5 space-y-0.5">
-                        <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
-                          <span>Sparse</span>
-                          <span className="text-amber-700 dark:text-amber-400 font-bold">{Math.round(density * 100)}%</span>
-                          <span>Dense</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={0.1}
-                          max={1.5}
-                          step={0.05}
-                          value={density}
-                          onChange={(e) => patchCave('stalagmites density', { stalagmiteDensity: Number(e.target.value) })}
-                          className="w-full accent-[#F59E0B]"
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-
-              {/* 3. Glowing Hexagonal Crystals */}
-              {(() => {
-                const density = selectedCave.crystalDensity ?? 0.5;
-                const isTicked = density > 0.02;
-                return (
-                  <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isTicked}
-                          onChange={(e) =>
-                            patchCave('toggle crystals', {
-                              crystalDensity: e.target.checked ? (density > 0.05 ? density : 0.5) : 0,
-                            })
-                          }
-                          className="accent-[#67E8F9] w-4 h-4 rounded cursor-pointer"
-                        />
-                        <span>Glowing Crystals</span>
-                      </label>
-                      <div className="flex items-center gap-1.5">
-                        {isTicked && (
-                          <input
-                            type="color"
-                            value={selectedCave.crystalColor ?? '#67E8F9'}
-                            onChange={(e) => patchCave('crystal color', { crystalColor: e.target.value })}
-                            className="w-5 h-5 rounded border-0 bg-transparent cursor-pointer"
-                            title="Crystal Glow Color"
-                          />
-                        )}
-                        <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
-                          {isTicked ? `${Math.round(density * 100)}%` : 'Off'}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="text-[10px] text-slate-500 dark:text-[#9CB0A3] pl-6">
-                      Rule: Natural gemstone clusters tilted along rock margins with ambient glow.
-                    </p>
-                    {isTicked && (
-                      <div className="pl-6 pt-0.5 space-y-0.5">
-                        <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
-                          <span>Sparse</span>
-                          <span className="text-[#0EA5E9] font-bold">{Math.round(density * 100)}%</span>
-                          <span>Dense</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={0.1}
-                          max={1.5}
-                          step={0.05}
-                          value={density}
-                          onChange={(e) => patchCave('crystal density', { crystalDensity: Number(e.target.value) })}
-                          className="w-full accent-[#67E8F9]"
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-
-              {/* 4. Wall Torches & Lanterns */}
-              {(() => {
-                const count = selectedCave.torchCount ?? 3;
-                const isTicked = count > 0;
-                return (
-                  <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isTicked}
-                          onChange={(e) =>
-                            patchCave('toggle torches', {
-                              torchCount: e.target.checked ? (count > 0 ? count : 3) : 0,
-                            })
-                          }
-                          className="accent-[#F97316] w-4 h-4 rounded cursor-pointer"
-                        />
-                        <span>Wall Torches &amp; Lanterns</span>
-                      </label>
-                      <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
-                        {isTicked ? `${count} Torches` : 'Off'}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-slate-500 dark:text-[#9CB0A3] pl-6">
-                      Rule: Mounted flush against left/right rock walls at eye level (never floating in middle).
-                    </p>
-                    {isTicked && (
-                      <div className="pl-6 pt-0.5 space-y-0.5">
-                        <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
-                          <span>Sparse (1)</span>
-                          <span className="text-orange-600 dark:text-orange-400 font-bold">{count} torches</span>
-                          <span>Dense (8)</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={1}
-                          max={8}
-                          step={1}
-                          value={count}
-                          onChange={(e) => patchCave('torch count', { torchCount: Number(e.target.value) })}
-                          className="w-full accent-[#F97316]"
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-
-              {/* 5. Reflective Floor Puddles */}
-              {(() => {
-                const density = selectedCave.puddleDensity ?? 0.45;
-                const isTicked = density > 0.02;
-                return (
-                  <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isTicked}
-                          onChange={(e) =>
-                            patchCave('toggle puddles', {
-                              puddleDensity: e.target.checked ? (density > 0.05 ? density : 0.45) : 0,
-                            })
-                          }
-                          className="accent-[#38BDF8] w-4 h-4 rounded cursor-pointer"
-                        />
-                        <span>Reflective Water Puddles</span>
-                      </label>
-                      <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
-                        {isTicked ? `${Math.round(density * 100)}%` : 'Off'}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-slate-500 dark:text-[#9CB0A3] pl-6">
-                      Rule: Organic shallow reflective pools seated flat on the level stone floor ribbon.
-                    </p>
-                    {isTicked && (
-                      <div className="pl-6 pt-0.5 space-y-0.5">
-                        <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
-                          <span>Sparse</span>
-                          <span className="text-[#0284C7] dark:text-[#38BDF8] font-bold">{Math.round(density * 100)}%</span>
-                          <span>Dense</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={0.1}
-                          max={1.5}
-                          step={0.05}
-                          value={density}
-                          onChange={(e) => patchCave('puddle density', { puddleDensity: Number(e.target.value) })}
-                          className="w-full accent-[#38BDF8]"
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-
-              {/* 6. Ceiling Water Drips */}
-              {(() => {
-                const isTicked = selectedCave.hasCeilingDrips !== false;
-                const dripRate = selectedCave.dripRate ?? 0.6;
-                return (
-                  <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isTicked}
-                          onChange={(e) =>
-                            patchCave('toggle ceiling drips', { hasCeilingDrips: e.target.checked }, true)
-                          }
-                          className="accent-[#38BDF8] w-4 h-4 rounded cursor-pointer"
-                        />
-                        <span>Ceiling Water Drips</span>
-                      </label>
-                      <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
-                        {isTicked ? `${Math.round(dripRate * 100)}%` : 'Off'}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-slate-500 dark:text-[#9CB0A3] pl-6">
-                      Rule: Drops fall directly from stalactite tips into floor puddles below, generating ripples.
-                    </p>
-                    {isTicked && (
-                      <div className="pl-6 pt-0.5 space-y-0.5">
-                        <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
-                          <span>Sparse (Slow)</span>
-                          <span className="text-[#0284C7] dark:text-[#38BDF8] font-bold">{Math.round(dripRate * 100)}%</span>
-                          <span>Dense (Rapid)</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={0.1}
-                          max={1.5}
-                          step={0.05}
-                          value={dripRate}
-                          onChange={(e) => patchCave('drip rate', { dripRate: Number(e.target.value) })}
-                          className="w-full accent-[#38BDF8]"
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-
-              {/* 7. Upside-Down Hanging Bats */}
-              {(() => {
-                const isTicked = selectedCave.hasHangingBats !== false;
-                const batCount = selectedCave.batCount ?? 6;
-                const scareRadius = selectedCave.batScareRadius ?? 6.5;
-                return (
-                  <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isTicked}
-                          onChange={(e) =>
-                            patchCave('toggle hanging bats', { hasHangingBats: e.target.checked }, true)
-                          }
-                          className="accent-[#A855F7] w-4 h-4 rounded cursor-pointer"
-                        />
-                        <span>Upside-Down Hanging Bats</span>
-                      </label>
-                      <div className="flex items-center gap-1.5">
-                        {isTicked && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              winFlags.__makerForceScareCaveId = selectedCave.id;
-                              window.setTimeout(() => {
-                                if (winFlags.__makerForceScareCaveId === selectedCave.id) {
-                                  winFlags.__makerForceScareCaveId = null;
-                                }
-                              }, 4600);
-                            }}
-                            className="px-2 py-0.5 rounded-lg text-[9px] font-black bg-[#A855F7]/20 border border-[#A855F7]/40 text-purple-800 dark:text-purple-300 hover:bg-[#A855F7]/30"
-                          >
-                            Scare Bats!
-                          </button>
-                        )}
-                        <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
-                          {isTicked ? `${batCount} Bats` : 'Off'}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="text-[10px] text-slate-500 dark:text-[#9CB0A3] pl-6">
-                      Rule: Roost upside-down in ceiling vault crown; scatter and fly toward portal when approached.
-                    </p>
-                    {isTicked && (
-                      <div className="pl-6 pt-0.5 space-y-1.5">
-                        <div className="space-y-0.5">
-                          <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
-                            <span>Sparse (1)</span>
-                            <span className="text-purple-700 dark:text-purple-300 font-bold">{batCount} roosting</span>
-                            <span>Dense (16)</span>
-                          </div>
-                          <input
-                            type="range"
-                            min={1}
-                            max={16}
-                            step={1}
-                            value={batCount}
-                            onChange={(e) => patchCave('bat count', { batCount: Number(e.target.value) })}
-                            className="w-full accent-[#A855F7]"
-                          />
-                        </div>
-                        <div className="space-y-0.5">
-                          <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
-                            <span>Scare Distance</span>
-                            <span className="text-purple-700 dark:text-purple-300 font-bold">{scareRadius.toFixed(1)}m</span>
-                          </div>
-                          <input
-                            type="range"
-                            min={2.5}
-                            max={16}
-                            step={0.5}
-                            value={scareRadius}
-                            onChange={(e) => patchCave('bat scare radius', { batScareRadius: Number(e.target.value) })}
-                            className="w-full accent-[#A855F7]"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-
-              {/* 8. Cave Moss & Lichen */}
-              {(() => {
-                const density = selectedCave.mossDensity ?? 0.65;
-                const isTicked = density > 0.02;
-                return (
-                  <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isTicked}
-                          onChange={(e) =>
-                            patchCave('toggle moss', {
-                              mossDensity: e.target.checked ? (density > 0.05 ? density : 0.65) : 0,
-                            })
-                          }
-                          className="accent-[#2BB673] w-4 h-4 rounded cursor-pointer"
-                        />
-                        <span>Cave Moss &amp; Lichen</span>
-                      </label>
-                      <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
-                        {isTicked ? `${Math.round(density * 100)}%` : 'Off'}
-                      </span>
-                    </div>
-                    <p className="text-[10px] text-slate-500 dark:text-[#9CB0A3] pl-6">
-                      Rule: Damp moss clinging along perimeter base and lower rock wall footing.
-                    </p>
-                    {isTicked && (
-                      <div className="pl-6 pt-0.5 space-y-0.5">
-                        <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
-                          <span>Sparse</span>
-                          <span className="text-emerald-700 dark:text-emerald-400 font-bold">{Math.round(density * 100)}%</span>
-                          <span>Dense</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={0.1}
-                          max={1.5}
-                          step={0.05}
-                          value={density}
-                          onChange={(e) => patchCave('moss density', { mossDensity: Number(e.target.value) })}
-                          className="w-full accent-[#2BB673]"
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-
-              {/* 9. Cave Grass Tufts */}
-              {(() => {
-                const density = selectedCave.grassDensity ?? 0.25;
-                const isTicked = density > 0.02;
-                return (
-                  <div className="p-2 rounded-xl bg-[#E6F0E4]/70 dark:bg-[#1B2F23]/60 border border-[#365B43] space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-[#EFE9DB] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isTicked}
-                          onChange={(e) =>
-                            patchCave('toggle grass tufts', {
-                              grassDensity: e.target.checked ? (density > 0.05 ? density : 0.25) : 0,
-                            })
-                          }
-                          className="accent-[#22C55E] w-4 h-4 rounded cursor-pointer"
-                        />
-                        <span>Cave Grass Tufts</span>
-                      </label>
-                      <span className="text-[10px] text-[#3C5C47] dark:text-[#9CB0A3] font-mono">
-                        {isTicked ? `${Math.round(density * 100)}%` : 'Off'}
-                      </span>
-                    </div>
-                    {isTicked && (
-                      <div className="pl-6 pt-0.5 space-y-0.5">
-                        <div className="flex justify-between text-[10px] font-semibold text-slate-600 dark:text-[#CBE0D2]">
-                          <span>Sparse</span>
-                          <span className="text-green-700 dark:text-green-400 font-bold">{Math.round(density * 100)}%</span>
-                          <span>Dense</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={0.05}
-                          max={1.5}
-                          step={0.05}
-                          value={density}
-                          onChange={(e) => patchCave('grass density', { grassDensity: Number(e.target.value) })}
-                          className="w-full accent-[#22C55E]"
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
             </div>
 
             {/* Chamber Dimensions & Interior Spring */}

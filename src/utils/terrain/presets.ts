@@ -399,43 +399,29 @@ function carveLakeBasin(
   }
 }
 
-export const BuddiesLandmarks = (() => {
-  const caveMouthWorld: [number, number] = [MountainCave.x, MountainCave.z + 4.5];
-  const caveInteriorWorld = fromMountainCaveLocal(0.6, -7.8);
-  const homeClearingWorld: [number, number] = [34, 92];
-  const lakeCenterWorld: [number, number] = [-48, -62];
-  const dockSpotWorld: [number, number] = [-31, -55];
-  const campfireWorld: [number, number] = [-23, -46];
-  const tavernWorld: [number, number] = [104, -71];
-  const portalWorld: [number, number] = [115, -77];
-  const startWorld: [number, number] = [-112, 93];
-
-  const toB = (wx: number, wz: number): BoardPoint => IslandTerrain.worldToBoard(wx, wz);
-
-  return {
-    startWorld,
-    caveMouthWorld,
-    caveInteriorWorld,
-    homeClearingWorld,
-    lakeCenterWorld,
-    dockSpotWorld,
-    campfireWorld,
-    tavernWorld,
-    portalWorld,
-    startBoard: toB(...startWorld),
-    caveSignBoard: toB(-90, 79),
-    caveInteriorBoard: toB(...caveInteriorWorld),
-    homeSignBoard: toB(-16, 63),
-    homeCottageBoard: toB(38, 96),
-    porcupineBoard: toB(31, 88),
-    lakeSignBoard: toB(6, 4),
-    dockBoard: toB(...dockSpotWorld),
-    campfireBoard: toB(...campfireWorld),
-    vultureBoard: toB(-27, -51),
-    tavernBoard: toB(...tavernWorld),
-    portalBoard: toB(...portalWorld),
-  };
-})();
+export const BuddiesLandmarks = {
+  get startWorld(): [number, number] { return [-112, 93]; },
+  get caveMouthWorld(): [number, number] { return [MountainCave.x, MountainCave.z + 4.5]; },
+  get caveInteriorWorld(): [number, number] { return fromMountainCaveLocal(0.6, -7.8); },
+  get homeClearingWorld(): [number, number] { return [34, 92]; },
+  get lakeCenterWorld(): [number, number] { return [-48, -62]; },
+  get dockSpotWorld(): [number, number] { return [-31, -55]; },
+  get campfireWorld(): [number, number] { return [-23, -46]; },
+  get tavernWorld(): [number, number] { return [104, -71]; },
+  get portalWorld(): [number, number] { return [115, -77]; },
+  get startBoard(): BoardPoint { return IslandTerrain.worldToBoard(-112, 93); },
+  get caveSignBoard(): BoardPoint { return IslandTerrain.worldToBoard(-90, 79); },
+  get caveInteriorBoard(): BoardPoint { return IslandTerrain.worldToBoard(...fromMountainCaveLocal(0.6, -7.8)); },
+  get homeSignBoard(): BoardPoint { return IslandTerrain.worldToBoard(-16, 63); },
+  get homeCottageBoard(): BoardPoint { return IslandTerrain.worldToBoard(38, 96); },
+  get porcupineBoard(): BoardPoint { return IslandTerrain.worldToBoard(31, 88); },
+  get lakeSignBoard(): BoardPoint { return IslandTerrain.worldToBoard(6, 4); },
+  get dockBoard(): BoardPoint { return IslandTerrain.worldToBoard(-31, -55); },
+  get campfireBoard(): BoardPoint { return IslandTerrain.worldToBoard(-23, -46); },
+  get vultureBoard(): BoardPoint { return IslandTerrain.worldToBoard(-27, -51); },
+  get tavernBoard(): BoardPoint { return IslandTerrain.worldToBoard(104, -71); },
+  get portalBoard(): BoardPoint { return IslandTerrain.worldToBoard(115, -77); },
+};
 
 export function createBuddiesTerrain(): TerrainData {
   const base = createInitialTerrain();

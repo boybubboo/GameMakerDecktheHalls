@@ -162,13 +162,29 @@ interface TerrainChunkNode {
   weather1: Float32Array;
 }
 
-function isPointInPortalCutout(x: number, z: number, cutouts: CavePortalCutout[]): boolean {
+function isPointInPortalCutout(x: number, z: number, cutouts: CavePortalCutout[], y?: number): boolean {
   for (let i = 0; i < cutouts.length; i++) {
     const c = cutouts[i];
     const dx = x - c.cx;
     const dz = z - c.cz;
     if (Math.abs(dx) > c.radius + 1.5 || Math.abs(dz) > c.radius + 1.5) continue;
-    if (c.kind === 'circle') {
+    if (c.kind === 'archPortal') {
+      const outX = c.outX ?? 0;
+      const outZ = c.outZ ?? 1;
+      const rx = c.rx ?? -outZ;
+      const rz = c.rz ?? outX;
+      const fwd = dx * outX + dz * outZ;
+      const lat = dx * rx + dz * rz;
+      const minFwd = -(c.halfW * 1.45 + 1.5);
+      if (fwd < minFwd || fwd > 0.6) continue;
+      if (Math.abs(lat) >= c.halfW * 0.95) continue;
+      if (y === undefined) return true;
+      const tLat = Math.min(0.999, Math.abs(lat) / Math.max(0.5, c.halfW));
+      const vertArch = Math.sqrt(Math.max(0, 1 - tLat * tLat));
+      const archRoofY =
+        (c.floorY ?? 0) + Math.pow(vertArch, 0.82) * (c.height ?? 4.2) * 1.03;
+      if (y <= archRoofY) return true;
+    } else if (c.kind === 'circle') {
       if (dx * dx + dz * dz <= c.radius * c.radius) return true;
     } else {
       const lx = dx * c.cos - dz * c.sin;
@@ -177,6 +193,40 @@ function isPointInPortalCutout(x: number, z: number, cutouts: CavePortalCutout[]
     }
   }
   return false;
+}
+
+function isPointInsideArchPortal(
+  x: number,
+  y: number,
+  z: number,
+  c: CavePortalCutout
+): { inBox: boolean; inArch: boolean; fwd: number } {
+  const dx = x - c.cx;
+  const dz = z - c.cz;
+  if (Math.abs(dx) > c.radius + 2.5 || Math.abs(dz) > c.radius + 2.5) {
+    return { inBox: false, inArch: false, fwd: 999 };
+  }
+  const outX = c.outX ?? 0;
+  const outZ = c.outZ ?? 1;
+  const rx = c.rx ?? -outZ;
+  const rz = c.rz ?? outX;
+  const fwd = dx * outX + dz * outZ;
+  const lat = dx * rx + dz * rz;
+  const archHalfW = c.halfW * 1.02;
+  if (Math.abs(lat) >= archHalfW) {
+    return { inBox: false, inArch: false, fwd };
+  }
+  const latFrac = Math.abs(lat) / Math.max(0.5, archHalfW);
+  const maxFwd = 0.42 - Math.max(0, latFrac - 0.55) * 0.48;
+  const minFwd = -(c.halfW * 1.65 + 2.2);
+  if (fwd < minFwd || fwd > maxFwd) {
+    return { inBox: false, inArch: false, fwd };
+  }
+  const tLat = Math.min(0.999, latFrac);
+  const vertArch = Math.sqrt(Math.max(0, 1 - tLat * tLat));
+  const archRoofY =
+    (c.floorY ?? 0) + Math.pow(vertArch, 0.78) * (c.height ?? 4.2) * 1.06 + 0.25;
+  return { inBox: true, inArch: y <= archRoofY, fwd };
 }
 
 function buildFilteredChunkIndexBundle(
@@ -193,19 +243,50 @@ function buildFilteredChunkIndexBundle(
 
   const isTriInPortalCutout = (i0: number, i1: number, i2: number): boolean => {
     const x0 = positions[i0 * 3];
+    const y0 = positions[i0 * 3 + 1];
     const z0 = positions[i0 * 3 + 2];
     const x1 = positions[i1 * 3];
+    const y1 = positions[i1 * 3 + 1];
     const z1 = positions[i1 * 3 + 2];
     const x2 = positions[i2 * 3];
+    const y2 = positions[i2 * 3 + 1];
     const z2 = positions[i2 * 3 + 2];
     const cx = (x0 + x1 + x2) / 3;
+    const cy = (y0 + y1 + y2) / 3;
     const cz = (z0 + z1 + z2) / 3;
-    return (
-      isPointInPortalCutout(cx, cz, cutouts) ||
-      isPointInPortalCutout(x0, z0, cutouts) ||
-      isPointInPortalCutout(x1, z1, cutouts) ||
-      isPointInPortalCutout(x2, z2, cutouts)
-    );
+
+    for (let ci = 0; ci < cutouts.length; ci++) {
+      const c = cutouts[ci];
+      if (c.kind === 'archPortal') {
+        const floorY = c.floorY ?? 0;
+        const maxY = Math.max(y0, y1, y2);
+        const r0 = isPointInsideArchPortal(x0, y0, z0, c);
+        const r1 = isPointInsideArchPortal(x1, y1, z1, c);
+        const r2 = isPointInsideArchPortal(x2, y2, z2, c);
+        const rc = isPointInsideArchPortal(cx, cy, cz, c);
+        const minFwd = Math.min(r0.fwd, r1.fwd, r2.fwd);
+
+        // Preserve pure flat ground triangles at and outside the threshold sill so no sky strip appears
+        if (minFwd >= -0.4 && maxY <= floorY + 0.24) {
+          continue;
+        }
+        const inCount = (r0.inArch ? 1 : 0) + (r1.inArch ? 1 : 0) + (r2.inArch ? 1 : 0);
+        // Cull triangles whose interior/centroid lies inside the arch or directly across the recessed mouth
+        if (rc.inArch || inCount >= 2 || (inCount >= 1 && minFwd <= -0.15)) {
+          return true;
+        }
+      } else {
+        if (
+          isPointInPortalCutout(cx, cz, [c], cy) ||
+          isPointInPortalCutout(x0, z0, [c], y0) ||
+          isPointInPortalCutout(x1, z1, [c], y1) ||
+          isPointInPortalCutout(x2, z2, [c], y2)
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
   };
 
   const pushSurfaceTriIfVisible = (i0: number, i1: number, i2: number) => {
@@ -215,8 +296,8 @@ function buildFilteredChunkIndexBundle(
   };
 
   const isSkirtEdgeInCutout = (t0: number, t1: number): boolean =>
-    isPointInPortalCutout(positions[t0 * 3], positions[t0 * 3 + 2], cutouts) ||
-    isPointInPortalCutout(positions[t1 * 3], positions[t1 * 3 + 2], cutouts);
+    isPointInPortalCutout(positions[t0 * 3], positions[t0 * 3 + 2], cutouts, positions[t0 * 3 + 1]) ||
+    isPointInPortalCutout(positions[t1 * 3], positions[t1 * 3 + 2], cutouts, positions[t1 * 3 + 1]);
 
   const strides = [1, 2, 4] as const;
   for (let lod = 0; lod < strides.length; lod++) {
