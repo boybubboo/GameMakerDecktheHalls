@@ -4655,7 +4655,7 @@ export const WorldViewport3D: React.FC<WorldViewport3DProps> = ({
       level.grass?.quality ?? 'ultra',
       level.grass?.presetId ?? null,
       Math.round((level.grass?.bladeHeight ?? 0.16) * 50),
-      Math.round((level.grass?.bladeWidth ?? 0.045) * 200),
+      Math.round((level.grass?.bladeWidth ?? 0.045) * 1000),
       Math.round((level.grass?.grassCoverage ?? 1.95) * 50),
       Math.round((level.grass?.underlayerCoverage ?? 1.0) * 50),
       Math.round((level.grass?.carexMix ?? 0.28) * 50),

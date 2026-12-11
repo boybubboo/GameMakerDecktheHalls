@@ -6119,7 +6119,7 @@ export const WorldDomainInspector: React.FC<WorldDomainInspectorProps> = ({
               {[
                 { key: 'grassCoverage', label: 'Grass Thickness / Cover', min: 0.25, max: 2.5, step: 0.05, defaultVal: 1.9, fmt: (v: number) => `${Math.round(v * 100)}%` },
                 { key: 'bladeHeight', label: 'Grass Height (Short Lawn ↔ Tall)', min: 0.12, max: 1.85, step: 0.02, defaultVal: 0.38, fmt: (v: number) => `${v.toFixed(2)}m` },
-                { key: 'bladeWidth', label: 'Blade Thickness', min: 0.002, max: 0.14, step: 0.001, defaultVal: 0.028, fmt: (v: number) => `${(v * 100).toFixed(1)}cm` },
+                { key: 'bladeWidth', label: 'Blade Thickness', min: 0.001, max: 0.14, step: 0.001, defaultVal: 0.028, fmt: (v: number) => `${(v * 100).toFixed(1)}cm` },
                 { key: 'tuftClumpiness', label: 'Clumpiness', min: 0, max: 1, step: 0.05, defaultVal: 0.22, fmt: (v: number) => `${Math.round(v * 100)}%` },
                 { key: 'carexMix', label: 'Arching Tuft Mix', min: 0, max: 1, step: 0.05, defaultVal: 0.24, fmt: (v: number) => `${Math.round(v * 100)}%` },
                 { key: 'windWaveStrength', label: 'Wind Breeze Sway', min: 0.2, max: 2.0, step: 0.1, defaultVal: 1.0, fmt: (v: number) => `${Math.round(v * 100)}%` },

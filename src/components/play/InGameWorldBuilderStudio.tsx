@@ -2122,7 +2122,7 @@ export const InGameWorldBuilderStudio: React.FC<InGameWorldBuilderStudioProps> =
                   </div>
                   <input
                     type="range"
-                    min={0.002}
+                    min={0.001}
                     max={0.14}
                     step={0.001}
                     value={state.grassConfig.bladeWidth ?? 0.028}

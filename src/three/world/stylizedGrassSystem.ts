@@ -22,7 +22,6 @@ import {
   mix,
   modelWorldMatrix,
   normalize,
-  positionGeometry,
   pow,
   select,
   sin,
@@ -213,6 +212,9 @@ export function createNearBladeGeometry(widthScale = 1.0): THREE.BufferGeometry 
   const segs = 7;
 
   const positions: number[] = [];
+  const spinePositions: number[] = [];
+  const widthVecs: number[] = [];
+  const clusterRoots: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
 
@@ -228,12 +230,18 @@ export function createNearBladeGeometry(widthScale = 1.0): THREE.BufferGeometry 
     const z = 0.16 * (t * t * (1.4 - 0.4 * t));
 
     positions.push(-w, t, z, w, t, z);
+    spinePositions.push(0, t, z, 0, t, z);
+    widthVecs.push(-w, 0, 0, w, 0, 0);
+    clusterRoots.push(0, 0, 0, 0);
     uvs.push(0.0, t, 1.0, t);
   }
 
   // Pointed blade tip at t = 1.0 (vertex index = segs * 2)
   const tipIndex = segs * 2;
   positions.push(0.0, 1.0, 0.16);
+  spinePositions.push(0.0, 1.0, 0.16);
+  widthVecs.push(0.0, 0.0, 0.0);
+  clusterRoots.push(0.0, 0.0);
   uvs.push(0.5, 1.0);
 
   for (let i = 0; i < segs - 1; i++) {
@@ -245,6 +253,9 @@ export function createNearBladeGeometry(widthScale = 1.0): THREE.BufferGeometry 
   indices.push(lastRow, lastRow + 1, tipIndex);
 
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+  geo.setAttribute('aBladeSpine', new THREE.BufferAttribute(new Float32Array(spinePositions), 3));
+  geo.setAttribute('aBladeWidthVec', new THREE.BufferAttribute(new Float32Array(widthVecs), 3));
+  geo.setAttribute('aClusterRoot', new THREE.BufferAttribute(new Float32Array(clusterRoots), 2));
   geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2));
   geo.setIndex(new THREE.BufferAttribute(new Uint16Array(indices), 1));
   return geo;
@@ -253,6 +264,8 @@ export function createNearBladeGeometry(widthScale = 1.0): THREE.BufferGeometry 
 /**
  * Builds a fine multi-blade fanned micro-cluster geometry (2 slender blades for Dense, 3 slender blades for Ultra)
  * spread apart so Ultra creates a lush, ultra-fine carpet instead of thick chunky stalks.
+ * Separates cluster root spread (world meters), height-scaled spine arch, and width-scaled lateral edge vectors
+ * so yawed cluster sub-blades scale cleanly down to razor-thin needles without leaking width into Z.
  */
 function createNearClusterBladeGeometry(
   bladesInCluster: 2 | 3,
@@ -265,16 +278,19 @@ function createNearClusterBladeGeometry(
   const specs =
     bladesInCluster === 3
       ? [
-          { ox: -0.72, oz: -0.04, yaw: -0.56, hMul: 0.92, wMul: 0.95, arch: 0.19 },
-          { ox: 0.02, oz: 0.05, yaw: 0.10, hMul: 1.06, wMul: 1.0, arch: 0.15 },
-          { ox: 0.74, oz: -0.03, yaw: 0.62, hMul: 0.88, wMul: 0.94, arch: 0.20 },
+          { ox: -0.022, oz: -0.012, yaw: -0.56, hMul: 0.92, wMul: 0.95, arch: 0.19 },
+          { ox: 0.002, oz: 0.016, yaw: 0.10, hMul: 1.06, wMul: 1.0, arch: 0.15 },
+          { ox: 0.023, oz: -0.010, yaw: 0.62, hMul: 0.88, wMul: 0.94, arch: 0.20 },
         ]
       : [
-          { ox: -0.52, oz: -0.025, yaw: -0.40, hMul: 0.94, wMul: 0.98, arch: 0.18 },
-          { ox: 0.52, oz: 0.03, yaw: 0.44, hMul: 1.04, wMul: 1.0, arch: 0.17 },
+          { ox: -0.016, oz: -0.008, yaw: -0.40, hMul: 0.94, wMul: 0.98, arch: 0.18 },
+          { ox: 0.016, oz: 0.010, yaw: 0.44, hMul: 1.04, wMul: 1.0, arch: 0.17 },
         ];
 
   const positions: number[] = [];
+  const spinePositions: number[] = [];
+  const widthVecs: number[] = [];
+  const clusterRoots: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
 
@@ -291,24 +307,33 @@ function createNearClusterBladeGeometry(
       const localZ = sp.arch * (t * t * (1.4 - 0.4 * t));
       const py = t * sp.hMul;
 
-      const lx0 = -w;
-      const lx1 = w;
+      const spineX = localZ * sY;
+      const spineZ = localZ * cY;
+      const wx0 = -w * cY;
+      const wz0 = w * sY;
+      const wx1 = w * cY;
+      const wz1 = -w * sY;
+
       positions.push(
-        sp.ox + lx0 * cY + localZ * sY,
+        sp.ox + spineX + wx0,
         py,
-        sp.oz - lx0 * sY + localZ * cY,
-        sp.ox + lx1 * cY + localZ * sY,
+        sp.oz + spineZ + wz0,
+        sp.ox + spineX + wx1,
         py,
-        sp.oz - lx1 * sY + localZ * cY
+        sp.oz + spineZ + wz1
       );
+      spinePositions.push(spineX, py, spineZ, spineX, py, spineZ);
+      widthVecs.push(wx0, 0, wz0, wx1, 0, wz1);
+      clusterRoots.push(sp.ox, sp.oz, sp.ox, sp.oz);
       uvs.push(0.0, t, 1.0, t);
     }
     const tipIndex = vStart + segs * 2;
-    positions.push(
-      sp.ox + sp.arch * sY,
-      sp.hMul,
-      sp.oz + sp.arch * cY
-    );
+    const tipSpineX = sp.arch * sY;
+    const tipSpineZ = sp.arch * cY;
+    positions.push(sp.ox + tipSpineX, sp.hMul, sp.oz + tipSpineZ);
+    spinePositions.push(tipSpineX, sp.hMul, tipSpineZ);
+    widthVecs.push(0, 0, 0);
+    clusterRoots.push(sp.ox, sp.oz);
     uvs.push(0.5, 1.0);
 
     for (let i = 0; i < segs - 1; i++) {
@@ -321,6 +346,9 @@ function createNearClusterBladeGeometry(
   }
 
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+  geo.setAttribute('aBladeSpine', new THREE.BufferAttribute(new Float32Array(spinePositions), 3));
+  geo.setAttribute('aBladeWidthVec', new THREE.BufferAttribute(new Float32Array(widthVecs), 3));
+  geo.setAttribute('aClusterRoot', new THREE.BufferAttribute(new Float32Array(clusterRoots), 2));
   geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2));
   geo.setIndex(new THREE.BufferAttribute(new Uint16Array(indices), 1));
   return geo;
@@ -337,12 +365,15 @@ function createFarTuftCardGeometry(widthScale = 1.0): THREE.BufferGeometry {
 
   // 3 fanned sub-blades: left lean, tall center, right lean
   const specs: { baseOffX: number; leanX: number; heightScale: number; bladeW: number; archZ: number }[] = [
-    { baseOffX: -hw * 1.15, leanX: -hw * 1.35, heightScale: 0.86, bladeW: hw * 0.84, archZ: 0.08 },
-    { baseOffX: 0.0,        leanX: 0.0,        heightScale: 1.04, bladeW: hw * 0.92, archZ: 0.14 },
-    { baseOffX: hw * 1.15,  leanX: hw * 1.35,  heightScale: 0.88, bladeW: hw * 0.84, archZ: 0.08 },
+    { baseOffX: -0.024, leanX: -0.055, heightScale: 0.86, bladeW: hw * 0.84, archZ: 0.08 },
+    { baseOffX: 0.0,    leanX: 0.0,    heightScale: 1.04, bladeW: hw * 0.92, archZ: 0.14 },
+    { baseOffX: 0.024,  leanX: 0.055,  heightScale: 0.88, bladeW: hw * 0.84, archZ: 0.08 },
   ];
 
   const positions: number[] = [];
+  const spinePositions: number[] = [];
+  const widthVecs: number[] = [];
+  const clusterRoots: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
 
@@ -357,16 +388,22 @@ function createFarTuftCardGeometry(widthScale = 1.0): THREE.BufferGeometry {
       const tipTaper = Math.cos(THREE.MathUtils.smoothstep(t, 0.60, 1.0) * Math.PI * 0.5);
       const taper = baseTaper * tipTaper;
       const w = sp.bladeW * taper;
-      const cx = sp.baseOffX + sp.leanX * (0.35 * t + 0.65 * smoothCurve);
+      const lean = sp.leanX * (0.35 * t + 0.65 * smoothCurve);
       const cy = h * t;
       const cz = sp.archZ * smoothCurve;
 
-      positions.push(cx - w, cy, cz, cx + w, cy, cz);
+      positions.push(sp.baseOffX + lean - w, cy, cz, sp.baseOffX + lean + w, cy, cz);
+      spinePositions.push(lean, cy, cz, lean, cy, cz);
+      widthVecs.push(-w, 0, 0, w, 0, 0);
+      clusterRoots.push(sp.baseOffX, 0, sp.baseOffX, 0);
       uvs.push(0.0, t, 1.0, t);
     }
 
     const tipIndex = vStart + segs * 2;
     positions.push(sp.baseOffX + sp.leanX, h, sp.archZ);
+    spinePositions.push(sp.leanX, h, sp.archZ);
+    widthVecs.push(0, 0, 0);
+    clusterRoots.push(sp.baseOffX, 0);
     uvs.push(0.5, 1.0);
 
     for (let i = 0; i < segs - 1; i++) {
@@ -379,6 +416,9 @@ function createFarTuftCardGeometry(widthScale = 1.0): THREE.BufferGeometry {
   });
 
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
+  geo.setAttribute('aBladeSpine', new THREE.BufferAttribute(new Float32Array(spinePositions), 3));
+  geo.setAttribute('aBladeWidthVec', new THREE.BufferAttribute(new Float32Array(widthVecs), 3));
+  geo.setAttribute('aClusterRoot', new THREE.BufferAttribute(new Float32Array(clusterRoots), 2));
   geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2));
   geo.setIndex(new THREE.BufferAttribute(new Uint16Array(indices), 1));
   return geo;
@@ -413,6 +453,9 @@ function buildChunkInstancedGeometry(
   const instGeo = new THREE.InstancedBufferGeometry();
   instGeo.index = baseBlade.index;
   instGeo.attributes.position = baseBlade.attributes.position;
+  instGeo.attributes.aBladeSpine = baseBlade.attributes.aBladeSpine;
+  instGeo.attributes.aBladeWidthVec = baseBlade.attributes.aBladeWidthVec;
+  instGeo.attributes.aClusterRoot = baseBlade.attributes.aClusterRoot;
   instGeo.attributes.uv = baseBlade.attributes.uv;
   instGeo.setAttribute('aCellOffset', new THREE.InstancedBufferAttribute(offsets, 2));
   instGeo.setAttribute('aBladeSub', new THREE.InstancedBufferAttribute(subIndices, 1));
@@ -1219,13 +1262,23 @@ function createGrassNodeMaterial(opts: {
               .mul(heightScale)
               .mul(float(0.11).add(curveRnd.mul(0.22)).add(isCarex.mul(0.21)).add(isWispy.mul(0.21)));
 
-            const localZ = positionGeometry.z
-              .mul(heightScale)
-              .mul(float(0.72).add(bladeRnd.mul(0.48)))
-              .add(archBend);
+            const aBladeSpine = attribute('aBladeSpine', 'vec3');
+            const aBladeWidthVec = attribute('aBladeWidthVec', 'vec3');
+            const aClusterRoot = attribute('aClusterRoot', 'vec2');
+            const clusterScale = borderShrink.mul(lodScale);
+            const archScale = heightScale.mul(float(0.72).add(bladeRnd.mul(0.48)));
+            const widthMul = widthScale.mul(edgeThicken);
 
-            const localX = positionGeometry.x.mul(widthScale).mul(edgeThicken);
-            const localY = positionGeometry.y.mul(heightScale);
+            const localX = aClusterRoot.x
+              .mul(clusterScale)
+              .add(aBladeSpine.x.mul(archScale))
+              .add(aBladeWidthVec.x.mul(widthMul));
+            const localY = aBladeSpine.y.mul(heightScale);
+            const localZ = aClusterRoot.y
+              .mul(clusterScale)
+              .add(aBladeSpine.z.mul(archScale))
+              .add(aBladeWidthVec.z.mul(widthMul))
+              .add(archBend);
 
             const rotX = localX.mul(cy).sub(localZ.mul(sy)).toVar();
             const rotY = localY.toVar();
